@@ -117,7 +117,9 @@ function zoneOf(g, k, sub, fm) {
   default: zone = mNew();
  }
  const roh = zone; zone = mAndNot(zone, schutz);
- return {zone, schutz, roh};   /* roh = Zone ohne Abzug des Schutzes (für eigene Schutzflächen) */
+ /* Seit 30.11.2026 abends keine roten Schutzflächen mehr (Inaya: „die lila Flächen zeigen schon, wo man malen darf“): die Zone ist die ganze
+    lila Fläche, nichts ist extra geschützt. Wo eine Kategorie Gesicht/Arme nicht braucht, ist das schon in der Zone selbst ausgespart. */
+ return {zone: roh, schutz: mNew(), roh};
 }
 
 /* Maske als halbdurchsichtige Farbfläche zeichnen (für die Vorschau der Passform) */

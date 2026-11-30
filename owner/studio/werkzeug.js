@@ -640,9 +640,7 @@ function paintTools() {
  if (ST.zone && ST.cur && !kat.raum && !ST.roh) {
   if (!WZ_ZONE.includes(WZ.tool) && WZ.tool !== 'hand') WZ.tool = 'skizze';
   const eig = (ST.pfs || []).filter(f => f.g === ST.g);
-  const sz = zoneFor(ST.g, ST.k, ST.sub), sLeer = !sz.schutz.some(v => v);
-  el.hidden = false; el.innerHTML = `${btn('hand')}${btn('skizze')}${btn('zplus')}${btn('zminus')}${btn('splus')}${btn('sminus')}${gr}
-   ${sLeer ? '' : ib('saus', 'data-zs="aus"', 'Schutz ganz aus (Gesicht und Hände nicht mehr geschützt)')}${sz.schutzEigen ? ib('sstd', 'data-zs="std"', 'Standard-Schutz wieder an') : ''}
+  el.hidden = false; el.innerHTML = `${btn('hand')}${btn('skizze')}${btn('zplus')}${btn('zminus')}${gr}
    ${ib('undo', 'data-zundo="1"', 'Rückgängig', 0, !WZ.zundo.length)}${ib('redo', 'data-zredo="1"', 'Wiederholen', 0, !WZ.zredo.length)}
    ${WZ.skN ? ib('weg', 'data-skweg="1"', 'Skizze löschen') : ''}${ib('speichern', 'data-zsave="1"', 'Passform speichern')}
    <select class="pill" data-zpick="1" aria-label="Passform wählen"><option value="">Passform …</option><option value="std">Standard</option><option value="leer">Leer anfangen</option>${eig.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join('')}</select>`;

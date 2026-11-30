@@ -27,7 +27,7 @@ const ZC = {};
 const ZM = {pid: null, m: null, v: 0}, ZS = {pid: null, m: null, v: 0};
 function zoneFor(g, k, sub) {
  const p = ST.cur, mine = p && p.g === g && p.k === k && (p.sub || '') === (sub || '');
- const zm = mine && ZM.m && ZM.pid === p.id, zs = mine && ZS.m && ZS.pid === p.id;
+ const zm = mine && ZM.m && ZM.pid === p.id, zs = false;   /* eigene Schutzflächen gibt es nicht mehr */
  if (zm || zs) {
   const key2 = 'zm|' + p.id + '|' + (zm ? ZM.v : '-') + '|' + (zs ? ZS.v : '-'); if (ZC[key2]) return ZC[key2];
   for (const k2 in ZC) if (k2.startsWith('zm|')) delete ZC[k2];
@@ -104,10 +104,10 @@ async function draw() {
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
  if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); if (typeof WZ !== 'undefined' && WZ.skN) cx.drawImage(WZ.skCv, 0, 0); }
- if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab. Rot = geschützt (Gesicht, Hände): mit „Schutz +“ und „Schutz −“ selbst malen bzw. wegradieren oder ganz ausschalten.'; return; }
+ if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Lila = hier darf das Teil liegen. Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab.'; return; }
  if (ST.show) { fit(z.box); $('zinfo').textContent = 'Deine unveränderte Grundfigur mit dem Teil als eigener Ebene.'; return; }
  fit(z.box);
- $('zinfo').textContent = ST.zone ? 'Lila: hier darf das Teil liegen. Rot: geschützt, dort ändert sich nie etwas. Alles andere bleibt Pixel für Pixel deine Grundfigur.' : '';
+ $('zinfo').textContent = ST.zone ? 'Lila: hier darf das Teil liegen. Alles andere bleibt Pixel für Pixel deine Grundfigur.' : '';
 }
 function fit(box) {
  if (typeof topH === 'function') topH();                               /* Höhen fürs Querformat immer frisch messen */
@@ -456,7 +456,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d96b454';
+const STUDIO_BUILD = 'a22d9ec166';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
