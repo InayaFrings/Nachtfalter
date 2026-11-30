@@ -161,7 +161,7 @@ async function xferCur() {
   const rx = rc.getContext('2d'); rx.fillStyle = '#ebebeb'; rx.fillRect(0, 0, 512, 512); const sx = (b.x0 + b.x1 - sz) / 2, sy = (b.y0 + b.y1 - sz) / 2;
   rx.drawImage(ST.fig[p.g], sx, sy, sz, sz, 0, 0, 512, 512); rx.drawImage(src, sx, sy, sz, sz, 0, 0, 512, 512);
   const rd = rc.toDataURL('image/jpeg', 0.9), rid = await STORE.saveImg(rd); ST.refImgs[rid] = rd; q.refs = [rid]; }
- ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; WZ.undo = [];
+ ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; WZ.undo = []; WZ.redo = [];
  ST.vor = {ebene: c, genImg: null, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen'}; ST.show = c;
  await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel();
  /* Die reine Übertragung hat raue Kanten und Lücken: die KI zeichnet das Teil auf der neuen Figur sauber nach (gleiches Design, Referenzbild dabei).
@@ -191,7 +191,7 @@ async function versThumb(v) {
 async function generate(opt = {}) {
  const p = ST.cur; if ($('e-name')) { p.name = $('e-name').value; p.prompt = $('e-prompt').value; }
  if (!p.prompt.trim() && !opt.nachzeichnen && !opt.ausbessern) return toast('Schreib zuerst, was die KI gestalten soll.');
- await saveCur(true); const vorher = {vor: ST.vor, show: ST.show}; ST.vor = null; ST.show = null; ST.roh = null; ST.showV = null; WZ.undo = [];
+ await saveCur(true); const vorher = {vor: ST.vor, show: ST.show}; ST.vor = null; ST.show = null; ST.roh = null; ST.showV = null; WZ.undo = []; WZ.redo = [];
  const setBusy = t => { ST.busy = t; const b = document.querySelector('[data-act=gen]'); if (b) { b.textContent = t; b.disabled = true; } };
  setBusy('KI zeichnet …'); draw();
  try {
@@ -221,7 +221,7 @@ async function generate(opt = {}) {
   }
   const checks = pruefe(fig, H.ebene, z, ST.k);
   if (fremd) checks.push({ok: true, text: `Nur ${katOf(ST.k).n}: ${fremd} Bildpunkte entfernt, die nicht dazugehören (lose Teile wie Schmuck oder Stoff)`});
-  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene; if (opt.alt && typeof markWeg === 'function') markWeg();
+  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene; ST.zone = false; paintKats();   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
  } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
@@ -257,7 +257,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.k) { ST.k = t.dataset.k; ST.sub = null; } if (t.dataset.sub) ST.sub = t.dataset.sub; if (t.dataset.g) ST.g = t.dataset.g;
   ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; ST.view = null; paintKats(); draw(); return paintPanel();
  }
- if (t.dataset.open) { ST.cur = JSON.parse(JSON.stringify(ST.projects.find(x => x.id === t.dataset.open))); ST.vor = ST.roh = null; if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; draw(); return paintPanel(); }
+ if (t.dataset.open) { ST.cur = JSON.parse(JSON.stringify(ST.projects.find(x => x.id === t.dataset.open))); ST.vor = ST.roh = null; if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; if (lv) { ST.zone = false; paintKats(); } draw(); return paintPanel(); }
  if (t.dataset.rmref) { const id = t.dataset.rmref; ST.cur.refs = ST.cur.refs.filter(r => r !== id); await saveCur(true); STORE.deleteImg(id).catch(() => {}); return paintPanel(); }
  const a = t.dataset.act;
  if (a === 'gen' || a === 'again') return generate();
@@ -268,7 +268,7 @@ document.addEventListener('click', async e => {
  if (a === 'editv') {                                             /* gespeicherte Version wieder in die Werkzeuge laden (als neue Version speicherbar) */
   const v = ST.cur.versions.find(x => x.id === ST.showV), L = await versLayer(v), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
   const ki = v.ki ? await STORE.loadImg(v.ki) : null, genImg = ki ? await loadImg(ki) : null;
-  ST.vor = {ebene: c, genImg, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: ''}; ST.show = c; WZ.undo = []; draw(); return paintPanel();
+  ST.vor = {ebene: c, genImg, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: ''}; ST.show = c; WZ.undo = []; WZ.redo = []; ST.zone = false; paintKats(); draw(); return paintPanel();
  }
  if (a === 'drop') { ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
  if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }

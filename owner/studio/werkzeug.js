@@ -4,7 +4,7 @@
    „Kante“ radiert nur, was über die Linie der Figur hinausragt, „Füllen“ deckt Stellen am Körper mit dem Stoff daneben zu,
    „An den Körper“ schneidet alles ab, was über die Figur hinausragt. Die Grundfigur wird dabei nie angefasst: bearbeitet wird nur die Ebene.
    Zwei Finger zoomen und verschieben die Ansicht, mit „Bewegen“ geht das auch mit einem Finger. */
-const WZ = {tool: 'hand', size: 14, undo: [], zundo: [], ptr: new Map(), pinch: null, stroke: false, last: null};
+const WZ = {tool: 'hand', size: 14, undo: [], redo: [], zundo: [], zredo: [], ptr: new Map(), pinch: null, stroke: false, last: null};
 
 /* Ansicht: eigene Vergrößerung statt automatisch auf den Bereich */
 function viewMatrix() { return new DOMMatrix(getComputedStyle(cv).transform); }
@@ -18,7 +18,20 @@ function quelle() {
  const z = zoneFor(ST.g, ST.k, ST.sub), H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
  return V.quelle = H.ebene;
 }
-function snapshot() { const e = ST.vor.ebene; WZ.undo.push(e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H)); if (WZ.undo.length > 20) WZ.undo.shift(); }
+function snapshot() { const e = ST.vor.ebene; WZ.undo.push(e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H)); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
+/* Rückgängig / Wiederholen (Wiederholen holt einen versehentlich zurückgenommenen Schritt wieder) */
+function wzUndo() { if (!WZ.undo.length || !ST.vor) return; const x = ST.vor.ebene.getContext('2d'); WZ.redo.push(x.getImageData(0, 0, FIG.W, FIG.H)); x.putImageData(WZ.undo.pop(), 0, 0); nachBearbeiten(); }
+function wzRedo() { if (!WZ.redo.length || !ST.vor) return; const x = ST.vor.ebene.getContext('2d'); WZ.undo.push(x.getImageData(0, 0, FIG.W, FIG.H)); x.putImageData(WZ.redo.pop(), 0, 0); nachBearbeiten(); }
+function zUndo() { if (!WZ.zundo.length) return; WZ.zredo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); ZM.pid = ST.cur.id; ZM.m = WZ.zundo.pop(); ZM.v++; zmSave(); draw(); }
+function zRedo() { if (!WZ.zredo.length) return; WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); ZM.pid = ST.cur.id; ZM.m = WZ.zredo.pop(); ZM.v++; zmSave(); draw(); }
+/* Füllen: Stempel-Abstand je Strich. Gesucht wird die nächste Stelle, an der ein ganzer Pinsel voll Stoff liegt, zuerst links/rechts
+   (hält waagerechte Streifen und Muster gerade), dann oben/unten und schräg. Der Abstand bleibt den ganzen Strich gleich wie beim Kopierstempel. */
+function fuellAbstand(p) {
+ const b = WZ.base.data, W = FIG.W, H = FIG.H, R = Math.max(4, WZ.size / 2), f = ST.figData[ST.g].data;
+ const voll = (cx, cy) => { let n = 0, ok = 0; for (let dy = -R; dy <= R; dy += 2) for (let dx = -R; dx <= R; dx += 2) { if (dx * dx + dy * dy > R * R) continue; const x = Math.round(cx + dx), y = Math.round(cy + dy); if (x < 0 || y < 0 || x >= W || y >= H) return false; n++; if (b[(y * W + x) * 4 + 3] > 220) ok++; } return ok >= n * .95; };
+ for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
+ return null;
+}
 const WZ_EDIT = ['radier', 'zurueck', 'formen', 'kante', 'fuellen', 'markieren'];
 const WZ_ZONE = ['zplus', 'zminus'];
 /* Markierung für „Markiertes neu zeichnen“: deckend rot auf eigener Ebene, angezeigt halb durchsichtig */
@@ -40,7 +53,7 @@ async function zoneSpeichernUnter() {
  await STORE.savePf(f); ST.pfs = [...(ST.pfs || []), f]; ST.cur.zm = img; await saveCur(true); toast('Passform „' + n + '“ gespeichert'); paintTools();
 }
 async function zoneWaehlen(id) {
- const p = ST.cur; if (!p) return; WZ.zundo.push(ZM.m ? ZM.m.slice() : null);
+ const p = ST.cur; if (!p) return; WZ.zundo.push(ZM.m ? ZM.m.slice() : null); WZ.zredo = [];
  if (id === 'std') { p.zm = null; ZM.m = null; ZM.pid = p.id; ZM.v++; }
  else if (id === 'leer') { ZM.pid = p.id; ZM.m = mNew(); ZM.v++; }
  else { const f = (ST.pfs || []).find(x => x.id === id); if (!f) return; p.zm = f.img; await zmLoad(p); }
@@ -65,11 +78,12 @@ function pxDab(cx, cy, r, ddx, ddy) {
   } else if (WZ.tool === 'kante') { if (fa < 250) d[li + 3] = Math.min(s[li + 3], fa < 40 ? 0 : fa); }
   else if (WZ.tool === 'fuellen') {
    if (s[li + 3] > 200 || fa < 128 || !z.zone[gi]) continue;
-   /* nächster Stoffpunkt, von dort gespiegelt weiter nach innen (Muster bleibt) */
-   let best = -1, bd = 1e9, bx = 0, by = 0;
-   for (let dy = -24; dy <= 24; dy += 2) for (let dx = -24; dx <= 24; dx += 2) { const qx = x - x0 + dx, qy = y - y0 + dy; if (qx < 0 || qy < 0 || qx >= bw || qy >= bh) continue; if (s[at(qx, qy) + 3] > 220) { const dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = 1; bx = qx; by = qy; } } }
-   if (best < 0) continue; const mx = bx + (bx - (x - x0)), my = by + (by - (y - y0)), q = mx >= 0 && my >= 0 && mx < bw && my < bh && s[at(mx, my) + 3] > 220 ? at(mx, my) : at(bx, by);
-   d[li] = s[q]; d[li + 1] = s[q + 1]; d[li + 2] = s[q + 2]; d[li + 3] = 255;
+   /* 1. echter Stoff aus dem KI-Bild an genau dieser Stelle, 2. sonst Stempel von nebenan (gleicher Abstand für den ganzen Strich) */
+   const Q = WZ.qd; let k = -1, src = null;
+   if (Q && Q[gi * 4 + 3] > 200) { k = gi * 4; src = Q; }
+   else if (WZ.off && WZ.base) { const sx = x + WZ.off[0], sy = y + WZ.off[1]; if (sx >= 0 && sy >= 0 && sx < W && sy < H && WZ.base.data[(sy * W + sx) * 4 + 3] > 200) { k = (sy * W + sx) * 4; src = WZ.base.data; } }
+   if (k < 0) continue; const t = Math.min(1, (r - dist) / 2.5);           /* weicher Pinselrand */
+   d[li] = src[k]; d[li + 1] = src[k + 1]; d[li + 2] = src[k + 2]; d[li + 3] = Math.max(s[li + 3], 255 * t);
   }
   if (!z.zone[gi] || (z.schutz && z.schutz[gi])) d[li + 3] = 0;   /* nie außerhalb des Passform-Bereichs */
  }
@@ -166,11 +180,12 @@ stage.addEventListener('pointerdown', ev => {
   const [a, b] = [...WZ.ptr.values()], m = viewMatrix(); WZ.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, k: m.a, ox: m.e, oy: m.f}; return;
  }
  if (WZ.ptr.size > 1) return;
- if (ST.zone && ST.cur && WZ_ZONE.includes(WZ.tool) && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); if (WZ.zundo.length > 20) WZ.zundo.shift(); WZ.stroke = 'zone'; const p = toFig(ev); WZ.last = p; zoneDab(p[0], p[1], p[0], p[1]); draw(); return; }
+ if (ST.zone && ST.cur && WZ_ZONE.includes(WZ.tool) && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); if (WZ.zundo.length > 20) WZ.zundo.shift(); WZ.zredo = []; WZ.stroke = 'zone'; const p = toFig(ev); WZ.last = p; zoneDab(p[0], p[1], p[0], p[1]); draw(); return; }
  const edit = ST.vor && !ST.roh && !ST.zone && WZ_EDIT.includes(WZ.tool);
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit) { adjFest(); snapshot(); WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
-  if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); } else dab(p[0], p[1], p[0], p[1]); draw(); }
+  if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
+  else { if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); } draw(); }
  else { const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; }
 });
 stage.addEventListener('pointermove', ev => {
@@ -186,7 +201,8 @@ stage.addEventListener('pointermove', ev => {
 });
 const ende = ev => {
  WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2) WZ.pinch = null; if (WZ.ptr.size) return;
- WZ.pan = null; if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); zmSave(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
+ WZ.pan = null; if (WZ.tool === 'fuellen') { WZ.base = null; WZ.qd = null; WZ.off = null; }
+ if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); zmSave(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; } WZ.stroke = false; nachBearbeiten(); }
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
@@ -200,7 +216,7 @@ function paintTools() {
   if (!WZ_ZONE.includes(WZ.tool) && WZ.tool !== 'hand') WZ.tool = 'zplus';
   const eig = (ST.pfs || []).filter(f => f.g === ST.g);
   el.hidden = false; el.innerHTML = `${btn('hand', 'Bewegen', 'Ansicht verschieben')}${btn('zplus', 'Bereich +', 'Fläche dazumalen, auf der das Teil liegen darf')}${btn('zminus', 'Bereich −', 'Fläche wegnehmen')}${gr}
-   <button class="pill" data-zundo="1"${WZ.zundo.length ? '' : ' disabled'} aria-label="Rückgängig">↶</button>
+   <button class="pill" data-zundo="1"${WZ.zundo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig">↶</button><button class="pill" data-zredo="1"${WZ.zredo.length ? '' : ' disabled'} aria-label="Wiederholen" title="Wiederholen">↷</button>
    <button class="pill" data-zsave="1">Passform speichern</button>
    <select class="pill" data-zpick="1" aria-label="Passform wählen"><option value="">Passform wählen …</option><option value="std">Standard</option><option value="leer">Leer anfangen</option>${eig.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join('')}</select>`;
   return;
@@ -210,17 +226,19 @@ function paintTools() {
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
  const T = [['hand', 'Bewegen', 'Ansicht verschieben'], ['radier', 'Radierer', 'Teil wegradieren'], ['zurueck', 'Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen'], ['formen', 'Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich, wie bei Vektorgrafiken'],
-  ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'deckt freie Stellen am Körper mit dem Stoff daneben zu'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll']];
+  ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'schließt Lücken am Körper: mit dem Stoff aus dem KI-Bild, sonst wie ein Kopierstempel mit Stoff von nebenan'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll']];
  el.innerHTML = `${T.map(([k, n, t]) => btn(k, n, t)).join('')}${gr}
-  <button class="pill" data-tool-undo="1"${WZ.undo.length ? '' : ' disabled'} aria-label="Rückgängig">↶</button>
+  <button class="pill" data-tool-undo="1"${WZ.undo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig">↶</button><button class="pill" data-tool-redo="1"${WZ.redo.length ? '' : ' disabled'} aria-label="Wiederholen" title="Wiederholen">↷</button>
   ${kleid ? '<button class="pill" data-tool-body="1" title="Schneidet alles ab, was über die Figur hinausragt">An den Körper</button>' : ''}
   ${WZ.markN ? '<button class="pill on" data-mark-go="1">Markiertes neu zeichnen</button><button class="pill" data-mark-weg="1">Markierung weg</button>' : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool],[data-tool-undo],[data-tool-body],[data-zundo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ if (t.dataset.toolRedo) return wzRedo();
+ if (t.dataset.zredo) return zRedo();
  if (t.dataset.toolBody) return anKoerper();
  if (t.dataset.zsave) return zoneSpeichernUnter();
- if (t.dataset.zundo) { if (WZ.zundo.length) { const m = WZ.zundo.pop(); ZM.pid = ST.cur.id; ZM.m = m; ZM.v++; zmSave(); draw(); } return; }
+ if (t.dataset.zundo) return zUndo();
  if (t.dataset.markWeg) { markWeg(); draw(); return paintTools(); }
  if (t.dataset.markGo) {                                           /* KI zeichnet neu, übernommen wird nur die markierte Stelle */
   const V = ST.vor; if (!V) return; const alt = document.createElement('canvas'); alt.width = FIG.W; alt.height = FIG.H; alt.getContext('2d').drawImage(V.ebene, 0, 0);
@@ -229,7 +247,7 @@ document.addEventListener('click', ev => {
   return generate({basis, ausbessern: true, alt, maske});
  }
  if (t.dataset.tool) { WZ.tool = t.dataset.tool; return paintTools(); }
- if (WZ.undo.length) { ST.vor.ebene.getContext('2d').putImageData(WZ.undo.pop(), 0, 0); nachBearbeiten(); }
+ wzUndo();
 });
 let adjT = null;
 document.addEventListener('input', ev => {
