@@ -62,7 +62,7 @@ async function draw() {
  }
  if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
  if (!ST.figAus) cx.drawImage(img, 0, 0);
- if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && GEIST_TOOLS.includes(WZ.tool)) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
+ if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
  if (ST.show) cx.drawImage(ST.show, 0, 0);
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
@@ -262,7 +262,7 @@ async function keepVersion(still) {
  const p = ST.cur, V = ST.vor; if (!V) return; toast('Wird gespeichert …');
  const id = await STORE.saveImg(V.ebene.toDataURL('image/png'));
  let kid = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); kid = await STORE.saveImg(kc.toDataURL('image/jpeg', 0.9)); }
- const v = {id: uid('v'), img: id, ki: kid, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
+ const v = {id: uid('v'), img: id, ki: kid, off: V.off && (V.off[0] || V.off[1]) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
  VL[v.id] = await loadImg(V.ebene.toDataURL('image/png'));
  p.versions = [...(p.versions || []), v]; ST.showV = v.id; ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast('Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
 }
@@ -304,7 +304,7 @@ document.addEventListener('click', async e => {
  if (a === 'editv') {                                             /* gespeicherte Version wieder in die Werkzeuge laden (als neue Version speicherbar) */
   const v = ST.cur.versions.find(x => x.id === ST.showV), L = await versLayer(v), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
   const ki = v.ki ? await STORE.loadImg(v.ki) : null, genImg = ki ? await loadImg(ki) : null;
-  ST.vor = {ebene: c, genImg, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: ''}; ST.show = c; WZ.undo = []; WZ.redo = []; ST.zone = false; paintKats(); draw(); return paintPanel();
+  ST.vor = {ebene: c, genImg, off: v.off || null, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: ''}; ST.show = c; WZ.undo = []; WZ.redo = []; ST.zone = false; paintKats(); draw(); return paintPanel();
  }
  if (a === 'drop') { ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
  if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }
@@ -345,13 +345,13 @@ function sicherungBald() { clearTimeout(SICH_T); SICH_T = setTimeout(sicherungSc
 async function sicherungSchreiben() {
  const p = ST.cur, V = ST.vor; if (!p || !V || V.raum) return;
  try { const g = V.kiId ? null : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })();
-  await kvPut('arbeit:' + p.id, {ts: Date.now(), layer: V.ebene.toDataURL('image/png'), kiId: V.kiId || null, ki: g}); } catch (e) { /* Speicher voll o. ä. */ }
+  await kvPut('arbeit:' + p.id, {ts: Date.now(), layer: V.ebene.toDataURL('image/png'), kiId: V.kiId || null, ki: g, off: V.off || null}); } catch (e) { /* Speicher voll o. ä. */ }
 }
 function sicherungWeg(pid) { kvPut('arbeit:' + pid, undefined).catch(() => {}); }
 async function sicherungLaden() {
  const p = ST.cur; if (!p) return; const s2 = await kvGet('arbeit:' + p.id); if (!s2) return toast('Keine Sicherung gefunden.');
  const ki = s2.kiId ? await STORE.loadImg(s2.kiId) : s2.ki, genImg = ki ? await loadImg(ki) : null, L = await loadImg(s2.layer), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
- ST.vor = {ebene: c, genImg, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: 0, prompt: '', kiId: s2.kiId || null}; ST.show = c; ST.showV = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel();
+ ST.vor = {ebene: c, genImg, off: s2.off || null, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: 0, prompt: '', kiId: s2.kiId || null}; ST.show = c; ST.showV = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel();
  toast('Ungespeicherte Arbeit wiederhergestellt. Jetzt speichern.');
 }
 
@@ -393,7 +393,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22ae319a0';
+const STUDIO_BUILD = 'a22c394cd2';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

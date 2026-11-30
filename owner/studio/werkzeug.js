@@ -20,17 +20,25 @@ function quelle() {
  const g = imageDataOf(V.genImg), H = herausloesen(ST.figData[ST.g], g, voll, {kat: ST.k, g: ST.g}), bg = H.bg, d = g.data;
  const haut = ST.k !== 'gesicht' ? hautModell(ST.figData[ST.g]) : null, sch = z.schutz;
  for (let i = 0; i < bg.length; i++) if (bg[i] || (sch && sch[i]) || (haut && haut(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]))) d[i * 4 + 3] = 0; else d[i * 4 + 3] = 255;
- const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').putImageData(g, 0, 0); return V.quelle = c;
+ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').putImageData(g, 0, 0); return V.quelle = kiVersetzt(c);
 }
+/* Wurde das Teil verschoben, wandert das KI-Bild mit (Vorlage, Zurückholen, KI-Bild-Pinsel liegen dann genau unter dem verschobenen Teil).
+   V.off = Verschiebung in Figur-Pixeln, wird mit Rückgängig, Versionen und Sicherung gemerkt. */
+function kiOff() { const V = ST.vor; return V && V.off ? V.off : [0, 0]; }
+function kiVersetzt(c) { const [dx, dy] = kiOff(); if (!dx && !dy) return c; const v = document.createElement('canvas'); v.width = FIG.W; v.height = FIG.H; v.getContext('2d').drawImage(c, dx, dy); return v; }
+function kiOffSetzen(o) { const V = ST.vor; if (!V) return; const a = kiOff(); o = o || [0, 0]; if (a[0] === o[0] && a[1] === o[1]) return; V.off = [o[0], o[1]]; V.kiCv = null; V.geist = null; V.quelle = null; }
 /* KI-Bild in Figurgröße (für den KI-Bild-Pinsel) und als blasse, lila getönte Vorlage, die beim Zurückholen, beim KI-Bild-Pinsel
    und beim Radieren unter dem Teil zu sehen ist: so sieht man, was man zurückmalt oder wegnimmt */
-function kiBild() { const V = ST.vor; if (!V || !V.genImg) return null; if (V.kiCv) return V.kiCv; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return V.kiCv = c; }
+function kiBild() { const V = ST.vor; if (!V || !V.genImg) return null; if (V.kiCv) return V.kiCv; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, kiOff()[0], kiOff()[1], FIG.W, FIG.H); return V.kiCv = c; }
 function geist() {
  const V = ST.vor, k = kiBild(); if (!k) return null; if (V.geist) return V.geist;
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(k, 0, 0);
  x.globalCompositeOperation = 'color'; x.fillStyle = '#b99cff'; x.fillRect(0, 0, FIG.W, FIG.H); x.globalCompositeOperation = 'source-over'; return V.geist = c;
 }
 const GEIST_TOOLS = ['zurueck', 'original', 'radier'];
+/* KI-Bild im Hintergrund beim Radieren & Co. ein- und ausblenden (Inaya: bei Feinheiten stört es). Gemerkt auf dem Gerät. */
+let GEIST_AUS = false; try { GEIST_AUS = localStorage.getItem('nf-studio-geist') === '0'; } catch (e) {}
+function geistSichtbar() { return !GEIST_AUS && GEIST_TOOLS.includes(WZ.tool); }
 /* Nach einem Zurückholen-Strich: Stellen außerhalb der Passform kommen zur Passform des Entwurfs dazu */
 function zoneMitwachsen() {
  const V = ST.vor, p = ST.cur; if (!V || !p) return; const z = zoneFor(ST.g, ST.k, ST.sub), d = V.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data; let neu = 0;
@@ -38,10 +46,12 @@ function zoneMitwachsen() {
  if (!neu) return; if (!ZM.m || ZM.pid !== p.id) { ZM.pid = p.id; ZM.m = zoneStd(ST.g, ST.k, ST.sub).zone.slice(); }
  for (let i = 0; i < z.zone.length; i++) if (d[i * 4 + 3] && !(z.schutz && z.schutz[i])) ZM.m[i] = 1; ZM.v++; zmSave();
 }
-function snapshot() { const e = ST.vor.ebene; WZ.undo.push(e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H)); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
+function snapshot() { const e = ST.vor.ebene, s = e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); WZ.undo.push(s); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
+function stand() { const s = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); return s; }
+function standSetzen(s) { ST.vor.ebene.getContext('2d').putImageData(s, 0, 0); kiOffSetzen(s.off); }
 /* Rückgängig / Wiederholen (Wiederholen holt einen versehentlich zurückgenommenen Schritt wieder) */
-function wzUndo() { if (!WZ.undo.length || !ST.vor) return; const x = ST.vor.ebene.getContext('2d'); WZ.redo.push(x.getImageData(0, 0, FIG.W, FIG.H)); x.putImageData(WZ.undo.pop(), 0, 0); nachBearbeiten(); }
-function wzRedo() { if (!WZ.redo.length || !ST.vor) return; const x = ST.vor.ebene.getContext('2d'); WZ.undo.push(x.getImageData(0, 0, FIG.W, FIG.H)); x.putImageData(WZ.redo.pop(), 0, 0); nachBearbeiten(); }
+function wzUndo() { if (!WZ.undo.length || !ST.vor) return; WZ.redo.push(stand()); standSetzen(WZ.undo.pop()); nachBearbeiten(); }
+function wzRedo() { if (!WZ.redo.length || !ST.vor) return; WZ.undo.push(stand()); standSetzen(WZ.redo.pop()); nachBearbeiten(); }
 function zUndo() { if (!WZ.zundo.length) return; WZ.zredo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); ZM.pid = ST.cur.id; ZM.m = WZ.zundo.pop(); ZM.v++; zmSave(); draw(); }
 function zRedo() { if (!WZ.zredo.length) return; WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); ZM.pid = ST.cur.id; ZM.m = WZ.zredo.pop(); ZM.v++; zmSave(); draw(); }
 /* Füllen: Stempel-Abstand je Strich. Gesucht wird die nächste Stelle, an der ein ganzer Pinsel voll Stoff liegt, zuerst links/rechts
@@ -201,7 +211,7 @@ function ziehen(p) {
    for (const [ox, oy, k] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
     const qx = Math.min(W - 1, Math.max(0, ix + ox)), qy = Math.min(H - 1, Math.max(0, iy + oy)), j = (qy * W + qx) * 4, aa = base[j + 3] * k; r += base[j] * aa; g += base[j + 1] * aa; b += base[j + 2] * aa; a += aa; }
    if (a > .5) { R0 = r / a; G0 = g / a; B0 = b / a; } A0 = a; }
-  d[li] = R0; d[li + 1] = G0; d[li + 2] = B0; d[li + 3] = (!z.zone[gi] || (z.schutz && z.schutz[gi])) ? 0 : A0;
+  d[li] = R0; d[li + 1] = G0; d[li + 2] = B0; d[li + 3] = (z.schutz && z.schutz[gi]) ? 0 : A0;   /* nur Gesicht/Hände bleiben frei; außerhalb der Passform wächst sie danach mit (sonst schnitt Formen ein verschobenes Teil ab) */
  }
  e.putImageData(img, x0, y0);
 }
@@ -288,7 +298,7 @@ async function objektAusschneiden() {
     Gesicht, Haut, die eigene Hose und der Hintergrund die Punkte „gehört nicht dazu“. Klappt das nicht, bleibt die grobe Erkennung. */
  try { if (window.SAM) { toast('KI schneidet das Objekt aus … (beim ersten Mal lädt das Modell, etwas Geduld)'); const sm = await samSchnitt(V, x, H.bg); if (sm) { x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(sm, 0, 0); } } }
  catch (err) { console.warn('SAM', err); toast('Feinschnitt nicht möglich, grob ausgeschnitten.'); }
- const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); V.quelle = null;
+ const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); V.quelle = null; kiOffSetzen([0, 0]);   /* frisch ausgeschnitten = wieder an der Stelle des KI-Bilds */
  zoneMitwachsen(); nachBearbeiten(); toast('Objekt aus dem KI-Bild ausgeschnitten. Jetzt verschieben, formen oder „An den Körper“.');
 }
 /* Punkte für Segment Anything aus der groben Erkennung bestimmen und das Objekt fein ausschneiden. Gibt ein Canvas mit dem Objekt zurück. */
@@ -397,13 +407,38 @@ function adjAnwenden() {
 function adjFest() { const V = ST.vor; if (V && V.basis) { V.basis = null; V.adj = {...ADJ0}; } }
 function randSetzen(n) { const V = ST.vor; if (!V) return; V.adj = {...ADJ0, ...(V.adj || {}), rand: n}; adjAnwenden(); }
 
+/* Teil verschieben (Inaya 30.11.2026: nach dem Verschieben und Formen verrutschte das Teil bzw. wurde abgeschnitten).
+   Ohne Auswahl wandert das ganze Teil, das KI-Bild wandert mit (kiOffSetzen), sodass Vorlage, Zurückholen und KI-Bild-Pinsel genau
+   darunter liegen. Mit Zauberstab-Auswahl wandert nur die ausgewählte Stelle, der Rest bleibt liegen, die Auswahl wandert mit.
+   Nichts wird auf die alte Passform beschnitten (nur Gesicht/Hände bleiben frei), die Passform wächst stattdessen mit. */
+function moveStart() {
+ const e = ST.vor.ebene, mk = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; };
+ WZ.moveBase = mk(); WZ.moveRest = null; WZ.moveSel = WZ.sel ? WZ.sel.slice() : null;
+ if (!WZ.moveSel) { WZ.moveBase.getContext('2d').drawImage(e, 0, 0); return; }
+ const src = e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), a = new ImageData(new Uint8ClampedArray(src.data), FIG.W, FIG.H), b = new ImageData(new Uint8ClampedArray(src.data), FIG.W, FIG.H), m = WZ.moveSel;
+ for (let i = 0; i < m.length; i++) if (m[i]) b.data[i * 4 + 3] = 0; else a.data[i * 4 + 3] = 0;
+ WZ.moveBase.getContext('2d').putImageData(a, 0, 0); WZ.moveRest = mk(); WZ.moveRest.getContext('2d').putImageData(b, 0, 0);
+}
+function moveD() { return [Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1])]; }
+function moveMalen() { const x = ST.vor.ebene.getContext('2d'), [dx, dy] = moveD(); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0); x.drawImage(WZ.moveBase, dx, dy); }
+function moveEnde() {
+ moveMalen(); const [dx, dy] = moveD(), x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
+ if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }
+ if (WZ.moveSel) {                                                 /* Auswahl wandert mit */
+  const W = FIG.W, H = FIG.H, m = WZ.moveSel, n2 = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) if (m[y * W + xx]) { const X = xx + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) n2[Y * W + X] = 1; }
+  WZ.sel = n2; WZ.selV = (WZ.selV || 0) + 1;
+ } else if (dx || dy) { const o = kiOff(); kiOffSetzen([o[0] + dx, o[1] + dy]); }
+ WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen();
+}
+
 /* ---------- Zeiger ---------- */
 const stage = $('stage');
 stage.addEventListener('pointerdown', ev => {
  if (ev.target.closest('.tools,.stagebar,.raum')) return;          /* Knöpfe im Bild nicht als Malstrich werten */
  WZ.ptr.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); stage.setPointerCapture(ev.pointerId);
  if (WZ.ptr.size === 2) {                                         /* zwei Finger: zoomen und verschieben */
-  if (WZ.stroke && WZ.undo.length) { ST.vor.ebene.getContext('2d').putImageData(WZ.undo.pop(), 0, 0); WZ.stroke = false; draw(); }
+  if (WZ.stroke && WZ.undo.length) { standSetzen(WZ.undo.pop()); WZ.stroke = false; WZ.moveBase = WZ.moveRest = WZ.moveSel = null; draw(); }
   const [a, b] = [...WZ.ptr.values()], m = viewMatrix(); WZ.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, k: m.a, ox: m.e, oy: m.f}; return;
  }
  if (WZ.ptr.size > 1) return;
@@ -414,7 +449,7 @@ stage.addEventListener('pointerdown', ev => {
   WZ.pts.forEach((q, i) => { const dd = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (dd < bd) { bd = dd; bi = i; } });
   if (bi >= 0) { adjFest(); snapshot(); WZ.stroke = 'punkt'; WZ.pIdx = bi; WZ.start = WZ.pts[bi].slice(); WZ.last = p; WZ.zR = 70; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); return; }
   const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; WZ.panPunkte = true; return; }
- if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(ST.vor.ebene, 0, 0); WZ.moveBase = c; return; }
+ if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; moveStart(); return; }
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit) { adjFest(); snapshot(); WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
@@ -432,7 +467,7 @@ stage.addEventListener('pointermove', ev => {
  }
  if (WZ.stroke === 'punkt') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); const s0 = WZ.start, R = WZ.zR * .6; let dx = WZ.last[0] - s0[0], dy = WZ.last[1] - s0[1]; const m = Math.hypot(dx, dy); if (m > R) { dx *= R / m; dy *= R / m; } WZ.pts[WZ.pIdx] = [s0[0] + dx, s0[1] + dy]; draw(); }); return; }
  if (WZ.pan && WZ.panPunkte && !WZ.nachPinch) { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); return; }
- if (WZ.stroke === 'move') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; const x = ST.vor.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(WZ.moveBase, Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1])); draw(); }); return; }
+ if (WZ.stroke === 'move') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; moveMalen(); draw(); }); return; }
  if (WZ.stroke === 'skizze') { const p = toFig(ev); skDab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'zone' || WZ.stroke === 'mark') { const p = toFig(ev); dab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke) { const p = toFig(ev); if (WZ.tool === 'formen') { if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); draw(); }); } else { dab(WZ.last[0], WZ.last[1], p[0], p[1]); draw(); } WZ.last = p; return; }
@@ -445,12 +480,10 @@ const ende = ev => {
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
  if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
-  if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } const x = ST.vor.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(WZ.moveBase, Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1]));
-  const z = zoneFor(ST.g, ST.k, ST.sub), img = x.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < z.zone.length; i++) if (!z.zone[i] || (z.schutz && z.schutz[i])) img.data[i * 4 + 3] = 0; x.putImageData(img, 0, 0);
-  WZ.moveBase = null; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; nachBearbeiten(); return; }
+  if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } moveEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
  if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); zmSave(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
- if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original')) zoneMitwachsen();
+ if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'formen')) zoneMitwachsen();
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; } WZ.stroke = false; nachBearbeiten(); }
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
@@ -489,6 +522,8 @@ const ICO = {
  aufheben: '<path d="M6 6l12 12M18 6L6 18"/>',
  saeubern: '<path d="M3 21l7-7"/><path d="M14 4l6 6-6 6-6-6z"/><path d="M5 6l.6 1.4L7 8l-1.4.6L5 10l-.6-1.4L3 8l1.4-.6zM18 17l.6 1.4L20 19l-1.4.6L18 21l-.6-1.4L16 19l1.4-.6z"/>',
  ausschneiden: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M12 7c2.5 0 4 1.6 4 3.5S14 15 12 17c-2-2-4-4.6-4-6.5S9.5 7 12 7z"/>',
+ vorlage: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"/><path d="M7 15l3-3 2 2 3-4 3 5"/>',
+ vorlageAus: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"/><path d="M7 15l3-3 2 2 3-4 3 5"/><path d="M3 21L21 3"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
 /* Pinselgröße 1 bis 80 px, der Regler ist unten fein abgestuft (für enge Spalten), oben grob */
@@ -496,7 +531,7 @@ const reglerZuGroesse = v => Math.max(1, Math.round(Math.exp(v / 100 * Math.log(
 const groesseZuRegler = g => Math.round(Math.log(Math.max(1, g)) / Math.log(80) * 100);
 const svgI = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const TOOLINFO = {
- hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], verschieben: ['Teil verschieben', 'das ganze Teil mit dem Finger nach links, rechts, oben oder unten schieben'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
+ hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], verschieben: ['Teil verschieben', 'das Teil frei mit dem Finger verschieben (mit Zauberstab-Auswahl nur die ausgewählte Stelle); das KI-Bild wandert mit'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
  original: ['KI-Bild-Pinsel', 'malt das KI-Bild genau so zurück, wie es ist (blass lila im Hintergrund zu sehen)'], formen: ['Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich'], kante: ['Kante', 'radiert nur, was über die Linie der Figur hinausragt'],
  fuellen: ['Füllen', 'Lücken am Körper schließen: Stoff aus dem KI-Bild, sonst von nebenan'], muster: ['Musterstift', 'im Stoff anfangen und weiterziehen: malt das Muster weiter (ohne KI)'],
  markieren: ['Markieren', 'Stelle markieren, dann zeichnet die KI nur dort neu'], zauber: ['Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe'],
@@ -523,13 +558,15 @@ function paintTools() {
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
  el.innerHTML = `${['hand', 'verschieben', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'].map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
+  ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
   ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ST.vor && ST.vor.genImg ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
  if (t.dataset.toolClean) return kantenSaeubern();
  if (t.dataset.toolCut) return objektAusschneiden();
  if (t.dataset.skweg) { skWeg(); draw(); return paintTools(); }
