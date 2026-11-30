@@ -62,6 +62,7 @@ async function draw() {
  }
  if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
  if (!ST.figAus) cx.drawImage(img, 0, 0);
+ if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && GEIST_TOOLS.includes(WZ.tool)) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
  if (ST.show) cx.drawImage(ST.show, 0, 0);
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
@@ -341,7 +342,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22abad13c';
+const STUDIO_BUILD = 'a22abfde8f';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
