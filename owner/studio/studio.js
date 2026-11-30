@@ -3,6 +3,8 @@
    KI-Entwurf (Cloudflare oder Mac), Prüfungen, Versionen, Frau ↔ Mann, Freigabe für den Shop. */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+/* Hintergrund im Bild (Inaya 30.11.2026: dunkle Jacke auf dunklem Grund nicht zu sehen): 'd' dunkel, 'w' hell, 'k' Karo (durchsichtig), gemerkt auf dem Gerät */
+let BGW = 'd'; try { BGW = localStorage.getItem('nf-studio-bg') || 'd'; } catch (e) {}
 const ST = {g: 'frau', k: 'oberteil', sub: null, zone: true, fit: 'zone', projects: [], cur: null, refImgs: {}, fig: {}, figData: {}};
 const cv = $('cv'), cx = cv.getContext('2d');
 let toastT;
@@ -72,7 +74,7 @@ async function draw() {
   $('zinfo').textContent = 'Grundfigur bearbeiten: wegradieren, mit dem Zauberstab weiße Reste wählen und entfernen, Original-Pinsel holt zurück. Zwei Finger zoomen.'; return;
  }
  if (kat.frei) {                                                    /* Avatar-/Begleiter-Design: keine Grundfigur darunter, Karomuster = durchsichtig */
-  const z = zoneFor(ST.g, ST.k, ST.sub), f = kat.frei; cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = karo(); cx.fillRect(f.x, f.y, f.w, f.h);
+  const z = zoneFor(ST.g, ST.k, ST.sub), f = kat.frei; cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = BGW === 'w' ? '#f2f0f4' : BGW === 'd' ? '#141218' : karo(); cx.fillRect(f.x, f.y, f.w, f.h);
   if (kat.pet && !ST.roh && !ST.figAus) { cx.globalAlpha = .92; petMalen(cx, ST.sub); cx.globalAlpha = 1; }   /* Begleiter darunter (Auge-Knopf blendet ihn aus) */
   if (ST.roh) cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H);
   else { if (ST.vor && ST.vor.genImg && typeof geistSichtbar === 'function' && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }
@@ -90,6 +92,7 @@ async function draw() {
  }
  const img = await figur(ST.g), z = zoneFor(ST.g, ST.k, ST.sub);
  cx.clearRect(0, 0, FIG.W, FIG.H);
+ if (!ST.figAus && BGW !== 'd') { cx.fillStyle = BGW === 'w' ? '#f2f0f4' : karo(); cx.fillRect(0, 0, FIG.W, FIG.H); }   /* heller oder Karo-Hintergrund */
  if (ST.figAus) {                                                  /* Figur ausgeblendet: Karomuster, damit man sieht, was durchsichtig ist */
   cx.fillStyle = karo(); cx.fillRect(0, 0, FIG.W, FIG.H);
  }
@@ -134,6 +137,7 @@ function paintKats() {
  if (!subs.length) ST.sub = null;
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g)); requestAnimationFrame(() => { const h0 = getComputedStyle(document.documentElement).getPropertyValue('--stageh'); topH(); if (getComputedStyle(document.documentElement).getPropertyValue('--stageh') !== h0) draw(); });
+ $('b-bg').hidden = !!kat.raum; $('b-bg').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>${BGW === 'd' ? '<path d="M3.5 3.5h17v17h-17z" fill="currentColor" opacity=".85"/>' : BGW === 'k' ? '<path d="M3.5 3.5h5.7v5.7H3.5zM14.8 3.5h5.7v5.7h-5.7zM9.2 9.2h5.6v5.6H9.2zM3.5 14.8h5.7v5.7H3.5zM14.8 14.8h5.7v5.7h-5.7z" fill="currentColor"/>' : ''}</svg>`;
  $('b-figed').hidden = !!(kat.frei || kat.raum); $('b-figed').classList.toggle('on', !!ST.figEdit);
  if (kat.frei) ST.zone = false; $('b-zone').hidden = !!(kat.frei || kat.raum); $('b-fig').hidden = !!((kat.frei && !kat.pet) || kat.raum);
  $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus);
@@ -327,13 +331,14 @@ async function shrink(file) {
 
 /* ---------- Bedienung ---------- */
 document.addEventListener('click', async e => {
- const t = e.target.closest('[data-kiload],[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig,#b-figed'); if (!t) return;
- if (ST.figEdit && !t.closest('#b-figed,#panel,#tools')) return toast('Erst die Grundfigur speichern oder abbrechen.');
+ const t = e.target.closest('[data-kiload],[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig,#b-figed,#b-bg'); if (!t) return;
+ if (ST.figEdit && !t.closest('#b-figed,#b-bg,#panel,#tools')) return toast('Erst die Grundfigur speichern oder abbrechen.');
  if (t.dataset.kiload) { if (ST.vor && !confirm('Das aktuelle, ungespeicherte Teil wird ersetzt. Weiter?')) return; return kiLaden(t.dataset.kiload); }
  if (t.dataset.ki) { [KI.provider, KI.model] = t.dataset.ki.split('|'); return paintPanel(); }
  if (t.dataset.vers) { const v = ST.cur.versions.find(x => x.id === t.dataset.vers); ST.vor = null; ST.roh = null; ST.showV = v.id; ST.show = await versLayer(v); draw(); return paintPanel(); }
  if (t.id === 'b-zone') { ST.zone = !ST.zone; paintKats(); return draw(); }
  if (t.id === 'b-fig') { ST.figAus = !ST.figAus; paintKats(); return draw(); }
+ if (t.id === 'b-bg') { BGW = BGW === 'd' ? 'w' : BGW === 'w' ? 'k' : 'd'; try { localStorage.setItem('nf-studio-bg', BGW); } catch (err) {} if (ST.figEdit) { ST.figEdit.bg = BGW; paintPanel(); } paintKats(); toast(BGW === 'w' ? 'Hintergrund hell' : BGW === 'k' ? 'Hintergrund Karo (durchsichtig)' : 'Hintergrund dunkel'); return draw(); }
  if (t.id === 'b-figed') return ST.figEdit ? figEditEnde(false) : figEditStart();
  if (t.id === 'b-fit') { ST.fit = ST.fit === 'zone' ? 'ganz' : 'zone'; ST.view = null; paintKats(); return draw(); }
  if (t.dataset.k || t.dataset.sub || t.dataset.g) {
@@ -443,7 +448,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d79e33a';
+const STUDIO_BUILD = 'a22d87a3d7';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
@@ -481,7 +486,7 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
 async function figEditStart() {
  if (ST.vor && !confirm('Das offene, ungespeicherte Teil wird dafür geschlossen. Weiter?')) return;
  const g = ST.g, cur = await figur(g), orig = await loadImg(`figuren/${g}.png?v=4`), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(cur, 0, 0);
- ST.figEdit = {g, cur: ST.cur, zone: ST.zone, bg: 'd', tool: WZ.tool}; ST.cur = null; ST.zone = false; ST.roh = null; ST.showV = null; markWeg && markWeg();
+ ST.figEdit = {g, cur: ST.cur, zone: ST.zone, bg: BGW, tool: WZ.tool}; ST.cur = null; ST.zone = false; ST.roh = null; ST.showV = null; markWeg && markWeg();
  ST.vor = {ebene: c, genImg: orig, checks: [], seed: 0, prompt: '', figEdit: 1}; ST.show = c; WZ.undo = []; WZ.redo = []; WZ.sel = null; WZ.selMode = null; WZ.tool = 'radier';
  paintKats(); draw(); paintPanel(); paintTools();
 }
@@ -526,5 +531,5 @@ async function figOriginal() {
  figNeu(F.g); WZ.undo = []; await figur(F.g); figEditEnde(true); toast('Wieder die Original-Datei');
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-fe]'); if (!t || !ST.figEdit) return; const a = t.dataset.fe;
- if (a.startsWith('bg-')) { ST.figEdit.bg = a.slice(3); draw(); return paintPanel(); }
+ if (a.startsWith('bg-')) { ST.figEdit.bg = BGW = a.slice(3); try { localStorage.setItem('nf-studio-bg', BGW); } catch (err) {} paintKats(); draw(); return paintPanel(); }
  if (a === 'weiss') return figWeissWeg(); if (a === 'save') return figSpeichern(); if (a === 'cancel') return figEditEnde(false); if (a === 'reset') return figOriginal(); });
