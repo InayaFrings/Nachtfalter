@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='4e9c707a754f';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='7b09c309903a';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -23083,17 +23083,24 @@ const PET_KINDS = {
 };
 const PET_IDS = ['katze', 'fled', 'hase', 'rabe'];
 /* Seit v646: Inayas zweites Blatt mit vier Figuren (Katze von ihr gelborange gewünscht, ein Ohr und Schwanzspitze pink) als Bilder in pwa/pets/, freigestellt. Box = Lage im 200×200-Feld, Boden bei y≈180 */
-const PET_IMG = Object.fromEntries(['katze', 'fled', 'hase', 'rabe'].map(k => [k, {src:`/pwa/pets/${k}.webp?v=646`, x:10, y:2, w:180, h:178}]));
-PET_IMG.fled.src = '/pwa/pets/fled.webp?v=650'; PET_IMG.katze.src = '/pwa/pets/katze.webp?v=650'; /* v650: Fledermaus und Katze nach Inayas neuen Zeichnungen (Fledermaus hell-/dunkellila, Katze orange/pink) */
+/* v1108 (Inaya): neue Begleiter aus ihrem Blatt (Flicken-Plüsch in Schwarz-Weiß mit Knopfaugen), Bild im Seitenverhältnis 180:178, Füße unten */
+const PET_IMG = Object.fromEntries(['katze', 'fled', 'hase', 'rabe'].map(k => [k, {src:`/pwa/pets/${k}.webp?v=1108`, x:10, y:2, w:180, h:178}]));
 /* v648: Bilder einmal laden und dekodiert halten, sonst blitzen sie bei jedem Neuzeichnen kurz leer auf */
 const PET_PRE = Object.values(PET_IMG).map(I => { const i = new Image(); i.decoding = 'async'; i.src = I.src; i.decode?.().catch(() => {}); return i; });
 /* v657: Schlafen = das runde Auge geht zu (Fell-Fleck + Lidstrich), das X-Auge bleibt (Inaya). [x, y, r, Fellfarbe] im 200er-Feld */
-const PET_EYE = {katze:[97.5, 93.7, 6.9, '#d9945a'], fled:[89.4, 68.5, 8.4, '#cdbadf'], hase:[87.1, 74.2, 6.6, '#d7cbcc'], rabe:[96, 61.3, 8.4, '#2b2a2e']};
-const petLash = (k, col) => { const e = PET_EYE[k]; if (!e) return ''; const [x, y, r] = e; /* v659: Wimpern auch am offenen Auge (Inaya) */
+/* v1108: Knopfaugen. PET_EYE = Auge für Gefühle (Träne, Braue) + Fellfarbe, PET_EYES2 = alle Knopfaugen (Schlafen: Stoff darüber, zugenähtes Lid) */
+const PET_EYE = {katze:[110, 49, 9, '#272424'], fled:[123.5, 71.5, 7.5, '#302c2d'], hase:[118.5, 73.5, 7, '#bdb2b1'], rabe:[98.5, 43.5, 7.5, '#201d1e']};
+const PET_EYES2 = {katze:[[71.5, 57.5, 9], [110, 49, 9]], fled:[[88.5, 71.5, 7.5], [123.5, 71.5, 7.5]], hase:[[86, 81, 7], [118.5, 73.5, 7]], rabe:[[98.5, 43.5, 7.5]]};
+/* dunkles Fell (Original oder gewählte Farbe): helle Linien für Lid, Braue */
+const petDk = (k, col) => { const e = PET_EYE[k]; if (!e) return false; const c = hexOk(col) ? petTintHex(e[3], petTintT(k, col)) : e[3], n = parseInt(c.slice(1), 16); return (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255 < .4; };
+const petLash = (k, col) => ''; /* v1108: Knopfaugen ohne Wimpern */
+const petLashOld = (k, col) => { const e = PET_EYE[k]; if (!e) return ''; const [x, y, r] = e; /* v659: Wimpern auch am offenen Auge (Inaya) */
   return `<path class="plash" d="${[-128, -90, -52].map(a => { const t = a * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return `M${(x + c * (r - .4)).toFixed(1)} ${(y + s * (r - .4)).toFixed(1)}L${(x + c * (r + 3.2)).toFixed(1)} ${(y + s * (r + 3.2)).toFixed(1)}`; }).join('')}" fill="none" stroke="${k === 'rabe' || petDarkA(col) > .5 ? '#e8e4f4' : '#141016'}" stroke-width="2" stroke-linecap="round"/>`; };
-const petLid = (k, col) => { const e = PET_EYE[k]; if (!e) return ''; const [x, y, r] = e, c = col ? petTintHex(e[3], petTintT(k, col)) : e[3], w = r * .95; return `<g class="plid"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${x - w} ${y - 1}Q${x} ${y + r * .8} ${x + w} ${y - 1}M${x - w * .55} ${y + r * .35}l-2 3M${x} ${y + r * .45}v3.4M${x + w * .55} ${y + r * .35}l2 3" fill="none" stroke="${k === 'rabe' || petDarkA(col) > .5 ? '#e8e4f4' : '#141016'}" stroke-width="2" stroke-linecap="round"/></g>`; };
+const petLid = (k, col) => { const e = PET_EYE[k]; if (!e) return ''; const c = hexOk(col) ? petTintHex(e[3], petTintT(k, col)) : e[3], ln = petDk(k, col) ? '#e8e4f4' : '#141016';
+  return `<g class="plid">${(PET_EYES2[k] || []).map(([x, y, r]) => { const R = r * 1.08, w = R * .82; return `<circle cx="${x}" cy="${y}" r="${R}" fill="${c}" stroke="#141016" stroke-width="1.2"/><path d="M${x - w} ${y}Q${x} ${y + R * .55} ${x + w} ${y}M${x - w * .5} ${y + R * .22}l-1.4 2.6M${x} ${y + R * .3}v2.8M${x + w * .5} ${y + R * .22}l1.4 2.6" fill="none" stroke="${ln}" stroke-width="1.7" stroke-linecap="round"/>`; }).join('')}</g>`; };
+const petLidOld = (k, col) => { const e = PET_EYE[k]; if (!e) return ''; const [x, y, r] = e, c = col ? petTintHex(e[3], petTintT(k, col)) : e[3], w = r * .95; return `<g class="plid"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${x - w} ${y - 1}Q${x} ${y + r * .8} ${x + w} ${y - 1}M${x - w * .55} ${y + r * .35}l-2 3M${x} ${y + r * .45}v3.4M${x + w * .55} ${y + r * .35}l2 3" fill="none" stroke="${k === 'rabe' || petDarkA(col) > .5 ? '#e8e4f4' : '#141016'}" stroke-width="2" stroke-linecap="round"/></g>`; };
 /* hs/hr = Größe und Neigung der Kopf-Deko, ns = Größe der Hals-Deko (v647) */
-const PET_ANCH = {katze:{hat:[102, 40], hs:1.08, hr:-23, neck:[117, 103, 22], ns:.9, nr:-11}, fled:{hat:[114, 33], hs:1.0, hr:0, neck:[113, 97, 20], ns:.9, nr:0, nsy:.75}, hase:{hat:[103, 18], hs:.95, hr:1, neck:[105, 91, 21], ns:.9, nr:3}, rabe:{hat:[88, 21], hs:.95, hr:-4, neck:[97, 88, 20], ns:.9, nr:-15}}; /* v694: je Tier neu ausgemessen (Kopf oben, Hals = Naht zwischen Kopf und Körper) */ /* nr = Neigung der Hals-Deko (v651), nsy = flacher (v652) */
+const PET_ANCH = {katze:{hat:[90, 31], hs:1.0, hr:-8, neck:[95, 83, 22], ns:.9, nr:-6}, fled:{hat:[106, 42], hs:1.0, hr:0, neck:[106, 95, 36], ns:.9, nr:0}, hase:{hat:[103, 51], hs:.85, hr:-12, neck:[103, 98, 25], ns:.9, nr:-6}, rabe:{hat:[100, 24], hs:.85, hr:-5, neck:[90, 84, 36], ns:.9, nr:-6}}; /* v1108: neue Begleiter neu ausgemessen */ /* v694: je Tier neu ausgemessen (Kopf oben, Hals = Naht zwischen Kopf und Körper) */ /* nr = Neigung der Hals-Deko (v651), nsy = flacher (v652) */
 /* Zuhause: Hintergrund der Pet-Szene (viewBox 0 0 400 300) */
 const PET_BGS = {
   gruft:() => `<rect width="400" height="300" fill="#17151c"/>${Array.from({length:6}, (_, r) => Array.from({length:7}, (_, c) => `<rect x="${c * 62 - (r % 2) * 31}" y="${r * 34}" width="60" height="32" rx="3" fill="#201d27" stroke="#0e0c12" stroke-width="2"/>`).join('')).join('')}<rect y="214" width="400" height="86" fill="#100e14"/><path d="M0 214H400" stroke="#2c2834" stroke-width="3"/>
@@ -23105,7 +23112,7 @@ const PET_BGS = {
 };
 /* ---------- v752 (Inaya): Halsbänder genau am Hals, neue Halsbänder und Kopfbedeckungen, Dreck, Gefühle ---------- */
 /* Hals je Tier als Kurve L–C–R im 200er-Feld (gemessen an der Umrisslinie unter dem Kinn). Bänder werden an der Umrisslinie des Tiers abgeschnitten (Maske pmk-<art>), darum sind sie nie länger als der Hals. */
-const PET_NK = {katze:{L:[101, 110.5], C:[120, 111], R:[139, 103.5]}, fled:{L:[93, 99.5], C:[112, 104], R:[131, 99.5]}, hase:{L:[92, 93], C:[107, 96.5], R:[122, 93]}, rabe:{L:[70.5, 92], C:[88, 96], R:[105, 91], dk:1}};
+const PET_NK = {katze:{L:[84, 79], C:[95, 83], R:[106, 78], dk:1}, fled:{L:[88, 91], C:[106, 95], R:[124, 91], dk:1}, hase:{L:[91, 95], C:[103, 98], R:[116, 93]}, rabe:{L:[72, 80], C:[90, 84], R:[108, 78], dk:1}}; /* v1108 */
 const nkP = (N, t, o = 0) => { const {L, C, R} = N, u = 1 - t, x = u * u * L[0] + 2 * u * t * C[0] + t * t * R[0], y = u * u * L[1] + 2 * u * t * C[1] + t * t * R[1];
   const dx = 2 * u * (C[0] - L[0]) + 2 * t * (R[0] - C[0]), dy = 2 * u * (C[1] - L[1]) + 2 * t * (R[1] - C[1]), l = Math.hypot(dx, dy) || 1; return [x - dy / l * o, y + dx / l * o]; };
 const nkLine = (N, o = 0, a = -.14, b = 1.14) => { let d = ''; for (let i = 0; i <= 28; i++) { const [x, y] = nkP(N, a + (b - a) * i / 28, o); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return d; };
@@ -23155,16 +23162,15 @@ const PET_DECO = {
   bg:{gruft:{n:'Gruft', lv:1}, mondnacht:{n:'Mondnacht', lv:3}, friedhof:{n:'Friedhof', lv:5}, bibliothek:{n:'Alte Bibliothek', lv:7}, kerzen:{n:'Kerzenzimmer', lv:11}},
 };
 /* Dreck (Sauber unter 75/50/25): Schlammflecken auf dem Fell, ganz dreckig mit Fliegen und Stinkewolken. Flecken je Tier [x, y, r], abgeschnitten am Umriss */
-const PET_DIRT = {
-  katze:[[118, 142, 7], [140, 163, 6], [101, 124, 4.5], [86, 168, 6], [128, 77, 5], [54, 150, 5], [148, 140, 4.5], [110, 168, 4], [78, 62, 4.5], [113, 54, 4], [64, 128, 4], [131, 124, 4]],
-  fled:[[104, 140, 7], [123, 160, 6], [97, 166, 5], [123, 118, 4.5], [72, 58, 4.5], [140, 110, 5], [58, 120, 4.5], [112, 106, 3.6], [130, 45, 4.5], [84, 113, 4], [100, 46, 4], [150, 70, 4]],
-  hase:[[106, 140, 7], [86, 160, 6], [126, 166, 5.5], [99, 113, 4.5], [119, 52, 4.5], [58, 108, 5], [147, 100, 5], [116, 124, 4], [86, 45, 4], [72, 172, 4.5], [140, 175, 4], [96, 60, 3.6]],
-  rabe:[[96, 130, 7], [77, 150, 6], [118, 120, 5.5], [62, 112, 4.5], [104, 160, 5], [88, 74, 4.5], [50, 82, 4.5], [134, 140, 5], [84, 104, 4], [110, 52, 4], [68, 170, 4], [128, 160, 4]],
-};
+const PET_DIRT = { /* v1108: auf den neuen Körpern verteilt */
+  fled:[[84,147,7],[138,54,6],[66,57,4.5],[135,114,6],[132,165,5],[90,99,5],[102,63,4.5],[114,138,4],[144,87,4.5],[66,111,4],[105,162,4],[138,141,4]],
+  katze:[[64,154,7],[94,43,6],[133,157,4.5],[103,103,6],[97,169,5],[58,46,5],[94,136,4.5],[88,73,4],[118,136,4.5],[85,115,4],[76,169,4],[118,169,4]],
+  hase:[[81,155,7],[105,68,6],[132,167,4.5],[117,119,6],[66,71,5],[108,146,5],[99,95,4.5],[87,128,4],[102,167,4.5],[129,143,4],[99,113,4],[117,161,4]],
+  rabe:[[119,123,7],[80,36,6],[71,96,4.5],[113,72,6],[83,132,5],[113,39,5],[128,153,4.5],[83,66,4],[101,99,4.5],[128,96,4],[104,141,4],[62,60,4]]};
 const petDirtLv = p => { const c = petVals(p).c; return c < 25 ? 3 : c < 50 ? 2 : c < 75 ? 1 : 0; };
 const blobPath = (x, y, r, s) => { const n = 9, pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + s, rr = r * (.72 + .45 * Math.abs(Math.sin(s * 3.7 + i * 2.3))); pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * .82]); }
   return 'M' + pts.map((p, i) => { const q = pts[(i + 1) % n]; return `${p[0].toFixed(1)} ${p[1].toFixed(1)}Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${((p[0] + q[0]) / 2).toFixed(1)} ${((p[1] + q[1]) / 2).toFixed(1)}`; }).join('T') + 'Z'; };
-function petDirtSVG(k, lv){ if (!lv) return ''; const S = PET_DIRT[k] || PET_DIRT.hase, n = [0, 4, 8, 12][lv], dk = k === 'rabe', c1 = dk ? '#a8916c' : '#7a5634', c2 = dk ? '#8a7656' : '#5c3e24';
+function petDirtSVG(k, lv){ if (!lv) return ''; const S = PET_DIRT[k] || PET_DIRT.hase, n = [0, 4, 8, 12][lv], dk = k !== 'hase', c1 = dk ? '#a8916c' : '#7a5634', c2 = dk ? '#8a7656' : '#5c3e24';
   let g = ''; S.slice(0, n).forEach(([x, y, r], i) => { g += `<path d="${blobPath(x, y, r, i * 1.3 + 1)}" fill="${i % 2 ? c2 : c1}" opacity=".88"/>`;
     for (let j = 0; j < 3; j++) { const a = i * 2.1 + j * 2.2, d = r + 2.2 + j * 1.3; g += `<circle cx="${(x + Math.cos(a) * d).toFixed(1)}" cy="${(y + Math.sin(a) * d).toFixed(1)}" r="${(1.4 - j * .3).toFixed(1)}" fill="${c2}" opacity=".88"/>`; } });
   let out = `<g mask="url(#pmk-${k})">${g}</g>`;
@@ -23189,7 +23195,7 @@ function petEmo(p){ const v = petVals(p);
   if (v.e >= 75 && v.p >= 60 && v.f >= 50) return v.p >= 85 && Object.values(v).every(x => x >= 70) ? 'happy' : 'playful';
   return Object.values(v).every(x => x >= 60) ? 'happy' : 'ok'; }
 /* Denkblase je Tier (oben rechts neben dem Kopf) und was darin steht */
-const PET_BUB = {katze:[182, 18], fled:[172, 34], hase:[166, 24], rabe:[160, 28]};
+const PET_BUB = {katze:[160, 22], fled:[172, 24], hase:[160, 40], rabe:[168, 30]}; /* v1108 */
 const PET_BUBI = {play:'<path d="M12 12c-2-4-6-6-9-4 1 4 5 6 9 4zM12 12c2-4 6-6 9-4-1 4-5 6-9 4zM12 12c-1.5 3-4.5 5-7 4 .8-3 3.6-4.6 7-4zM12 12c1.5 3 4.5 5 7 4-.8-3-3.6-4.6-7-4z" fill="#f4e6a8"/><path d="M12 9v7"/>',
   feed:'<circle cx="9" cy="14" r="5" fill="#8a52c8"/><circle cx="15.5" cy="12" r="4.4" fill="#b08ae0"/><path d="M12 7q2-4 5-4" stroke="#3e6a2a"/>',
   sleep:'<path d="M19 14.5A7.5 7.5 0 1 1 10 4.6a6 6 0 0 0 9 9.9z" fill="#f4dc78"/>', bath:'<circle cx="8" cy="15" r="4" fill="#cfe6f5"/><circle cx="15.5" cy="9" r="3" fill="#cfe6f5"/><circle cx="18" cy="16.5" r="2" fill="#cfe6f5"/>'};
@@ -23198,8 +23204,8 @@ function petEmoSVG(k, m){ const E = PET_EMO[m], e = PET_EYE[k]; let o = '';
     o += `<g class="pbub" filter="url(#pdrough)"><circle cx="${(bx + hx) / 2 + 2}" cy="${by + 22}" r="2.4" fill="#f7f4ee" stroke="${PET_INK}" stroke-width="1.4"/><circle cx="${bx - 9}" cy="${by + 16}" r="3.6" fill="#f7f4ee" stroke="${PET_INK}" stroke-width="1.5"/><ellipse cx="${bx}" cy="${by}" rx="17" ry="14" fill="#f7f4ee" stroke="${PET_INK}" stroke-width="1.8"/>
       <g transform="translate(${bx - 11} ${by - 11}) scale(.92)" fill="none" stroke="${PET_INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${PET_BUBI[E.a]}</g></g>`; }
   if (e && (m === 'sad' || m === 'bored')) { const [x, y, r] = e; if (m === 'sad') o += `<path d="M${x + r * .3} ${y + r + 2.5}c-2.4 3.6 -3.2 5.4 -3.2 6.8a3.2 3.2 0 0 0 6.4 0c0 -1.4 -.8 -3.2 -3.2 -6.8z" fill="#8fc4ee" stroke="${PET_INK}" stroke-width="1.3"/>`;
-    o += `<path d="M${x - r - 1} ${y - r - 4.5}L${x + r * .6} ${y - r - 2}" stroke="${k === 'rabe' ? '#e8e4f4' : PET_INK}" stroke-width="2.2" stroke-linecap="round"/>`; }
-  if (e && m === 'tired') { const [x, y, r, c] = e; o += `<path d="M${x - r} ${y + .5}A${r} ${r} 0 0 1 ${x + r} ${y + .5}Z" fill="${c}"/><path d="M${x - r} ${y + .5}H${x + r}" stroke="${k === 'rabe' ? '#e8e4f4' : PET_INK}" stroke-width="2" stroke-linecap="round"/>`; }
+    o += `<path d="M${x - r - 1} ${y - r - 4.5}L${x + r * .6} ${y - r - 2}" stroke="${petDk(k) ? '#e8e4f4' : PET_INK}" stroke-width="2.2" stroke-linecap="round"/>`; }
+  if (e && m === 'tired') { const [x, y, r, c] = e; o += `<path d="M${x - r} ${y + .5}A${r} ${r} 0 0 1 ${x + r} ${y + .5}Z" fill="${c}"/><path d="M${x - r} ${y + .5}H${x + r}" stroke="${petDk(k) ? '#e8e4f4' : PET_INK}" stroke-width="2" stroke-linecap="round"/>`; }
   if (m === 'happy' || m === 'playful') { const [hx, hy] = PET_ANCH[k]?.hat || [110, 30], sp = (x, y, s) => `<path d="M${x} ${y - 5 * s}C${x + s} ${y - s} ${x + s} ${y - s} ${x + 5 * s} ${y}C${x + s} ${y + s} ${x + s} ${y + s} ${x} ${y + 5 * s}C${x - s} ${y + s} ${x - s} ${y + s} ${x - 5 * s} ${y}C${x - s} ${y - s} ${x - s} ${y - s} ${x} ${y - 5 * s}Z" fill="#f4dc78" stroke="${PET_INK}" stroke-width="1.2" stroke-linejoin="round"/>`;
     o += `<g filter="url(#pdrough)">${m === 'happy' ? sp(hx - 52, hy + 30, 1) + sp(hx + 48, hy + 44, .8) : sp(hx - 50, hy + 26, .9) + `<path d="M${hx - 44} ${hy + 44}l-6 3M${hx - 42} ${hy + 52}l-7 0" stroke="${PET_INK}" stroke-width="1.8" stroke-linecap="round"/>`}</g>`; }
   return o; }
@@ -23208,8 +23214,8 @@ const petMaskDefs = k => { const I = PET_IMG[k]; return `<filter id="pmkf" x="0"
 const PET_DRAW = Object.fromEntries(Object.entries(PET_IMG).map(([k, I]) => [k, (m, nk = '', ht = '', dt = '', col = '', col2 = '') => `<g class="pbody"><image href="${I.src}" x="${I.x}" y="${I.y}" width="${I.w}" height="${I.h}" preserveAspectRatio="xMidYMid meet"/>${col ? petTintSVG(k, col) : ''}${col2 ? petTintSVG(k, col2, 1) : ''}${col ? petFaceSVG(k, col) : ''}${dt}${m === 'sleep' ? petLid(k, col) : petLash(k, col)}${nk}${ht}${m === 'love' ? '<g class="plove" fill="#e8436e" stroke="#141016" stroke-width="1.6"><path d="M160 40c-6-6-14 2-8 8l8 8 8-8c6-6-2-14-8-8z"/><path d="M38 58c-4-4-10 1-5 5l5 5 5-5c5-4-1-9-5-5z"/></g>' : ''}</g>`]));
 /* v847: Fellfarbe der Begleiter (Inaya). Maske pwa/pets/<art>_fell.webp (weiß = Fell, aus ihrer Zeichnung ausgeschnitten: Augen, Schnabel, Krallen,
    pinke/lila Akzente und Umrisse bleiben). Helligkeit relativ zur mittleren Fellhelligkeit PET_LB, damit Schatten, Flicken und Nähte sichtbar bleiben. */
-const PET_LB = {katze:[.657, .291], fled:[.746, .323], hase:[.825, .729], rabe:[.145, .225]}, PET_MK = (k, i) => `/pwa/pets/${k}_${i ? 'akz' : 'fell'}.webp?v=852`; /* mittlere Helligkeit (Luma) von Fell [0] und Details [1] je Art; v852: zweite Maske für Details (Inaya) */
-const PET_C2 = {katze:'#e0409a', fled:'#5a3f7a', hase:'#b5b3e6', rabe:'#e0308f'};
+const PET_LB = {katze:[.143, .604], fled:[.176, .63], hase:[.708, .215], rabe:[.116, .485]}, PET_MK = (k, i) => `/pwa/pets/${k}_${i ? 'akz' : 'fell'}.webp?v=1108`; /* v1108: neue Begleiter, Fell = Hauptstoff, Details = Ohren innen, Flicken, Herz, Schnabel (Hase: dunkle Flicken) */ /* mittlere Helligkeit (Luma) von Fell [0] und Details [1] je Art; v852: zweite Maske für Details (Inaya) */
+const PET_C2 = {katze:'#a39898', fled:'#a99e9e', hase:'#3b3637', rabe:'#827a7b'};
 const PET_COLS = ROOM_COLS.filter(([c]) => c !== '#4a2e1e').concat([['#e0a040', 'Orange'], ['#f0e6d0', 'Creme']]);
 function petTintT(k, c, i = 0){ const n = parseInt(c.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
   let h = 0; if (d) h = (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
@@ -23227,7 +23233,7 @@ function petTintSVG(k, c, i = 0){ const I = PET_IMG[k], T = petTintT(k, c, i), i
   return `<defs><filter id="ptf-${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/><feComponentTransfer>${['R', 'G', 'B'].map((ch, j) => `<feFuncR type="table" tableValues="${tab[j].join(' ')}"/>`.replace(/feFuncR/g, 'feFunc' + ch)).join('')}</feComponentTransfer></filter><mask id="ptm-${k}${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><image href="${PET_MK(k, i)}" ${box}/></mask></defs><g mask="url(#ptm-${k}${i})"><image href="${I.src}" ${box} filter="url(#ptf-${id})"/></g>`; }
 /* v885: dunkles Fell (Inaya): NUR Augen und Nase werden hell (keine Umrisse, keine Nähte; weiße Linien überall gefielen ihr in v883 nicht). Dunkle Linien
    ihrer Zeichnung innerhalb kleiner Kreise um rundes Auge, X-Auge und Nase (PET_FACE, im 200er-Feld) in Hell-Lavendel, je dunkler das Fell, desto deutlicher (petDarkA). */
-const PET_FACE = {katze:[[139, 78, 7.5], [123.5, 94.5, 5.5]], fled:[[136.7, 73.5, 7.5], [113.5, 86.5, 7]], hase:[[126.5, 70, 7.5], [109, 82.5, 5.5]]};
+const PET_FACE = {}; /* v1108: Knopfaugen werden nicht umgefärbt, darum kein Aufhellen mehr nötig */
 const petDarkA = c => { if (!hexOk(c)) return 0; const n = parseInt(c.slice(1), 16), y = (.2126 * (n >> 16) + .7152 * (n >> 8 & 255) + .0722 * (n & 255)) / 255; return Math.max(0, Math.min(1, (.36 - y) / .2)); };
 function petFaceSVG(k, col){ const a = petDarkA(col), F = PET_FACE[k], e = PET_EYE[k]; if (!a || !F || !e) return '';
   const I = PET_IMG[k], box = `x="${I.x}" y="${I.y}" width="${I.w}" height="${I.h}" preserveAspectRatio="xMidYMid meet"`, id = k + Math.round(a * 9);
@@ -23427,7 +23433,7 @@ function petPaint(){ const p = petMe(); if (V.name !== 'pet' || !p) return; cons
 setInterval(() => { if (V.name === 'pet' && !PETS.game) petPaint(); }, 30000);
 function petTemp(m, ms){ clearTimeout(PETS.tempT); PETS.temp = m; petPaint(); PETS.tempT = setTimeout(() => { PETS.temp = ''; petPaint(); }, ms); }
 /* v657: Essen fliegt in einem Bogen in den Mund des Begleiters (Mund-Stelle im 200er-Feld), dann kurzes Kauen */
-const PET_MOUTH = {katze:[121, 96], fled:[112, 85], hase:[109, 83], rabe:[68, 76]};
+const PET_MOUTH = {katze:[93, 70], fled:[106, 84], hase:[102.5, 88], rabe:[66, 62]}; /* v1108 */
 function petFeedFly(k, html){ const sc = document.getElementById('pscene'), sv = document.querySelector('#petfig svg'), fx = document.getElementById('pfx'); if (!sc || !sv || !fx) return;
   const R = sc.getBoundingClientRect(), S = sv.getBoundingClientRect(), z = Math.min(S.width, S.height) / 200, [mx, my] = PET_MOUTH[k] || [100, 90];
   const tx = S.left + (S.width - 200 * z) / 2 + mx * z - R.left, ty = S.top + (S.height - 200 * z) / 2 + my * z - R.top, sx = R.width * .82, sy = R.height * .92;
