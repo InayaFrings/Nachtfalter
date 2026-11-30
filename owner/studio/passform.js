@@ -122,7 +122,7 @@ function hautModell(orig, locker = 0) {
 
 /* Prüfungen. Gibt Liste {ok, text, hart} zurück; hart = darf so nicht in den Shop */
 function pruefe(origImg, ebeneCanvas, z, kat) {
- if (freiOf(kat)) return pruefeFrei(ebeneCanvas, freiOf(kat));
+ if (freiOf(kat)) return pruefeFrei(ebeneCanvas, katOf(kat).pet ? {x: 0, y: 0, w: FIG.W, h: FIG.H} : freiOf(kat));
  const L = [], add = (ok, text, hart = true) => L.push({ok, text, hart});
  const e = ebeneCanvas.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data, N = FIG.W * FIG.H;
  add(ebeneCanvas.width === FIG.W && ebeneCanvas.height === FIG.H, `Größe ${ebeneCanvas.width} × ${ebeneCanvas.height} (soll ${FIG.W} × ${FIG.H})`);

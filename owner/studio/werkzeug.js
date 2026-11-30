@@ -16,7 +16,7 @@ function setView(k, ox, oy) { ST.view = {k: Math.max(0.2, Math.min(12, k)), ox, 
    Malt man außerhalb der Passform, wächst die Passform des Entwurfs dort mit (sonst würde die Prüfung das Teil sperren). */
 function quelle() {
  const V = ST.vor; if (!V || !V.genImg) return null; if (V.quelle) return V.quelle;
- if (freiOf(ST.k)) return V.quelle = kiVersetzt(freiAusKi(V.genImg).H.ebene);   /* freie Designs: das freigestellte KI-Bild */
+ if (freiOf(ST.k)) return V.quelle = kiVersetzt(freiAusKi(V.genImg, true).H.ebene);   /* freie Designs: das freigestellte KI-Bild */
  const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: mAndNot(new Uint8Array(FIG.W * FIG.H).fill(1), z.schutz || mNew())};
  const g = imageDataOf(V.genImg), H = herausloesen(ST.figData[ST.g], g, voll, {kat: ST.k, g: ST.g}), bg = H.bg, d = g.data;
  const haut = ST.k !== 'gesicht' ? hautModell(ST.figData[ST.g]) : null, sch = z.schutz;

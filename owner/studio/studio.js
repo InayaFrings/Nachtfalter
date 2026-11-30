@@ -63,11 +63,12 @@ async function draw() {
  $('raum').hidden = true;
  if (kat.frei) {                                                    /* Avatar-/Begleiter-Design: keine Grundfigur darunter, Karomuster = durchsichtig */
   const z = zoneFor(ST.g, ST.k, ST.sub), f = kat.frei; cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = karo(); cx.fillRect(f.x, f.y, f.w, f.h);
+  if (kat.pet && !ST.roh && !ST.figAus) { cx.globalAlpha = .92; petMalen(cx, ST.sub); cx.globalAlpha = 1; }   /* Begleiter darunter (Auge-Knopf blendet ihn aus) */
   if (ST.roh) cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H);
   else { if (ST.vor && ST.vor.genImg && typeof geistSichtbar === 'function' && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }
    if (ST.show) cx.drawImage(ST.show, 0, 0); if (typeof WZ !== 'undefined' && WZ.sel && ST.vor) cx.drawImage(selBild(), 0, 0); }
-  { const o = ST.fit; ST.fit = 'zone'; fit(z.box); ST.fit = o; }
-  $('zinfo').textContent = ST.roh ? 'So hat die KI das Bild gemalt.' : ST.show ? (kat.k === 'avatar' ? 'Dein Avatar-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.' : 'Dein Begleiter-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.')
+  { const o = ST.fit; ST.fit = 'zone'; fit(kat.pet ? {x0: f.x, y0: f.y - 60, x1: f.x + f.w, y1: f.y + f.h} : z.box); ST.fit = o; }
+  $('zinfo').textContent = ST.roh ? 'So hat die KI das Bild gemalt.' : kat.pet ? (ST.show ? 'Auf den Begleiter gesetzt. Mit Verschieben, Größe und Formen genau anpassen, dann behalten und speichern.' : (kat.pet === 'hat' ? 'Hier entwirfst du Kopfbedeckungen für den Begleiter. Die KI malt nur das Teil, das Studio setzt es auf den Kopf.' : 'Hier entwirfst du Halsbänder für den Begleiter. Die KI malt nur das Teil, das Studio setzt es an den Hals.')) : ST.show ? (kat.k === 'avatar' ? 'Dein Avatar-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.' : 'Dein Begleiter-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.')
    : (kat.k === 'avatar' ? 'Hier entwirfst du ganze Avatare (Grundfiguren). Deine echte Grundfigur bleibt dabei unverändert.' : 'Hier entwirfst du Begleiter. Die Begleiter in Noctibat bleiben dabei unverändert.');
   return;
  }
@@ -123,7 +124,7 @@ function paintKats() {
  if (!subs.length) ST.sub = null;
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g)); requestAnimationFrame(() => { const h0 = getComputedStyle(document.documentElement).getPropertyValue('--stageh'); topH(); if (getComputedStyle(document.documentElement).getPropertyValue('--stageh') !== h0) draw(); });
- if (kat.frei) ST.zone = false; $('b-zone').hidden = $('b-fig').hidden = !!(kat.frei || kat.raum);
+ if (kat.frei) ST.zone = false; $('b-zone').hidden = !!(kat.frei || kat.raum); $('b-fig').hidden = !!((kat.frei && !kat.pet) || kat.raum);
  $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus);
  const sv = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
  const eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
@@ -132,7 +133,7 @@ function paintKats() {
 }
 
 /* ---------- Entwürfe ---------- */
-const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum || ST.k === 'begleiter' ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
+const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum || ST.k === 'begleiter' || katOf(ST.k).pet ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
 const mine = () => ST.projects.filter(p => p.k === ST.k && (p.sub || null) === (ST.sub || null) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
 async function refThumb(id) { if (ST.refImgs[id]) return ST.refImgs[id]; const d = await STORE.loadImg(id); return ST.refImgs[id] = d || ''; }
 async function kiListeMalen() {
@@ -142,7 +143,7 @@ async function kiListeMalen() {
 }
 async function paintPanel() { queueMicrotask(() => setTimeout(kiListeMalen, 0));
  const p = ST.cur, kat = katOf(ST.k), sub = (kat.subs || []).find(s => s[0] === ST.sub), list = mine();
- const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum || ST.k === 'begleiter' ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`, fk = kat.frei;
+ const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum || ST.k === 'begleiter' || kat.pet ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`, fk = kat.frei;
  if (!p) {
   $('panel').innerHTML = `<h2>${esc(where)}</h2>
    <button class="go" data-act="new">+ Neuer Entwurf</button>
@@ -153,9 +154,9 @@ async function paintPanel() { queueMicrotask(() => setTimeout(kiListeMalen, 0));
  const thumbs = await Promise.all(p.refs.map(refThumb));
  const V = ST.vor, vthumbs = await Promise.all((p.versions || []).map(versThumb));
  $('panel').innerHTML = `<h2>${esc(where)}</h2>
-  <label>Name<input type="text" id="e-name" maxlength="60" placeholder="${fk ? (p.k === 'avatar' ? 'z. B. Avatar mit großen Augen' : 'z. B. Plüsch-Fledermaus mit Flicken') : 'z. B. Band-Shirt mit Fledermaus'}" value="${esc(p.name)}"></label>
-  <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="${fk ? (p.k === 'avatar' ? 'z. B. schlanke Figur, große dunkle Manga-Augen, blasse Haut, weichere Gesichtszüge, kürzere Beine' : 'z. B. kleine lila Fledermaus aus Stoff mit Flicken und einem Knopfauge') : 'z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print'}">${esc(p.prompt)}</textarea></label>
-  ${fk ? `<label class="vlchk"><input type="checkbox" id="e-vorlage"${p.vorlage !== false ? ' checked' : ''}> ${p.k === 'avatar' ? 'Deine Grundfigur als Vorlage mitschicken (Pose und Maße bleiben ähnlich, dann passt die Kleidung später besser)' : 'Den Begleiter aus Noctibat als Vorlage mitschicken (bei Fledermaus, Katze, Hase, Rabe)'}</label>` : ''}
+  <label>Name<input type="text" id="e-name" maxlength="60" placeholder="${fk ? (p.k === 'avatar' ? 'z. B. Avatar mit großen Augen' : kat.pet === 'hat' ? 'z. B. Mini-Hexenhut mit Mond' : kat.pet === 'neck' ? 'z. B. Nietenhalsband mit Herz' : 'z. B. Plüsch-Fledermaus mit Flicken') : 'z. B. Band-Shirt mit Fledermaus'}" value="${esc(p.name)}"></label>
+  <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="${fk ? (kat.pet === 'hat' ? 'z. B. kleiner schwarzer Hexenhut mit lila Band und einem Mond' : kat.pet === 'neck' ? 'z. B. schwarzes Lederhalsband mit silbernen Nieten und Herzanhänger' : p.k === 'avatar' ? 'z. B. schlanke Figur, große dunkle Manga-Augen, blasse Haut, weichere Gesichtszüge, kürzere Beine' : 'z. B. kleine lila Fledermaus aus Stoff mit Flicken und einem Knopfauge') : 'z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print'}">${esc(p.prompt)}</textarea></label>
+  ${fk && !kat.pet ? `<label class="vlchk"><input type="checkbox" id="e-vorlage"${p.vorlage !== false ? ' checked' : ''}> ${p.k === 'avatar' ? 'Deine Grundfigur als Vorlage mitschicken (Pose und Maße bleiben ähnlich, dann passt die Kleidung später besser)' : 'Den Begleiter aus Noctibat als Vorlage mitschicken (bei Fledermaus, Katze, Hase, Rabe)'}</label>` : ''}
   <label>Referenzbilder (höchstens 3${fk ? '' : ', die Grundfigur geht immer mit'})</label>
   <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
   <div class="row">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
@@ -234,7 +235,9 @@ async function versLayer(v) { if (VL[v.id]) return VL[v.id]; const d = await STO
 async function versThumb(v) {
  if (VT[v.id]) return VT[v.id];
  if (freiOf(v.k || ST.k)) { const f = freiOf(v.k || ST.k), L = await versLayer(v), c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#16151a'; x.fillRect(0, 0, 160, 160);
-  const s2 = Math.min(150 / f.w, 150 / f.h); if (L) x.drawImage(L, f.x, f.y, f.w, f.h, (160 - f.w * s2) / 2, (160 - f.h * s2) / 2, f.w * s2, f.h * s2); return VT[v.id] = c.toDataURL('image/jpeg', .8); } if (katOf(v.k || ST.k).raum) { const L = await versLayer(v), c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#2a2531'; x.fillRect(0, 0, 160, 160); if (L) x.drawImage(L, 0, 0, 160, 160); return VT[v.id] = c.toDataURL('image/jpeg', .8); }
+  const s2 = Math.min(150 / f.w, 150 / f.h), pk = katOf(v.k || ST.k).pet, pi = pk ? await petBild(v.sub || ST.sub) : null;
+  if (pi) { const t = document.createElement('canvas'); t.width = FIG.W; t.height = FIG.H; const sub0 = ST.sub; ST.sub = v.sub || ST.sub; petMalen(t.getContext('2d'), ST.sub); ST.sub = sub0; x.drawImage(t, f.x, f.y, f.w, f.h, (160 - f.w * s2) / 2, (160 - f.h * s2) / 2, f.w * s2, f.h * s2); }
+  if (L) x.drawImage(L, f.x, f.y, f.w, f.h, (160 - f.w * s2) / 2, (160 - f.h * s2) / 2, f.w * s2, f.h * s2); return VT[v.id] = c.toDataURL('image/jpeg', .8); } if (katOf(v.k || ST.k).raum) { const L = await versLayer(v), c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#2a2531'; x.fillRect(0, 0, 160, 160); if (L) x.drawImage(L, 0, 0, 160, 160); return VT[v.id] = c.toDataURL('image/jpeg', .8); }
  const L = await versLayer(v), fig = await figur(v.g || ST.g), z = zoneFor(v.g || ST.g, v.k || ST.k, v.sub || ST.sub), b = z.box || {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H};
  const s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 40, c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
  x.fillStyle = '#16151a'; x.fillRect(0, 0, 160, 160); const sx = (b.x0 + b.x1 - s) / 2, sy = (b.y0 + b.y1 - s) / 2;
@@ -275,8 +278,8 @@ async function generate(opt = {}) {
  try {
   const refs = await Promise.all(p.refs.slice(0, 3).map(refThumb)), fig = opt.basis || await figur(ST.g);
   if (freiOf(ST.k)) {                                                 /* Avatar-/Begleiter-Design: ganzes Bild, freigestellt, alle Werkzeuge */
-   const r = await freiRun(p, refs, setBusy), genImg = await freiGen(await loadImg(r.img)), {H, checks} = freiAusKi(genImg);
-   ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene; ST.busy = null; kiMerken(p, ST.vor, genImg.src); sicherungBald(); draw(); return paintPanel();
+   const r = await freiRun(p, refs, setBusy), genImg = await freiGen(await loadImg(r.img)), {H, checks, off} = freiAusKi(genImg);
+   ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, off}; ST.show = H.ebene; ST.busy = null; kiMerken(p, ST.vor, genImg.src); sicherungBald(); draw(); return paintPanel();
   }
   if (katOf(ST.k).raum) {
    const r = await moebelRun(p, refs, setBusy), genImg = await loadImg(r.img), c = moebelFreistellen(genImg);
@@ -368,8 +371,8 @@ const KIT = {};
 async function kiThumb(id) { if (KIT[id]) return KIT[id]; const d = await STORE.loadImg(id); if (!d) return ''; const im = await loadImg(d), c = document.createElement('canvas'); c.width = 120; c.height = 250; const kx = c.getContext('2d'), ks = Math.min(120 / im.width, 250 / im.height); kx.fillStyle = '#16151a'; kx.fillRect(0, 0, 120, 250); kx.drawImage(im, (120 - im.width * ks) / 2, (250 - im.height * ks) / 2, im.width * ks, im.height * ks); return KIT[id] = c.toDataURL('image/jpeg', .8); }
 async function kiLaden(id) {
  const d = await STORE.loadImg(id); if (!d) return toast('Dieses KI-Bild ist nicht mehr da.');
- let genImg = await loadImg(d); if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g), {H, checks} = teilAusKi(genImg, fig);
- ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: id}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel(); sicherungBald();
+ let genImg = await loadImg(d); if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g), {H, checks, off} = teilAusKi(genImg, fig);
+ ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: id, off: off || null}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel(); sicherungBald();
  toast(freiOf(ST.k) ? 'KI-Bild geladen und freigestellt.' : 'KI-Bild geladen. Mit „Objekt ausschneiden“ ganz freistellen, dann formen und speichern.');
 }
 /* ---------- Automatische Sicherung der ungespeicherten Arbeit (auf diesem Gerät, IndexedDB) ---------- */
@@ -426,7 +429,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d52138e';
+const STUDIO_BUILD = 'a22d57c6ff';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
