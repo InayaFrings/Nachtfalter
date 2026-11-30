@@ -56,6 +56,12 @@ const STORE = {
   if (LOCAL) return kvPut('i:' + id, undefined);
   const ref = fbDb.doc('studio/data/i/' + id), c = await ref.collection('c').get(), b = fbDb.batch(); c.docs.forEach(d => b.delete(d.ref)); b.delete(ref); return b.commit();
  },
+ /* KI-Bilder aus den Aufträgen eines Entwurfs (online); lokal gibt es keine Aufträge */
+ async jobsVon(pid) {
+  if (LOCAL) return [];
+  const q = await fbDb.collection('studio/data/j').where('p', '==', pid).get();
+  return q.docs.map(d => d.data()).filter(j => j.status === 'fertig' && j.result).map(j => ({result: j.result, ts: j.ts || 0}));
+ },
  /* Eigene Passformen: {id, n: Name, g: Figur, img: Bild-ID der Maske, ts} */
  async listPf() {
   if (LOCAL) return (await kvGet('pf:list')) || [];

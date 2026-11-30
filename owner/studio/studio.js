@@ -111,7 +111,12 @@ function paintKats() {
 const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
 const mine = () => ST.projects.filter(p => p.k === ST.k && (p.sub || null) === (ST.sub || null) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
 async function refThumb(id) { if (ST.refImgs[id]) return ST.refImgs[id]; const d = await STORE.loadImg(id); return ST.refImgs[id] = d || ''; }
-async function paintPanel() {
+async function kiListeMalen() {
+ const el = $('kib'), p = ST.cur; if (!el || !p || katOf(p.k).raum) return; const l = await kiBilder(p); if (!l.length || !el.isConnected) return;
+ el.innerHTML = `<label>KI-Bilder dieses Entwurfs (antippen = wieder laden)</label><div class="kirow">${l.map(k => `<button class="kit${ST.vor && ST.vor.kiId === k.id ? ' on' : ''}" data-kiload="${k.id}" title="${new Date(k.ts).toLocaleString('de-DE')}"><span data-kith="${k.id}"></span></button>`).join('')}</div>`;
+ for (const k of l) { const sp = el.querySelector(`[data-kith="${k.id}"]`); if (!sp) continue; kiThumb(k.id).then(u => { if (u && sp.isConnected) sp.style.backgroundImage = `url('${u}')`; }).catch(() => {}); }
+}
+async function paintPanel() { queueMicrotask(() => setTimeout(kiListeMalen, 0));
  const p = ST.cur, kat = katOf(ST.k), sub = (kat.subs || []).find(s => s[0] === ST.sub), list = mine();
  const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`;
  if (!p) {
@@ -130,6 +135,8 @@ async function paintPanel() {
   <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
   <div class="row">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
   <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
+  ${ST.sicherung ? `<button class="btn" data-act="sicherung">Ungespeicherte Arbeit von ${new Date(ST.sicherung).toLocaleString('de-DE')} wiederherstellen</button>` : ''}
+  <div class="kib" id="kib"></div>
   ${V ? `<div class="checks">${V.checks.map(c => `<div class="ck ${c.ok ? 'ok' : c.hart ? 'bad' : 'warn'}">${c.ok ? '✓' : c.hart ? '✕' : '!'} ${esc(c.text)}</div>`).join('')}</div>
    ${V.raum ? '' : `<details class="adj"${ST.adjOffen ? ' open' : ''}><summary>Anpassen: Farbe, Lage, Rand</summary>
     ${[['h', 'Farbton', -180, 180, '°'], ['s', 'Sättigung', 0, 200, ' %'], ['b', 'Helligkeit', 40, 160, ' %'], ['dx', 'Links/rechts', -40, 40, ' px'], ['dy', 'Hoch/runter', -40, 40, ' px'], ['sc', 'Größe', 85, 115, ' %'], ['rand', 'Rand', 0, 3, ' px']].map(([k, n, mn, mx, u]) => { const v = (V.adj || {})[k] ?? ADJ0[k]; return `<label class="f2">${n} <span data-adjv="${k}">${v}${u}</span><input type="range" min="${mn}" max="${mx}" value="${v}" data-adj="${k}"></label>`; }).join('')}
@@ -207,6 +214,29 @@ async function versThumb(v) {
 }
 
 /* ---------- KI-Entwurf ---------- */
+/* KI-Bild → Teil (gleiche Schritte wie nach dem Entwurf); auch zum Wiederladen früherer KI-Bilder */
+function teilAusKi(genImg, fig, opt = {}) {
+ const z = zoneFor(ST.g, ST.k, ST.sub);
+ const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
+ const fremd = nurKategorie(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);   /* Sperre: nur Stücke, die zur Ebene gehören */
+ aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
+ if (['oberteil', 'kleid', 'jacke', 'unterteil'].includes(ST.k)) anliegen(H.ebene, ST.figData[ST.g], z);
+ aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);
+ armUeberstand(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Schnittmaske Oberkörper: kein Rumpf-Stoff auf dem Arm */
+ anschmiegen(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);
+ altesTopWeg(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);     /* erst nach den Schultern: sonst sperrt die Haut über dem Träger die Schulter-Füllung */
+ if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(H.ebene, ST.figData[ST.g], z, ST.k, ST.sub, ST.g);
+ if (opt.alt && opt.maske) {                                       /* nur die markierte Stelle übernehmen (weicher Rand), alles andere bleibt wie vorher */
+  const mc = document.createElement('canvas'); mc.width = FIG.W; mc.height = FIG.H; const mx = mc.getContext('2d'); mx.filter = 'blur(3px)'; mx.drawImage(opt.maske, 0, 0);
+  const m = mx.getImageData(0, 0, FIG.W, FIG.H).data, a = opt.alt.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), ad = a.data, nd = H.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data;
+  for (let i = 0; i < ad.length; i += 4) { const t = m[i + 3] / 255; if (!t) continue; const aa = ad[i + 3] * (1 - t), na = nd[i + 3] * t, A = aa + na;
+   if (A > 0) for (let c = 0; c < 3; c++) ad[i + c] = (ad[i + c] * aa + nd[i + c] * na) / A; ad[i + 3] = A; }
+  H.ebene.getContext('2d').putImageData(a, 0, 0);
+ }
+ const checks = pruefe(fig, H.ebene, z, ST.k);
+ if (fremd) checks.push({ok: true, text: `Nur ${katOf(ST.k).n}: ${fremd} Bildpunkte entfernt, die nicht dazugehören (lose Teile wie Schmuck oder Stoff)`});
+ return {H, checks};
+}
 async function generate(opt = {}) {
  const p = ST.cur; if ($('e-name')) { p.name = $('e-name').value; p.prompt = $('e-prompt').value; }
  if (!p.prompt.trim() && !opt.nachzeichnen && !opt.ausbessern) return toast('Schreib zuerst, was die KI gestalten soll.');
@@ -222,36 +252,18 @@ async function generate(opt = {}) {
   const skv = KI.provider !== 'mac' && typeof skVorlage === 'function' ? skVorlage() : null;   /* Skizze als Formvorlage */
   const r = await kiRun({...(opt.ausbessern ? {...p, ausbessern: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p), skizze: !!skv}, fig, skv ? [...refs.slice(0, 2), skv] : refs, setBusy);
   setBusy('Teil wird angepasst …');
-  const genImg = await loadImg(r.img), z = zoneFor(ST.g, ST.k, ST.sub);
-  const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
-  const fremd = nurKategorie(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);   /* Sperre: nur Stücke, die zur Ebene gehören */
-  aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
-  if (['oberteil', 'kleid', 'jacke', 'unterteil'].includes(ST.k)) anliegen(H.ebene, ST.figData[ST.g], z);
-  aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);
-  armUeberstand(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Schnittmaske Oberkörper: kein Rumpf-Stoff auf dem Arm */
-  anschmiegen(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);
-  altesTopWeg(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);     /* erst nach den Schultern: sonst sperrt die Haut über dem Träger die Schulter-Füllung */
-  if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(H.ebene, ST.figData[ST.g], z, ST.k, ST.sub, ST.g);
-  if (opt.alt && opt.maske) {                                       /* nur die markierte Stelle übernehmen (weicher Rand), alles andere bleibt wie vorher */
-   const mc = document.createElement('canvas'); mc.width = FIG.W; mc.height = FIG.H; const mx = mc.getContext('2d'); mx.filter = 'blur(3px)'; mx.drawImage(opt.maske, 0, 0);
-   const m = mx.getImageData(0, 0, FIG.W, FIG.H).data, a = opt.alt.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), ad = a.data, nd = H.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data;
-   for (let i = 0; i < ad.length; i += 4) { const t = m[i + 3] / 255; if (!t) continue; const aa = ad[i + 3] * (1 - t), na = nd[i + 3] * t, A = aa + na;
-    if (A > 0) for (let c = 0; c < 3; c++) ad[i + c] = (ad[i + c] * aa + nd[i + c] * na) / A; ad[i + 3] = A; }
-   H.ebene.getContext('2d').putImageData(a, 0, 0);
-  }
-  const checks = pruefe(fig, H.ebene, z, ST.k);
-  if (fremd) checks.push({ok: true, text: `Nur ${katOf(ST.k).n}: ${fremd} Bildpunkte entfernt, die nicht dazugehören (lose Teile wie Schmuck oder Stoff)`});
-  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene; ST.zone = false; paintKats();   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
+  const genImg = await loadImg(r.img), {H, checks} = teilAusKi(genImg, fig, opt);
+  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: r.ki || null}; ST.show = H.ebene; ST.zone = false; paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald();   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
  } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
-async function keepVersion() {
- const p = ST.cur, V = ST.vor; if (!V) return;
+async function keepVersion(still) {
+ const p = ST.cur, V = ST.vor; if (!V) return; toast('Wird gespeichert …');
  const id = await STORE.saveImg(V.ebene.toDataURL('image/png'));
  let kid = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); kid = await STORE.saveImg(kc.toDataURL('image/jpeg', 0.9)); }
  const v = {id: uid('v'), img: id, ki: kid, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
  VL[v.id] = await loadImg(V.ebene.toDataURL('image/png'));
- p.versions = [...(p.versions || []), v]; ST.showV = v.id; ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); toast('Version gespeichert'); draw(); paintPanel();
+ p.versions = [...(p.versions || []), v]; ST.showV = v.id; ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast('Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
 }
 async function saveCur(quiet) {
  const p = ST.cur; if (!p) return; p.name = ($('e-name') || {}).value ?? p.name; p.prompt = ($('e-prompt') || {}).value ?? p.prompt; p.ts = Date.now();
@@ -267,7 +279,8 @@ async function shrink(file) {
 
 /* ---------- Bedienung ---------- */
 document.addEventListener('click', async e => {
- const t = e.target.closest('[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig'); if (!t) return;
+ const t = e.target.closest('[data-kiload],[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig'); if (!t) return;
+ if (t.dataset.kiload) { if (ST.vor && !confirm('Das aktuelle, ungespeicherte Teil wird ersetzt. Weiter?')) return; return kiLaden(t.dataset.kiload); }
  if (t.dataset.ki) { [KI.provider, KI.model] = t.dataset.ki.split('|'); return paintPanel(); }
  if (t.dataset.vers) { const v = ST.cur.versions.find(x => x.id === t.dataset.vers); ST.vor = null; ST.roh = null; ST.showV = v.id; ST.show = await versLayer(v); draw(); return paintPanel(); }
  if (t.id === 'b-zone') { ST.zone = !ST.zone; paintKats(); return draw(); }
@@ -283,6 +296,7 @@ document.addEventListener('click', async e => {
  const a = t.dataset.act;
  if (a === 'gen' || a === 'again') return generate();
  if (a === 'keep') return keepVersion();
+ if (a === 'sicherung') { ST.sicherung = 0; return sicherungLaden(); }
  if (a === 'publish') return publishCur();
  if (a === 'unpublish') return unpublishCur();
  if (a === 'xfer') return xferCur();
@@ -294,7 +308,7 @@ document.addEventListener('click', async e => {
  if (a === 'drop') { ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
  if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }
  if (a === 'new') { ST.cur = newProject(); if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); draw(); return paintPanel(); }
- if (a === 'save') { await saveCur(); return paintPanel(); }
+ if (a === 'save') { if (ST.vor && !ST.vor.raum) return keepVersion(true); await saveCur(); return paintPanel(); }   /* Speichern sichert auch das aktuelle Teil mit KI-Bild */
  if (a === 'close') { await saveCur(true); ST.cur = null; await zmLoad(null); if (typeof markWeg === 'function') markWeg(); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
  if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
  if (a === 'addref') { ST.cur.name = $('e-name').value; ST.cur.prompt = $('e-prompt').value; return $('f-ref').click(); }
@@ -305,13 +319,49 @@ $('f-ref').addEventListener('change', async e => {
  await saveCur(true); paintPanel();
 });
 
+/* ---------- KI-Bilder eines Entwurfs merken und wiederladen ----------
+   Online liegt jedes KI-Bild schon als Ergebnis des Auftrags in studio/data/i; lokal wird es dafür gespeichert. Der Entwurf merkt
+   die letzten 30 (p.kis), ältere Entwürfe finden ihre KI-Bilder über die Aufträge (Feld p). */
+async function kiMerken(p, V, dataUrl) {
+ try { const id = V.kiId || await STORE.saveImg(dataUrl.startsWith('data:') ? dataUrl : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })());
+  V.kiId = id; p.kis = [{id, ts: Date.now()}, ...(p.kis || []).filter(k => k.id !== id)].slice(0, 30); await saveCur(true); } catch (e) { /* nicht schlimm */ }
+}
+async function kiBilder(p) {
+ const l = [...(p.kis || [])]; try { for (const j of await STORE.jobsVon(p.id)) if (j.result && !l.some(k => k.id === j.result)) l.push({id: j.result, ts: j.ts}); } catch (e) { /* lokal oder offline */ }
+ return l.sort((a, b) => b.ts - a.ts).slice(0, 30);
+}
+const KIT = {};
+async function kiThumb(id) { if (KIT[id]) return KIT[id]; const d = await STORE.loadImg(id); if (!d) return ''; const im = await loadImg(d), c = document.createElement('canvas'); c.width = 120; c.height = 250; c.getContext('2d').drawImage(im, 0, 0, 120, 250); return KIT[id] = c.toDataURL('image/jpeg', .8); }
+async function kiLaden(id) {
+ const d = await STORE.loadImg(id); if (!d) return toast('Dieses KI-Bild ist nicht mehr da.');
+ const genImg = await loadImg(d), fig = await figur(ST.g), {H, checks} = teilAusKi(genImg, fig);
+ ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: id}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel(); sicherungBald();
+ toast('KI-Bild geladen. Mit „Objekt ausschneiden“ ganz freistellen, dann formen und speichern.');
+}
+/* ---------- Automatische Sicherung der ungespeicherten Arbeit (auf diesem Gerät, IndexedDB) ---------- */
+let SICH_T = null;
+function sicherungBald() { clearTimeout(SICH_T); SICH_T = setTimeout(sicherungSchreiben, 1500); }
+async function sicherungSchreiben() {
+ const p = ST.cur, V = ST.vor; if (!p || !V || V.raum) return;
+ try { const g = V.kiId ? null : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })();
+  await kvPut('arbeit:' + p.id, {ts: Date.now(), layer: V.ebene.toDataURL('image/png'), kiId: V.kiId || null, ki: g}); } catch (e) { /* Speicher voll o. ä. */ }
+}
+function sicherungWeg(pid) { kvPut('arbeit:' + pid, undefined).catch(() => {}); }
+async function sicherungLaden() {
+ const p = ST.cur; if (!p) return; const s2 = await kvGet('arbeit:' + p.id); if (!s2) return toast('Keine Sicherung gefunden.');
+ const ki = s2.kiId ? await STORE.loadImg(s2.kiId) : s2.ki, genImg = ki ? await loadImg(ki) : null, L = await loadImg(s2.layer), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
+ ST.vor = {ebene: c, genImg, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: 0, prompt: '', kiId: s2.kiId || null}; ST.show = c; ST.showV = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel();
+ toast('Ungespeicherte Arbeit wiederhergestellt. Jetzt speichern.');
+}
+
 /* ---------- Entwurf öffnen (auch aus dem Ordner, über alle Kategorien) ---------- */
 async function oeffnen(id) {
  const p0 = ST.projects.find(x => x.id === id); if (!p0) return; if (ST.cur && ST.cur.id !== id) await saveCur(true);
  if (p0.g !== 'alle') ST.g = p0.g; ST.k = p0.k; ST.sub = p0.sub || null; ST.view = null;
  ST.cur = JSON.parse(JSON.stringify(p0)); ST.vor = ST.roh = null; if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur);
  const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; if (lv) ST.zone = false;
- paintKats(); draw(); return paintPanel();
+ paintKats(); draw(); await paintPanel();
+ const s2 = await kvGet('arbeit:' + id).catch(() => null), lt = lv ? lv.ts : 0; if (s2 && s2.ts > lt) { ST.sicherung = s2.ts; paintPanel(); toast('Es gibt ungespeicherte Arbeit von ' + new Date(s2.ts).toLocaleString('de-DE') + '. Unten wiederherstellen.'); } else ST.sicherung = 0;
 }
 /* ---------- Ordner: alle gespeicherten Entwürfe, nach Kategorie, mit Vorschau; öffnen oder löschen ---------- */
 async function ordnerAuf() {
@@ -342,7 +392,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22acd28d0';
+const STUDIO_BUILD = 'a22ad1c4af';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

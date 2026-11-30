@@ -347,7 +347,7 @@ function dab(x0, y0, x1, y1) {
   e.restore();
  }
 }
-function nachBearbeiten() {
+function nachBearbeiten() { if (typeof sicherungBald === 'function') sicherungBald();
  const z = zoneFor(ST.g, ST.k, ST.sub); ST.vor.basis = null; ST.vor.rand = 0;
  ST.vor.checks = pruefe(ST.fig[ST.g], ST.vor.ebene, z, ST.k); ST.show = ST.vor.ebene; draw(); paintPanel();
 }
