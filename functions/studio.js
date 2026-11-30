@@ -15,7 +15,14 @@ const EMU = !!process.env.FUNCTIONS_EMULATOR;
 const CHUNK = 700000;
 const fn = functions.region(REGION).runWith({maxInstances: 3, memory: '1GB', timeoutSeconds: 300, secrets: EMU ? [] : ['STUDIO_KEYS']});
 
-function keys() { try { return JSON.parse(process.env.STUDIO_KEYS || '{}'); } catch { return {}; } }
+const CF_ACCOUNT = 'fd612642f65e715ea32d10f6893f1939';                     /* Cloudflare-Konto der Owner (keine geheime Angabe) */
+/* Secret als JSON (siehe oben) oder nur der Cloudflare-Token (auch mehrfach hintereinander eingefügt) */
+function keys() {
+ const raw = String(process.env.STUDIO_KEYS || '').trim();
+ try { return JSON.parse(raw || '{}'); } catch { /* kein JSON */ }
+ const t = raw.startsWith('cfut_') ? 'cfut_' + raw.split('cfut_').filter(Boolean)[0] : raw.split(/\s+/)[0];
+ return t ? {cloudflare: {account: CF_ACCOUNT, token: t}} : {};
+}
 const b64 = s => String(s || '').replace(/^data:image\/[a-z]+;base64,/, '');
 const mimeOf = s => s.startsWith('iVBOR') ? 'image/png' : s.startsWith('UklG') ? 'image/webp' : 'image/jpeg';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
