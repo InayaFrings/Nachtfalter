@@ -5,13 +5,13 @@
 const FIG = {W: 768, H: 1600};
 
 /* Körpermaße je Figur (y-Werte, x-Mitte, halbe Rumpfbreite, Gesicht als Ellipse) */
-const BODY = {
- frau: {altesTop: true, cx: 378.5, kopfOben: 120, augen: 200, brauen: 189, kinn: 285, halsAnsatz: 322, schulter: 340, achsel: 410, brust: 455, taille: 600,
-  huefte: 680, schritt: 775, ellbogen: 600, handgelenk: 815, finger: 885, knie: 1080, knoechel: 1450, sohle: 1590, rumpf: 100,
-  gesicht: {cx: 372.5, cy: 219, rx: 53, ry: 78}},
- mann: {cx: 395, kopfOben: 64, augen: 146, brauen: 134, kinn: 231, halsAnsatz: 290, schulter: 310, achsel: 400, brust: 435, taille: 590,
-  huefte: 650, schritt: 785, ellbogen: 590, handgelenk: 800, finger: 875, knie: 1060, knoechel: 1450, sohle: 1590, rumpf: 128,
-  gesicht: {cx: 394.5, cy: 164, rx: 55, ry: 79}},
+const BODY = {   /* v3 (30.11.2026, Inayas „Zwillingsfiguren“): neu gemessen; die alten Figuren liegen in figuren/v2/ */
+ frau: {altesTop: true, cx: 381, kopfOben: 110, augen: 278, brauen: 241, kinn: 372, halsAnsatz: 426, schulter: 445, achsel: 582, brust: 520, taille: 670,
+  huefte: 720, schritt: 845, ellbogen: 700, handgelenk: 840, finger: 962, knie: 1080, knoechel: 1400, sohle: 1591, rumpf: 90,
+  gesicht: {cx: 375, cy: 290, rx: 98, ry: 90}},
+ mann: {cx: 381, kopfOben: 91, augen: 252, brauen: 217, kinn: 352, halsAnsatz: 406, schulter: 430, achsel: 562, brust: 500, taille: 650,
+  huefte: 710, schritt: 845, ellbogen: 690, handgelenk: 830, finger: 965, knie: 1065, knoechel: 1400, sohle: 1591, rumpf: 105,
+  gesicht: {cx: 375, cy: 268, rx: 100, ry: 90}},
 };
 
 /* Kategorien wie im Noctibat-Shop (TABS, BOTTOM_SUB, Gesicht-Unterreiter). z = Ebenen-Reihenfolge, hinten = Teil liegt hinter der Figur */

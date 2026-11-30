@@ -12,7 +12,7 @@ const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onlo
 /* ---------- Figuren ---------- */
 async function figur(g) {
  if (ST.fig[g]) return ST.fig[g];
- const img = await loadImg(`figuren/${g}.png`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
+ const img = await loadImg(`figuren/${g}.png?v=3`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
  ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
 }
@@ -426,7 +426,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d2727e0';
+const STUDIO_BUILD = 'a22d4e5381';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
