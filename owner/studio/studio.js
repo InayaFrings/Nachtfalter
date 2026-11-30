@@ -72,6 +72,7 @@ async function draw() {
  $('zinfo').textContent = ST.zone ? 'Lila: hier darf das Teil liegen. Rot: geschützt, dort ändert sich nie etwas. Alles andere bleibt Pixel für Pixel deine Grundfigur.' : '';
 }
 function fit(box) {
+ if (typeof topH === 'function') topH();                               /* Höhen fürs Querformat immer frisch messen */
  const st = $('stage'), sw = st.clientWidth, sh = st.clientHeight;
  let b = {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H};
  if (ST.fit === 'zone' && box) { const pad = 40; b = {x0: box.x0 - pad, y0: box.y0 - pad, x1: box.x1 + pad, y1: box.y1 + pad}; }
@@ -80,7 +81,14 @@ function fit(box) {
  const v = ST.view || {k, ox, oy}; cv.style.transform = `translate(${v.ox}px,${v.oy}px) scale(${v.k})`;
  if (typeof paintTools === 'function') paintTools();
 }
-const topH = () => document.documentElement.style.setProperty('--toph', ((document.querySelector('.top') || {}).offsetHeight || 64) + 'px');
+const topH = () => {
+ const r = document.documentElement.style; r.setProperty('--toph', ((document.querySelector('.top') || {}).offsetHeight || 64) + 'px');
+ /* Querformat: Bild und Einstellungen genau so hoch, dass alles ohne Scrollen auf den Bildschirm passt */
+ const st = $('stage'), pa = $('panel'), note = $('zinfo'); if (!st || !pa) return;
+ if (innerWidth >= 900) { const y = st.getBoundingClientRect().top + scrollY, py = pa.getBoundingClientRect().top + scrollY, nh = note ? Math.max(20, note.offsetHeight) + 10 : 30;
+  r.setProperty('--stageh', Math.max(380, innerHeight - y - 46 - 10) + 'px'); r.setProperty('--panelh', Math.max(300, innerHeight - py - 10) + 'px'); }   /* 46 = höchstens zwei Zeilen Hinweis */
+ else { r.removeProperty('--stageh'); r.removeProperty('--panelh'); }
+};
 addEventListener('resize', () => { topH(); draw(); }); setTimeout(topH, 0);
 
 /* ---------- Leisten ---------- */
@@ -90,7 +98,7 @@ function paintKats() {
  if (subs.length && !subs.find(s => s[0] === ST.sub)) ST.sub = subs[0][0];
  if (!subs.length) ST.sub = null;
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
- document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g));
+ document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g)); requestAnimationFrame(() => { const h0 = getComputedStyle(document.documentElement).getPropertyValue('--stageh'); topH(); if (getComputedStyle(document.documentElement).getPropertyValue('--stageh') !== h0) draw(); });
  $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus);
  const sv = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
  const eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
@@ -333,7 +341,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22aa9fda0';
+const STUDIO_BUILD = 'a22aac6476';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
@@ -354,7 +362,7 @@ async function start() {
   $('g-go').onclick = async () => { try { const x = await stEmailLogin($('g-mail').value.trim(), $('g-pw').value); if (x.ok) location.reload(); else $('g-err').textContent = 'Dieses Konto ist nicht die Owner.'; } catch (e) { $('g-err').textContent = 'Anmeldung hat nicht geklappt.'; } };
   return;
  }
- $('app').hidden = false; requestAnimationFrame(topH);
+ $('app').hidden = false; requestAnimationFrame(() => { topH(); draw(); });
  try { ST.projects = await STORE.listProjects(); } catch (e) { toast('Entwürfe ließen sich nicht laden: ' + (e.message || e)); }
  try { ST.pfs = await STORE.listPf(); } catch (e) { ST.pfs = []; }
  await Promise.all([figur('frau'), figur('mann')]);

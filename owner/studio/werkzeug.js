@@ -374,10 +374,11 @@ stage.addEventListener('pointermove', ev => {
  if (WZ.stroke === 'skizze') { const p = toFig(ev); skDab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'zone' || WZ.stroke === 'mark') { const p = toFig(ev); dab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke) { const p = toFig(ev); if (WZ.tool === 'formen') { if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); draw(); }); } else { dab(WZ.last[0], WZ.last[1], p[0], p[1]); draw(); } WZ.last = p; return; }
- if (WZ.pan && WZ.tool === 'hand') { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); }
+ if (WZ.pan && WZ.tool === 'hand' && !WZ.nachPinch) { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); }
 });
 const ende = ev => {
- WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2) WZ.pinch = null; if (WZ.ptr.size) return;
+ WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2 && WZ.pinch) { WZ.pinch = null; WZ.pan = null; WZ.nachPinch = true; }   /* der übrige Finger verschiebt nicht mehr (sonst sprang die Ansicht zurück) */
+ if (WZ.ptr.size) return; WZ.nachPinch = false;
  WZ.pan = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
  if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
   if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } const x = ST.vor.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(WZ.moveBase, Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1]));
@@ -389,7 +390,11 @@ const ende = ev => {
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; } WZ.stroke = false; nachBearbeiten(); }
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
-stage.addEventListener('wheel', ev => { ev.preventDefault(); const m = viewMatrix(), r = stage.getBoundingClientRect(), k = m.a * Math.exp(-ev.deltaY * 0.002), px = ev.clientX - r.left, py = ev.clientY - r.top; setView(k, px - (px - m.e) * k / m.a, py - (py - m.f) * k / m.a); }, {passive: false});
+stage.addEventListener('wheel', ev => { ev.preventDefault(); const m = viewMatrix(), r = stage.getBoundingClientRect();
+ if (!ev.ctrlKey) return setView(m.a, m.e - ev.deltaX, m.f - ev.deltaY);   /* Trackpad wischen = verschieben, nicht zoomen */
+ const k = m.a * Math.exp(-ev.deltaY * 0.01), px = ev.clientX - r.left, py = ev.clientY - r.top; setView(k, px - (px - m.e) * k / m.a, py - (py - m.f) * k / m.a); }, {passive: false});
+/* Safari: Zusammenziehen auf der Seite soll nicht die ganze Seite zoomen */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, ev => ev.preventDefault(), {passive: false}));
 
 /* Werkzeugleiste im Bild (nur bei einem neuen Entwurf mit KI-Bild) */
 /* Symbole statt Text (Inaya 30.11.2026). Beim Antippen steht kurz unten, was das Werkzeug macht. */
