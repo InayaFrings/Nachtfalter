@@ -611,7 +611,7 @@ function paintTools() {
   if (!['hand', 'radier', 'original', 'zauber'].includes(WZ.tool)) WZ.tool = 'radier';
   el.hidden = false; el.innerHTML = `${['hand', 'radier', 'original', 'zauber'].map(btn).join('')}${gr}
    ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Rand der Figur glätten')}
-   ${GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'Original im Hintergrund einblenden' : 'Original im Hintergrund ausblenden', !GEIST_AUS) : ''}
+   ${WZ.tool === 'original' ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'Original im Hintergrund einblenden' : 'Original im Hintergrund ausblenden', !GEIST_AUS) : ''}
    ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
    ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
   return;

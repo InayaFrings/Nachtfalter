@@ -65,7 +65,8 @@ async function draw() {
  $('raum').hidden = true;
  if (ST.figEdit) {                                                  /* Grundfigur bearbeiten: Figur auf Karomuster (Hintergrund wählbar), sonst nichts */
   cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = ST.figEdit.bg === 'k' ? karo() : ST.figEdit.bg === 'w' ? '#ffffff' : '#141218'; cx.fillRect(0, 0, FIG.W, FIG.H);
-  if (ST.vor && ST.vor.genImg && typeof geistSichtbar === 'function' && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }
+  /* Inaya: beim Radieren genau sehen, was weggeht, darum keine lila Vorlage; nur der Original-Pinsel zeigt blass, was er zurückholt */
+  if (ST.vor && ST.vor.genImg && WZ.tool === 'original' && typeof geistSichtbar === 'function' && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }
   if (ST.show) cx.drawImage(ST.show, 0, 0); if (typeof WZ !== 'undefined' && WZ.sel && ST.vor) cx.drawImage(selBild(), 0, 0);
   { const o = ST.fit; ST.fit = 'full'; fit(null); ST.fit = o; }
   $('zinfo').textContent = 'Grundfigur bearbeiten: wegradieren, mit dem Zauberstab weiße Reste wählen und entfernen, Original-Pinsel holt zurück. Zwei Finger zoomen.'; return;
@@ -441,7 +442,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d5bbc1d';
+const STUDIO_BUILD = 'a22d6123e5';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
