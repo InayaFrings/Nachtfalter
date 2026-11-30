@@ -269,7 +269,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.k) { ST.k = t.dataset.k; ST.sub = null; } if (t.dataset.sub) ST.sub = t.dataset.sub; if (t.dataset.g) ST.g = t.dataset.g;
   ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; ST.view = null; paintKats(); draw(); return paintPanel();
  }
- if (t.dataset.open) { ST.cur = JSON.parse(JSON.stringify(ST.projects.find(x => x.id === t.dataset.open))); ST.vor = ST.roh = null; if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; if (lv) { ST.zone = false; paintKats(); } draw(); return paintPanel(); }
+ if (t.dataset.open) return oeffnen(t.dataset.open);
  if (t.dataset.rmref) { const id = t.dataset.rmref; ST.cur.refs = ST.cur.refs.filter(r => r !== id); await saveCur(true); STORE.deleteImg(id).catch(() => {}); return paintPanel(); }
  const a = t.dataset.act;
  if (a === 'gen' || a === 'again') return generate();
@@ -296,12 +296,44 @@ $('f-ref').addEventListener('change', async e => {
  await saveCur(true); paintPanel();
 });
 
+/* ---------- Entwurf öffnen (auch aus dem Ordner, über alle Kategorien) ---------- */
+async function oeffnen(id) {
+ const p0 = ST.projects.find(x => x.id === id); if (!p0) return; if (ST.cur && ST.cur.id !== id) await saveCur(true);
+ if (p0.g !== 'alle') ST.g = p0.g; ST.k = p0.k; ST.sub = p0.sub || null; ST.view = null;
+ ST.cur = JSON.parse(JSON.stringify(p0)); ST.vor = ST.roh = null; if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur);
+ const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; if (lv) ST.zone = false;
+ paintKats(); draw(); return paintPanel();
+}
+/* ---------- Ordner: alle gespeicherten Entwürfe, nach Kategorie, mit Vorschau; öffnen oder löschen ---------- */
+async function ordnerAuf() {
+ const el = $('ordner'); el.hidden = false; document.body.style.overflow = 'hidden';
+ const list = ST.projects.slice().sort((a, b) => b.ts - a.ts), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length);
+ el.innerHTML = `<div class="ohead"><h2>Ordner</h2><span class="note">${list.length} Entwürfe</span><button class="pill ico" data-ozu="1" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => { const sub = (k.subs || []).find(s2 => s2[0] === p.sub), v = (p.versions || []).length;
+   return `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
+    <b>${esc(p.name || 'Ohne Namen')}</b><small>${sub ? esc(sub[1]) + ' · ' : ''}${p.g === 'alle' ? '' : p.g === 'frau' ? 'Frau · ' : 'Mann · '}${v} ${v === 1 ? 'Version' : 'Versionen'}${p.shop && p.shop.status === 'frei' ? ' · im Shop' : ''}</small>
+    <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`; }).join('')}</div>`).join('')
+   : '<p class="note">Noch nichts gespeichert. Mit „Behalten“ und „Speichern“ landen Entwürfe hier.</p>'}`;
+ for (const p of list) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) continue;
+  try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
+}
+function ordnerZu() { $('ordner').hidden = true; document.body.style.overflow = ''; }
+document.addEventListener('click', async ev => {
+ const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel]'); if (!t) return;
+ if (t.id === 'b-ordner') return ordnerAuf();
+ if (t.dataset.ozu) return ordnerZu();
+ if (t.dataset.oopen) { ordnerZu(); return oeffnen(t.dataset.oopen); }
+ if (t.dataset.odel) { const p = ST.projects.find(x => x.id === t.dataset.odel); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ mit allen Versionen endgültig löschen?`)) return;
+  for (const v of p.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(p); ST.projects = ST.projects.filter(x => x.id !== p.id);
+  if (ST.cur && ST.cur.id === p.id) { ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; draw(); paintPanel(); } toast('Gelöscht'); return ordnerAuf(); }
+});
+
 /* ---------- Neue Version laden ----------
    Das iPad behält die Studio-Dateien gern im Zwischenspeicher (GitHub Pages: 10 Minuten, als App oft länger). Darum fragt das Studio
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22a9dfd0a';
+const STUDIO_BUILD = 'a22aa9fda0';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

@@ -221,7 +221,7 @@ function kantenSaeubern() {
    nur das Hauptstück mit allem, was daran hängt. Danach anpassen (verschieben, formen, an den Körper); die Passform wächst mit. */
 function objektAusschneiden() {
  const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.');
- adjFest(); snapshot(); const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: mAndNot(new Uint8Array(FIG.W * FIG.H).fill(1), z.schutz || mNew())};
+ adjFest(); snapshot(); const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: new Uint8Array(FIG.W * FIG.H).fill(1), schutz: mNew()};   /* beim Ausschneiden alles, auch Rüschen über Hals und Händen */
  const H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), voll, {haut: ST.k !== 'gesicht', kat: ST.k, g: ST.g}), x = H.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data;   /* Umriss erst ohne Haut finden */
  const m = mNew(); for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 60 ? 1 : 0;
  /* Außerhalb der normalen Fläche der Ebene (z. B. Hose bei Oberteilen) zählt nur, was die KI deutlich anders gemalt hat als die Figur
@@ -229,21 +229,52 @@ function objektAusschneiden() {
  const std = zoneStd(ST.g, ST.k, ST.sub).zone, fo = ST.figData[ST.g].data, weich = src => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const k = c.getContext('2d'); k.filter = 'blur(2px)'; k.drawImage(src, 0, 0); return k.getImageData(0, 0, FIG.W, FIG.H).data; };
  const gb = weich(V.genImg), fc = document.createElement('canvas'); fc.width = FIG.W; fc.height = FIG.H; const fk = fc.getContext('2d'); fk.fillStyle = '#ebebeb'; fk.fillRect(0, 0, FIG.W, FIG.H); fk.drawImage(ST.fig[ST.g], 0, 0); const ob = weich(fc);
  const anders = i => Math.abs(gb[i * 4] - ob[i * 4]) + Math.abs(gb[i * 4 + 1] - ob[i * 4 + 1]) + Math.abs(gb[i * 4 + 2] - ob[i * 4 + 2]) > 70;
- const erlaubt = i => std[i] || fo[i * 4 + 3] < 128 || anders(i);
+ /* außerhalb der Fläche nur flächige Unterschiede: dünne Linien und Bögen (z. B. Umriss der nachgemalten Hose) fallen weg (Öffnen mit 6 px) */
+ /* Oberteile/Jacken: unterhalb der Taille gilt die normale Fläche nicht (sie reicht neben den Händen bis über die Oberschenkel);
+    dort zählt nur, was flächig anders als die Figur ist (Ärmel, Bündchen) */
+ const yStd = ['oberteil', 'jacke'].includes(ST.k) ? Math.round(BODY[ST.g].huefte - 6) * FIG.W : FIG.W * FIG.H, inStd = i => i < yStd && std[i];
+ const raus = mNew(); for (let i = 0; i < m.length; i++) raus[i] = !inStd(i) && m[i] && (fo[i * 4 + 3] < 128 || anders(i)) ? 1 : 0;   /* auch neben der Figur: nur Flächiges */
+ const rausOk = mDil(mErode(raus, 6), 6);
+ /* die eigene Hose der Figur gehört nie zu einem Oberteil/einer Jacke, auch wenn die KI sie anders nachmalt (was wirklich darüber liegt: Zurückholen) */
+ let hoseAlt = null; if (['oberteil', 'jacke'].includes(ST.k)) { const hz = zoneStd(ST.g, 'unterteil', 'hose').zone, hm = hautModell(ST.figData[ST.g]); hoseAlt = mNew();
+  for (let i = 0; i < hoseAlt.length; i++) if (hz[i] && !inStd(i) && fo[i * 4 + 3] >= 128 && !hm(fo[i * 4], fo[i * 4 + 1], fo[i * 4 + 2])) hoseAlt[i] = 1; hoseAlt = mDil(hoseAlt, 3); }
+ /* nah am Arm (bis 28 px) kommt alles mit: Rüschen und Volants entlang der Ärmel, Bündchen. Arm je Zeile aus der Figur
+    (wo Hand und Oberschenkel sich berühren, gilt die Lage der Zeile darüber) */
+ const armNah = (() => { const fm = figMask(ST.g, ST.figData[ST.g]), a = mNew(), B2 = BODY[ST.g]; let L = null, Rr = null;
+  for (let y = Math.round(B2.achsel - 20); y < Math.min(FIG.H, B2.finger + 20); y++) { const row = y * FIG.W, sg = []; let s0 = -1;
+   for (let xx = 0; xx <= FIG.W; xx++) { const on = xx < FIG.W && fm[row + xx]; if (on && s0 < 0) s0 = xx; if (!on && s0 >= 0) { if (xx - s0 > 2) sg.push([s0, xx - 1]); s0 = -1; } }
+   if (sg.length >= 3) { L = sg[0]; Rr = sg[sg.length - 1]; }
+   if (L) for (let xx = L[0]; xx <= L[1]; xx++) a[row + xx] = 1; if (Rr) for (let xx = Rr[0]; xx <= Rr[1]; xx++) a[row + xx] = 1; }
+  return mDil(a, 28); })();
+ const erlaubt = i => inStd(i) || ((rausOk[i] || armNah[i]) && !(hoseAlt && hoseAlt[i]));
  for (let i = 0; i < m.length; i++) if (m[i] && !erlaubt(i)) { m[i] = 0; e[i * 4 + 3] = 0; }
- const {lab, sizes} = stuecke(m), gross = Math.max(...sizes.slice(1), 0);
- for (let i = 0; i < m.length; i++) if (!m[i] || sizes[lab[i]] < gross * .2) { e[i * 4 + 3] = 0; m[i] = 0; }   /* nur das Objekt, lose Einzelteile weg */
+ /* nur das Objekt: das größte Stück und alles, was bis 15 px daneben liegt (einzelne Rüschen, Schleifen, Knöpfe), dazu größere Teile */
+ const {lab, sizes} = stuecke(m); let gi = 0; for (let k = 1; k < sizes.length; k++) if (sizes[k] > sizes[gi] || !gi) gi = k;
+ const haupt = mNew(); for (let i = 0; i < m.length; i++) if (lab[i] === gi) haupt[i] = 1; const nah = mDil(haupt, 15), mit = new Uint8Array(sizes.length);
+ const amArm = new Float32Array(sizes.length); for (let i = 0; i < m.length; i++) if (m[i] && (inStd(i) || armNah[i])) amArm[lab[i]]++;
+ for (let i = 0; i < m.length; i++) if (m[i] && (lab[i] === gi || sizes[lab[i]] > sizes[gi] * .1 || (nah[i] && amArm[lab[i]] >= sizes[lab[i]] * .6))) mit[lab[i]] = 1;   /* Einzelteile nur, wenn sie überwiegend am Teil bzw. Arm liegen */
+ for (let i = 0; i < m.length; i++) if (m[i] && !mit[lab[i]]) { e[i * 4 + 3] = 0; m[i] = 0; }
  /* Das ganze Objekt: Umriss schließen (kleine Lücken), alles darin gehört dazu, genau so, wie die KI es gemalt hat
     (auch Stoff, der aussieht wie die Figur darunter, z. B. Schwarz auf Schwarz). Nur KI-Hintergrund, Gesicht und Hände bleiben draußen. */
- const innen = mFill(mErode(mDil(m, 6), 6)), gd = imageDataOf(V.genImg).data, sch = z.schutz;
- for (let i = 0; i < m.length; i++) if (innen[i] && !m[i] && !H.bg[i] && !(sch && sch[i]) && erlaubt(i)) { e[i * 4] = gd[i * 4]; e[i * 4 + 1] = gd[i * 4 + 1]; e[i * 4 + 2] = gd[i * 4 + 2]; e[i * 4 + 3] = 255; }
+ const gd = imageDataOf(V.genImg).data, sch = z.schutz;
+ /* Unterhalb der Fläche, am Rumpf: liegt das Teil links und rechts am Rumpf, ist alles dazwischen Teil (z. B. schwarze Bluse auf schwarzer Hose) */
+ if (['oberteil', 'kleid', 'jacke'].includes(ST.k)) { const R = rumpfGrenzen(ST.g, ST.figData[ST.g]);
+  for (let y = 0; y < FIG.H; y++) { if (R.TL[y] < 0) continue; const row = y * FIG.W; let a = -1, b = -1, inStdZ = false;
+   for (let xx = R.TL[y] - 8; xx <= R.TR[y] + 8; xx++) { if (inStd(row + xx)) inStdZ = true; if (m[row + xx]) { if (a < 0) a = xx; b = xx; } }
+   if (inStdZ || a < 0 || b - a < (R.TR[y] - R.TL[y]) * .6 || a > R.TL[y] + 25 || b < R.TR[y] - 25) continue;   /* nur, wo das Teil fast die ganze Rumpfbreite hat */
+   for (let xx = a; xx <= b; xx++) { const i = row + xx; if (!m[i] && !H.bg[i] && fo[i * 4 + 3] >= 128 && erlaubt(i)) { m[i] = 1; e[i * 4] = gd[i * 4]; e[i * 4 + 1] = gd[i * 4 + 1]; e[i * 4 + 2] = gd[i * 4 + 2]; e[i * 4 + 3] = 255; } } } }
+ const innen = mFill(mErode(mDil(m, 6), 6));
+ for (let i = 0; i < m.length; i++) if (innen[i] && !m[i] && !H.bg[i] && erlaubt(i)) { e[i * 4] = gd[i * 4]; e[i * 4 + 1] = gd[i * 4 + 1]; e[i * 4 + 2] = gd[i * 4 + 2]; e[i * 4 + 3] = 255; }
  x.putImageData(img, 0, 0);
- aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);        /* helle KI-Hintergrund-Reste am Rand weg */
+ /* KEIN aussenSauber hier: das schneidet eng anliegende Teile an der Linie der Figur ab (Rüschen außen am Ärmel fielen weg) */
  { const m2 = mNew(), d2 = x.getImageData(0, 0, FIG.W, FIG.H), e2 = d2.data;                     /* helle, fast farblose Streifen, die von außen hereinragen */
   for (let i = 0; i < m2.length; i++) { const r = e2[i * 4], g2 = e2[i * 4 + 1], b = e2[i * 4 + 2]; if (e2[i * 4 + 3] > 60 && Math.max(r, g2, b) - Math.min(r, g2, b) < 22 && (r + g2 + b) / 3 > 170) m2[i] = 1; }
   const {lab: l2, sizes: s2} = stuecke(m2), rand = new Uint8Array(s2.length);
   for (let i = 0; i < m2.length; i++) if (m2[i]) { const xx = i % FIG.W; for (const j of [xx > 0 ? i - 1 : -1, xx < FIG.W - 1 ? i + 1 : -1, i - FIG.W, i + FIG.W]) if (j >= 0 && j < m2.length && e2[j * 4 + 3] < 20) rand[l2[i]] = 1; }
-  for (let i = 0; i < m2.length; i++) if (m2[i] && rand[l2[i]] && s2[l2[i]] > 15) e2[i * 4 + 3] = 0; x.putImageData(glattKante(d2, 1.6), 0, 0); }
+  for (let i = 0; i < m2.length; i++) if (m2[i] && rand[l2[i]] && s2[l2[i]] > 15) e2[i * 4 + 3] = 0;
+  const m3 = mNew(); for (let i = 0; i < m3.length; i++) m3[i] = e2[i * 4 + 3] > 40 ? 1 : 0; const {lab: l3, sizes: s3} = stuecke(m3);   /* Krümel weg */
+  for (let i = 0; i < m3.length; i++) if (m3[i] && s3[l3[i]] < 80) e2[i * 4 + 3] = 0;
+  x.putImageData(glattKante(d2, 1.4, -1), 0, 0); }                     /* automatisch gesäubert: glatte Kante, nichts schmaler */
  const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); V.quelle = null;
  zoneMitwachsen(); nachBearbeiten(); toast('Objekt aus dem KI-Bild ausgeschnitten. Jetzt verschieben, formen oder „An den Körper“.');
 }
