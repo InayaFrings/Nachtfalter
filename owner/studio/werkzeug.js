@@ -293,7 +293,7 @@ function umrissSchnitt() {
  let m = mNew(); for (let i = 0; i < N; i++) m[i] = d[i * 4 + 3] > 40 ? 1 : 0;
  const ki = V.genImg ? kiBild() : null, kd = ki ? ki.getContext('2d').getImageData(0, 0, W, H).data : null;
  /* „gehört nie zum Teil“: Hintergrund der KI (vom Bildrand aus), gemalte Haut, bei dunklen Teilen heller grauer Hintergrund */
- let nie = null;
+ let nie = null, zgIn = null, nahHaut = null;
  if (kd && ST.figData[ST.g]) {
   const bgk = new Uint8Array(N), st = new Int32Array(N); let tp = 0; const kb = [kd[0], kd[1], kd[2]], nahB = i => Math.abs(kd[i * 4] - kb[0]) < 26 && Math.abs(kd[i * 4 + 1] - kb[1]) < 26 && Math.abs(kd[i * 4 + 2] - kb[2]) < 26;
   const pb = i => { if (!bgk[i] && nahB(i)) { bgk[i] = 1; st[tp++] = i; } }; for (let xx = 0; xx < W; xx++) { pb(xx); pb((H - 1) * W + xx); } for (let y = 0; y < H; y++) { pb(y * W); pb(y * W + W - 1); }
@@ -303,19 +303,30 @@ function umrissSchnitt() {
   /* was die KI anders als die Figur gemalt hat (Rüschen, weite Ärmel, Saum) gehört dazu */
   const blur = c => { const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d'); tx.filter = 'blur(1.5px)'; tx.drawImage(c, 0, 0); return tx.getImageData(0, 0, W, H).data; };
   const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const fx = fc.getContext('2d'); fx.fillStyle = `rgb(${kb[0]},${kb[1]},${kb[2]})`; fx.fillRect(0, 0, W, H); fx.drawImage(ST.fig[ST.g], 0, 0);
-  const A = blur(ki), B = blur(fc), zg = mDil(zoneFor(ST.g, ST.k, ST.sub).zone, 30), diff = mNew();
-  for (let i = 0; i < N; i++) { if (!zg[i] || kd[i * 4 + 3] < 200 || bgk[i] || hellGrau(i) || (haut && haut(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2]))) continue;
+  const A = blur(ki), B = blur(fc), zb = zoneFor(ST.g, ST.k, ST.sub).zone, zg = mDil(zb, 30), zw = mDil(zb, 90), diff = mNew(), fd0 = ST.figData[ST.g].data;
+  /* weiter draußen (bis 90 px, z. B. Spitze an Ärmeln oder Saum, die über die Passform hängt) nur dort, wo die Figur Haut oder Hintergrund hat, nie auf ihrer eigenen Hose oder ihren Haaren */
+  zgIn = zg; const frei = i => fd0[i * 4 + 3] < 200 || (haut && haut(fd0[i * 4], fd0[i * 4 + 1], fd0[i * 4 + 2]));
+  for (let i = 0; i < N; i++) { if (!(zg[i] || (zw[i] && frei(i))) || kd[i * 4 + 3] < 200 || bgk[i] || hellGrau(i) || (haut && haut(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2]))) continue;
    if (Math.max(Math.abs(A[i * 4] - B[i * 4]), Math.abs(A[i * 4 + 1] - B[i * 4 + 1]), Math.abs(A[i * 4 + 2] - B[i * 4 + 2])) > 48) diff[i] = 1; }
   const dm = mDil(mErode(diff, 1), 1); for (let i = 0; i < N; i++) if (dm[i]) m[i] = 1;
   const ls = []; for (let i = 0; i < N; i += 7) if (m[i] && kd[i * 4 + 3] > 200) ls.push(lum(i)); ls.sort((a, b) => a - b); const med = ls.length ? ls[ls.length >> 1] : 255, dunkel = med < 110;
   const fd = ST.figData[ST.g].data, hautF = haut ? i => fd[i * 4 + 3] > 200 && haut(fd[i * 4], fd[i * 4 + 1], fd[i * 4 + 2]) : () => false;
   /* wo die Figur Haut hat und die KI dort fast dasselbe oder deutlich Helleres als den dunklen Stoff gemalt hat (Hals im Schatten), ist es Haut, kein Stoff */
   const gleich = i => Math.max(Math.abs(A[i * 4] - B[i * 4]), Math.abs(A[i * 4 + 1] - B[i * 4 + 1]), Math.abs(A[i * 4 + 2] - B[i * 4 + 2])) < 60 && lum(i) > 90;
-  nie = mNew(); for (let i = 0; i < N; i++) if (kd[i * 4 + 3] > 200 && (bgk[i] || (haut && haut(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2])) || (dunkel && hellGrau(i)) || (dunkel && hautF(i) && (gleich(i) || lum(i) > med + 55)))) nie[i] = 1;
+  /* Linien der Figur selbst (z. B. Halslinie neben dem Kragen): dunkle Figur-Linie, die KI hat sie unverändert gelassen, daneben sichtbare Haut */
+  const kh = mNew(); if (haut) for (let i = 0; i < N; i++) if (kd[i * 4 + 3] > 200 && haut(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2])) kh[i] = 1; for (let i = 0; i < N; i++) if (!kh[i] && hautF(i) && gleich(i)) kh[i] = 1; const khN = mDil(kh, 6);
+  const fLum = i => .2126 * fd[i * 4] + .7152 * fd[i * 4 + 1] + .0722 * fd[i * 4 + 2];
+  const eng = i => Math.max(Math.abs(A[i * 4] - B[i * 4]), Math.abs(A[i * 4 + 1] - B[i * 4 + 1]), Math.abs(A[i * 4 + 2] - B[i * 4 + 2])) < 30;
+  const figLinie = i => khN[i] && fd[i * 4 + 3] > 200 && fLum(i) < 100 && eng(i);
+  /* sichtbare Haut (auch im Schatten): daneben ist alles, was deutlich heller als der dunkle Stoff und fast grau ist, keine Stoffkante */
+  const vh = mNew(); for (let i = 0; i < N; i++) if (kh[i] || (hautF(i) && lum(i) > med + 40)) vh[i] = 1; nahHaut = mDil(vh, 8);
+  const sat = i => Math.max(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2]) - Math.min(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2]);
+  nie = mNew(); for (let i = 0; i < N; i++) if (kd[i * 4 + 3] > 200 && ((dunkel && nahHaut[i] && lum(i) > med + 55 && sat(i) < 45) || bgk[i] || (haut && haut(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2])) || (dunkel && hellGrau(i)) || (dunkel && hautF(i) && (gleich(i) || lum(i) > med + 55)) || figLinie(i))) nie[i] = 1;
   for (let i = 0; i < N; i++) if (nie[i]) m[i] = 0;
  }
  m = mErode(mDil(m, 3), 3);                                           /* Kerben und Zacken am Rand schließen */
- m = mDil(mErode(m, 2), 2);                                           /* dünne Fäden und Träger-Reste (bis 4 px) weg */
+ { const o2 = mDil(mErode(m, 2), 2), o4 = zgIn ? mDil(mErode(m, 4), 4) : o2;   /* dünne Fäden und Träger-Reste weg: in der Passform bis 4 px, draußen bis 8 px (Schnüre, Linien der Hand) */
+  const o3 = nahHaut ? mDil(mErode(m, 3), 3) : o2; for (let i = 0; i < N; i++) m[i] = zgIn && !zgIn[i] ? o4[i] : nahHaut && nahHaut[i] ? o3[i] : o2[i]; }   /* neben Haut bis 6 px (Linien am Hals) */
  { const {lab, sizes} = stuecke(m); let big = 0, bk = 0; for (let k = 1; k < sizes.length; k++) if (sizes[k] > big) { big = sizes[k]; bk = k; }
   for (let i = 0; i < N; i++) if (m[i] && lab[i] !== bk && sizes[lab[i]] < big * .12) m[i] = 0; }   /* lose Stücke weg, nur das Hauptstück und große Teile */
  let area = 0; for (let i = 0; i < N; i++) area += m[i];
@@ -331,7 +342,9 @@ function umrissSchnitt() {
   if (src[i * 4 + 3] > 200 && !(nie && nie[i])) { d[i * 4 + 3] = 255; continue; }
   const px = i % W, py = (i / W) | 0; let best = -1; for (let r = 1; r < 12 && best < 0; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) { const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (m[k] && !(nie && nie[k]) && (kd ? kd[k * 4 + 3] > 200 : src[k * 4 + 3] > 200)) { best = k; break; } }
   if (best >= 0) { const S = kd || src; d[i * 4] = S[best * 4]; d[i * 4 + 1] = S[best * 4 + 1]; d[i * 4 + 2] = S[best * 4 + 2]; d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; }
- glattKante(img, 1.4, 0); saumWeg(img); x.putImageData(img, 0, 0); V.quelle = null; zoneMitwachsen(); nachBearbeiten(); toast('Umriss sauber ausgeschnitten (so, wie die KI das Teil gemalt hat)');
+ glattKante(img, 1.4, 0); saumWeg(img); x.putImageData(img, 0, 0);
+ if (ST.figData[ST.g]) altesTopWeg(V.ebene, ST.figData[ST.g], zoneFor(ST.g, ST.k, ST.sub), ST.k, ST.g);   /* Träger des alten Tops wieder mit Haut abdecken (die Haut-Füllung fällt beim Umriss weg) */
+ V.quelle = null; zoneMitwachsen(); nachBearbeiten(); toast('Umriss sauber ausgeschnitten (so, wie die KI das Teil gemalt hat)');
 }
 function saumCanvas(c) { const x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), n = saumWeg(img); if (n) x.putImageData(img, 0, 0); return n; }
 function saumWerkzeug() { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const n = saumCanvas(V.ebene); if (!n) WZ.undo.pop(); nachBearbeiten(); toast(n ? `Weißer Schleier entfernt (${n} Bildpunkte)` : 'Kein weißer Schleier gefunden'); }
