@@ -343,7 +343,6 @@ function umrissSchnitt() {
   const px = i % W, py = (i / W) | 0; let best = -1; for (let r = 1; r < 12 && best < 0; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) { const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (m[k] && !(nie && nie[k]) && (kd ? kd[k * 4 + 3] > 200 : src[k * 4 + 3] > 200)) { best = k; break; } }
   if (best >= 0) { const S = kd || src; d[i * 4] = S[best * 4]; d[i * 4 + 1] = S[best * 4 + 1]; d[i * 4 + 2] = S[best * 4 + 2]; d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; }
  glattKante(img, 1.4, 0); saumWeg(img); x.putImageData(img, 0, 0);
- if (ST.figData[ST.g]) altesTopWeg(V.ebene, ST.figData[ST.g], zoneFor(ST.g, ST.k, ST.sub), ST.k, ST.g);   /* Träger des alten Tops wieder mit Haut abdecken (die Haut-Füllung fällt beim Umriss weg) */
  V.quelle = null; zoneMitwachsen(); nachBearbeiten(); toast('Umriss sauber ausgeschnitten (so, wie die KI das Teil gemalt hat)');
 }
 function saumCanvas(c) { const x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), n = saumWeg(img); if (n) x.putImageData(img, 0, 0); return n; }
