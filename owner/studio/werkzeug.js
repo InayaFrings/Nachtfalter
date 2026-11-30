@@ -52,7 +52,7 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['verschieben', 'punkte', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'];
+const WZ_EDIT = ['verschieben', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'];
 /* Musterstift (ohne KI): malt den Stoff im selben Muster weiter. Quelle = Stelle, an der der Strich beginnt (liegt sie im Stoff),
    sonst der nächste Stoff daneben. Das Studio misst, nach wie vielen Punkten sich das Muster waagerecht und senkrecht wiederholt
    (Netz, Streifen, Karos), und setzt es lückenlos und im richtigen Takt fort. Ohne erkennbare Wiederholung kachelt es ein Stück von 32 px. */
@@ -190,7 +190,7 @@ function pxDab(cx, cy, r, ddx, ddy) {
 /* Formen wie bei Vektorgrafiken: Punkt (z. B. an der Kante) greifen und ziehen. Jeder Zug rechnet vom Stand beim Aufsetzen neu (nichts verschmiert),
    die Verformung läuft weich nach außen aus (Radius = 3 × Größe) und ist auf 60 % des Radius begrenzt, damit sich nichts überschlägt. */
 function ziehen(p) {
- const W = FIG.W, H = FIG.H, R = WZ.zR || Math.max(12, WZ.size * 3), s = WZ.start, base = WZ.base.data, mx = R * .6; let dx = p[0] - s[0], dy = p[1] - s[1]; const m = Math.hypot(dx, dy); if (m > mx) { dx *= mx / m; dy *= mx / m; }
+ const W = FIG.W, H = FIG.H, R = WZ.zR || Math.max(42, WZ.size * 3),   /* Formen: mindestens wie früher (Pinsel 14), auch wenn der Pinsel für den Radierer ganz dünn steht */ s = WZ.start, base = WZ.base.data, mx = R * .6; let dx = p[0] - s[0], dy = p[1] - s[1]; const m = Math.hypot(dx, dy); if (m > mx) { dx *= mx / m; dy *= mx / m; }
  const pad = Math.ceil(R + mx + 2), x0 = Math.max(0, Math.floor(s[0] - pad)), y0 = Math.max(0, Math.floor(s[1] - pad)), x1 = Math.min(W, Math.ceil(s[0] + pad)), y1 = Math.min(H, Math.ceil(s[1] + pad)), bw = x1 - x0, bh = y1 - y0;
  if (bw <= 0 || bh <= 0) return; const e = ST.vor.ebene.getContext('2d'), img = e.createImageData(bw, bh), d = img.data, {z} = wzCtx(), tx = s[0] + dx, ty = s[1] + dy;
  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -521,7 +521,7 @@ function paintTools() {
  el.hidden = !on; if (!on) return;
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
- el.innerHTML = `${['hand', 'verschieben', 'punkte', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'].map(btn).join('')}${gr}
+ el.innerHTML = `${['hand', 'verschieben', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'].map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ST.vor && ST.vor.genImg ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
@@ -546,7 +546,7 @@ document.addEventListener('click', ev => {
   const maske = document.createElement('canvas'); maske.width = FIG.W; maske.height = FIG.H; maske.getContext('2d').drawImage(WZ.markCv, 0, 0);
   return generate({basis, ausbessern: true, alt, maske});
  }
- if (t.dataset.tool) { WZ.tool = t.dataset.tool; if (WZ.tool === 'punkte') punkteBerechnen(); const i = TOOLINFO[WZ.tool]; if (i) toast(i[0] + ': ' + i[1]); draw(); return paintTools(); }
+ if (t.dataset.tool) { WZ.tool = t.dataset.tool; const i = TOOLINFO[WZ.tool]; if (i) toast(i[0] + ': ' + i[1]); draw(); return paintTools(); }
  wzUndo();
 });
 let adjT = null;
