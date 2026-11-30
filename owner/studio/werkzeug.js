@@ -272,6 +272,18 @@ function saumWeg(img) {
  for (let i = 0; i < N; i++) { if (!ok[i]) continue; const [cr, cg, cb, tt] = cand.get(i); d[i * 4] = cr; d[i * 4 + 1] = cg; d[i * 4 + 2] = cb; d[i * 4 + 3] = tt > .85 ? 0 : Math.round(src[i * 4 + 3] * (1 - tt)); n++; }
  return n;
 }
+/* Rand abtragen (Inaya 30.11.2026: „die oberste Pixelschicht wegnehmen, bis es sauber aussieht, öfter drücken nimmt mehr weg“):
+   je Tipp den äußersten Pixelring des Teils weg (alles, was an Durchsichtiges grenzt), kleine Krümel weg, dann die Kante weich glätten. */
+function randAbtragen() {
+ const V = ST.vor; if (!V) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data, W = FIG.W, N = W * FIG.H, src = new Uint8ClampedArray(d);
+ let m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = d[i * 4 + 3] >= 60 ? 1 : 0; const m0 = m.slice();
+ const ero = a => { const o = a.slice(); for (let i = 0; i < N; i++) { if (!a[i]) continue; const xx = i % W; if ((xx > 0 && !a[i - 1]) || (xx < W - 1 && !a[i + 1]) || (i >= W && !a[i - W]) || (i < N - W && !a[i + W])) o[i] = 0; } return o; };
+ const dil = a => { const o = a.slice(); for (let i = 0; i < N; i++) { if (a[i]) continue; const xx = i % W; if ((xx > 0 && a[i - 1]) || (xx < W - 1 && a[i + 1]) || (i >= W && a[i - W]) || (i < N - W && a[i + W])) o[i] = 1; } return o; };
+ m = ero(m); let n = 0;   /* genau eine Pixelschicht weg (Inaya); schmale Träger werden nur dünner, nicht gelöscht */
+ for (let i = 0; i < N; i++) { if (m[i] && m0[i]) continue; if (m0[i] || d[i * 4 + 3]) { if (!m[i]) { d[i * 4 + 3] = 0; n++; } } }
+ const mm = mNew(); for (let i = 0; i < N; i++) mm[i] = d[i * 4 + 3] > 40 ? 1 : 0; const {lab, sizes} = stuecke(mm); for (let i = 0; i < N; i++) if (mm[i] && sizes[lab[i]] < 20) d[i * 4 + 3] = 0;
+ x.putImageData(glattKante(img, 1, -.2), 0, 0); nachBearbeiten(); toast(n ? `Rand abgetragen (${n} Bildpunkte). Nochmal tippen nimmt mehr weg.` : 'Nichts mehr abzutragen');
+}
 function saumCanvas(c) { const x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), n = saumWeg(img); if (n) x.putImageData(img, 0, 0); return n; }
 function saumWerkzeug() { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const n = saumCanvas(V.ebene); if (!n) WZ.undo.pop(); nachBearbeiten(); toast(n ? `Weißer Schleier entfernt (${n} Bildpunkte)` : 'Kein weißer Schleier gefunden'); }
 /* Kanten säubern (ein Tipp, z. B. nach dem Radieren): NUR die Ränder des Teils glätten (Treppen, Zacken) und winzige lose Krümel weg.
@@ -604,6 +616,7 @@ const ICO = {
  sperren: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  innen: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M9 15l6-6M10.5 9H15v4.5"/>',
  schleier: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M3 3l18 18"/>',
+ abtragen: '<path d="M5 19c-1.5-5 1-11 7-13 5-1.6 8 1 8 4"/><path d="M8.5 19c-.8-3.6 1-7.6 5-8.8 3-.9 4.8.6 4.8 2.3" stroke-dasharray="2 2.2"/><path d="M3 21h18"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
 /* Pinselgröße 1 bis 80 px, der Regler ist unten fein abgestuft (für enge Spalten), oben grob */
@@ -638,7 +651,7 @@ function paintTools() {
  if (ST.figEdit) {                                                 /* Grundfigur bearbeiten: nur Radieren, Zurückholen, Zauberstab, Kanten */
   if (!['hand', 'radier', 'original', 'zauber'].includes(WZ.tool)) WZ.tool = 'radier';
   el.hidden = false; el.innerHTML = `${['hand', 'radier', 'original', 'zauber'].map(btn).join('')}${gr}
-   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Rand der Figur glätten')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier am Rand entfernen')}
+   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Rand der Figur glätten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier am Rand entfernen')}
    ${WZ.tool === 'original' ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'Original im Hintergrund einblenden' : 'Original im Hintergrund ausblenden', !GEIST_AUS) : ''}
    ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
    ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
@@ -652,15 +665,16 @@ function paintTools() {
  el.innerHTML = `${(fk ? ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber'] : ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber']).map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
-  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
+  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
+ if (t.dataset.toolAbtr) return randAbtragen();
  if (t.dataset.toolSaum) return saumWerkzeug();
  if (t.dataset.toolClean) return kantenSaeubern();
  if (t.dataset.toolCut) return objektAusschneiden();
