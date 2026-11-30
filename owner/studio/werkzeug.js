@@ -98,7 +98,20 @@ function musterDab(cx, cy) {
 }
 /* Zauberstab wie in Illustrator: Antippen wählt die zusammenhängende Fläche ähnlicher Farbe im Teil (keine Linie ziehen),
    weiteres Antippen fügt Flächen hinzu. Toleranz über den Regler. Danach: Auswahl entfernen, nur Auswahl behalten, Auswahl aufheben. */
-WZ.sel = null; WZ.tol = 60; let SELB = null;
+WZ.sel = null; WZ.tol = 60; WZ.selMode = null; let SELB = null;
+/* Auswahl sperren (Inaya 30.11.2026): mit dem Zauberstab eine Fläche wählen, dann
+   „Auswahl sperren“ (WZ.selMode = 'zu'): Pinsel (Radierer, Zurückholen, KI-Bild, Kante, Füllen, Muster, Formen) ändern sie nicht, nur das drum herum;
+   „Nur in der Auswahl“ ('in'): genau andersherum. Nach jedem Pinselstrich-Stück werden gesperrte Pixel aus dem Stand beim Aufsetzen zurückgesetzt. */
+function selLock(x0, y0, x1, y1, pad) {
+ const m = WZ.sel, b = WZ.lockBase; if (!m || !WZ.selMode || !b || !ST.vor) return;
+ const W = FIG.W, H = FIG.H, ax = Math.max(0, Math.floor(Math.min(x0, x1) - pad)), ay = Math.max(0, Math.floor(Math.min(y0, y1) - pad)),
+  bx = Math.min(W, Math.ceil(Math.max(x0, x1) + pad)), by = Math.min(H, Math.ceil(Math.max(y0, y1) + pad)), bw = bx - ax, bh = by - ay; if (bw <= 0 || bh <= 0) return;
+ const e = ST.vor.ebene.getContext('2d'), img = e.getImageData(ax, ay, bw, bh), d = img.data, bd = b.data, zu = WZ.selMode === 'zu'; let n = 0;
+ for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const gi = (y + ay) * W + x + ax; if (zu ? !m[gi] : m[gi]) continue;
+  const li = (y * bw + x) * 4, k = gi * 4; if (d[li] !== bd[k] || d[li + 1] !== bd[k + 1] || d[li + 2] !== bd[k + 2] || d[li + 3] !== bd[k + 3]) { d[li] = bd[k]; d[li + 1] = bd[k + 1]; d[li + 2] = bd[k + 2]; d[li + 3] = bd[k + 3]; n++; } }
+ if (n) e.putImageData(img, ax, ay);
+}
+const lockPad = () => WZ.tool === 'formen' ? Math.max(42, WZ.size * 3) * 1.6 + 4 : WZ.size / 2 + (WZ.tool === 'kante' || WZ.tool === 'fuellen' ? 30 : 3);
 function selBild() {
  if (SELB && SELB.v === WZ.selV) return SELB.c;
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), d = x.createImageData(FIG.W, FIG.H), m = WZ.sel, W = FIG.W;
@@ -459,10 +472,10 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; moveStart(); return; }
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
- if (edit) { adjFest(); snapshot(); WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
+ if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? WZ.undo[WZ.undo.length - 1] : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
   else { if (WZ.tool === 'muster') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.mu = musterStart(p); if (!WZ.mu) toast('Kein Stoff in der Nähe: beginne den Strich im Teil.'); }
-   if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); } draw(); }
+   if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); selLock(p[0], p[1], p[0], p[1], lockPad()); } draw(); }
  else { const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; }
 });
 stage.addEventListener('pointermove', ev => {
@@ -477,7 +490,7 @@ stage.addEventListener('pointermove', ev => {
  if (WZ.stroke === 'move') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; moveMalen(); draw(); }); return; }
  if (WZ.stroke === 'skizze') { const p = toFig(ev); skDab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'zone' || WZ.stroke === 'mark') { const p = toFig(ev); dab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
- if (WZ.stroke) { const p = toFig(ev); if (WZ.tool === 'formen') { if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); draw(); }); } else { dab(WZ.last[0], WZ.last[1], p[0], p[1]); draw(); } WZ.last = p; return; }
+ if (WZ.stroke) { const p = toFig(ev); if (WZ.tool === 'formen') { if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); selLock(WZ.start[0], WZ.start[1], WZ.start[0], WZ.start[1], lockPad()); draw(); }); } else { dab(WZ.last[0], WZ.last[1], p[0], p[1]); selLock(WZ.last[0], WZ.last[1], p[0], p[1], lockPad()); draw(); } WZ.last = p; return; }
  if (WZ.pan && WZ.tool === 'hand' && !WZ.nachPinch) { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); }
 });
 const ende = ev => {
@@ -491,7 +504,7 @@ const ende = ev => {
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
  if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); if (WZ.tool === 'splus' || WZ.tool === 'sminus') zsSave(); else zmSave(); paintTools(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
  if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'formen')) zoneMitwachsen();
- if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; } WZ.stroke = false; nachBearbeiten(); }
+ if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); selLock(WZ.start[0], WZ.start[1], WZ.start[0], WZ.start[1], lockPad()); WZ.base = null; } WZ.lockBase = null; WZ.stroke = false; nachBearbeiten(); }
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
 stage.addEventListener('wheel', ev => { ev.preventDefault(); const m = viewMatrix(), r = stage.getBoundingClientRect();
@@ -535,6 +548,8 @@ const ICO = {
  ausschneiden: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M12 7c2.5 0 4 1.6 4 3.5S14 15 12 17c-2-2-4-4.6-4-6.5S9.5 7 12 7z"/>',
  vorlage: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"/><path d="M7 15l3-3 2 2 3-4 3 5"/>',
  vorlageAus: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"/><path d="M7 15l3-3 2 2 3-4 3 5"/><path d="M3 21L21 3"/>',
+ sperren: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ innen: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M9 15l6-6M10.5 9H15v4.5"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
 /* Pinselgröße 1 bis 80 px, der Regler ist unten fein abgestuft (für enge Spalten), oben grob */
@@ -576,7 +591,7 @@ function paintTools() {
   ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ST.vor && ST.vor.genImg ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
-  ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
+  ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
  const t = ev.target.closest('[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
@@ -585,7 +600,10 @@ document.addEventListener('click', ev => {
  if (t.dataset.toolClean) return kantenSaeubern();
  if (t.dataset.toolCut) return objektAusschneiden();
  if (t.dataset.skweg) { skWeg(); draw(); return paintTools(); }
- if (t.dataset.sel) { if (t.dataset.sel === 'auf') { WZ.sel = null; draw(); return paintTools(); } return selAnwenden(t.dataset.sel === 'nur'); }
+ if (t.dataset.sel) { const a = t.dataset.sel;
+  if (a === 'zu' || a === 'in') { WZ.selMode = WZ.selMode === a ? null : a; if (WZ.selMode && WZ.tool === 'zauber') WZ.tool = 'radier';
+   toast(!WZ.selMode ? 'Auswahl nicht mehr gesperrt' : a === 'zu' ? 'Auswahl gesperrt: jetzt drum herum radieren oder malen, die Auswahl bleibt' : 'Nur in der Auswahl: jetzt radieren oder malen, drum herum bleibt'); draw(); return paintTools(); }
+  if (a === 'auf') { WZ.sel = null; WZ.selMode = null; draw(); return paintTools(); } return selAnwenden(a === 'nur'); }
  if (t.dataset.toolRedo) return wzRedo();
  if (t.dataset.zredo) return zRedo();
  if (t.dataset.toolBody) return anKoerper();
