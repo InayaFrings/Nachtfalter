@@ -56,9 +56,14 @@ async function draw() {
  }
  const img = await figur(ST.g), z = zoneFor(ST.g, ST.k, ST.sub);
  cx.clearRect(0, 0, FIG.W, FIG.H);
+ if (ST.figAus) {                                                  /* Figur ausgeblendet: Karomuster, damit man sieht, was durchsichtig ist */
+  if (!ST.karo) { const k = document.createElement('canvas'); k.width = k.height = 32; const kx = k.getContext('2d'); kx.fillStyle = '#2b2830'; kx.fillRect(0, 0, 32, 32); kx.fillStyle = '#3a3640'; kx.fillRect(0, 0, 16, 16); kx.fillRect(16, 16, 16, 16); ST.karo = cx.createPattern(k, 'repeat'); }
+  cx.fillStyle = ST.karo; cx.fillRect(0, 0, FIG.W, FIG.H);
+ }
  if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
- cx.drawImage(img, 0, 0);
+ if (!ST.figAus) cx.drawImage(img, 0, 0);
  if (ST.show) cx.drawImage(ST.show, 0, 0);
+ if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
  if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); }
  if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab. Rot bleibt immer geschützt.'; return; }
@@ -85,7 +90,7 @@ function paintKats() {
  if (!subs.length) ST.sub = null;
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g));
- $('b-zone').classList.toggle('on', ST.zone); $('b-fit').textContent = ST.fit === 'zone' ? 'Ganze Figur' : 'Bereich';
+ $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus); $('b-fig').textContent = ST.figAus ? 'Figur an' : 'Figur aus'; $('b-fit').textContent = ST.fit === 'zone' ? 'Ganze Figur' : 'Bereich';
 }
 
 /* ---------- Entwürfe ---------- */
@@ -247,10 +252,11 @@ async function shrink(file) {
 
 /* ---------- Bedienung ---------- */
 document.addEventListener('click', async e => {
- const t = e.target.closest('[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit'); if (!t) return;
+ const t = e.target.closest('[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig'); if (!t) return;
  if (t.dataset.ki) { [KI.provider, KI.model] = t.dataset.ki.split('|'); return paintPanel(); }
  if (t.dataset.vers) { const v = ST.cur.versions.find(x => x.id === t.dataset.vers); ST.vor = null; ST.roh = null; ST.showV = v.id; ST.show = await versLayer(v); draw(); return paintPanel(); }
  if (t.id === 'b-zone') { ST.zone = !ST.zone; paintKats(); return draw(); }
+ if (t.id === 'b-fig') { ST.figAus = !ST.figAus; paintKats(); return draw(); }
  if (t.id === 'b-fit') { ST.fit = ST.fit === 'zone' ? 'ganz' : 'zone'; ST.view = null; paintKats(); return draw(); }
  if (t.dataset.k || t.dataset.sub || t.dataset.g) {
   if (ST.cur) await saveCur(true);

@@ -32,11 +32,36 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['radier', 'zurueck', 'formen', 'kante', 'fuellen', 'markieren'];
+const WZ_EDIT = ['radier', 'zurueck', 'formen', 'kante', 'fuellen', 'markieren', 'zauber'];
+/* Zauberstab wie in Illustrator: Antippen wählt die zusammenhängende Fläche ähnlicher Farbe im Teil (keine Linie ziehen),
+   weiteres Antippen fügt Flächen hinzu. Toleranz über den Regler. Danach: Auswahl entfernen, nur Auswahl behalten, Auswahl aufheben. */
+WZ.sel = null; WZ.tol = 60; let SELB = null;
+function selBild() {
+ if (SELB && SELB.v === WZ.selV) return SELB.c;
+ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), d = x.createImageData(FIG.W, FIG.H), m = WZ.sel, W = FIG.W;
+ for (let i = 0; i < m.length; i++) { if (!m[i]) continue; const rand = !m[i - 1] || !m[i + 1] || !m[i - W] || !m[i + W]; const k = i * 4;
+  if (rand) { const y = (i / W) | 0, xx = i % W, an = ((xx + y) >> 2) & 1; d.data[k] = an ? 255 : 20; d.data[k + 1] = an ? 255 : 20; d.data[k + 2] = an ? 255 : 20; d.data[k + 3] = 255; }   /* gestrichelter Rand */
+  else { d.data[k] = 80; d.data[k + 1] = 200; d.data[k + 2] = 255; d.data[k + 3] = 70; } }
+ x.putImageData(d, 0, 0); SELB = {v: WZ.selV, c}; return c;
+}
+function zauber(px, py) {
+ const W = FIG.W, H = FIG.H, x0 = Math.round(px), y0 = Math.round(py); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
+ const e = ST.vor.ebene.getContext('2d').getImageData(0, 0, W, H).data, i0 = y0 * W + x0; if (e[i0 * 4 + 3] < 30) return;
+ const R = e[i0 * 4], G = e[i0 * 4 + 1], B = e[i0 * 4 + 2], t2 = (WZ.tol * 2.2) ** 2, m = WZ.sel || new Uint8Array(W * H), seen = new Uint8Array(W * H), st = [i0]; seen[i0] = 1;
+ while (st.length) { const i = st.pop(); m[i] = 1; const x = i % W;
+  for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) { if (j < 0 || j >= W * H || seen[j]) continue; seen[j] = 1; const k = j * 4;
+   if (e[k + 3] < 30) continue; const dr = e[k] - R, dg = e[k + 1] - G, db = e[k + 2] - B; if (dr * dr + dg * dg + db * db <= t2) st.push(j); } }
+ WZ.sel = m; WZ.selV = (WZ.selV || 0) + 1;
+}
+function selAnwenden(behalten) {
+ const V = ST.vor; if (!V || !WZ.sel) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data, m = WZ.sel;
+ for (let i = 0; i < m.length; i++) if (behalten ? !m[i] : m[i]) d[i * 4 + 3] = 0;
+ x.putImageData(img, 0, 0); WZ.sel = null; nachBearbeiten(); paintTools();
+}
 const WZ_ZONE = ['zplus', 'zminus'];
 /* Markierung für „Markiertes neu zeichnen“: deckend rot auf eigener Ebene, angezeigt halb durchsichtig */
 WZ.markCv = document.createElement('canvas'); WZ.markCv.width = FIG.W; WZ.markCv.height = FIG.H; WZ.markN = 0;
-function markWeg() { WZ.markCv.getContext('2d').clearRect(0, 0, FIG.W, FIG.H); WZ.markN = 0; }
+function markWeg() { WZ.markCv.getContext("2d").clearRect(0, 0, FIG.W, FIG.H); WZ.markN = 0; WZ.sel = null; }
 function markDab(x0, y0, x1, y1) { const m = WZ.markCv.getContext('2d'); m.strokeStyle = m.fillStyle = '#ff3c5a'; m.lineWidth = WZ.size; m.lineCap = 'round'; m.beginPath(); m.moveTo(x0, y0); m.lineTo(x1 + .01, y1); m.stroke(); WZ.markN++; }
 /* Eigene Passform zeichnen: Bereich + / Bereich − auf der Maske des Entwurfs (Start = jetzige Passform) */
 function zoneDab(x0, y0, x1, y1) {
@@ -182,6 +207,7 @@ stage.addEventListener('pointerdown', ev => {
  if (WZ.ptr.size > 1) return;
  if (ST.zone && ST.cur && WZ_ZONE.includes(WZ.tool) && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); if (WZ.zundo.length > 20) WZ.zundo.shift(); WZ.zredo = []; WZ.stroke = 'zone'; const p = toFig(ev); WZ.last = p; zoneDab(p[0], p[1], p[0], p[1]); draw(); return; }
  const edit = ST.vor && !ST.roh && !ST.zone && WZ_EDIT.includes(WZ.tool);
+ if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit) { adjFest(); snapshot(); WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
@@ -226,14 +252,17 @@ function paintTools() {
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
  const T = [['hand', 'Bewegen', 'Ansicht verschieben'], ['radier', 'Radierer', 'Teil wegradieren'], ['zurueck', 'Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen'], ['formen', 'Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich, wie bei Vektorgrafiken'],
-  ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'schließt Lücken am Körper: mit dem Stoff aus dem KI-Bild, sonst wie ein Kopierstempel mit Stoff von nebenan'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll']];
+  ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'schließt Lücken am Körper: mit dem Stoff aus dem KI-Bild, sonst wie ein Kopierstempel mit Stoff von nebenan'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll'], ['zauber', 'Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe aus (wie in Illustrator)']];
  el.innerHTML = `${T.map(([k, n, t]) => btn(k, n, t)).join('')}${gr}
   <button class="pill" data-tool-undo="1"${WZ.undo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig">↶</button><button class="pill" data-tool-redo="1"${WZ.redo.length ? '' : ' disabled'} aria-label="Wiederholen" title="Wiederholen">↷</button>
   ${kleid ? '<button class="pill" data-tool-body="1" title="Schneidet alles ab, was über die Figur hinausragt">An den Körper</button>' : ''}
-  ${WZ.markN ? '<button class="pill on" data-mark-go="1">Markiertes neu zeichnen</button><button class="pill" data-mark-weg="1">Markierung weg</button>' : ''}`;
+  ${WZ.markN ? '<button class="pill on" data-mark-go="1">Markiertes neu zeichnen</button><button class="pill" data-mark-weg="1">Markierung weg</button>' : ''}
+  ${WZ.tool === 'zauber' ? `<label class="pill sz">Toleranz <input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol"></label>` : ''}
+  ${WZ.sel ? '<button class="pill on" data-sel="weg">Auswahl entfernen</button><button class="pill" data-sel="nur">Nur Auswahl behalten</button><button class="pill" data-sel="auf">Auswahl aufheben</button>' : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ if (t.dataset.sel) { if (t.dataset.sel === 'auf') { WZ.sel = null; draw(); return paintTools(); } return selAnwenden(t.dataset.sel === 'nur'); }
  if (t.dataset.toolRedo) return wzRedo();
  if (t.dataset.zredo) return zRedo();
  if (t.dataset.toolBody) return anKoerper();
@@ -251,7 +280,7 @@ document.addEventListener('click', ev => {
 });
 let adjT = null;
 document.addEventListener('input', ev => {
- const t = ev.target; if (t.id === 'wz-size') return WZ.size = +t.value;
+ const t = ev.target; if (t.id === 'wz-size') return WZ.size = +t.value; if (t.id === 'wz-tol') return WZ.tol = +t.value;
  if (!t.dataset.adj || !ST.vor) return;
  const k = t.dataset.adj, v = t.type === 'color' ? t.value : +t.value; ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), [k]: v};
  const lab = document.querySelector(`[data-adjv="${k}"]`); if (lab) lab.textContent = t.type === 'color' ? '' : v + (k === 'h' ? '°' : k === 'rand' || k === 'dx' || k === 'dy' ? ' px' : ' %');
