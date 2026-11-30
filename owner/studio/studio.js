@@ -17,20 +17,32 @@ async function figur(g) {
  ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
 }
 const ZC = {};
-/* Eigene Passform des offenen Entwurfs: Maske 768 × 1600 (1 = Teil darf hier liegen). Gespeichert als Bild (p.zm), Geschütztes (Gesicht, Hände) bleibt immer geschützt. */
-const ZM = {pid: null, m: null, v: 0};
+/* Eigene Passform des offenen Entwurfs: Maske 768 × 1600 (1 = Teil darf hier liegen). Gespeichert als Bild (p.zm).
+   Eigene Schutzfläche (rot, Inaya 30.11.2026: selbst wegradieren, dazumalen oder ganz ausschalten): ZS, gespeichert als Bild (p.zs).
+   Ohne eigene Schutzfläche gilt der Standard (Gesicht, Hände je nach Kategorie). */
+const ZM = {pid: null, m: null, v: 0}, ZS = {pid: null, m: null, v: 0};
 function zoneFor(g, k, sub) {
- const p = ST.cur;
- if (p && ZM.m && ZM.pid === p.id && p.g === g && p.k === k && (p.sub || '') === (sub || '')) {
-  const key2 = 'zm|' + p.id + '|' + ZM.v; if (ZC[key2]) return ZC[key2];
+ const p = ST.cur, mine = p && p.g === g && p.k === k && (p.sub || '') === (sub || '');
+ const zm = mine && ZM.m && ZM.pid === p.id, zs = mine && ZS.m && ZS.pid === p.id;
+ if (zm || zs) {
+  const key2 = 'zm|' + p.id + '|' + (zm ? ZM.v : '-') + '|' + (zs ? ZS.v : '-'); if (ZC[key2]) return ZC[key2];
   for (const k2 in ZC) if (k2.startsWith('zm|')) delete ZC[k2];
-  const base = zoneStd(g, k, sub), zone = mNew(); let x0 = FIG.W, y0 = FIG.H, x1 = -1, y1 = -1;
-  for (let i = 0; i < zone.length; i++) if (ZM.m[i] && !base.schutz[i]) { zone[i] = 1; const x = i % FIG.W, y = (i / FIG.W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  return ZC[key2] = {...base, zone, eigen: 1, box: x1 < 0 ? base.box : {x0, y0, x1, y1}, cvZone: maskToCanvas(zone, [185, 156, 255, 95])};
+  const base = zoneStd(g, k, sub), sch = zs ? ZS.m : base.schutz, src = zm ? ZM.m : (base.roh || base.zone), zone = mNew(); let x0 = FIG.W, y0 = FIG.H, x1 = -1, y1 = -1;
+  for (let i = 0; i < zone.length; i++) if (src[i] && !sch[i]) { zone[i] = 1; const x = i % FIG.W, y = (i / FIG.W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return ZC[key2] = {...base, zone, schutz: sch, eigen: zm ? 1 : 0, schutzEigen: zs ? 1 : 0, box: x1 < 0 ? base.box : {x0, y0, x1, y1}, cvZone: maskToCanvas(zone, [185, 156, 255, 95]), cvSchutz: zs ? maskToCanvas(sch, [255, 90, 90, 70]) : base.cvSchutz};
  }
  return zoneStd(g, k, sub);
 }
+/* Startwerte zum Bearbeiten: aktuell gültige Passform bzw. Schutzfläche */
+function zmStart() { if (!ZM.m || ZM.pid !== ST.cur.id) { const z = zoneFor(ST.g, ST.k, ST.sub); ZM.pid = ST.cur.id; ZM.m = z.zone.slice(); } }
+function zsStart() { if (!ZS.m || ZS.pid !== ST.cur.id) { const z = zoneFor(ST.g, ST.k, ST.sub); ZS.pid = ST.cur.id; ZS.m = z.schutz.slice(); } }
+async function zsSave() { const p = ST.cur; if (!p) return; p.zs = ZS.m && ZS.pid === p.id ? await STORE.saveImg(zmBild(ZS.m)) : null; if (ST.vor) ST.vor.quelle = null; await saveCur(true); }
+async function maskeLaden(id) { const d = await STORE.loadImg(id).catch(() => null); if (!d) return null;
+ const img = await loadImg(d), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+ const a = x.getImageData(0, 0, FIG.W, FIG.H).data, m = mNew(); for (let i = 0; i < m.length; i++) m[i] = a[i * 4 + 3] > 127 ? 1 : 0; return m; }
 async function zmLoad(p) {
+ ZS.pid = p ? p.id : null; ZS.m = null; ZS.v++;
+ if (p && p.zs) { const m = await maskeLaden(p.zs); if (m && ZS.pid === p.id) { ZS.m = m; ZS.v++; } }
  ZM.pid = p ? p.id : null; ZM.m = null; ZM.v++; if (typeof skWeg === 'function') skWeg();
  if (!p || !p.zm) return; const d = await STORE.loadImg(p.zm).catch(() => null); if (!d) return;
  const img = await loadImg(d), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
@@ -68,7 +80,7 @@ async function draw() {
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
  if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); if (typeof WZ !== 'undefined' && WZ.skN) cx.drawImage(WZ.skCv, 0, 0); }
- if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab. Rot bleibt immer geschützt.'; return; }
+ if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab. Rot = geschützt (Gesicht, Hände): mit „Schutz +“ und „Schutz −“ selbst malen bzw. wegradieren oder ganz ausschalten.'; return; }
  if (ST.show) { fit(z.box); $('zinfo').textContent = 'Deine unveränderte Grundfigur mit dem Teil als eigener Ebene.'; return; }
  fit(z.box);
  $('zinfo').textContent = ST.zone ? 'Lila: hier darf das Teil liegen. Rot: geschützt, dort ändert sich nie etwas. Alles andere bleibt Pixel für Pixel deine Grundfigur.' : '';
@@ -393,7 +405,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22c394cd2';
+const STUDIO_BUILD = 'a22c3bfa93';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

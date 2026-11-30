@@ -106,8 +106,8 @@ function zoneOf(g, k, sub, fm) {
    zone = mOr(mOr(mOr(ohren, hals), hand), gesicht); break; }                  /* Gesicht für Piercings */
   default: zone = mNew();
  }
- zone = mAndNot(zone, schutz);
- return {zone, schutz};
+ const roh = zone; zone = mAndNot(zone, schutz);
+ return {zone, schutz, roh};   /* roh = Zone ohne Abzug des Schutzes (für eigene Schutzflächen) */
 }
 
 /* Maske als halbdurchsichtige Farbfläche zeichnen (für die Vorschau der Passform) */

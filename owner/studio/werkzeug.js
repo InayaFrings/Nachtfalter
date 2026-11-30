@@ -43,7 +43,7 @@ function geistSichtbar() { return !GEIST_AUS && GEIST_TOOLS.includes(WZ.tool); }
 function zoneMitwachsen() {
  const V = ST.vor, p = ST.cur; if (!V || !p) return; const z = zoneFor(ST.g, ST.k, ST.sub), d = V.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data; let neu = 0;
  for (let i = 0; i < z.zone.length; i++) if (d[i * 4 + 3] && !z.zone[i] && !(z.schutz && z.schutz[i])) neu++;
- if (!neu) return; if (!ZM.m || ZM.pid !== p.id) { ZM.pid = p.id; ZM.m = zoneStd(ST.g, ST.k, ST.sub).zone.slice(); }
+ if (!neu) return; zmStart();
  for (let i = 0; i < z.zone.length; i++) if (d[i * 4 + 3] && !(z.schutz && z.schutz[i])) ZM.m[i] = 1; ZM.v++; zmSave();
 }
 function snapshot() { const e = ST.vor.ebene, s = e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); WZ.undo.push(s); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
@@ -52,8 +52,12 @@ function standSetzen(s) { ST.vor.ebene.getContext('2d').putImageData(s, 0, 0); k
 /* Rückgängig / Wiederholen (Wiederholen holt einen versehentlich zurückgenommenen Schritt wieder) */
 function wzUndo() { if (!WZ.undo.length || !ST.vor) return; WZ.redo.push(stand()); standSetzen(WZ.undo.pop()); nachBearbeiten(); }
 function wzRedo() { if (!WZ.redo.length || !ST.vor) return; WZ.undo.push(stand()); standSetzen(WZ.redo.pop()); nachBearbeiten(); }
-function zUndo() { if (!WZ.zundo.length) return; WZ.zredo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); ZM.pid = ST.cur.id; ZM.m = WZ.zundo.pop(); ZM.v++; zmSave(); draw(); }
-function zRedo() { if (!WZ.zredo.length) return; WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); ZM.pid = ST.cur.id; ZM.m = WZ.zredo.pop(); ZM.v++; zmSave(); draw(); }
+/* Rückgängig für Passform UND Schutzfläche: je Schritt beide Masken */
+function zStand() { const id = ST.cur.id; return {m: ZM.m && ZM.pid === id ? ZM.m.slice() : null, s: ZS.m && ZS.pid === id ? ZS.m.slice() : null}; }
+function zMerk() { WZ.zundo.push(zStand()); if (WZ.zundo.length > 20) WZ.zundo.shift(); WZ.zredo = []; }
+function zSetzen(o) { const id = ST.cur.id, a = ZS.m; ZM.pid = ZS.pid = id; ZM.m = o.m; ZS.m = o.s; ZM.v++; ZS.v++; zmSave(); if (a !== o.s) zsSave(); draw(); paintTools(); }
+function zUndo() { if (!WZ.zundo.length) return; WZ.zredo.push(zStand()); zSetzen(WZ.zundo.pop()); }
+function zRedo() { if (!WZ.zredo.length) return; WZ.zundo.push(zStand()); zSetzen(WZ.zredo.pop()); }
 /* Füllen: Stempel-Abstand je Strich. Gesucht wird die nächste Stelle, an der ein ganzer Pinsel voll Stoff liegt, zuerst links/rechts
    (hält waagerechte Streifen und Muster gerade), dann oben/unten und schräg. Der Abstand bleibt den ganzen Strich gleich wie beim Kopierstempel. */
 function fuellAbstand(p) {
@@ -117,7 +121,7 @@ function selAnwenden(behalten) {
  for (let i = 0; i < m.length; i++) if (behalten ? !m[i] : m[i]) d[i * 4 + 3] = 0;
  x.putImageData(img, 0, 0); WZ.sel = null; nachBearbeiten(); paintTools();
 }
-const WZ_ZONE = ['zplus', 'zminus', 'skizze'];
+const WZ_ZONE = ['zplus', 'zminus', 'splus', 'sminus', 'skizze'];
 /* Skizze (Passform): grober Umriss genügt. Die Striche werden etwas breiter gemacht, was sie umschließen, wird gefüllt;
    umschließen sie nichts (nur ein Bogen), gilt die Hülle um alle Striche. Das Ergebnis ist die Passform: die KI malt nur dort. */
 WZ.skCv = document.createElement('canvas'); WZ.skCv.width = FIG.W; WZ.skCv.height = FIG.H; WZ.skN = 0; WZ.skP = null;
@@ -148,23 +152,26 @@ function markWeg() { WZ.markCv.getContext("2d").clearRect(0, 0, FIG.W, FIG.H); W
 function markDab(x0, y0, x1, y1) { const m = WZ.markCv.getContext('2d'); m.strokeStyle = m.fillStyle = '#ff3c5a'; m.lineWidth = WZ.size; m.lineCap = 'round'; m.beginPath(); m.moveTo(x0, y0); m.lineTo(x1 + .01, y1); m.stroke(); WZ.markN++; }
 /* Eigene Passform zeichnen: Bereich + / Bereich − auf der Maske des Entwurfs (Start = jetzige Passform) */
 function zoneDab(x0, y0, x1, y1) {
- if (!ZM.m || ZM.pid !== ST.cur.id) { ZM.pid = ST.cur.id; ZM.m = zoneStd(ST.g, ST.k, ST.sub).zone.slice(); }
- const r = WZ.size / 2, v = WZ.tool === 'zplus' ? 1 : 0, L = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(L / Math.max(1, r * .4)));
+ const S = WZ.tool === 'splus' || WZ.tool === 'sminus'; if (S) zsStart(); else zmStart(); const M = S ? ZS.m : ZM.m;
+ const r = WZ.size / 2, v = WZ.tool === 'zplus' || WZ.tool === 'splus' ? 1 : 0, L = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(L / Math.max(1, r * .4)));
  for (let s2 = 0; s2 <= steps; s2++) { const cx0 = x0 + (x1 - x0) * s2 / steps, cy0 = y0 + (y1 - y0) * s2 / steps;
-  for (let y = Math.max(0, Math.floor(cy0 - r)); y < Math.min(FIG.H, Math.ceil(cy0 + r)); y++) for (let x = Math.max(0, Math.floor(cx0 - r)); x < Math.min(FIG.W, Math.ceil(cx0 + r)); x++) if ((x - cx0) ** 2 + (y - cy0) ** 2 <= r * r) ZM.m[y * FIG.W + x] = v; }
- ZM.v++;
+  for (let y = Math.max(0, Math.floor(cy0 - r)); y < Math.min(FIG.H, Math.ceil(cy0 + r)); y++) for (let x = Math.max(0, Math.floor(cx0 - r)); x < Math.min(FIG.W, Math.ceil(cx0 + r)); x++) if ((x - cx0) ** 2 + (y - cy0) ** 2 <= r * r) M[y * FIG.W + x] = v; }
+ if (S) ZS.v++; else ZM.v++;
 }
+/* Schutzfläche ganz aus (nichts geschützt) bzw. zurück auf den Standard */
+function schutzSetzen(art) { const p = ST.cur; if (!p) return; zMerk(); ZS.pid = p.id; ZS.m = art === 'aus' ? mNew() : null; ZS.v++; zsSave(); draw(); paintTools();
+ toast(art === 'aus' ? 'Schutz aus: Gesicht und Hände sind nicht mehr geschützt.' : 'Standard-Schutz wieder an.'); }
 async function zoneSpeichernUnter() {
- if (!ZM.m || ZM.pid !== ST.cur.id) { ZM.pid = ST.cur.id; ZM.m = zoneStd(ST.g, ST.k, ST.sub).zone.slice(); ZM.v++; }
+ if (!ZM.m || ZM.pid !== ST.cur.id) { zmStart(); ZM.v++; }
  const n = (prompt('Name für diese Passform:', '') || '').trim(); if (!n) return;
- const img = await STORE.saveImg(zmBild(ZM.m)), f = {id: uid('f'), n, g: ST.g, k: ST.k, img, ts: Date.now()};
+ const img = await STORE.saveImg(zmBild(ZM.m)), zs = ZS.m && ZS.pid === ST.cur.id ? await STORE.saveImg(zmBild(ZS.m)) : null, f = {id: uid('f'), n, g: ST.g, k: ST.k, img, zs, ts: Date.now()};
  await STORE.savePf(f); ST.pfs = [...(ST.pfs || []), f]; ST.cur.zm = img; await saveCur(true); toast('Passform „' + n + '“ gespeichert'); paintTools();
 }
 async function zoneWaehlen(id) {
- const p = ST.cur; if (!p) return; WZ.zundo.push(ZM.m ? ZM.m.slice() : null); WZ.zredo = [];
+ const p = ST.cur; if (!p) return; zMerk();
  if (id === 'std') { p.zm = null; ZM.m = null; ZM.pid = p.id; ZM.v++; }
  else if (id === 'leer') { ZM.pid = p.id; ZM.m = mNew(); ZM.v++; }
- else { const f = (ST.pfs || []).find(x => x.id === id); if (!f) return; p.zm = f.img; await zmLoad(p); }
+ else { const f = (ST.pfs || []).find(x => x.id === id); if (!f) return; p.zm = f.img; if (f.zs) p.zs = f.zs; await zmLoad(p); }
  await zmSave(); draw(); paintPanel();
 }
 /* Bereich und Figur für den laufenden Strich (einmal je Strich berechnet) */
@@ -442,8 +449,8 @@ stage.addEventListener('pointerdown', ev => {
   const [a, b] = [...WZ.ptr.values()], m = viewMatrix(); WZ.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, k: m.a, ox: m.e, oy: m.f}; return;
  }
  if (WZ.ptr.size > 1) return;
- if (ST.zone && ST.cur && WZ.tool === 'skizze' && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); WZ.zredo = []; WZ.stroke = 'skizze'; const p = toFig(ev); WZ.last = p; WZ.skP = [p]; skDab(p[0], p[1], p[0], p[1]); draw(); return; }
- if (ST.zone && ST.cur && WZ_ZONE.includes(WZ.tool) && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); if (WZ.zundo.length > 20) WZ.zundo.shift(); WZ.zredo = []; WZ.stroke = 'zone'; const p = toFig(ev); WZ.last = p; zoneDab(p[0], p[1], p[0], p[1]); draw(); return; }
+ if (ST.zone && ST.cur && WZ.tool === 'skizze' && !ST.roh) { zMerk(); WZ.stroke = 'skizze'; const p = toFig(ev); WZ.last = p; WZ.skP = [p]; skDab(p[0], p[1], p[0], p[1]); draw(); return; }
+ if (ST.zone && ST.cur && WZ_ZONE.includes(WZ.tool) && !ST.roh) { zMerk(); WZ.stroke = 'zone'; const p = toFig(ev); WZ.last = p; zoneDab(p[0], p[1], p[0], p[1]); draw(); return; }
  const edit = ST.vor && !ST.roh && !ST.zone && WZ_EDIT.includes(WZ.tool);
  if (edit && WZ.tool === 'punkte') { const p = toFig(ev), k = viewMatrix().a || 1; if (!WZ.pts) punkteBerechnen(); let bi = -1, bd = (22 / k) ** 2;
   WZ.pts.forEach((q, i) => { const dd = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (dd < bd) { bd = dd; bi = i; } });
@@ -482,7 +489,7 @@ const ende = ev => {
  if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
   if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } moveEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
- if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); zmSave(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
+ if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); if (WZ.tool === 'splus' || WZ.tool === 'sminus') zsSave(); else zmSave(); paintTools(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
  if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'formen')) zoneMitwachsen();
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; } WZ.stroke = false; nachBearbeiten(); }
 };
@@ -516,6 +523,10 @@ const ICO = {
  skizze: '<path d="M4 20l3.5-1 11-11-2.5-2.5-11 11z"/><path d="M14.5 6.5L17 9"/><path d="M3 15c3-2 4 2 7 0" stroke-dasharray="2 2"/>',
  zplus: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2.5"/><path d="M12 8v8M8 12h8"/>',
  zminus: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2.5"/><path d="M8 12h8"/>',
+ splus: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" fill="rgba(255,90,90,.35)"/><path d="M12 9v6M9 12h6"/>',
+ sminus: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" fill="rgba(255,90,90,.35)"/><path d="M9 12h6"/>',
+ saus: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M3 3l18 18"/>',
+ sstd: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  speichern: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 14h8v7H8z"/>',
  weg: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
  nur: '<path d="M6 2v16h16"/><path d="M2 6h16v16"/>',
@@ -536,6 +547,7 @@ const TOOLINFO = {
  fuellen: ['Füllen', 'Lücken am Körper schließen: Stoff aus dem KI-Bild, sonst von nebenan'], muster: ['Musterstift', 'im Stoff anfangen und weiterziehen: malt das Muster weiter (ohne KI)'],
  markieren: ['Markieren', 'Stelle markieren, dann zeichnet die KI nur dort neu'], zauber: ['Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe'],
  skizze: ['Skizze', 'groben Umriss ziehen (nicht ausmalen): dort malt die KI'], zplus: ['Fläche dazu', 'Passform dazumalen'], zminus: ['Fläche weg', 'Passform wegnehmen'],
+ splus: ['Schutz dazu', 'rote Schutzfläche dazumalen: dort kommt nie etwas vom Teil hin'], sminus: ['Schutz weg', 'rote Schutzfläche wegradieren: dort darf das Teil dann auch hin'],
 };
 function paintTools() {
  const el = $('tools'), kat = katOf(ST.k);
@@ -546,7 +558,9 @@ function paintTools() {
  if (ST.zone && ST.cur && !kat.raum && !ST.roh) {
   if (!WZ_ZONE.includes(WZ.tool) && WZ.tool !== 'hand') WZ.tool = 'skizze';
   const eig = (ST.pfs || []).filter(f => f.g === ST.g);
-  el.hidden = false; el.innerHTML = `${btn('hand')}${btn('skizze')}${btn('zplus')}${btn('zminus')}${gr}
+  const sz = zoneFor(ST.g, ST.k, ST.sub), sLeer = !sz.schutz.some(v => v);
+  el.hidden = false; el.innerHTML = `${btn('hand')}${btn('skizze')}${btn('zplus')}${btn('zminus')}${btn('splus')}${btn('sminus')}${gr}
+   ${sLeer ? '' : ib('saus', 'data-zs="aus"', 'Schutz ganz aus (Gesicht und Hände nicht mehr geschützt)')}${sz.schutzEigen ? ib('sstd', 'data-zs="std"', 'Standard-Schutz wieder an') : ''}
    ${ib('undo', 'data-zundo="1"', 'Rückgängig', 0, !WZ.zundo.length)}${ib('redo', 'data-zredo="1"', 'Wiederholen', 0, !WZ.zredo.length)}
    ${WZ.skN ? ib('weg', 'data-skweg="1"', 'Skizze löschen') : ''}${ib('speichern', 'data-zsave="1"', 'Passform speichern')}
    <select class="pill" data-zpick="1" aria-label="Passform wählen"><option value="">Passform …</option><option value="std">Standard</option><option value="leer">Leer anfangen</option>${eig.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join('')}</select>`;
@@ -565,7 +579,8 @@ function paintTools() {
   ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
  if (t.dataset.toolClean) return kantenSaeubern();
  if (t.dataset.toolCut) return objektAusschneiden();
