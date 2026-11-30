@@ -185,6 +185,7 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
     <button class="btn" data-adj-reset="1">Alles zurücksetzen</button>
    </details>`}
    <p class="note">${fk ? 'Im Bild: Radierer nimmt weg, Zurückholen holt das KI-Bild zurück, Formen zieht Kanten, zwei Finger zoomen.' : 'Im Bild: Radierer nimmt weg, Zurückholen holt KI-Stoff zurück, zwei Finger zoomen. Deine Figur bleibt dabei immer unverändert.'}</p>
+   ${V.xfer ? '<button class="btn" data-act="xferki">Von der KI neu zeichnen lassen</button>' : ''}
    <div class="row"><button class="btn" data-act="keep"${V.checks.some(c => c.hart && !c.ok) ? ' disabled' : ''}>Behalten</button><button class="btn" data-act="again">Nochmal</button>${V.genImg ? `<button class="btn" data-act="roh">${ST.roh ? 'Teil ansehen' : 'KI-Bild ansehen'}</button>` : ''}<button class="btn red" data-act="drop">Verwerfen</button></div>` : ''}
   ${vthumbs.length ? `<label>Versionen</label><div class="refs">${(p.versions || []).map((v, i) => `<div class="ref${ST.showV === v.id ? ' sel' : ''}" data-vers="${v.id}"><img alt="" src="${vthumbs[i]}"></div>`).join('')}</div>` : ''}
   ${(V || ST.showV) && fk ? '<button class="btn" data-act="png">Als PNG herunterladen</button>' : ''}
@@ -217,31 +218,37 @@ async function publishCur() {
 async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop zurückziehen?')) return; await STORE.unpublish(p.id); p.shop = {...(p.shop || {}), status: null}; p.status = 'entwurf'; await saveCur(true); toast('Zurückgezogen'); paintPanel(); }
 
 /* Frau ↔ Mann: aktuelle Ebene auf die andere Figur übertragen, als eigener Entwurf (gekoppelt über paar) */
+/* Auf Mann/Frau übertragen (Inaya 30.11.2026: „1:1 übertragen, dann rücke ich es zurecht; neu generieren nur, wenn es nicht klappt“):
+   Das fertige Teil wird unverändert kopiert, nur in der Höhe an das passende Körperteil der anderen Figur gerückt (Kopf, Schultern,
+   Hosenbund, Füße). Danach mit Verschieben, Größe, Formen anpassen. Knopf „Von der KI neu zeichnen lassen“ macht das alte Nachzeichnen. */
+const XFER_Y = {gesicht: 'augen', haare: 'augen', kopf: 'augen', schmuck: 'augen', oberteil: 'schulter', jacke: 'schulter', kleid: 'schulter', acc: 'schulter', tasche: 'schulter', unterteil: 'huefte', schuhe: 'sohle'};
 async function xferCur() {
  const p = ST.cur, src = ST.vor ? ST.vor.ebene : ST.show; if (!src) return;
  p.paar = p.paar || p.id; await saveCur(true);
  const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar};
- const c = uebertragen(src, p.g, zu, p.k, p.sub);
- { const z2 = zoneFor(zu, p.k, p.sub); aussenSauber(c, ST.figData[zu], p.k, p.sub, zu); anschmiegen(c, ST.figData[zu], z2, p.k, zu); altesTopWeg(c, ST.figData[zu], z2, p.k, zu);
-  if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(p.k)) glaetten(c, ST.figData[zu], z2, p.k, p.sub, zu); }
- /* Das Teil auf der alten Figur wird zusätzlich Referenzbild: mit „Mit KI entwerfen“ zeichnet die KI es passend neu auf die andere Figur */
+ await figur(zu); const key = XFER_Y[p.k] || 'schulter', dy = Math.round((BODY[zu][key] || 0) - (BODY[p.g][key] || 0)), dx = Math.round(BODY[zu].cx - BODY[p.g].cx);
+ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(src, dx, dy);
+ /* Das Teil auf der alten Figur wird Referenzbild (für „Von der KI neu zeichnen lassen“) */
  { const z0 = zoneFor(p.g, p.k, p.sub), b = z0.box || {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H}, sz = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 40, rc = document.createElement('canvas'); rc.width = rc.height = 512;
   const rx = rc.getContext('2d'); rx.fillStyle = '#ebebeb'; rx.fillRect(0, 0, 512, 512); const sx = (b.x0 + b.x1 - sz) / 2, sy = (b.y0 + b.y1 - sz) / 2;
   rx.drawImage(ST.fig[p.g], sx, sy, sz, sz, 0, 0, 512, 512); rx.drawImage(src, sx, sy, sz, sz, 0, 0, 512, 512);
   const rd = rc.toDataURL('image/jpeg', 0.9), rid = await STORE.saveImg(rd); ST.refImgs[rid] = rd; q.refs = [rid]; }
- ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; WZ.undo = []; WZ.redo = [];
- ST.vor = {ebene: c, genImg: null, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen'}; ST.show = c;
- await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel();
- /* Die reine Übertragung hat raue Kanten und Lücken: die KI zeichnet das Teil auf der neuen Figur sauber nach (gleiches Design, Referenzbild dabei).
-    Ausgeschnitten wird danach wie immer gegen die unveränderte Grundfigur. Klappt das nicht, bleibt die Übertragung stehen. */
- const basis = document.createElement('canvas'); basis.width = FIG.W; basis.height = FIG.H; const bx = basis.getContext('2d'); bx.drawImage(ST.fig[zu], 0, 0); bx.drawImage(c, 0, 0);
+ ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = [];
+ { const z = zoneFor(zu, p.k, p.sub); if (z.schutz) { const x = c.getContext('2d'), im = x.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i]) im.data[i * 4 + 3] = 0; x.putImageData(im, 0, 0); } }   /* Gesicht/Hände frei */
+ ST.vor = {ebene: c, genImg: null, checks: [], seed: 0, prompt: 'übertragen', xfer: 1}; ST.show = c; WZ.tool = 'verschieben';
+ zoneMitwachsen(); ST.vor.checks = pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k);   /* Passform wächst mit, „Behalten“ bleibt frei */
+ await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
+ toast(`1:1 auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen. Mit Verschieben, Größe und Formen zurechtrücken.`);
+}
+/* wie früher: die KI zeichnet das übertragene Teil auf der neuen Figur sauber nach (gleiches Design, Referenzbild dabei) */
+async function xferKi() {
+ const V = ST.vor; if (!V) return; const zu = ST.g, basis = document.createElement('canvas'); basis.width = FIG.W; basis.height = FIG.H; const bx = basis.getContext('2d'); bx.drawImage(ST.fig[zu], 0, 0); bx.drawImage(V.ebene, 0, 0);
  await generate({basis, nachzeichnen: true});
  if (!(ST.vor && ST.vor.genImg) && KI.provider !== 'mac' && /Sicherheitsfilter/.test($('toast').textContent)) {
-  /* Cloudflare blockiert manchmal (Figur mit wenig Kleidung): einmal kostenlos über den Mac versuchen, der hat keinen solchen Filter */
   const mac = LOCAL ? await fetch(MACHELFER + '/status').then(r => r.ok).catch(() => false) : true;
   if (mac) { const vorher = [KI.provider, KI.model]; [KI.provider, KI.model] = ['mac', 'lokal']; toast('Cloudflare hat blockiert, der Mac zeichnet nach (ein paar Minuten) …'); await generate({basis, nachzeichnen: true}); [KI.provider, KI.model] = vorher; }
  }
- toast(ST.vor && ST.vor.genImg ? `Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und von der KI sauber nachgezeichnet.` : `Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und angepasst. Die KI konnte gerade nicht nachzeichnen, „Nochmal“ versucht es erneut.`);
+ if (ST.vor) ST.vor.xfer = 1; paintPanel();
 }
 
 /* kleines Vorschaubild einer gespeicherten Version (Ausschnitt um den Bereich) */
@@ -355,6 +362,7 @@ document.addEventListener('click', async e => {
  if (a === 'publish') return publishCur();
  if (a === 'unpublish') return unpublishCur();
  if (a === 'xfer') return xferCur();
+ if (a === 'xferki') return xferKi();
  if (a === 'editv') {                                             /* gespeicherte Version wieder in die Werkzeuge laden (als neue Version speicherbar) */
   const v = ST.cur.versions.find(x => x.id === ST.showV), L = await versLayer(v), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
   const ki = v.ki ? await STORE.loadImg(v.ki) : null, genImg = ki ? (freiOf(ST.k) ? await freiGen(await loadImg(ki)) : await loadImg(ki)) : null;
@@ -448,7 +456,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d87a3d7';
+const STUDIO_BUILD = 'a22d9367a0';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
