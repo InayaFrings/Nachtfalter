@@ -6,8 +6,10 @@ function moebelPrompt(p, mac) {
  return mac ? `${p.prompt.trim()}, single ${sub} furniture, isometric view from above, centered, isolated on plain light grey background, sticker style with dark outline, semi realistic illustration, high quality`
   : `A single piece of furniture (${sub}): ${p.prompt.trim()}. Isometric 3/4 view from above, centered, fully visible with space around it, isolated on a plain light grey background, no room, no floor, no text. Sticker style with a dark outline, semi-realistic manga illustration.`;
 }
-async function moebelRun(p, refUrls, onStatus) {
- const mac = KI.provider === 'mac', prompt = moebelPrompt(p, mac), seed = Math.floor(Math.random() * 2e9);
+async function moebelRun(p, refUrls, onStatus) { return bildRun(p, refUrls, onStatus, moebelPrompt(p, KI.provider === 'mac'), RAUM); }
+/* Ein ganzes Bild ohne Maske malen lassen (Möbel, Avatar- und Begleiter-Designs), Größe {W, H} */
+async function bildRun(p, refUrls, onStatus, prompt, RAUM) {
+ const mac = KI.provider === 'mac', seed = Math.floor(Math.random() * 2e9);
  if (LOCAL) {
   if (mac) { onStatus('Mac malt … (1–3 Minuten)'); const r = await fetch(MACHELFER + '/gen', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({prompt, images: refUrls, seed, w: RAUM.W, h: RAUM.H})}).catch(() => null);
    if (!r) throw new Error('Mac-Helfer läuft nicht.'); const j = await r.json().catch(() => ({})); if (!j.image) throw new Error(j.msg || 'Keine Antwort vom Mac-Helfer'); return {img: j.image, seed, prompt}; }
@@ -26,8 +28,8 @@ async function moebelRun(p, refUrls, onStatus) {
  const img = await STORE.loadImg(res.result); ids.forEach(id => STORE.deleteImg(id).catch(() => {})); return {img, seed, prompt};
 }
 /* Freistellen: Hintergrundfarbe aus den Ecken, alles Hintergrund-Ähnliche, das mit dem Rand verbunden ist, wird durchsichtig */
-function moebelFreistellen(genImg) {
- const W = RAUM.W, H = RAUM.H, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(genImg, 0, 0, W, H);
+function moebelFreistellen(genImg, W = RAUM.W, H = RAUM.H) {
+ const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(genImg, 0, 0, W, H);
  const img = x.getImageData(0, 0, W, H), d = img.data, N = W * H, ecken = [];
  for (const [x0, y0] of [[2, 2], [W - 22, 2], [2, H - 22], [W - 22, H - 22]]) for (let y = y0; y < y0 + 20; y += 4) for (let xx = x0; xx < x0 + 20; xx += 4) { const i = (y * W + xx) * 4; ecken.push([d[i], d[i + 1], d[i + 2]]); }
  const med = k => ecken.map(e => e[k]).sort((a, b) => a - b)[ecken.length >> 1], KB = [med(0), med(1), med(2)];
@@ -48,4 +50,49 @@ function pruefeMoebel(c) {
  add(deck > W * H * 0.03, deck > W * H * 0.03 ? 'Möbelstück freigestellt, Hintergrund durchsichtig' : 'Kaum etwas übrig: Freistellen hat nicht geklappt');
  add(rand < 20, rand < 20 ? 'Möbelstück liegt ganz im Bild' : 'Möbelstück ist am Bildrand abgeschnitten');
  return L;
+}
+
+/* ---------- Avatar- und Begleiter-Designs ---------- */
+const BEGL_EN = {fled: 'bat', katze: 'cat', hase: 'rabbit', rabe: 'raven', neu: 'small fantasy creature'};
+function freiPrompt(p, mac) {
+ const t = p.prompt.trim(), vl = p.vorlage !== false;
+ if (p.k === 'avatar') return mac ? `${t}, full body character, standing straight, front view, arms slightly away from body, plain black tank top and black shorts, whole body from head to feet, centered, plain light grey background, manga illustration, clean dark outline, high quality`
+  : `Full-body base character for a goth dress-up avatar game: ${t}. ${vl ? 'Keep the same pose, body proportions, size and position as the first reference image. ' : ''}Standing straight, front view, arms slightly away from the body, the whole figure from head to feet, centered, wearing a plain black tank top and black shorts. Isolated on a plain light grey background, no text, no props. Semi-realistic manga illustration with clean dark outlines.`;
+ const en = BEGL_EN[p.sub] || BEGL_EN.neu;
+ return mac ? `${t}, cute ${en} companion pet, full body, sitting, front view, centered, patchwork plush toy, flat colors, clean dark outline, sticker style, plain light grey background, high quality`
+  : `A cute companion pet for a goth social app (${en}): ${t}. ${vl ? 'Same drawing style and character as the first reference image. ' : ''}Full body, sitting, front view, centered, fully visible with space around it, isolated on a plain light grey background, no text. Patchwork plush toy look, flat colors, clean dark outline, sticker style.`;
+}
+/* Vorlage: Avatar = die eigene Grundfigur, Begleiter = Inayas Zeichnung des gewählten Tiers (auf hellgrauem Grund) */
+async function freiVorlage(p) {
+ if (p.vorlage === false) return null; const f = freiOf(p.k), c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const x = c.getContext('2d'); x.fillStyle = '#e6e6e8'; x.fillRect(0, 0, f.w, f.h);
+ try {
+  if (p.k === 'avatar') x.drawImage(await figur(ST.g), 0, 0, f.w, f.h);
+  else { if (!BEGL_EN[p.sub] || p.sub === 'neu') return null; const im = await loadImg(`/pwa/pets/${p.sub}.webp`), s = Math.min(f.w * .8 / im.width, f.h * .8 / im.height); x.drawImage(im, (f.w - im.width * s) / 2, (f.h - im.height * s) / 2, im.width * s, im.height * s); }
+ } catch (e) { return null; }
+ return c.toDataURL('image/jpeg', .9);
+}
+async function freiRun(p, refs, onStatus) {
+ const f = freiOf(p.k), v = await freiVorlage(p), r = [...(v ? [v] : []), ...refs].slice(0, 4);
+ return bildRun(p, r, onStatus, freiPrompt(p, KI.provider === 'mac'), {W: f.w, H: f.h});
+}
+/* KI-Bild auf Figurgröße bringen (in die Fläche gelegt, außen Hintergrundfarbe), damit alle Werkzeuge wie gewohnt damit arbeiten */
+async function freiGen(img) {
+ if (img.width === FIG.W && img.height === FIG.H) return img;
+ const f = freiOf(ST.k), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d');
+ const t = document.createElement('canvas'); t.width = t.height = 8; const tx = t.getContext('2d'); tx.drawImage(img, 0, 0, 8, 8); const k = tx.getImageData(0, 0, 1, 1).data;
+ x.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`; x.fillRect(0, 0, FIG.W, FIG.H); x.drawImage(img, f.x, f.y, f.w, f.h);
+ return loadImg(c.toDataURL('image/png'));
+}
+function freiAusKi(genImg) {
+ const c = moebelFreistellen(genImg, FIG.W, FIG.H), f = freiOf(ST.k), x = c.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data;
+ for (let y = 0; y < FIG.H; y++) for (let xx = 0; xx < FIG.W; xx++) if (xx < f.x || y < f.y || xx >= f.x + f.w || y >= f.y + f.h) d[(y * FIG.W + xx) * 4 + 3] = 0;
+ x.putImageData(img, 0, 0); return {H: {ebene: c}, checks: pruefeFrei(c, f)};
+}
+/* Herunterladen: Design ohne leeren Rand als PNG */
+function freiPng(canvas, name) {
+ const W = canvas.width, H = canvas.height, d = canvas.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+ if (x1 < 0) return toast('Das Design ist leer.'); const p = 8; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(W - 1, x1 + p); y1 = Math.min(H - 1, y1 + p);
+ const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(canvas, -x0, -y0);
+ const a = document.createElement('a'); a.download = (name || 'design').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.png'; a.href = c.toDataURL('image/png'); document.body.append(a); a.click(); a.remove();
 }

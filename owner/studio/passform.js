@@ -122,6 +122,7 @@ function hautModell(orig, locker = 0) {
 
 /* Prüfungen. Gibt Liste {ok, text, hart} zurück; hart = darf so nicht in den Shop */
 function pruefe(origImg, ebeneCanvas, z, kat) {
+ if (freiOf(kat)) return pruefeFrei(ebeneCanvas, freiOf(kat));
  const L = [], add = (ok, text, hart = true) => L.push({ok, text, hart});
  const e = ebeneCanvas.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data, N = FIG.W * FIG.H;
  add(ebeneCanvas.width === FIG.W && ebeneCanvas.height === FIG.H, `Größe ${ebeneCanvas.width} × ${ebeneCanvas.height} (soll ${FIG.W} × ${FIG.H})`);
@@ -497,4 +498,16 @@ function glaetten(ebene, orig, z, kat, sub, g) {
   e[i * 4 + 3] = al;
  }
  x.putImageData(img, 0, 0);
+}
+
+/* Prüfung freier Designs (Avatar, Begleiter): freigestellt, nicht am Rand der Fläche abgeschnitten */
+function pruefeFrei(c, f) {
+ const L = [], add = (ok, text, hart = true) => L.push({ok, text, hart}), W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
+ add(W === FIG.W && H === FIG.H, `Größe ${W} × ${H} (soll ${FIG.W} × ${FIG.H})`);
+ let deck = 0, rand = 0, aussen = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = d[(y * W + x) * 4 + 3]; if (a < 200) continue;
+  if (x < f.x || y < f.y || x >= f.x + f.w || y >= f.y + f.h) { aussen++; continue; } deck++; if (x < f.x + 3 || y < f.y + 3 || x > f.x + f.w - 4 || y > f.y + f.h - 4) rand++; }
+ add(deck > f.w * f.h * .02, deck > f.w * f.h * .02 ? 'Design freigestellt, Hintergrund durchsichtig' : 'Kaum etwas übrig: Freistellen hat nicht geklappt');
+ add(rand < 40, rand < 40 ? 'Liegt ganz in der Fläche' : 'Am Rand der Fläche abgeschnitten', false);
+ if (aussen) add(false, `${aussen} Bildpunkte liegen außerhalb der Fläche (werden beim Herunterladen mitgenommen)`, false);
+ return L;
 }

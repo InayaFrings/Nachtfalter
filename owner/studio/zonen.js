@@ -29,7 +29,12 @@ const KATS = [
  {k: 'schmuck', n: 'Schmuck', z: 97},
  {k: 'moebel', n: 'Möbel', z: 0, raum: true, subs: [['poster', 'Poster'], ['bett', 'Betten'], ['sofa', 'Sofas'], ['lampe', 'Lampen'], ['fenster', 'Fenster'], ['schrank', 'Schränke'], ['tisch', 'Tische'], ['tier', 'Haustiere'], ['teppich', 'Teppiche'], ['deko', 'Deko'], ['wand', 'Wand'], ['boden', 'Boden']]},
 ];
+/* Freie Designs (Inaya 30.11.2026: „ein extra Feld, wo ich Avatar-Designs und Begleiter-Designs machen kann“): ganze Figur bzw. ganzer
+   Begleiter, ohne Grundfigur darunter. Die Ebene hat Figurgröße (768 × 1600), das Design liegt in der Fläche `frei` (Begleiter: Quadrat in der Mitte). */
+KATS.unshift({k: 'avatar', n: 'Avatar-Design', z: 1, frei: {x: 0, y: 0, w: 768, h: 1600}},
+ {k: 'begleiter', n: 'Begleiter-Design', z: 2, frei: {x: 0, y: 416, w: 768, h: 768}, subs: [['fled', 'Fledermaus'], ['katze', 'Katze'], ['hase', 'Hase'], ['rabe', 'Rabe'], ['neu', 'Neues Tier']]});
 const katOf = k => KATS.find(c => c.k === k);
+const freiOf = k => (katOf(k) || {}).frei || null;
 
 /* ---------- Masken (Uint8Array 0/1, W × H) ---------- */
 function mNew() { return new Uint8Array(FIG.W * FIG.H); }
@@ -104,6 +109,7 @@ function zoneOf(g, k, sub, fm) {
    const hals = mAnd(mBand(B.kinn - 5, B.halsAnsatz + 90), dil(10));
    const hand = mAnd(mArme(B, B.handgelenk - 60, B.finger + 15), dil(10));
    zone = mOr(mOr(mOr(ohren, hals), hand), gesicht); break; }                  /* Gesicht für Piercings */
+  case 'avatar': case 'begleiter': { const f = KATS.find(c => c.k === k).frei; zone = mBox(f.x, f.y, f.x + f.w, f.y + f.h); break; }   /* freie Designs: ganze Fläche, nichts geschützt */
   default: zone = mNew();
  }
  const roh = zone; zone = mAndNot(zone, schutz);

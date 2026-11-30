@@ -16,6 +16,7 @@ function setView(k, ox, oy) { ST.view = {k: Math.max(0.2, Math.min(12, k)), ox, 
    Malt man außerhalb der Passform, wächst die Passform des Entwurfs dort mit (sonst würde die Prüfung das Teil sperren). */
 function quelle() {
  const V = ST.vor; if (!V || !V.genImg) return null; if (V.quelle) return V.quelle;
+ if (freiOf(ST.k)) return V.quelle = kiVersetzt(freiAusKi(V.genImg).H.ebene);   /* freie Designs: das freigestellte KI-Bild */
  const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: mAndNot(new Uint8Array(FIG.W * FIG.H).fill(1), z.schutz || mNew())};
  const g = imageDataOf(V.genImg), H = herausloesen(ST.figData[ST.g], g, voll, {kat: ST.k, g: ST.g}), bg = H.bg, d = g.data;
  const haut = ST.k !== 'gesicht' ? hautModell(ST.figData[ST.g]) : null, sch = z.schutz;
@@ -585,10 +586,11 @@ function paintTools() {
  el.hidden = !on; if (!on) return;
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
- el.innerHTML = `${['hand', 'verschieben', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'].map(btn).join('')}${gr}
+ const fk = !!freiOf(ST.k);
+ el.innerHTML = `${(fk ? ['hand', 'verschieben', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber'] : ['hand', 'verschieben', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber']).map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
-  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ST.vor && ST.vor.genImg ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
+  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
