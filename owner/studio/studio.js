@@ -1,0 +1,272 @@
+/* Noctibat Fashion-Studio (Owner, iPad): Bedienung.
+   Kategorien wie im Shop, Grundfiguren v2 (Frau/Mann) unverändert als Bild, Passform-Bereich je Kategorie, Entwürfe mit Referenzbildern,
+   KI-Entwurf (Cloudflare oder Mac), Prüfungen, Versionen, Frau ↔ Mann, Freigabe für den Shop. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const ST = {g: 'frau', k: 'oberteil', sub: null, zone: true, fit: 'zone', projects: [], cur: null, refImgs: {}, fig: {}, figData: {}};
+const cv = $('cv'), cx = cv.getContext('2d');
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+/* ---------- Figuren ---------- */
+async function figur(g) {
+ if (ST.fig[g]) return ST.fig[g];
+ const img = await loadImg(`figuren/${g}.png`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
+ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+ ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
+}
+const ZC = {};
+function zoneFor(g, k, sub) { const key = g + '|' + k + '|' + (sub || ''); if (ZC[key]) return ZC[key];
+ const r = zoneOf(g, k, sub, figMask(g, ST.figData[g])); let x0 = FIG.W, y0 = FIG.H, x1 = -1, y1 = -1;
+ for (let y = 0; y < FIG.H; y++) for (let x = 0; x < FIG.W; x++) if (r.zone[y * FIG.W + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+ return ZC[key] = {...r, box: x1 < 0 ? null : {x0, y0, x1, y1}, cvZone: maskToCanvas(r.zone, [185, 156, 255, 95]), cvSchutz: maskToCanvas(r.schutz, [255, 90, 90, 70])}; }
+
+/* ---------- Zeichnen ---------- */
+async function draw() {
+ const kat = katOf(ST.k);
+ $('raum').hidden = true;
+ if (kat.raum) {                                                    /* Möbel: eigenes Bild 768 × 768 auf Wand und Boden */
+  cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = '#2a2531'; cx.fillRect(0, 0, RAUM.W, RAUM.H * 0.62); cx.fillStyle = '#3a3340'; cx.fillRect(0, RAUM.H * 0.62, RAUM.W, RAUM.H * 0.38);
+  if (ST.roh) cx.drawImage(ST.roh, 0, 0, RAUM.W, RAUM.H); else if (ST.show) cx.drawImage(ST.show, 0, 0);
+  ST.view = null; fit({x0: 40, y0: 40, x1: RAUM.W - 40, y1: RAUM.H - 40});
+  $('zinfo').textContent = ST.show ? 'Freigestelltes Möbelstück (Hintergrund durchsichtig).' : 'Möbel malt die KI einzeln, schräg von oben wie die Zimmer in Noctibat. Danach wird es freigestellt.'; return;
+ }
+ const img = await figur(ST.g), z = zoneFor(ST.g, ST.k, ST.sub);
+ cx.clearRect(0, 0, FIG.W, FIG.H);
+ if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
+ cx.drawImage(img, 0, 0);
+ if (ST.show) cx.drawImage(ST.show, 0, 0);
+ else if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); }
+ if (ST.show) { fit(z.box); $('zinfo').textContent = 'Deine unveränderte Grundfigur mit dem Teil als eigener Ebene.'; return; }
+ fit(z.box);
+ $('zinfo').textContent = ST.zone ? 'Lila: hier darf das Teil liegen. Rot: geschützt, dort ändert sich nie etwas. Alles andere bleibt Pixel für Pixel deine Grundfigur.' : '';
+}
+function fit(box) {
+ const st = $('stage'), sw = st.clientWidth, sh = st.clientHeight;
+ let b = {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H};
+ if (ST.fit === 'zone' && box) { const pad = 40; b = {x0: box.x0 - pad, y0: box.y0 - pad, x1: box.x1 + pad, y1: box.y1 + pad}; }
+ const k = Math.min(sw / (b.x1 - b.x0), sh / (b.y1 - b.y0)), ox = (sw - (b.x1 - b.x0) * k) / 2 - b.x0 * k, oy = (sh - (b.y1 - b.y0) * k) / 2 - b.y0 * k;
+ cv.style.width = FIG.W + 'px'; cv.style.height = FIG.H + 'px';
+ const v = ST.view || {k, ox, oy}; cv.style.transform = `translate(${v.ox}px,${v.oy}px) scale(${v.k})`;
+ if (typeof paintTools === 'function') paintTools();
+}
+addEventListener('resize', () => draw());
+
+/* ---------- Leisten ---------- */
+function paintKats() {
+ $('kats').innerHTML = KATS.map(c => `<button class="chip${c.k === ST.k ? ' on' : ''}" data-k="${c.k}">${esc(c.n)}</button>`).join('');
+ const kat = katOf(ST.k), subs = (kat.subs || []).filter(s => !(s[0] === 'bart' && ST.g === 'frau'));
+ if (subs.length && !subs.find(s => s[0] === ST.sub)) ST.sub = subs[0][0];
+ if (!subs.length) ST.sub = null;
+ $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
+ document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g));
+ $('b-zone').classList.toggle('on', ST.zone); $('b-fit').textContent = ST.fit === 'zone' ? 'Ganze Figur' : 'Bereich';
+}
+
+/* ---------- Entwürfe ---------- */
+const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
+const mine = () => ST.projects.filter(p => p.k === ST.k && (p.sub || null) === (ST.sub || null) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
+async function refThumb(id) { if (ST.refImgs[id]) return ST.refImgs[id]; const d = await STORE.loadImg(id); return ST.refImgs[id] = d || ''; }
+async function paintPanel() {
+ const p = ST.cur, kat = katOf(ST.k), sub = (kat.subs || []).find(s => s[0] === ST.sub), list = mine();
+ const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`;
+ if (!p) {
+  $('panel').innerHTML = `<h2>${esc(where)}</h2>
+   <button class="go" data-act="new">+ Neuer Entwurf</button>
+   ${list.length ? `<div class="plist">${list.map(x => `<button class="pit" data-open="${x.id}"><b>${esc(x.name || 'Ohne Namen')}</b><span class="badge">${esc(x.status)}</span><small>${new Date(x.ts).toLocaleDateString('de-DE')}</small></button>`).join('')}</div>`
+    : '<p class="note">Noch keine Entwürfe in dieser Kategorie.</p>'}`;
+  return;
+ }
+ const thumbs = await Promise.all(p.refs.map(refThumb));
+ const V = ST.vor, vthumbs = await Promise.all((p.versions || []).map(versThumb));
+ $('panel').innerHTML = `<h2>${esc(where)}</h2>
+  <label>Name<input type="text" id="e-name" maxlength="60" placeholder="z. B. Band-Shirt mit Fledermaus" value="${esc(p.name)}"></label>
+  <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print">${esc(p.prompt)}</textarea></label>
+  <label>Referenzbilder (höchstens 3, die Grundfigur geht immer mit)</label>
+  <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
+  <div class="row">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
+  <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
+  ${V ? `<div class="checks">${V.checks.map(c => `<div class="ck ${c.ok ? 'ok' : c.hart ? 'bad' : 'warn'}">${c.ok ? '✓' : c.hart ? '✕' : '!'} ${esc(c.text)}</div>`).join('')}</div>
+   ${V.raum ? '' : `<details class="adj"${ST.adjOffen ? ' open' : ''}><summary>Anpassen: Farbe, Lage, Rand</summary>
+    ${[['h', 'Farbton', -180, 180, '°'], ['s', 'Sättigung', 0, 200, ' %'], ['b', 'Helligkeit', 40, 160, ' %'], ['dx', 'Links/rechts', -40, 40, ' px'], ['dy', 'Hoch/runter', -40, 40, ' px'], ['sc', 'Größe', 85, 115, ' %'], ['rand', 'Rand', 0, 3, ' px']].map(([k, n, mn, mx, u]) => { const v = (V.adj || {})[k] ?? ADJ0[k]; return `<label class="f2">${n} <span data-adjv="${k}">${v}${u}</span><input type="range" min="${mn}" max="${mx}" value="${v}" data-adj="${k}"></label>`; }).join('')}
+    <label class="f2">Umfärben <span></span><span class="row"><input type="color" data-adj="tint" value="${(V.adj || {}).tint || '#7a3fd1'}">${(V.adj || {}).tint ? '<button class="btn" data-tint-aus="1">Original</button>' : ''}</span></label>
+    <button class="btn" data-adj-reset="1">Alles zurücksetzen</button>
+   </details>`}
+   <p class="note">Im Bild: Radierer nimmt weg, Zurückholen holt KI-Stoff zurück, zwei Finger zoomen. Deine Figur bleibt dabei immer unverändert.</p>
+   <div class="row"><button class="btn" data-act="keep"${V.checks.some(c => c.hart && !c.ok) ? ' disabled' : ''}>Behalten</button><button class="btn" data-act="again">Nochmal</button>${V.genImg ? `<button class="btn" data-act="roh">${ST.roh ? 'Teil ansehen' : 'KI-Bild ansehen'}</button>` : ''}<button class="btn red" data-act="drop">Verwerfen</button></div>` : ''}
+  ${vthumbs.length ? `<label>Versionen</label><div class="refs">${(p.versions || []).map((v, i) => `<div class="ref${ST.showV === v.id ? ' sel' : ''}" data-vers="${v.id}"><img alt="" src="${vthumbs[i]}"></div>`).join('')}</div>` : ''}
+  ${(V || ST.showV) && katOf(p.k) && !katOf(p.k).raum ? `<button class="btn" data-act="xfer">Auf ${p.g === 'frau' ? 'Mann' : 'Frau'} übertragen</button>` : ''}
+  ${ST.showV && !V ? '<button class="btn" data-act="editv">Diese Version bearbeiten</button>' + shopHTML(p) : ''}
+  <div class="row"><button class="btn" data-act="save">Speichern</button><button class="btn" data-act="close">Zurück</button><button class="btn red" data-act="del">Löschen</button></div>`;
+}
+/* ---------- Shop-Übergabe ---------- */
+const PREIS = {gesicht: 120, haare: 300, kopf: 200, oberteil: 250, kleid: 350, jacke: 350, unterteil: 250, schuhe: 220, acc: 150, tasche: 200, schmuck: 120, moebel: 300};
+function shopHTML(p) {
+ const sh = p.shop || {}, v = (p.versions || []).find(x => x.id === ST.showV), frei = sh.status === 'freigegeben';
+ return `<div class="shopbox"><h2>Für den Shop</h2>
+  <label>Preis in Nocti-Coins<input type="text" inputmode="numeric" id="e-preis" value="${esc(sh.preis ?? PREIS[p.k] ?? 200)}"></label>
+  <p class="note">${frei ? `Freigegeben am ${new Date(sh.ts).toLocaleDateString('de-DE')} (Version ${(p.versions || []).findIndex(x => x.id === sh.version) + 1}). Es erscheint, sobald die neuen Avatare in Noctibat eingebaut sind.` : 'Noch nicht freigegeben. Erst nach deiner Freigabe ist das Teil für den Shop sichtbar.'}</p>
+  ${v && v.ok === false ? '<p class="note" style="color:#ff9a9a">Diese Version hat Prüffehler und kann nicht freigegeben werden.</p>' : ''}
+  <div class="row"><button class="btn" data-act="publish"${!v || v.ok === false || !p.name.trim() ? ' disabled' : ''}>${frei ? 'Diese Version freigeben' : 'Freigeben'}</button>${frei ? '<button class="btn red" data-act="unpublish">Zurückziehen</button>' : ''}</div>
+  ${!p.name.trim() ? '<p class="note">Zum Freigeben braucht das Teil einen Namen.</p>' : ''}</div>`;
+}
+async function publishCur() {
+ const p = ST.cur, v = (p.versions || []).find(x => x.id === ST.showV); if (!v || v.ok === false) return;
+ p.name = $('e-name').value.trim(); const preis = Math.max(0, Math.min(100000, parseInt($('e-preis').value, 10) || 0));
+ if (!p.name) return toast('Bitte zuerst einen Namen eintragen.');
+ if (!confirm(`„${p.name}“ für ${preis} Nocti-Coins freigeben?`)) return;
+ const layer = await STORE.loadImg(v.img), thumb = await versThumb({...v, g: p.g, k: p.k, sub: p.sub});
+ try { await STORE.publish({id: p.id, name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: p.paar || null, preis, thumb}, layer);
+  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now()}; p.status = 'freigegeben'; await saveCur(true); toast('Freigegeben'); }
+ catch (e) { toast('Freigeben hat nicht geklappt: ' + (e.message || e)); }
+ paintPanel();
+}
+async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop zurückziehen?')) return; await STORE.unpublish(p.id); p.shop = {...(p.shop || {}), status: null}; p.status = 'entwurf'; await saveCur(true); toast('Zurückgezogen'); paintPanel(); }
+
+/* Frau ↔ Mann: aktuelle Ebene auf die andere Figur übertragen, als eigener Entwurf (gekoppelt über paar) */
+async function xferCur() {
+ const p = ST.cur, src = ST.vor ? ST.vor.ebene : ST.show; if (!src) return;
+ p.paar = p.paar || p.id; await saveCur(true);
+ const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar};
+ const c = uebertragen(src, p.g, zu, p.k, p.sub);
+ { const z2 = zoneFor(zu, p.k, p.sub); aussenSauber(c, ST.figData[zu], p.k, p.sub, zu); anschmiegen(c, ST.figData[zu], z2, p.k, zu); altesTopWeg(c, ST.figData[zu], z2, p.k, zu);
+  if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(p.k)) glaetten(c, ST.figData[zu], z2, p.k, p.sub, zu); }
+ /* Das Teil auf der alten Figur wird zusätzlich Referenzbild: mit „Mit KI entwerfen“ zeichnet die KI es passend neu auf die andere Figur */
+ { const z0 = zoneFor(p.g, p.k, p.sub), b = z0.box || {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H}, sz = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 40, rc = document.createElement('canvas'); rc.width = rc.height = 512;
+  const rx = rc.getContext('2d'); rx.fillStyle = '#ebebeb'; rx.fillRect(0, 0, 512, 512); const sx = (b.x0 + b.x1 - sz) / 2, sy = (b.y0 + b.y1 - sz) / 2;
+  rx.drawImage(ST.fig[p.g], sx, sy, sz, sz, 0, 0, 512, 512); rx.drawImage(src, sx, sy, sz, sz, 0, 0, 512, 512);
+  const rd = rc.toDataURL('image/jpeg', 0.9), rid = await STORE.saveImg(rd); ST.refImgs[rid] = rd; q.refs = [rid]; }
+ ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; WZ.undo = [];
+ ST.vor = {ebene: c, genImg: null, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen'}; ST.show = c;
+ await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel();
+ /* Die reine Übertragung hat raue Kanten und Lücken: die KI zeichnet das Teil auf der neuen Figur sauber nach (gleiches Design, Referenzbild dabei).
+    Ausgeschnitten wird danach wie immer gegen die unveränderte Grundfigur. Klappt das nicht, bleibt die Übertragung stehen. */
+ const basis = document.createElement('canvas'); basis.width = FIG.W; basis.height = FIG.H; const bx = basis.getContext('2d'); bx.drawImage(ST.fig[zu], 0, 0); bx.drawImage(c, 0, 0);
+ await generate({basis, nachzeichnen: true});
+ if (!(ST.vor && ST.vor.genImg) && KI.provider !== 'mac' && /Sicherheitsfilter/.test($('toast').textContent)) {
+  /* Cloudflare blockiert manchmal (Figur mit wenig Kleidung): einmal kostenlos über den Mac versuchen, der hat keinen solchen Filter */
+  const mac = LOCAL ? await fetch(MACHELFER + '/status').then(r => r.ok).catch(() => false) : true;
+  if (mac) { const vorher = [KI.provider, KI.model]; [KI.provider, KI.model] = ['mac', 'lokal']; toast('Cloudflare hat blockiert, der Mac zeichnet nach (ein paar Minuten) …'); await generate({basis, nachzeichnen: true}); [KI.provider, KI.model] = vorher; }
+ }
+ toast(ST.vor && ST.vor.genImg ? `Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und von der KI sauber nachgezeichnet.` : `Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und angepasst. Die KI konnte gerade nicht nachzeichnen, „Nochmal“ versucht es erneut.`);
+}
+
+/* kleines Vorschaubild einer gespeicherten Version (Ausschnitt um den Bereich) */
+const VT = {}, VL = {};
+async function versLayer(v) { if (VL[v.id]) return VL[v.id]; const d = await STORE.loadImg(v.img); return VL[v.id] = d ? await loadImg(d) : null; }
+async function versThumb(v) {
+ if (VT[v.id]) return VT[v.id]; if (katOf(v.k || ST.k).raum) { const L = await versLayer(v), c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#2a2531'; x.fillRect(0, 0, 160, 160); if (L) x.drawImage(L, 0, 0, 160, 160); return VT[v.id] = c.toDataURL('image/jpeg', .8); }
+ const L = await versLayer(v), fig = await figur(v.g || ST.g), z = zoneFor(v.g || ST.g, v.k || ST.k, v.sub || ST.sub), b = z.box || {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H};
+ const s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 40, c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
+ x.fillStyle = '#16151a'; x.fillRect(0, 0, 160, 160); const sx = (b.x0 + b.x1 - s) / 2, sy = (b.y0 + b.y1 - s) / 2;
+ x.drawImage(fig, sx, sy, s, s, 0, 0, 160, 160); if (L) x.drawImage(L, sx, sy, s, s, 0, 0, 160, 160); return VT[v.id] = c.toDataURL('image/jpeg', .8);
+}
+
+/* ---------- KI-Entwurf ---------- */
+async function generate(opt = {}) {
+ const p = ST.cur; if ($('e-name')) { p.name = $('e-name').value; p.prompt = $('e-prompt').value; }
+ if (!p.prompt.trim() && !opt.nachzeichnen) return toast('Schreib zuerst, was die KI gestalten soll.');
+ await saveCur(true); const vorher = {vor: ST.vor, show: ST.show}; ST.vor = null; ST.show = null; ST.roh = null; ST.showV = null; WZ.undo = [];
+ const setBusy = t => { ST.busy = t; const b = document.querySelector('[data-act=gen]'); if (b) { b.textContent = t; b.disabled = true; } };
+ setBusy('KI zeichnet …'); draw();
+ try {
+  const refs = await Promise.all(p.refs.slice(0, 3).map(refThumb)), fig = opt.basis || await figur(ST.g);
+  if (katOf(ST.k).raum) {
+   const r = await moebelRun(p, refs, setBusy), genImg = await loadImg(r.img), c = moebelFreistellen(genImg);
+   ST.vor = {ebene: c, genImg, checks: pruefeMoebel(c), seed: r.seed, prompt: r.prompt, raum: 1}; ST.show = c; ST.busy = null; draw(); return paintPanel();
+  }
+  const r = await kiRun(opt.nachzeichnen ? {...p, nachzeichnen: true} : p, fig, refs, setBusy);
+  setBusy('Teil wird angepasst …');
+  const genImg = await loadImg(r.img), z = zoneFor(ST.g, ST.k, ST.sub);
+  const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k), kat: ST.k, g: ST.g});
+  aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
+  if (['oberteil', 'kleid', 'jacke', 'unterteil'].includes(ST.k)) anliegen(H.ebene, ST.figData[ST.g], z);
+  aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);
+  anschmiegen(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);
+  altesTopWeg(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);     /* erst nach den Schultern: sonst sperrt die Haut über dem Träger die Schulter-Füllung */
+  if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(H.ebene, ST.figData[ST.g], z, ST.k, ST.sub, ST.g);
+  const checks = pruefe(fig, H.ebene, z, ST.k);
+  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene;
+ } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen) { ST.vor = vorher.vor; ST.show = vorher.show; } }
+ ST.busy = null; draw(); paintPanel();
+}
+async function keepVersion() {
+ const p = ST.cur, V = ST.vor; if (!V) return;
+ const id = await STORE.saveImg(V.ebene.toDataURL('image/png'));
+ let kid = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); kid = await STORE.saveImg(kc.toDataURL('image/jpeg', 0.9)); }
+ const v = {id: uid('v'), img: id, ki: kid, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
+ VL[v.id] = await loadImg(V.ebene.toDataURL('image/png'));
+ p.versions = [...(p.versions || []), v]; ST.showV = v.id; ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); toast('Version gespeichert'); draw(); paintPanel();
+}
+async function saveCur(quiet) {
+ const p = ST.cur; if (!p) return; p.name = ($('e-name') || {}).value ?? p.name; p.prompt = ($('e-prompt') || {}).value ?? p.prompt; p.ts = Date.now();
+ try { await STORE.saveProject(p); const i = ST.projects.findIndex(x => x.id === p.id); if (i >= 0) ST.projects[i] = p; else ST.projects.push(p); if (!quiet) toast('Gespeichert'); }
+ catch (e) { toast('Speichern hat nicht geklappt: ' + (e.message || e)); }
+}
+/* Referenzbild verkleinern (längste Seite 1024 px), damit es in Firestore passt */
+async function shrink(file) {
+ const url = URL.createObjectURL(file); try { const img = await loadImg(url), s = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/webp', 0.88); } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- Bedienung ---------- */
+document.addEventListener('click', async e => {
+ const t = e.target.closest('[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit'); if (!t) return;
+ if (t.dataset.ki) { [KI.provider, KI.model] = t.dataset.ki.split('|'); return paintPanel(); }
+ if (t.dataset.vers) { const v = ST.cur.versions.find(x => x.id === t.dataset.vers); ST.vor = null; ST.roh = null; ST.showV = v.id; ST.show = await versLayer(v); draw(); return paintPanel(); }
+ if (t.id === 'b-zone') { ST.zone = !ST.zone; paintKats(); return draw(); }
+ if (t.id === 'b-fit') { ST.fit = ST.fit === 'zone' ? 'ganz' : 'zone'; ST.view = null; paintKats(); return draw(); }
+ if (t.dataset.k || t.dataset.sub || t.dataset.g) {
+  if (ST.cur) await saveCur(true);
+  if (t.dataset.k) { ST.k = t.dataset.k; ST.sub = null; } if (t.dataset.sub) ST.sub = t.dataset.sub; if (t.dataset.g) ST.g = t.dataset.g;
+  ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; ST.view = null; paintKats(); draw(); return paintPanel();
+ }
+ if (t.dataset.open) { ST.cur = JSON.parse(JSON.stringify(ST.projects.find(x => x.id === t.dataset.open))); ST.vor = ST.roh = null; const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; draw(); return paintPanel(); }
+ if (t.dataset.rmref) { const id = t.dataset.rmref; ST.cur.refs = ST.cur.refs.filter(r => r !== id); await saveCur(true); STORE.deleteImg(id).catch(() => {}); return paintPanel(); }
+ const a = t.dataset.act;
+ if (a === 'gen' || a === 'again') return generate();
+ if (a === 'keep') return keepVersion();
+ if (a === 'publish') return publishCur();
+ if (a === 'unpublish') return unpublishCur();
+ if (a === 'xfer') return xferCur();
+ if (a === 'editv') {                                             /* gespeicherte Version wieder in die Werkzeuge laden (als neue Version speicherbar) */
+  const v = ST.cur.versions.find(x => x.id === ST.showV), L = await versLayer(v), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
+  const ki = v.ki ? await STORE.loadImg(v.ki) : null, genImg = ki ? await loadImg(ki) : null;
+  ST.vor = {ebene: c, genImg, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: ''}; ST.show = c; WZ.undo = []; draw(); return paintPanel();
+ }
+ if (a === 'drop') { ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
+ if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }
+ if (a === 'new') { ST.cur = newProject(); return paintPanel(); }
+ if (a === 'save') { await saveCur(); return paintPanel(); }
+ if (a === 'close') { await saveCur(true); ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
+ if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
+ if (a === 'addref') { ST.cur.name = $('e-name').value; ST.cur.prompt = $('e-prompt').value; return $('f-ref').click(); }
+});
+$('f-ref').addEventListener('change', async e => {
+ const files = [...e.target.files].slice(0, 3 - ST.cur.refs.length); e.target.value = '';
+ for (const f of files) { try { const d = await shrink(f), id = await STORE.saveImg(d); ST.refImgs[id] = d; ST.cur.refs.push(id); } catch (err) { toast('Bild ließ sich nicht laden'); } }
+ await saveCur(true); paintPanel();
+});
+
+/* ---------- Start ---------- */
+async function start() {
+ const r = await stLogin().catch(e => ({ok: false, why: 'error', msg: e.message}));
+ if (!r.ok) {
+  $('gate').hidden = false;
+  if (r.why === 'owner') { $('gate').innerHTML = '<h2>Nur für die Owner</h2><p class="note">Dieses Studio ist nur für Inaya. Falls du Inaya bist: Die neuen Firestore-Regeln (Abschnitt studio/ und shopv2/) sind noch nicht in der Firebase-Konsole eingespielt.</p>'; return; }
+  if (r.why === 'netz') { $('gate').innerHTML = '<h2>Fashion-Studio</h2><p class="note">Keine Verbindung zu Firebase. Bitte später nochmal öffnen.</p>'; return; }
+  $('gate').innerHTML = `<h2>Fashion-Studio</h2><p class="note">Bitte mit deinem Noctibat-Owner-Konto anmelden.</p>
+   <input type="email" id="g-mail" placeholder="E-Mail" autocomplete="username"><input type="password" id="g-pw" placeholder="Passwort" autocomplete="current-password">
+   <button class="go" id="g-go">Anmelden</button><p class="note" id="g-err"></p>`;
+  $('g-go').onclick = async () => { try { const x = await stEmailLogin($('g-mail').value.trim(), $('g-pw').value); if (x.ok) location.reload(); else $('g-err').textContent = 'Dieses Konto ist nicht die Owner.'; } catch (e) { $('g-err').textContent = 'Anmeldung hat nicht geklappt.'; } };
+  return;
+ }
+ $('app').hidden = false;
+ try { ST.projects = await STORE.listProjects(); } catch (e) { toast('Entwürfe ließen sich nicht laden: ' + (e.message || e)); }
+ await Promise.all([figur('frau'), figur('mann')]);
+ paintKats(); await draw(); paintPanel();
+}
+start();
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('adj')) ST.adjOffen = e.target.open; }, true);

@@ -209,6 +209,10 @@ service cloud.firestore {
 
     // Seiten-Einstellungen: nur Inaya
     match /site/{rest=**} { allow read: if invited(); allow write: if isOwner(); }
+    // Fashion-Studio der Owner (/owner/studio/, Inaya 2026-11-30): Entwürfe, Bilder, Aufträge nur für die Owner
+    match /studio/{rest=**} { allow read, write: if isOwner(); }
+    // Freigegebene Teile aus dem Fashion-Studio (für die neuen Avatare): lesen alle Mitglieder, schreiben nur die Owner
+    match /shopv2/{rest=**} { allow read: if invited(); allow write: if isOwner(); }
 
     /* ---------- Nocti-Coins, XP, Level, Inventar und Geschenke (Inaya, 2026-10-16) ----------
        wallet/<uid> = {c: Coins, x: XP, l: Level, inv: {<item>: true}, dd: Tag der letzten Tagesbelohnung, wb: Startbonus erhalten, kp: Bestand übernommen,
