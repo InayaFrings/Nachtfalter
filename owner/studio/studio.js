@@ -428,22 +428,34 @@ async function oeffnen(id) {
  const s2 = await kvGet('arbeit:' + id).catch(() => null), lt = lv ? lv.ts : 0; if (s2 && s2.ts > lt) { ST.sicherung = s2.ts; paintPanel(); toast('Es gibt ungespeicherte Arbeit von ' + new Date(s2.ts).toLocaleString('de-DE') + '. Unten wiederherstellen.'); } else ST.sicherung = 0;
 }
 /* ---------- Ordner: alle gespeicherten Entwürfe, nach Kategorie, mit Vorschau; öffnen oder löschen ---------- */
+const ORDNER = [['owner', 'Owner', 'deine Entwürfe'], ['claude', 'Claude', 'von Claude angelegt']];
+const ordnerVon = p => p.von === 'claude' ? 'claude' : 'owner';
 async function ordnerAuf() {
  const el = $('ordner'); el.hidden = false; document.body.style.overflow = 'hidden';
- const list = ST.projects.slice().sort((a, b) => b.ts - a.ts), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length);
- el.innerHTML = `<div class="ohead"><h2>Ordner</h2><span class="note">${list.length} Entwürfe</span><button class="pill ico" data-ozu="1" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ /* Unterordner (Inaya 30.11.2026): „Owner“ = ihre Entwürfe, „Claude“ = Entwürfe, die Claude angelegt hat (Feld von:'claude'); beide bearbeitbar, aber getrennt */
+ const alle = ST.projects.slice().sort((a, b) => b.ts - a.ts), zu = '<button class="pill ico" data-ozu="1" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+ if (!ST.oDir) {
+  const n = d => alle.filter(p => ordnerVon(p) === d).length;
+  el.innerHTML = `<div class="ohead"><h2>Ordner</h2><span class="note">${alle.length} Entwürfe</span>${zu}</div><div class="odirs">${ORDNER.map(([d, name, info]) => `<button class="odir" data-odir="${d}">
+   <svg viewBox="0 0 48 40" width="64" height="54" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+   <b>${name}</b><small>${n(d)} ${n(d) === 1 ? 'Entwurf' : 'Entwürfe'} · ${info}</small></button>`).join('')}</div>`;
+  return;
+ }
+ const list = alle.filter(p => ordnerVon(p) === ST.oDir), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length), dn = (ORDNER.find(o => o[0] === ST.oDir) || [])[1];
+ el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(dn)}</h2><span class="note">${list.length} ${list.length === 1 ? 'Entwurf' : 'Entwürfe'}</span>${zu}</div>
   ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => { const sub = (k.subs || []).find(s2 => s2[0] === p.sub), v = (p.versions || []).length;
    return `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
     <b>${esc(p.name || 'Ohne Namen')}</b><small>${sub ? esc(sub[1]) + ' · ' : ''}${p.g === 'alle' ? '' : p.g === 'frau' ? 'Frau · ' : 'Mann · '}${v} ${v === 1 ? 'Version' : 'Versionen'}${p.shop && p.shop.status === 'frei' ? ' · im Shop' : ''}</small>
     <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`; }).join('')}</div>`).join('')
-   : '<p class="note">Noch nichts gespeichert. Mit „Behalten“ und „Speichern“ landen Entwürfe hier.</p>'}`;
+   : `<p class="note">${ST.oDir === 'claude' ? 'Hier liegen Entwürfe, die Claude angelegt hat.' : 'Noch nichts gespeichert. Mit „Behalten“ und „Speichern“ landen Entwürfe hier.'}</p>`}`;
  for (const p of list) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) continue;
   try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
 }
 function ordnerZu() { $('ordner').hidden = true; document.body.style.overflow = ''; }
 document.addEventListener('click', async ev => {
- const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel]'); if (!t) return;
+ const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir]'); if (!t) return;
  if (t.id === 'b-ordner') return ordnerAuf();
+ if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.ozu) return ordnerZu();
  if (t.dataset.oopen) { ordnerZu(); return oeffnen(t.dataset.oopen); }
  if (t.dataset.odel) { const p = ST.projects.find(x => x.id === t.dataset.odel); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ mit allen Versionen endgültig löschen?`)) return;
@@ -456,7 +468,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22dd91352';
+const STUDIO_BUILD = 'a22ddcaa82';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
