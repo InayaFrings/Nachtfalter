@@ -76,7 +76,7 @@ exports.studioJob = fn.firestore.document('studio/data/j/{id}').onCreate(async (
   const maske = j.maske ? await bildLaden(j.maske) : null;
   const w = Math.min(2048, Math.max(256, (j.w | 0) || 768)), h = Math.min(2048, Math.max(256, (j.h | 0) || 1600));
   let img, err;
-  for (let v = 0; v < 4; v++) {                                   /* bis zu vier Versuche bei Störungen oder Fehlalarm des Filters */
+  for (let v = 0; v < 6; v++) {                                   /* bis zu sechs Versuche bei Störungen oder Fehlalarm des Filters */
    const seed = v && Number.isInteger(j.seed) ? (j.seed + v * 7919) % 2147483647 : (Number.isInteger(j.seed) ? j.seed : undefined);   /* nach Filter/Störung neue Zufallszahl */
    try { img = await a.run(K[j.provider] || {}, {model: j.model, prompt, images, w, h, seed, maske}); err = null; break; }
    catch (e) { err = e; if (e.endgueltig) break; await sleep(e.filter ? 200 : 1500 * (v + 1)); }

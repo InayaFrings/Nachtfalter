@@ -1,5 +1,5 @@
 /* Noctibat Fashion-Studio: Nacharbeiten mit Finger oder Apple Pencil.
-   Radierer nimmt Teile der Ebene weg, Zurückholen malt das KI-Bild wieder hinein (nur im Passform-Bereich),
+   Radierer nimmt Teile der Ebene weg, Zurückholen malt den Stoff aus dem KI-Bild wieder hinein (ohne KI-Hintergrund und Haut, nur im Passform-Bereich),
    „Rand“ macht das Teil ringsum schmaler und weicher. Formen: an der Kante greifen und ziehen, das Teil verformt sich weich mit (wie bei Vektorgrafiken, nichts verschmiert),
    „Kante“ radiert nur, was über die Linie der Figur hinausragt, „Füllen“ deckt Stellen am Körper mit dem Stoff daneben zu,
    „An den Körper“ schneidet alles ab, was über die Figur hinausragt. Die Grundfigur wird dabei nie angefasst: bearbeitet wird nur die Ebene.
@@ -11,12 +11,12 @@ function viewMatrix() { return new DOMMatrix(getComputedStyle(cv).transform); }
 function toFig(ev) { const r = $('stage').getBoundingClientRect(), p = viewMatrix().inverse().transformPoint(new DOMPoint(ev.clientX - r.left, ev.clientY - r.top)); return [p.x, p.y]; }
 function setView(k, ox, oy) { ST.view = {k: Math.max(0.2, Math.min(12, k)), ox, oy}; cv.style.transform = `translate(${ST.view.ox}px,${ST.view.oy}px) scale(${ST.view.k})`; }
 
-/* Quelle fürs Zurückholen: KI-Bild, beschnitten auf den Bereich */
+/* Quelle fürs Zurückholen: nur der Stoff aus dem KI-Bild, ausgeschnitten wie beim Entwurf (ohne KI-Hintergrund und ohne gemalte Haut),
+   sonst entsteht beim Malen ein heller Schleier. Wo die Quelle leer ist, ändert der Pinsel nichts. */
 function quelle() {
  const V = ST.vor; if (!V || !V.genImg) return null; if (V.quelle) return V.quelle;
- const z = zoneFor(ST.g, ST.k, ST.sub), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d');
- x.drawImage(V.genImg, 0, 0, FIG.W, FIG.H); const d = x.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < z.zone.length; i++) if (!z.zone[i]) d.data[i * 4 + 3] = 0; x.putImageData(d, 0, 0);
- return V.quelle = c;
+ const z = zoneFor(ST.g, ST.k, ST.sub), H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
+ return V.quelle = H.ebene;
 }
 function snapshot() { const e = ST.vor.ebene; WZ.undo.push(e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H)); if (WZ.undo.length > 20) WZ.undo.shift(); }
 const WZ_EDIT = ['radier', 'zurueck', 'formen', 'kante', 'fuellen', 'markieren'];
@@ -112,7 +112,7 @@ function dab(x0, y0, x1, y1) {
   const x = x0 + (x1 - x0) * s / steps, y = y0 + (y1 - y0) * s / steps;
   e.save(); e.beginPath(); e.arc(x, y, r, 0, Math.PI * 2); e.clip();
   if (WZ.tool === 'radier') { e.globalCompositeOperation = 'destination-out'; e.fillStyle = '#000'; e.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  else if (WZ.tool === 'zurueck') { const q = quelle(); if (q) { e.clearRect(x - r, y - r, 2 * r, 2 * r); e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); } }
+  else if (WZ.tool === 'zurueck') { const q = quelle(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }   /* nur Stoff darüberlegen, nichts löschen */
   e.restore();
  }
 }
@@ -209,7 +209,7 @@ function paintTools() {
  el.hidden = !on; if (!on) return;
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
- const T = [['hand', 'Bewegen', 'Ansicht verschieben'], ['radier', 'Radierer', 'Teil wegradieren'], ['zurueck', 'Zurückholen', 'KI-Bild wieder hineinmalen'], ['formen', 'Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich, wie bei Vektorgrafiken'],
+ const T = [['hand', 'Bewegen', 'Ansicht verschieben'], ['radier', 'Radierer', 'Teil wegradieren'], ['zurueck', 'Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen'], ['formen', 'Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich, wie bei Vektorgrafiken'],
   ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'deckt freie Stellen am Körper mit dem Stoff daneben zu'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll']];
  el.innerHTML = `${T.map(([k, n, t]) => btn(k, n, t)).join('')}${gr}
   <button class="pill" data-tool-undo="1"${WZ.undo.length ? '' : ' disabled'} aria-label="Rückgängig">↶</button>

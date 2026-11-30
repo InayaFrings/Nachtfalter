@@ -203,7 +203,8 @@ async function generate(opt = {}) {
   const r = await kiRun(opt.ausbessern ? {...p, ausbessern: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p, fig, refs, setBusy);
   setBusy('Teil wird angepasst …');
   const genImg = await loadImg(r.img), z = zoneFor(ST.g, ST.k, ST.sub);
-  const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k), kat: ST.k, g: ST.g});
+  const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
+  const fremd = nurKategorie(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);   /* Sperre: nur Stücke, die zur Ebene gehören */
   aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
   if (['oberteil', 'kleid', 'jacke', 'unterteil'].includes(ST.k)) anliegen(H.ebene, ST.figData[ST.g], z);
   aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);
@@ -219,6 +220,7 @@ async function generate(opt = {}) {
    H.ebene.getContext('2d').putImageData(a, 0, 0);
   }
   const checks = pruefe(fig, H.ebene, z, ST.k);
+  if (fremd) checks.push({ok: true, text: `Nur ${katOf(ST.k).n}: ${fremd} Bildpunkte entfernt, die nicht dazugehören (lose Teile wie Schmuck oder Stoff)`});
   ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene; if (opt.alt && typeof markWeg === 'function') markWeg();
  } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();

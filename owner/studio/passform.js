@@ -150,6 +150,23 @@ function pruefe(origImg, ebeneCanvas, z, kat) {
    1. schmale Lücken im Teil (bis 24 px, z. B. zwischen Ärmel und Rumpf) werden aus beiden Seiten gefüllt,
    2. liegt das Teil am Rand des Stücks nicht an, wird sein äußerster Lauf bis an den Rand gezogen (Farben gedehnt).
    Breite Lücken wie der Halsausschnitt bleiben frei. Nichts wird dazuerfunden, alles liegt im Passform-Bereich. */
+/* Sperre je Ebene (Inaya 30.11.2026): Übernommen wird nur, was zum Teil gehört.
+   Haare und Kopfbedeckung: nur Stücke, die am Kopf hängen (lose Teile wie Ketten, Ohrringe weiter unten oder Stoff an den Schultern fallen weg).
+   Schuhe: nur Stücke an den Füßen. Haut, die die KI malt, ist bei Haaren, Kopfbedeckung, Taschen und Accessoires nie Teil (über herausloesen). */
+function nurKategorie(ebene, orig, kat, sub, g) {
+ const B = BODY[g], F = B.gesicht; let anker = null;
+ if (kat === 'haare') anker = mEll(F.cx, F.cy - F.ry * .25, F.rx * 1.9, F.ry * 1.45);
+ else if (kat === 'kopf') anker = mEll(F.cx, B.kopfOben + 25, F.rx * 2.2, F.ry * .95);
+ else if (kat === 'schuhe') anker = mBand(B.knoechel - 30, FIG.H);
+ if (!anker) return 0;
+ const x = ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data, m = mNew();
+ for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 40 ? 1 : 0;
+ const {lab, sizes} = stuecke(m), behalten = new Uint8Array(sizes.length);
+ for (let i = 0; i < m.length; i++) if (lab[i] && anker[i]) behalten[lab[i]] = 1;
+ let n = 0; for (let i = 0; i < m.length; i++) if (lab[i] && !behalten[lab[i]] && e[i * 4 + 3]) { e[i * 4 + 3] = 0; n++; }
+ x.putImageData(img, 0, 0); return n;
+}
+
 /* Schnittmaske Oberkörper: je Zeile linke und rechte Kante des Rumpfs (ohne Arme).
    Unter der Achsel (Arm getrennt) = mittleres Stück der Figur. Darüber, wo Arm und Brust sich berühren, wird die Körperlinie aus dem Bild der
    Figur nach oben verfolgt (stärkste Helligkeitskante, je Zeile höchstens 3 px seitlich), bis zur Achsel. Ergebnis wird je Figur gemerkt. */

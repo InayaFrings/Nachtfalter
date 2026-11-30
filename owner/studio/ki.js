@@ -17,7 +17,33 @@ const BEREICH = {
  schuhe: 'the feet: put the new shoes on the bare feet',
  acc: 'an accessory', tasche: 'a bag carried by the character', schmuck: 'jewelry and piercings',
 };
-function kiPrompt(p) {
+/* Sperre je Ebene: die KI soll wirklich nur das eine Teil malen (Inaya 30.11.2026) */
+const NUR = {                                                       /* kurz halten: lange Verbotslisten mit Körperwörtern lösen den Sicherheitsfilter aus */
+ gesicht: 'Only this face detail. No hair, no hat, no jewelry.',
+ haare: 'Only the hairstyle. No jewelry, no earrings, no hat, no hair accessories, no new clothing. Face unchanged.',
+ kopf: 'Only the headwear. No jewelry, no earrings, no new clothing. Face unchanged.',
+ oberteil: 'Only the top. No jewelry, no necklace, no bag, no gloves, no hat.',
+ kleid: 'Only the dress. No jewelry, no necklace, no bag, no gloves, no shoes, no hat.',
+ jacke: 'Only the jacket. No jewelry, no bag, no gloves, no hat.',
+ unterteil: 'Only this item. No shoes, no jewelry, no bag.',
+ schuhe: 'Only the shoes. No socks, no pants, no jewelry.',
+ acc: 'Only this one accessory, nothing else.',
+ tasche: 'Only the bag, nothing else.',
+ schmuck: 'Only the jewelry described. No clothing, no hat, no make-up.',
+};
+const NEG_KAT = {
+ haare: 'jewelry, earrings, piercing, hat, headwear, hair clip, clothing, makeup, face, eyes, skin',
+ kopf: 'hair, jewelry, earrings, clothing, face, skin',
+ oberteil: 'jewelry, necklace, bag, accessories, gloves, hat, hair, skin',
+ kleid: 'jewelry, necklace, bag, accessories, gloves, shoes, hat, hair, skin',
+ jacke: 'jewelry, bag, accessories, gloves, hat, hair, skin',
+ unterteil: 'shoes, jewelry, bag, accessories, skin',
+ schuhe: 'socks, pants, jewelry, skin',
+ acc: 'clothing, hair, skin', tasche: 'clothing, hair, skin', schmuck: 'clothing, hair, hat, makeup',
+};
+const kiNeg = p => 'blurry, messy, deformed, extra limbs, text, watermark, logo, nude, low quality' + (NEG_KAT[p.k] ? ', ' + NEG_KAT[p.k] : '');
+function kiPrompt(p) { return kiPrompt0(p) + ' ' + (NUR[p.k] || ''); }
+function kiPrompt0(p) {
  const b = BEREICH[p.k], area = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b;
  if (p.ausbessern) return `Edit this image. Some spots of ${area} are messy: rough or broken edges, smeared or unclean areas, parts not fitting the body. ` +
   `Redraw ${area} cleanly and neatly: keep exactly the same design, colors, print and material, clean edges, following the body shape. ${p.prompt.trim()}. ` +
@@ -43,15 +69,15 @@ async function kiRun(p, figImg, refUrls, onStatus) {
  const prompt = mac ? kiPromptMac(p) : kiPrompt(p), z = zoneFor(p.g, p.k, p.sub), maske = mac ? maskeBild(z) : null, box = z.box;
  if (LOCAL && mac) {
   onStatus('Mac malt nur im Bereich … (1–3 Minuten)');
-  const r = await fetch(MACHELFER + '/gen', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({prompt, images: inputs, maske, box, seed})}).catch(() => null);
+  const r = await fetch(MACHELFER + '/gen', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({prompt, neg: kiNeg(p), images: inputs, maske, box, seed})}).catch(() => null);
   if (!r) throw new Error('Mac-Helfer läuft nicht.');
   const j = await r.json().catch(() => ({})); if (!j.image) throw new Error(j.msg || 'Keine Antwort vom Mac-Helfer');
   return {img: j.image, seed, prompt};
  }
  if (LOCAL) {
-  /* Der Sicherheitsfilter des Anbieters blockiert manchmal fälschlich (Figur in Unterwäsche): dann mit neuer Zufallszahl nochmal, bis zu 4-mal */
+  /* Der Sicherheitsfilter des Anbieters blockiert manchmal fälschlich (Figur in Unterwäsche): dann mit neuer Zufallszahl nochmal, bis zu 6-mal */
   let s2 = seed, j = {};
-  for (let v = 0; v < 4; v++) {
+  for (let v = 0; v < 6; v++) {
    onStatus(v ? `KI zeichnet … (Versuch ${v + 1})` : 'KI zeichnet … (lokaler Test-Worker)');
    const r = await fetch(WORKER + '/api/gen', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({prompt, model: KI.model, w: FIG.W, h: FIG.H, seed: s2, refs: inputs})});
    j = await r.json().catch(() => ({})); if (j.image) break;
@@ -64,7 +90,7 @@ async function kiRun(p, figImg, refUrls, onStatus) {
  const ids = []; for (const d of inputs) ids.push(await STORE.saveImg(d));
  const mid = mac ? await STORE.saveImg(maske) : null;
  const jid = uid('j'), ref = fbDb.doc('studio/data/j/' + jid);
- await ref.set({p: p.id, provider: KI.provider, model: KI.model, prompt, inputs: ids, w: FIG.W, h: FIG.H, seed, status: 'wartet', ts: Date.now(), ...(mac ? {maske: mid, box} : {})});
+ await ref.set({p: p.id, provider: KI.provider, model: KI.model, prompt, ...(mac ? {neg: kiNeg(p)} : {}), inputs: ids, w: FIG.W, h: FIG.H, seed, status: 'wartet', ts: Date.now(), ...(mac ? {maske: mid, box} : {})});
  onStatus('Auftrag wartet …');
  const res = await new Promise((resolve, reject) => {
   const stop = ref.onSnapshot(s => { const d = s.data() || {};
