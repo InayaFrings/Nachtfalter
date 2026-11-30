@@ -276,6 +276,7 @@ function teilAusKi(genImg, fig, opt = {}) {
    if (A > 0) for (let c = 0; c < 3; c++) ad[i + c] = (ad[i + c] * aa + nd[i + c] * na) / A; ad[i + 3] = A; }
   H.ebene.getContext('2d').putImageData(a, 0, 0);
  }
+ if (!(opt.alt && opt.maske)) saumCanvas(H.ebene);   /* weißen Schleier am Rand gleich weg (Inaya 30.11.2026) */
  const checks = pruefe(fig, H.ebene, z, ST.k);
  if (fremd) checks.push({ok: true, text: `Nur ${katOf(ST.k).n}: ${fremd} Bildpunkte entfernt, die nicht dazugehören (lose Teile wie Schmuck oder Stoff)`});
  return {H, checks};
@@ -442,7 +443,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d6e8c37';
+const STUDIO_BUILD = 'a22d79e33a';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

@@ -247,6 +247,33 @@ function glattKante(img, r, schrumpf = 0) {
  for (let i = 3; i < d.length; i += 4) { if (!d[i]) continue; const v = b[i] / 255, k = v <= t0 ? 0 : v >= t1 ? 1 : ((v - t0) / (t1 - t0)) ** 2 * (3 - 2 * (v - t0) / (t1 - t0)); d[i] = Math.round(d[i] * k); }
  return img;
 }
+/* Weißen Schleier entfernen (Inaya 30.11.2026: „alles, was ich ausschneide, am Ende automatisch säubern, z. B. weißer Schleier“):
+   Helle, unbunte Punkte nahe am Rand des Teils, die deutlich heller sind als der Stoff dahinter (Reste vom hellen KI-Hintergrund),
+   werden in die Stofffarbe umgerechnet und entsprechend durchsichtig (wie beim Freistellen der Grundfiguren). Weiße Teile bleiben weiß:
+   ist der Stoff dahinter selbst hell, ändert sich nichts. Läuft automatisch nach jedem Entwurf/Ausschneiden und als eigenes Werkzeug. */
+function saumWeg(img) {
+ const W = img.width, H = img.height, N = W * H, d = img.data, D = 9, dist = new Uint8Array(N).fill(255), q = new Int32Array(N); let h = 0, t = 0, n = 0;
+ for (let i = 0; i < N; i++) if (d[i * 4 + 3] < 40) { dist[i] = 0; q[t++] = i; }
+ while (h < t) { const i = q[h++], v = dist[i]; if (v >= D + 4) continue; const x = i % W; for (const k of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (k >= 0 && k < N && dist[k] > v + 1) { dist[k] = v + 1; q[t++] = k; } }
+ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]], src = new Uint8ClampedArray(d), cand = new Map();
+ for (let i = 0; i < N; i++) { const v = dist[i]; if (v < 1 || v > D) continue;
+  const r = src[i * 4], g = src[i * 4 + 1], b = src[i * 4 + 2], le = .2126 * r + .7152 * g + .0722 * b; if (le < 90) continue;
+  const x = i % W, y = (i / W) | 0; let cr = 0, cg = 0, cb = 0, cn = 0;
+  for (const [dx, dy] of DIRS) for (let s = 2; s <= 12; s++) { const X = Math.round(x + dx * s), Y = Math.round(y + dy * s); if (X < 0 || Y < 0 || X >= W || Y >= H) break; const k = Y * W + X; if (dist[k] >= v + 3 && src[k * 4 + 3] > 200) { const lk = .2126 * src[k * 4] + .7152 * src[k * 4 + 1] + .0722 * src[k * 4 + 2]; if (lk > le - 30) continue; cr += src[k * 4]; cg += src[k * 4 + 1]; cb += src[k * 4 + 2]; cn++; break; } }
+  if (cn < 2) continue; cr /= cn; cg /= cn; cb /= cn; const li = .2126 * cr + .7152 * cg + .0722 * cb; if (li > 190 || le < li + 30) continue;
+  const tt = Math.max(0, Math.min(1, (le - li) / (245 - li)));
+  /* nur echte Mischung aus Stoff und Weiß: Farbe auf der Linie Stoff → Weiß */
+  if (Math.abs(r - (cr + tt * (245 - cr))) > 28 || Math.abs(g - (cg + tt * (245 - cg))) > 28 || Math.abs(b - (cb + tt * (245 - cb))) > 28) continue;
+  cand.set(i, [cr, cg, cb, tt]); }
+ /* nur Helles, das zusammenhängend am Rand hängt (ein Schleier); weiße Punkte im Muster etwas weiter innen bleiben */
+ const ok = new Uint8Array(N); h = 0; t = 0;
+ for (const i of cand.keys()) if (dist[i] <= 1) { ok[i] = 1; q[t++] = i; }
+ while (h < t) { const i = q[h++], x = i % W; for (const k of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (k >= 0 && k < N && !ok[k] && cand.has(k)) { ok[k] = 1; q[t++] = k; } }
+ for (let i = 0; i < N; i++) { if (!ok[i]) continue; const [cr, cg, cb, tt] = cand.get(i); d[i * 4] = cr; d[i * 4 + 1] = cg; d[i * 4 + 2] = cb; d[i * 4 + 3] = tt > .85 ? 0 : Math.round(src[i * 4 + 3] * (1 - tt)); n++; }
+ return n;
+}
+function saumCanvas(c) { const x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), n = saumWeg(img); if (n) x.putImageData(img, 0, 0); return n; }
+function saumWerkzeug() { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const n = saumCanvas(V.ebene); if (!n) WZ.undo.pop(); nachBearbeiten(); toast(n ? `Weißer Schleier entfernt (${n} Bildpunkte)` : 'Kein weißer Schleier gefunden'); }
 /* Kanten säubern (ein Tipp, z. B. nach dem Radieren): NUR die Ränder des Teils glätten (Treppen, Zacken) und winzige lose Krümel weg.
    Nichts wird an den Körper angepasst, beschnitten oder schmaler gemacht (Inaya 30.11.2026); feine Strähnen bleiben. */
 function kantenSaeubern() {
@@ -320,7 +347,7 @@ async function objektAusschneiden() {
     Gesicht, Haut, die eigene Hose und der Hintergrund die Punkte „gehört nicht dazu“. Klappt das nicht, bleibt die grobe Erkennung. */
  try { if (window.SAM) { toast('KI schneidet das Objekt aus … (beim ersten Mal lädt das Modell, etwas Geduld)'); const sm = await samSchnitt(V, x, H.bg); if (sm) { x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(sm, 0, 0); } } }
  catch (err) { console.warn('SAM', err); toast('Feinschnitt nicht möglich, grob ausgeschnitten.'); }
- const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); V.quelle = null; kiOffSetzen([0, 0]);   /* frisch ausgeschnitten = wieder an der Stelle des KI-Bilds */
+ const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); saumCanvas(V.ebene); V.quelle = null; kiOffSetzen([0, 0]);   /* frisch ausgeschnitten = wieder an der Stelle des KI-Bilds */
  zoneMitwachsen(); nachBearbeiten(); toast('Objekt aus dem KI-Bild ausgeschnitten. Jetzt verschieben, formen oder „An den Körper“.');
 }
 /* Punkte für Segment Anything aus der groben Erkennung bestimmen und das Objekt fein ausschneiden. Gibt ein Canvas mit dem Objekt zurück. */
@@ -576,6 +603,7 @@ const ICO = {
  vorlageAus: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"/><path d="M7 15l3-3 2 2 3-4 3 5"/><path d="M3 21L21 3"/>',
  sperren: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  innen: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M9 15l6-6M10.5 9H15v4.5"/>',
+ schleier: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M3 3l18 18"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
 /* Pinselgröße 1 bis 80 px, der Regler ist unten fein abgestuft (für enge Spalten), oben grob */
@@ -610,7 +638,7 @@ function paintTools() {
  if (ST.figEdit) {                                                 /* Grundfigur bearbeiten: nur Radieren, Zurückholen, Zauberstab, Kanten */
   if (!['hand', 'radier', 'original', 'zauber'].includes(WZ.tool)) WZ.tool = 'radier';
   el.hidden = false; el.innerHTML = `${['hand', 'radier', 'original', 'zauber'].map(btn).join('')}${gr}
-   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Rand der Figur glätten')}
+   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Rand der Figur glätten')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier am Rand entfernen')}
    ${WZ.tool === 'original' ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'Original im Hintergrund einblenden' : 'Original im Hintergrund ausblenden', !GEIST_AUS) : ''}
    ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
    ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
@@ -624,15 +652,16 @@ function paintTools() {
  el.innerHTML = `${(fk ? ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber'] : ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber']).map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
-  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
+  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
+ if (t.dataset.toolSaum) return saumWerkzeug();
  if (t.dataset.toolClean) return kantenSaeubern();
  if (t.dataset.toolCut) return objektAusschneiden();
  if (t.dataset.skweg) { skWeg(); draw(); return paintTools(); }

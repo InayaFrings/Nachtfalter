@@ -96,7 +96,7 @@ function freiAusKi(genImg, roh) {
   for (let i = 0; i < W * H; i++) { if (seen[i] || !nah(i)) continue; let t = 0; st[t++] = i; seen[i] = 1; const comp = []; while (t) { const j = st[--t]; comp.push(j); const xx = j % W; for (const q of [xx > 0 ? j - 1 : -1, xx < W - 1 ? j + 1 : -1, j - W, j + W]) if (q >= 0 && q < W * H && !seen[q] && nah(q)) { seen[q] = 1; st[t++] = q; } }
    if (comp.length > 120) for (const j of comp) d[j * 4 + 3] = 0; }
  }
- x.putImageData(img, 0, 0);
+ x.putImageData(img, 0, 0); saumCanvas(c);   /* weißen Schleier am Rand gleich weg */
  const off = !roh && katOf(ST.k).pet ? petAccOff(c) : null, e = off ? petAccSetzen(c, off) : c;   /* Kopfbedeckung/Halsband gleich auf den Begleiter setzen */
  return {H: {ebene: e}, checks: pruefeFrei(e, f), off};
 }
