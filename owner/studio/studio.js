@@ -296,6 +296,19 @@ $('f-ref').addEventListener('change', async e => {
  await saveCur(true); paintPanel();
 });
 
+/* ---------- Neue Version laden ----------
+   Das iPad behält die Studio-Dateien gern im Zwischenspeicher (GitHub Pages: 10 Minuten, als App oft länger). Darum fragt das Studio
+   beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
+   neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
+   build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
+const STUDIO_BUILD = 'a22a89cfda';
+async function buildCheck() {
+ if (LOCAL) return;
+ try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
+  if (b && b !== STUDIO_BUILD && !ST.busy && sessionStorage.getItem('nf-studio-b') !== b) { sessionStorage.setItem('nf-studio-b', b); if (ST.cur) await saveCur(true); location.replace(location.pathname + '?b=' + b); } } catch (e) { /* offline: weiter mit dieser Version */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) buildCheck(); }); setInterval(buildCheck, 300000);
+
 /* ---------- Start ---------- */
 async function start() {
  const r = await stLogin().catch(e => ({ok: false, why: 'error', msg: e.message}));
@@ -315,5 +328,5 @@ async function start() {
  await Promise.all([figur('frau'), figur('mann')]);
  paintKats(); await draw(); paintPanel();
 }
-start();
+start(); buildCheck();
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('adj')) ST.adjOffen = e.target.open; }, true);
