@@ -35,7 +35,7 @@ function kiBild() { const V = ST.vor; if (!V || !V.genImg) return null; if (V.ki
 function geist() {
  const V = ST.vor, k = kiBild(); if (!k) return null; if (V.geist) return V.geist;
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(k, 0, 0);
- x.globalCompositeOperation = 'color'; x.fillStyle = '#b99cff'; x.fillRect(0, 0, FIG.W, FIG.H); x.globalCompositeOperation = 'source-over'; return V.geist = c;
+ x.globalCompositeOperation = 'color'; x.fillStyle = '#b99cff'; x.fillRect(0, 0, FIG.W, FIG.H); x.globalCompositeOperation = 'destination-in'; x.drawImage(k, 0, 0); x.globalCompositeOperation = 'source-over'; return V.geist = c;   /* durchsichtige Stellen bleiben durchsichtig */
 }
 const GEIST_TOOLS = ['zurueck', 'original', 'radier'];
 /* KI-Bild im Hintergrund beim Radieren & Co. ein- und ausblenden (Inaya: bei Feinheiten stört es). Gemerkt auf dem Gerät. */
@@ -390,7 +390,7 @@ function dab(x0, y0, x1, y1) {
   e.restore();
  }
 }
-function nachBearbeiten() { if (typeof sicherungBald === 'function') sicherungBald(); if (WZ.tool === 'punkte' && WZ.stroke !== 'punkt') WZ.pts = null;
+function nachBearbeiten() { if (ST.figEdit) { draw(); paintTools(); return; } if (typeof sicherungBald === 'function') sicherungBald(); if (WZ.tool === 'punkte' && WZ.stroke !== 'punkt') WZ.pts = null;
  const z = zoneFor(ST.g, ST.k, ST.sub); ST.vor.basis = null; ST.vor.rand = 0;
  ST.vor.checks = pruefe(ST.fig[ST.g], ST.vor.ebene, z, ST.k); ST.show = ST.vor.ebene; draw(); paintPanel();
 }
@@ -607,6 +607,15 @@ function paintTools() {
    <select class="pill" data-zpick="1" aria-label="Passform wählen"><option value="">Passform …</option><option value="std">Standard</option><option value="leer">Leer anfangen</option>${eig.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join('')}</select>`;
   return;
  }
+ if (ST.figEdit) {                                                 /* Grundfigur bearbeiten: nur Radieren, Zurückholen, Zauberstab, Kanten */
+  if (!['hand', 'radier', 'original', 'zauber'].includes(WZ.tool)) WZ.tool = 'radier';
+  el.hidden = false; el.innerHTML = `${['hand', 'radier', 'original', 'zauber'].map(btn).join('')}${gr}
+   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Rand der Figur glätten')}
+   ${GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'Original im Hintergrund einblenden' : 'Original im Hintergrund ausblenden', !GEIST_AUS) : ''}
+   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
+   ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
+  return;
+ }
  const on = !!(ST.vor && !ST.roh && !ST.vor.raum);
  el.hidden = !on; if (!on) return;
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
@@ -643,7 +652,7 @@ document.addEventListener('click', ev => {
   const maske = document.createElement('canvas'); maske.width = FIG.W; maske.height = FIG.H; maske.getContext('2d').drawImage(WZ.markCv, 0, 0);
   return generate({basis, ausbessern: true, alt, maske});
  }
- if (t.dataset.tool) { WZ.tool = t.dataset.tool; const i = TOOLINFO[WZ.tool]; if (i) toast(i[0] + ': ' + i[1]); draw(); return paintTools(); }
+ if (t.dataset.tool) { WZ.tool = t.dataset.tool; const i = ST.figEdit && WZ.tool === 'original' ? ['Original-Pinsel', 'holt die Figur aus der Original-Datei an dieser Stelle zurück'] : TOOLINFO[WZ.tool]; if (i) toast(i[0] + ': ' + i[1]); draw(); return paintTools(); }
  wzUndo();
 });
 let adjT = null;

@@ -12,7 +12,9 @@ const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onlo
 /* ---------- Figuren ---------- */
 async function figur(g) {
  if (ST.fig[g]) return ST.fig[g];
- const img = await loadImg(`figuren/${g}.png?v=3`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
+ /* Grundfigur bearbeiten (Inaya 30.11.2026): eine selbst ausgebesserte Fassung liegt als Entwurf fig_<g> (k '_fig'), sonst die Datei */
+ const ov = (ST.projects || []).find(p => p.id === 'fig_' + g && p.img), od = ov ? await STORE.loadImg(ov.img).catch(() => null) : null;
+ const img = await loadImg(od || `figuren/${g}.png?v=3`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
  ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
 }
@@ -61,6 +63,13 @@ function karo() { if (!ST.karo) { const k = document.createElement('canvas'); k.
 async function draw() {
  const kat = katOf(ST.k);
  $('raum').hidden = true;
+ if (ST.figEdit) {                                                  /* Grundfigur bearbeiten: Figur auf Karomuster (Hintergrund wählbar), sonst nichts */
+  cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = ST.figEdit.bg === 'k' ? karo() : ST.figEdit.bg === 'w' ? '#ffffff' : '#141218'; cx.fillRect(0, 0, FIG.W, FIG.H);
+  if (ST.vor && ST.vor.genImg && typeof geistSichtbar === 'function' && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }
+  if (ST.show) cx.drawImage(ST.show, 0, 0); if (typeof WZ !== 'undefined' && WZ.sel && ST.vor) cx.drawImage(selBild(), 0, 0);
+  { const o = ST.fit; ST.fit = 'full'; fit(null); ST.fit = o; }
+  $('zinfo').textContent = 'Grundfigur bearbeiten: wegradieren, mit dem Zauberstab weiße Reste wählen und entfernen, Original-Pinsel holt zurück. Zwei Finger zoomen.'; return;
+ }
  if (kat.frei) {                                                    /* Avatar-/Begleiter-Design: keine Grundfigur darunter, Karomuster = durchsichtig */
   const z = zoneFor(ST.g, ST.k, ST.sub), f = kat.frei; cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = karo(); cx.fillRect(f.x, f.y, f.w, f.h);
   if (kat.pet && !ST.roh && !ST.figAus) { cx.globalAlpha = .92; petMalen(cx, ST.sub); cx.globalAlpha = 1; }   /* Begleiter darunter (Auge-Knopf blendet ihn aus) */
@@ -124,6 +133,7 @@ function paintKats() {
  if (!subs.length) ST.sub = null;
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g)); requestAnimationFrame(() => { const h0 = getComputedStyle(document.documentElement).getPropertyValue('--stageh'); topH(); if (getComputedStyle(document.documentElement).getPropertyValue('--stageh') !== h0) draw(); });
+ $('b-figed').hidden = !!(kat.frei || kat.raum); $('b-figed').classList.toggle('on', !!ST.figEdit);
  if (kat.frei) ST.zone = false; $('b-zone').hidden = !!(kat.frei || kat.raum); $('b-fig').hidden = !!((kat.frei && !kat.pet) || kat.raum);
  $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus);
  const sv = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -141,7 +151,7 @@ async function kiListeMalen() {
  el.innerHTML = `<label>KI-Bilder dieses Entwurfs (antippen = wieder laden)</label><div class="kirow">${l.map(k => `<button class="kit${ST.vor && ST.vor.kiId === k.id ? ' on' : ''}" data-kiload="${k.id}" title="${new Date(k.ts).toLocaleString('de-DE')}"><span data-kith="${k.id}"></span></button>`).join('')}</div>`;
  for (const k of l) { const sp = el.querySelector(`[data-kith="${k.id}"]`); if (!sp) continue; kiThumb(k.id).then(u => { if (u && sp.isConnected) sp.style.backgroundImage = `url('${u}')`; }).catch(() => {}); }
 }
-async function paintPanel() { queueMicrotask(() => setTimeout(kiListeMalen, 0));
+async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrotask(() => setTimeout(kiListeMalen, 0));
  const p = ST.cur, kat = katOf(ST.k), sub = (kat.subs || []).find(s => s[0] === ST.sub), list = mine();
  const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum || ST.k === 'begleiter' || kat.pet ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`, fk = kat.frei;
  if (!p) {
@@ -315,12 +325,14 @@ async function shrink(file) {
 
 /* ---------- Bedienung ---------- */
 document.addEventListener('click', async e => {
- const t = e.target.closest('[data-kiload],[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig'); if (!t) return;
+ const t = e.target.closest('[data-kiload],[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig,#b-figed'); if (!t) return;
+ if (ST.figEdit && !t.closest('#b-figed,#panel,#tools')) return toast('Erst die Grundfigur speichern oder abbrechen.');
  if (t.dataset.kiload) { if (ST.vor && !confirm('Das aktuelle, ungespeicherte Teil wird ersetzt. Weiter?')) return; return kiLaden(t.dataset.kiload); }
  if (t.dataset.ki) { [KI.provider, KI.model] = t.dataset.ki.split('|'); return paintPanel(); }
  if (t.dataset.vers) { const v = ST.cur.versions.find(x => x.id === t.dataset.vers); ST.vor = null; ST.roh = null; ST.showV = v.id; ST.show = await versLayer(v); draw(); return paintPanel(); }
  if (t.id === 'b-zone') { ST.zone = !ST.zone; paintKats(); return draw(); }
  if (t.id === 'b-fig') { ST.figAus = !ST.figAus; paintKats(); return draw(); }
+ if (t.id === 'b-figed') return ST.figEdit ? figEditEnde(false) : figEditStart();
  if (t.id === 'b-fit') { ST.fit = ST.fit === 'zone' ? 'ganz' : 'zone'; ST.view = null; paintKats(); return draw(); }
  if (t.dataset.k || t.dataset.sub || t.dataset.g) {
   if (ST.cur) await saveCur(true);
@@ -429,7 +441,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d57c6ff';
+const STUDIO_BUILD = 'a22d5bbc1d';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
@@ -452,9 +464,65 @@ async function start() {
  }
  $('app').hidden = false; requestAnimationFrame(() => { topH(); draw(); });
  try { ST.projects = await STORE.listProjects(); } catch (e) { toast('Entwürfe ließen sich nicht laden: ' + (e.message || e)); }
+ if (ST.projects.some(p => /^fig_/.test(p.id))) { ST.fig = {}; ST.figData = {}; for (const k in ZC) delete ZC[k]; }   /* ausgebesserte Grundfiguren statt der Dateien */
  try { ST.pfs = await STORE.listPf(); } catch (e) { ST.pfs = []; }
  await Promise.all([figur('frau'), figur('mann')]);
  paintKats(); await draw(); paintPanel();
 }
 start(); buildCheck();
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('adj')) ST.adjOffen = e.target.open; }, true);
+
+/* ---------- Grundfigur bearbeiten (Inaya 30.11.2026: „nicht so ordentlich ausgeschnitten, zwischen den Händen ist noch weiß“) ----------
+   Eigener Modus über den Knopf mit Figur + Stift im Bild. Radierer, Original-Pinsel (holt die Figur aus der Datei zurück), Zauberstab
+   (Auswahl entfernen), Kanten säubern, „Weiße Reste entfernen“. Gespeichert als Bild im Entwurf fig_<g> (k '_fig'); figur() nimmt
+   danach überall diese Fassung (Passformen, Prüfung, KI-Vorlage). „Original“ löscht die Fassung wieder. */
+async function figEditStart() {
+ if (ST.vor && !confirm('Das offene, ungespeicherte Teil wird dafür geschlossen. Weiter?')) return;
+ const g = ST.g, cur = await figur(g), orig = await loadImg(`figuren/${g}.png?v=3`), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(cur, 0, 0);
+ ST.figEdit = {g, cur: ST.cur, zone: ST.zone, bg: 'd', tool: WZ.tool}; ST.cur = null; ST.zone = false; ST.roh = null; ST.showV = null; markWeg && markWeg();
+ ST.vor = {ebene: c, genImg: orig, checks: [], seed: 0, prompt: '', figEdit: 1}; ST.show = c; WZ.undo = []; WZ.redo = []; WZ.sel = null; WZ.selMode = null; WZ.tool = 'radier';
+ paintKats(); draw(); paintPanel(); paintTools();
+}
+function figEditEnde(ok) {
+ if (!ST.figEdit) return; if (!ok && WZ.undo.length && !confirm('Änderungen an der Grundfigur verwerfen?')) return;
+ const F = ST.figEdit; ST.figEdit = null; ST.cur = F.cur; ST.zone = F.zone; ST.vor = null; ST.show = null; WZ.undo = []; WZ.redo = []; WZ.sel = null; WZ.selMode = null; WZ.tool = F.tool === 'original' ? 'hand' : F.tool;
+ if (ST.cur) { const lv = (ST.cur.versions || []).slice(-1)[0]; if (lv) { ST.showV = lv.id; versLayer(lv).then(L => { ST.show = L; draw(); }); } }
+ paintKats(); draw(); paintPanel(); paintTools();
+}
+function figEditPanel() {
+ const F = ST.figEdit, ov = (ST.projects || []).find(p => p.id === 'fig_' + F.g);
+ $('panel').innerHTML = `<h2>Grundfigur bearbeiten · ${F.g === 'frau' ? 'Frau' : 'Mann'}</h2>
+  <p class="note">Radiere weg, was nicht zur Figur gehört (z. B. Weiß zwischen den Fingern). Der Original-Pinsel holt die Figur an der Stelle zurück. Mit dem Zauberstab eine weiße Fläche antippen und „Auswahl entfernen“. „Kanten säubern“ glättet den Rand.</p>
+  <label>Hintergrund zum Prüfen</label><div class="row">${[['d', 'Dunkel'], ['w', 'Weiß'], ['k', 'Karo']].map(([k, n]) => `<button class="chip${F.bg === k ? ' on' : ''}" data-fe="bg-${k}">${n}</button>`).join('')}</div>
+  <button class="btn" data-fe="weiss">Weiße Reste automatisch entfernen</button>
+  <div class="row"><button class="go" data-fe="save">Grundfigur speichern</button></div>
+  <div class="row"><button class="btn" data-fe="cancel">Abbrechen</button>${ov ? '<button class="btn red" data-fe="reset">Zurück zur Original-Datei</button>' : ''}</div>
+  <p class="note">Gespeichert gilt die Figur danach überall im Studio (Passformen, Prüfung, KI-Vorlage). Fertige Teile bleiben, wie sie sind.</p>`;
+}
+/* Weiße Reste: helle, ganz graue (unbunte) Punkte vom alten Karo-Hintergrund, außerhalb des Gesichts (dort sind die Lichtpunkte in den Augen weiß) */
+function figWeissWeg() {
+ const V = ST.vor; if (!V) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data, B = BODY[ST.figEdit.g], Fc = B.gesicht, W = FIG.W, N = W * FIG.H;
+ const neu = i => { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; return d[i * 4 + 3] > 20 && Math.max(r, g, b) - Math.min(r, g, b) <= 8; }, lum = i => .2126 * d[i * 4] + .7152 * d[i * 4 + 1] + .0722 * d[i * 4 + 2];
+ const imGes = i => { const xx = i % W, y = (i / W) | 0; return ((xx - Fc.cx) / (Fc.rx * 1.25)) ** 2 + ((y - Fc.cy) / (Fc.ry * 1.25)) ** 2 <= 1; };
+ const weg = new Uint8Array(N); let n = 0;
+ for (let i = 0; i < N; i++) if (neu(i) && lum(i) >= 185 && !imGes(i)) weg[i] = 1;
+ /* angrenzende hellgraue Kantenpunkte (Übergang Karo → Linie) mitnehmen */
+ for (let r = 0; r < 2; r++) { const w2 = weg.slice(); for (let i = 0; i < N; i++) { if (w2[i] || !neu(i) || lum(i) < 140 || imGes(i)) continue; const xx = i % W; if ((xx > 0 && w2[i - 1]) || (xx < W - 1 && w2[i + 1]) || w2[i - W] || w2[i + W]) weg[i] = 1; } }
+ for (let i = 0; i < N; i++) if (weg[i]) { d[i * 4 + 3] = 0; n++; }
+ x.putImageData(img, 0, 0); nachBearbeiten(); toast(n ? `${n} weiße Bildpunkte entfernt` : 'Keine weißen Reste gefunden');
+}
+async function figSpeichern() {
+ const F = ST.figEdit, V = ST.vor; if (!F || !V) return; toast('Grundfigur wird gespeichert …');
+ try { const url = V.ebene.toDataURL('image/png'), img = await STORE.saveImg(url), alt = (ST.projects || []).find(p => p.id === 'fig_' + F.g), p = {id: 'fig_' + F.g, k: '_fig', g: F.g, img, ts: Date.now(), name: 'Grundfigur ' + F.g, refs: [], versions: []};
+  await STORE.saveProject(p); if (alt && alt.img) STORE.deleteImg(alt.img).catch(() => {}); ST.projects = [...(ST.projects || []).filter(x => x.id !== p.id), p];
+  figNeu(F.g); WZ.undo = []; await figur(F.g); figEditEnde(true); toast('Grundfigur gespeichert'); } catch (e) { toast('Speichern hat nicht geklappt: ' + (e.message || e)); }
+}
+function figNeu(g) { delete ST.fig[g]; delete ST.figData[g]; for (const k in ZC) delete ZC[k]; }
+async function figOriginal() {
+ const F = ST.figEdit; if (!F || !confirm('Die ausgebesserte Fassung löschen und wieder die Original-Datei nehmen?')) return; const alt = (ST.projects || []).find(p => p.id === 'fig_' + F.g);
+ if (alt) { await STORE.deleteProject(alt).catch(() => {}); if (alt.img) STORE.deleteImg(alt.img).catch(() => {}); ST.projects = ST.projects.filter(x => x.id !== alt.id); }
+ figNeu(F.g); WZ.undo = []; await figur(F.g); figEditEnde(true); toast('Wieder die Original-Datei');
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-fe]'); if (!t || !ST.figEdit) return; const a = t.dataset.fe;
+ if (a.startsWith('bg-')) { ST.figEdit.bg = a.slice(3); draw(); return paintPanel(); }
+ if (a === 'weiss') return figWeissWeg(); if (a === 'save') return figSpeichern(); if (a === 'cancel') return figEditEnde(false); if (a === 'reset') return figOriginal(); });
