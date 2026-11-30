@@ -80,7 +80,8 @@ function fit(box) {
  const v = ST.view || {k, ox, oy}; cv.style.transform = `translate(${v.ox}px,${v.oy}px) scale(${v.k})`;
  if (typeof paintTools === 'function') paintTools();
 }
-addEventListener('resize', () => draw());
+const topH = () => document.documentElement.style.setProperty('--toph', ((document.querySelector('.top') || {}).offsetHeight || 64) + 'px');
+addEventListener('resize', () => { topH(); draw(); }); setTimeout(topH, 0);
 
 /* ---------- Leisten ---------- */
 function paintKats() {
@@ -90,7 +91,11 @@ function paintKats() {
  if (!subs.length) ST.sub = null;
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g));
- $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus); $('b-fig').textContent = ST.figAus ? 'Figur an' : 'Figur aus'; $('b-fit').textContent = ST.fit === 'zone' ? 'Ganze Figur' : 'Bereich';
+ $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus);
+ const sv = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+ const eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+ $('b-fig').innerHTML = sv(ST.figAus ? eye + '<path d="M3 3l18 18"/>' : eye); $('b-fig').title = $('b-fig').ariaLabel = ST.figAus ? 'Grundfigur einblenden' : 'Grundfigur ausblenden';
+ $('b-zone').innerHTML = sv('<circle cx="12" cy="4.5" r="2.2" stroke-dasharray="2 2"/><path d="M8 21V10h8v11M8 10L5 15M16 10l3 5" stroke-dasharray="2.5 2"/>'); $('b-zone').title = $('b-zone').ariaLabel = 'Passform: Fläche ansehen und selbst zeichnen'; $('b-fit').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ST.fit === 'zone' ? '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' : '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'}</svg>`; $('b-fit').title = $('b-fit').ariaLabel = ST.fit === 'zone' ? 'Ganze Figur zeigen' : 'Auf den Bereich zoomen';
 }
 
 /* ---------- Entwürfe ---------- */
@@ -304,7 +309,7 @@ async function start() {
   $('g-go').onclick = async () => { try { const x = await stEmailLogin($('g-mail').value.trim(), $('g-pw').value); if (x.ok) location.reload(); else $('g-err').textContent = 'Dieses Konto ist nicht die Owner.'; } catch (e) { $('g-err').textContent = 'Anmeldung hat nicht geklappt.'; } };
   return;
  }
- $('app').hidden = false;
+ $('app').hidden = false; requestAnimationFrame(topH);
  try { ST.projects = await STORE.listProjects(); } catch (e) { toast('Entwürfe ließen sich nicht laden: ' + (e.message || e)); }
  try { ST.pfs = await STORE.listPf(); } catch (e) { ST.pfs = []; }
  await Promise.all([figur('frau'), figur('mann')]);

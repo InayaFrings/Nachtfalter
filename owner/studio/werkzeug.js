@@ -11,12 +11,23 @@ function viewMatrix() { return new DOMMatrix(getComputedStyle(cv).transform); }
 function toFig(ev) { const r = $('stage').getBoundingClientRect(), p = viewMatrix().inverse().transformPoint(new DOMPoint(ev.clientX - r.left, ev.clientY - r.top)); return [p.x, p.y]; }
 function setView(k, ox, oy) { ST.view = {k: Math.max(0.2, Math.min(12, k)), ox, oy}; cv.style.transform = `translate(${ST.view.ox}px,${ST.view.oy}px) scale(${ST.view.k})`; }
 
-/* Quelle fürs Zurückholen: nur der Stoff aus dem KI-Bild, ausgeschnitten wie beim Entwurf (ohne KI-Hintergrund und ohne gemalte Haut),
-   sonst entsteht beim Malen ein heller Schleier. Wo die Quelle leer ist, ändert der Pinsel nichts. */
+/* Quelle fürs Zurückholen: das KI-Bild an jeder Stelle (auch über der Hose oder außerhalb der Passform), nur ohne KI-Hintergrund
+   und ohne gemalte Haut, damit kein heller Schleier entsteht. Gesicht und Hände bleiben geschützt. Wo die Quelle leer ist, ändert der Pinsel nichts.
+   Malt man außerhalb der Passform, wächst die Passform des Entwurfs dort mit (sonst würde die Prüfung das Teil sperren). */
 function quelle() {
  const V = ST.vor; if (!V || !V.genImg) return null; if (V.quelle) return V.quelle;
- const z = zoneFor(ST.g, ST.k, ST.sub), H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
- return V.quelle = H.ebene;
+ const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: mAndNot(new Uint8Array(FIG.W * FIG.H).fill(1), z.schutz || mNew())};
+ const g = imageDataOf(V.genImg), H = herausloesen(ST.figData[ST.g], g, voll, {kat: ST.k, g: ST.g}), bg = H.bg, d = g.data;
+ const haut = ST.k !== 'gesicht' ? hautModell(ST.figData[ST.g]) : null, sch = z.schutz;
+ for (let i = 0; i < bg.length; i++) if (bg[i] || (sch && sch[i]) || (haut && haut(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]))) d[i * 4 + 3] = 0; else d[i * 4 + 3] = 255;
+ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').putImageData(g, 0, 0); return V.quelle = c;
+}
+/* Nach einem Zurückholen-Strich: Stellen außerhalb der Passform kommen zur Passform des Entwurfs dazu */
+function zoneMitwachsen() {
+ const V = ST.vor, p = ST.cur; if (!V || !p) return; const z = zoneFor(ST.g, ST.k, ST.sub), d = V.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data; let neu = 0;
+ for (let i = 0; i < z.zone.length; i++) if (d[i * 4 + 3] && !z.zone[i] && !(z.schutz && z.schutz[i])) neu++;
+ if (!neu) return; if (!ZM.m || ZM.pid !== p.id) { ZM.pid = p.id; ZM.m = zoneStd(ST.g, ST.k, ST.sub).zone.slice(); }
+ for (let i = 0; i < z.zone.length; i++) if (d[i * 4 + 3] && !(z.schutz && z.schutz[i])) ZM.m[i] = 1; ZM.v++; zmSave();
 }
 function snapshot() { const e = ST.vor.ebene; WZ.undo.push(e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H)); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
 /* Rückgängig / Wiederholen (Wiederholen holt einen versehentlich zurückgenommenen Schritt wieder) */
@@ -32,7 +43,7 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['radier', 'zurueck', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'];
+const WZ_EDIT = ['verschieben', 'radier', 'zurueck', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'];
 /* Musterstift (ohne KI): malt den Stoff im selben Muster weiter. Quelle = Stelle, an der der Strich beginnt (liegt sie im Stoff),
    sonst der nächste Stoff daneben. Das Studio misst, nach wie vielen Punkten sich das Muster waagerecht und senkrecht wiederholt
    (Netz, Streifen, Karos), und setzt es lückenlos und im richtigen Takt fort. Ohne erkennbare Wiederholung kachelt es ein Stück von 32 px. */
@@ -262,6 +273,7 @@ stage.addEventListener('pointerdown', ev => {
  if (ST.zone && ST.cur && WZ.tool === 'skizze' && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); WZ.zredo = []; WZ.stroke = 'skizze'; const p = toFig(ev); WZ.last = p; WZ.skP = [p]; skDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (ST.zone && ST.cur && WZ_ZONE.includes(WZ.tool) && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); if (WZ.zundo.length > 20) WZ.zundo.shift(); WZ.zredo = []; WZ.stroke = 'zone'; const p = toFig(ev); WZ.last = p; zoneDab(p[0], p[1], p[0], p[1]); draw(); return; }
  const edit = ST.vor && !ST.roh && !ST.zone && WZ_EDIT.includes(WZ.tool);
+ if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(ST.vor.ebene, 0, 0); WZ.moveBase = c; return; }
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit) { adjFest(); snapshot(); WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
@@ -277,6 +289,7 @@ stage.addEventListener('pointermove', ev => {
   const cx0 = P.cx - r.left, cy0 = P.cy - r.top, cx1 = (a.x + b.x) / 2 - r.left, cy1 = (a.y + b.y) / 2 - r.top;
   setView(k, cx1 - (cx0 - P.ox) * (k / P.k), cy1 - (cy0 - P.oy) * (k / P.k)); return;
  }
+ if (WZ.stroke === 'move') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; const x = ST.vor.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(WZ.moveBase, Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1])); draw(); }); return; }
  if (WZ.stroke === 'skizze') { const p = toFig(ev); skDab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'zone' || WZ.stroke === 'mark') { const p = toFig(ev); dab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke) { const p = toFig(ev); if (WZ.tool === 'formen') { if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); draw(); }); } else { dab(WZ.last[0], WZ.last[1], p[0], p[1]); draw(); } WZ.last = p; return; }
@@ -285,38 +298,78 @@ stage.addEventListener('pointermove', ev => {
 const ende = ev => {
  WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2) WZ.pinch = null; if (WZ.ptr.size) return;
  WZ.pan = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
+ if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
+  if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } const x = ST.vor.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(WZ.moveBase, Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1]));
+  const z = zoneFor(ST.g, ST.k, ST.sub), img = x.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < z.zone.length; i++) if (!z.zone[i] || (z.schutz && z.schutz[i])) img.data[i * 4 + 3] = 0; x.putImageData(img, 0, 0);
+  WZ.moveBase = null; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; nachBearbeiten(); return; }
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
  if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); zmSave(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
+ if (WZ.stroke && WZ.tool === 'zurueck') zoneMitwachsen();
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; } WZ.stroke = false; nachBearbeiten(); }
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
 stage.addEventListener('wheel', ev => { ev.preventDefault(); const m = viewMatrix(), r = stage.getBoundingClientRect(), k = m.a * Math.exp(-ev.deltaY * 0.002), px = ev.clientX - r.left, py = ev.clientY - r.top; setView(k, px - (px - m.e) * k / m.a, py - (py - m.f) * k / m.a); }, {passive: false});
 
 /* Werkzeugleiste im Bild (nur bei einem neuen Entwurf mit KI-Bild) */
+/* Symbole statt Text (Inaya 30.11.2026). Beim Antippen steht kurz unten, was das Werkzeug macht. */
+const ICO = {
+ hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v7M14 6a1.5 1.5 0 0 1 3 0v6M8 12.5a1.5 1.5 0 0 0-3 0V14a7 7 0 0 0 7 7h1a6 6 0 0 0 6-6V9a1.5 1.5 0 0 0-3 0"/>',
+ verschieben: '<path d="M12 2v20M2 12h20"/><path d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
+ radier: '<path d="M15 4l5 5-10 10H6l-3-3z"/><path d="M9 10l5 5M6 19h14"/>',
+ zurueck: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 9l.9 2.1L15 12l-2.1.9L12 15l-.9-2.1L9 12l2.1-.9z"/>',
+ formen: '<path d="M3 18C6 8 18 8 21 18"/><circle cx="12" cy="10.5" r="2.2"/><path d="M12 8.3V4M10 6l2-2 2 2"/>',
+ kante: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6"/><path d="M14 12h.01" stroke-dasharray="1 3"/>',
+ fuellen: '<path d="M18 11l-7-7-8 8a2 2 0 0 0 0 2.8l4.2 4.2a2 2 0 0 0 2.8 0z"/><path d="M3.5 12.5h14"/><path d="M20 13.5c1.3 1.9 1.8 3 1.8 3.8a1.8 1.8 0 0 1-3.6 0c0-.8.5-1.9 1.8-3.8z"/>',
+ muster: '<path d="M3 21l3.5-1 9-9-2.5-2.5-9 9z"/><path d="M14 7l2.5 2.5"/><path d="M15 15h6v6h-6zM18 15v6M15 18h6"/>',
+ markieren: '<path d="M14 4l6 6-6.5 6.5-6-6z"/><path d="M7.5 10.5L4 14v4h4l3.5-3.5"/><path d="M19 15.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>',
+ zauber: '<path d="M4 20L15 9"/><path d="M13 7l4 4"/><path d="M18 2.5v3M16.5 4h3M20.5 8.5v2M19.5 9.5h2M10 3v2M9 4h2"/>',
+ undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+ redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+ koerper: '<circle cx="12" cy="4.5" r="2"/><path d="M9 21v-9.5L7 14M15 21v-9.5L17 14M9 9h6"/><path d="M2 12h3M22 12h-3M3.5 10.5L5 12l-1.5 1.5M20.5 10.5L19 12l1.5 1.5"/>',
+ groesse: '<circle cx="7" cy="12" r="2" fill="currentColor"/><circle cx="16" cy="12" r="5"/>',
+ toleranz: '<path d="M3 12h18"/><path d="M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+ skizze: '<path d="M4 20l3.5-1 11-11-2.5-2.5-11 11z"/><path d="M14.5 6.5L17 9"/><path d="M3 15c3-2 4 2 7 0" stroke-dasharray="2 2"/>',
+ zplus: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2.5"/><path d="M12 8v8M8 12h8"/>',
+ zminus: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 2.5"/><path d="M8 12h8"/>',
+ speichern: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 14h8v7H8z"/>',
+ weg: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+ nur: '<path d="M6 2v16h16"/><path d="M2 6h16v16"/>',
+ aufheben: '<path d="M6 6l12 12M18 6L6 18"/>',
+ ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
+};
+const svgI = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+const TOOLINFO = {
+ hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], verschieben: ['Teil verschieben', 'das ganze Teil mit dem Finger nach links, rechts, oben oder unten schieben'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
+ formen: ['Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich'], kante: ['Kante', 'radiert nur, was über die Linie der Figur hinausragt'],
+ fuellen: ['Füllen', 'Lücken am Körper schließen: Stoff aus dem KI-Bild, sonst von nebenan'], muster: ['Musterstift', 'im Stoff anfangen und weiterziehen: malt das Muster weiter (ohne KI)'],
+ markieren: ['Markieren', 'Stelle markieren, dann zeichnet die KI nur dort neu'], zauber: ['Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe'],
+ skizze: ['Skizze', 'groben Umriss ziehen (nicht ausmalen): dort malt die KI'], zplus: ['Fläche dazu', 'Passform dazumalen'], zminus: ['Fläche weg', 'Passform wegnehmen'],
+};
 function paintTools() {
- const el = $('tools'), kat = katOf(ST.k), btn = (k, n, t) => `<button class="pill${WZ.tool === k ? ' on' : ''}" data-tool="${k}" title="${t}">${n}</button>`, gr = `<label class="pill sz">Größe <input type="range" min="4" max="60" value="${WZ.size}" id="wz-size"></label>`;
+ const el = $('tools'), kat = katOf(ST.k);
+ const btn = k => `<button class="pill ico${WZ.tool === k ? ' on' : ''}" data-tool="${k}" title="${TOOLINFO[k][0]}: ${TOOLINFO[k][1]}" aria-label="${TOOLINFO[k][0]}">${svgI(k)}</button>`;
+ const ib = (ico, attr, name, on, dis) => `<button class="pill ico${on ? ' on' : ''}" ${attr}${dis ? ' disabled' : ''} title="${name}" aria-label="${name}">${svgI(ico)}</button>`;
+ const gr = `<label class="pill sz" title="Pinselgröße">${svgI('groesse')}<input type="range" min="4" max="60" value="${WZ.size}" id="wz-size" aria-label="Pinselgröße"></label>`;
  /* Passform bearbeiten: eigene Fläche zeichnen, speichern, gespeicherte wählen */
  if (ST.zone && ST.cur && !kat.raum && !ST.roh) {
   if (!WZ_ZONE.includes(WZ.tool) && WZ.tool !== 'hand') WZ.tool = 'skizze';
   const eig = (ST.pfs || []).filter(f => f.g === ST.g);
-  el.hidden = false; el.innerHTML = `${btn('hand', 'Bewegen', 'Ansicht verschieben')}${btn('skizze', 'Skizze', 'groben Umriss ziehen (nicht ausmalen): daraus wird die Fläche, die KI malt nur dort')}${btn('zplus', 'Bereich +', 'Fläche dazumalen, auf der das Teil liegen darf')}${btn('zminus', 'Bereich −', 'Fläche wegnehmen')}${gr}
-   <button class="pill" data-zundo="1"${WZ.zundo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig">↶</button><button class="pill" data-zredo="1"${WZ.zredo.length ? '' : ' disabled'} aria-label="Wiederholen" title="Wiederholen">↷</button>
-   ${WZ.skN ? '<button class="pill" data-skweg="1">Skizze löschen</button>' : ''}<button class="pill" data-zsave="1">Passform speichern</button>
-   <select class="pill" data-zpick="1" aria-label="Passform wählen"><option value="">Passform wählen …</option><option value="std">Standard</option><option value="leer">Leer anfangen</option>${eig.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join('')}</select>`;
+  el.hidden = false; el.innerHTML = `${btn('hand')}${btn('skizze')}${btn('zplus')}${btn('zminus')}${gr}
+   ${ib('undo', 'data-zundo="1"', 'Rückgängig', 0, !WZ.zundo.length)}${ib('redo', 'data-zredo="1"', 'Wiederholen', 0, !WZ.zredo.length)}
+   ${WZ.skN ? ib('weg', 'data-skweg="1"', 'Skizze löschen') : ''}${ib('speichern', 'data-zsave="1"', 'Passform speichern')}
+   <select class="pill" data-zpick="1" aria-label="Passform wählen"><option value="">Passform …</option><option value="std">Standard</option><option value="leer">Leer anfangen</option>${eig.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join('')}</select>`;
   return;
  }
  const on = !!(ST.vor && !ST.roh && !ST.vor.raum);
  el.hidden = !on; if (!on) return;
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
- const T = [['hand', 'Bewegen', 'Ansicht verschieben'], ['radier', 'Radierer', 'Teil wegradieren'], ['zurueck', 'Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen'], ['formen', 'Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich, wie bei Vektorgrafiken'],
-  ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'schließt Lücken am Körper: mit dem Stoff aus dem KI-Bild, sonst wie ein Kopierstempel mit Stoff von nebenan'], ['muster', 'Musterstift', 'im Stoff anfangen und weiterziehen: malt das Teil im selben Muster weiter (ohne KI)'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll'], ['zauber', 'Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe aus (wie in Illustrator)']];
- el.innerHTML = `${T.map(([k, n, t]) => btn(k, n, t)).join('')}${gr}
-  <button class="pill" data-tool-undo="1"${WZ.undo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig">↶</button><button class="pill" data-tool-redo="1"${WZ.redo.length ? '' : ' disabled'} aria-label="Wiederholen" title="Wiederholen">↷</button>
-  ${kleid ? '<button class="pill" data-tool-body="1" title="Schneidet alles ab, was über die Figur hinausragt">An den Körper</button>' : ''}
-  ${WZ.markN ? '<button class="pill on" data-mark-go="1">Markiertes neu zeichnen</button><button class="pill" data-mark-weg="1">Markierung weg</button>' : ''}
-  ${WZ.tool === 'zauber' ? `<label class="pill sz">Toleranz <input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol"></label>` : ''}
-  ${WZ.sel ? '<button class="pill on" data-sel="weg">Auswahl entfernen</button><button class="pill" data-sel="nur">Nur Auswahl behalten</button><button class="pill" data-sel="auf">Auswahl aufheben</button>' : ''}`;
+ el.innerHTML = `${['hand', 'verschieben', 'radier', 'zurueck', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'].map(btn).join('')}${gr}
+  ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
+  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}
+  ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
+  ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
+  ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
  const t = ev.target.closest('[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
@@ -334,7 +387,7 @@ document.addEventListener('click', ev => {
   const maske = document.createElement('canvas'); maske.width = FIG.W; maske.height = FIG.H; maske.getContext('2d').drawImage(WZ.markCv, 0, 0);
   return generate({basis, ausbessern: true, alt, maske});
  }
- if (t.dataset.tool) { WZ.tool = t.dataset.tool; return paintTools(); }
+ if (t.dataset.tool) { WZ.tool = t.dataset.tool; const i = TOOLINFO[WZ.tool]; if (i) toast(i[0] + ': ' + i[1]); return paintTools(); }
  wzUndo();
 });
 let adjT = null;
