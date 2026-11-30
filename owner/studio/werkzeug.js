@@ -340,7 +340,7 @@ function dab(x0, y0, x1, y1) {
  const e = ST.vor.ebene.getContext('2d'), r = WZ.size / 2, steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * 0.35)));
  for (let s = 0; s <= steps; s++) {
   const x = x0 + (x1 - x0) * s / steps, y = y0 + (y1 - y0) * s / steps;
-  e.save(); e.beginPath(); e.arc(x, y, r, 0, Math.PI * 2); e.clip();
+  e.save(); e.beginPath(); if (r < 2) { const q = Math.max(1, Math.round(2 * r)); e.rect(Math.round(x - q / 2), Math.round(y - q / 2), q, q); } else e.arc(x, y, r, 0, Math.PI * 2); e.clip();   /* kleine Pinsel pixelgenau, ohne halbdurchsichtigen Rand */
   if (WZ.tool === 'radier') { e.globalCompositeOperation = 'destination-out'; e.fillStyle = '#000'; e.fillRect(x - r, y - r, 2 * r, 2 * r); }
   else if (WZ.tool === 'zurueck') { const q = quelle(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }
   else if (WZ.tool === 'original') { const q = kiBild(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }   /* alles genau wie im KI-Bild */   /* nur Stoff darüberlegen, nichts löschen */
@@ -471,6 +471,9 @@ const ICO = {
  ausschneiden: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M12 7c2.5 0 4 1.6 4 3.5S14 15 12 17c-2-2-4-4.6-4-6.5S9.5 7 12 7z"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
+/* Pinselgröße 1 bis 80 px, der Regler ist unten fein abgestuft (für enge Spalten), oben grob */
+const reglerZuGroesse = v => Math.max(1, Math.round(Math.exp(v / 100 * Math.log(80))));
+const groesseZuRegler = g => Math.round(Math.log(Math.max(1, g)) / Math.log(80) * 100);
 const svgI = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const TOOLINFO = {
  hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], verschieben: ['Teil verschieben', 'das ganze Teil mit dem Finger nach links, rechts, oben oder unten schieben'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
@@ -483,7 +486,7 @@ function paintTools() {
  const el = $('tools'), kat = katOf(ST.k);
  const btn = k => `<button class="pill ico${WZ.tool === k ? ' on' : ''}" data-tool="${k}" title="${TOOLINFO[k][0]}: ${TOOLINFO[k][1]}" aria-label="${TOOLINFO[k][0]}">${svgI(k)}</button>`;
  const ib = (ico, attr, name, on, dis) => `<button class="pill ico${on ? ' on' : ''}" ${attr}${dis ? ' disabled' : ''} title="${name}" aria-label="${name}">${svgI(ico)}</button>`;
- const gr = `<label class="pill sz" title="Pinselgröße">${svgI('groesse')}<input type="range" min="4" max="60" value="${WZ.size}" id="wz-size" aria-label="Pinselgröße"></label>`;
+ const gr = `<label class="pill sz" title="Pinselgröße">${svgI('groesse')}<input type="range" min="0" max="100" value="${groesseZuRegler(WZ.size)}" id="wz-size" aria-label="Pinselgröße"><span class="szn" id="wz-szn">${WZ.size}</span></label>`;
  /* Passform bearbeiten: eigene Fläche zeichnen, speichern, gespeicherte wählen */
  if (ST.zone && ST.cur && !kat.raum && !ST.roh) {
   if (!WZ_ZONE.includes(WZ.tool) && WZ.tool !== 'hand') WZ.tool = 'skizze';
@@ -528,7 +531,7 @@ document.addEventListener('click', ev => {
 });
 let adjT = null;
 document.addEventListener('input', ev => {
- const t = ev.target; if (t.id === 'wz-size') return WZ.size = +t.value; if (t.id === 'wz-tol') return WZ.tol = +t.value;
+ const t = ev.target; if (t.id === 'wz-size') { WZ.size = reglerZuGroesse(+t.value); const n = $('wz-szn'); if (n) n.textContent = WZ.size; return; } if (t.id === 'wz-tol') return WZ.tol = +t.value;
  if (!t.dataset.adj || !ST.vor) return;
  const k = t.dataset.adj, v = t.type === 'color' ? t.value : +t.value; ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), [k]: v};
  const lab = document.querySelector(`[data-adjv="${k}"]`); if (lab) lab.textContent = t.type === 'color' ? '' : v + (k === 'h' ? '°' : k === 'rand' || k === 'dx' || k === 'dy' ? ' px' : ' %');
