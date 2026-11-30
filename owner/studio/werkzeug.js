@@ -196,6 +196,47 @@ function ziehen(p) {
  }
  e.putImageData(img, x0, y0);
 }
+/* Glatte Kante: Deckkraft weichzeichnen und über eine weiche Schwelle neu setzen. Stufen und kleine Zacken verschwinden, die Kante
+   wird gleichmäßig und leicht weich (wie eine nachgezogene Kontur). schrumpf > 0 macht das Teil ringsum etwas schmaler. Nie breiter als vorher. */
+function glattKante(img, r, schrumpf = 0) {
+ const W = img.width, H = img.height, d = img.data, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+ const a = x.createImageData(W, H); for (let i = 3; i < d.length; i += 4) { a.data[i - 3] = a.data[i - 2] = a.data[i - 1] = 255; a.data[i] = d[i]; } x.putImageData(a, 0, 0);
+ const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const x2 = c2.getContext('2d'); x2.filter = `blur(${r}px)`; x2.drawImage(c, 0, 0);
+ const b = x2.getImageData(0, 0, W, H).data, t0 = .38 + schrumpf * .1, t1 = t0 + .24;
+ for (let i = 3; i < d.length; i += 4) { if (!d[i]) continue; const v = b[i] / 255, k = v <= t0 ? 0 : v >= t1 ? 1 : ((v - t0) / (t1 - t0)) ** 2 * (3 - 2 * (v - t0) / (t1 - t0)); d[i] = Math.round(d[i] * k); }
+ return img;
+}
+/* Kanten säubern (ein Tipp, z. B. nach dem Radieren): Treppen, Krümel, Fransen und kleine Kerben weg, lose Reste weg, weiche Kante.
+   Bei Kleidung wie nach dem Entwurf (glaetten), sonst nur Krümel und lose Reste. */
+function kantenSaeubern() {
+ const V = ST.vor; if (!V) return; adjFest(); snapshot(); const z = zoneFor(ST.g, ST.k, ST.sub), o = ST.figData[ST.g];
+ if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(V.ebene, o, z, ST.k, ST.sub, ST.g);
+ else { const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data; let m = mNew(); for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 60 ? 1 : 0;
+  m = mDil(mErode(m, 1), 1); const {lab, sizes} = stuecke(m), gross = Math.max(...sizes.slice(1), 0);
+  for (let i = 0; i < m.length; i++) if (!m[i] || sizes[lab[i]] < Math.max(30, gross * .01)) e[i * 4 + 3] = 0; x.putImageData(img, 0, 0); }
+ { const x = V.ebene.getContext('2d'); x.putImageData(glattKante(x.getImageData(0, 0, FIG.W, FIG.H), 2), 0, 0); }   /* glatte, weiche Kante */
+ nachBearbeiten(); toast('Kanten gesäubert');
+}
+/* Objekt ausschneiden (ein Tipp): das, was die KI gemalt hat, als Ganzes sauber aus dem KI-Bild freistellen, wie das automatische
+   Freistellen in Bild-Apps. Unabhängig von der Passform (nur Gesicht und Hände bleiben geschützt), ohne KI-Hintergrund und Haut,
+   nur das Hauptstück mit allem, was daran hängt. Danach anpassen (verschieben, formen, an den Körper); die Passform wächst mit. */
+function objektAusschneiden() {
+ const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.');
+ adjFest(); snapshot(); const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: mAndNot(new Uint8Array(FIG.W * FIG.H).fill(1), z.schutz || mNew())};
+ const H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), voll, {haut: ST.k !== 'gesicht', kat: ST.k, g: ST.g}), x = H.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data;
+ const m = mNew(); for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 60 ? 1 : 0;
+ const {lab, sizes} = stuecke(m), gross = Math.max(...sizes.slice(1), 0);
+ for (let i = 0; i < m.length; i++) if (!m[i] || sizes[lab[i]] < gross * .04) e[i * 4 + 3] = 0;   /* Hauptstück und größere Teile davon */
+ x.putImageData(img, 0, 0);
+ aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);        /* helle KI-Hintergrund-Reste am Rand weg */
+ { const m2 = mNew(), d2 = x.getImageData(0, 0, FIG.W, FIG.H), e2 = d2.data;                     /* helle, fast farblose Streifen, die von außen hereinragen */
+  for (let i = 0; i < m2.length; i++) { const r = e2[i * 4], g2 = e2[i * 4 + 1], b = e2[i * 4 + 2]; if (e2[i * 4 + 3] > 60 && Math.max(r, g2, b) - Math.min(r, g2, b) < 22 && (r + g2 + b) / 3 > 170) m2[i] = 1; }
+  const {lab: l2, sizes: s2} = stuecke(m2), rand = new Uint8Array(s2.length);
+  for (let i = 0; i < m2.length; i++) if (m2[i]) { const xx = i % FIG.W; for (const j of [xx > 0 ? i - 1 : -1, xx < FIG.W - 1 ? i + 1 : -1, i - FIG.W, i + FIG.W]) if (j >= 0 && j < m2.length && e2[j * 4 + 3] < 20) rand[l2[i]] = 1; }
+  for (let i = 0; i < m2.length; i++) if (m2[i] && rand[l2[i]] && s2[l2[i]] > 15) e2[i * 4 + 3] = 0; x.putImageData(glattKante(d2, 1.6), 0, 0); }
+ const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); V.quelle = null;
+ zoneMitwachsen(); nachBearbeiten(); toast('Objekt aus dem KI-Bild ausgeschnitten. Jetzt verschieben, formen oder „An den Körper“.');
+}
 /* Ganzes Teil an den Körper: alles, was über die Linie der Figur hinausragt, fällt weg (weiche Kante wie die Figur) */
 function anKoerper() {
  const V = ST.vor; if (!V) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data, f = ST.figData[ST.g].data;
@@ -250,9 +291,8 @@ function adjAnwenden() {
   h = (h + A.h / 360 + 1) % 1; s2 = Math.min(1, s2 * A.s / 100); l = Math.min(1, l * A.b / 100);
   const [r, g, b] = hsl2rgb(h, s2, l); d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; }
  /* Rand und Bereich */
- const m = mNew(); for (let i = 0; i < N; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0;
- const er = A.rand ? mErode(m, A.rand) : m, er2 = A.rand ? mErode(m, A.rand + 1) : m;
- for (let i = 0; i < N; i++) { if (!z.zone[i]) { d[i * 4 + 3] = 0; continue; } if (A.rand) d[i * 4 + 3] = er2[i] ? d[i * 4 + 3] : er[i] ? Math.min(d[i * 4 + 3], 120) : 0; }
+ if (A.rand) glattKante(img, 1.2 + A.rand * .9, A.rand);           /* Rand: glatt schmaler und weicher, ohne Stufen */
+ for (let i = 0; i < N; i++) if (!z.zone[i]) d[i * 4 + 3] = 0;
  x.putImageData(img, 0, 0);
  V.checks = pruefe(ST.fig[ST.g], V.ebene, z, ST.k); ST.show = V.ebene; draw();
 }
@@ -335,6 +375,8 @@ const ICO = {
  weg: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
  nur: '<path d="M6 2v16h16"/><path d="M2 6h16v16"/>',
  aufheben: '<path d="M6 6l12 12M18 6L6 18"/>',
+ saeubern: '<path d="M3 21l7-7"/><path d="M14 4l6 6-6 6-6-6z"/><path d="M5 6l.6 1.4L7 8l-1.4.6L5 10l-.6-1.4L3 8l1.4-.6zM18 17l.6 1.4L20 19l-1.4.6L18 21l-.6-1.4L16 19l1.4-.6z"/>',
+ ausschneiden: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M12 7c2.5 0 4 1.6 4 3.5S14 15 12 17c-2-2-4-4.6-4-6.5S9.5 7 12 7z"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
 const svgI = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -366,13 +408,15 @@ function paintTools() {
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
  el.innerHTML = `${['hand', 'verschieben', 'radier', 'zurueck', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'].map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
-  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}
+  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Treppen, Krümel und lose Reste weg')}${ST.vor && ST.vor.genImg ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ if (t.dataset.toolClean) return kantenSaeubern();
+ if (t.dataset.toolCut) return objektAusschneiden();
  if (t.dataset.skweg) { skWeg(); draw(); return paintTools(); }
  if (t.dataset.sel) { if (t.dataset.sel === 'auf') { WZ.sel = null; draw(); return paintTools(); } return selAnwenden(t.dataset.sel === 'nur'); }
  if (t.dataset.toolRedo) return wzRedo();
