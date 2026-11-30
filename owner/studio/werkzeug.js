@@ -32,7 +32,36 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['radier', 'zurueck', 'formen', 'kante', 'fuellen', 'markieren', 'zauber'];
+const WZ_EDIT = ['radier', 'zurueck', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'];
+/* Musterstift (ohne KI): malt den Stoff im selben Muster weiter. Quelle = Stelle, an der der Strich beginnt (liegt sie im Stoff),
+   sonst der nächste Stoff daneben. Das Studio misst, nach wie vielen Punkten sich das Muster waagerecht und senkrecht wiederholt
+   (Netz, Streifen, Karos), und setzt es lückenlos und im richtigen Takt fort. Ohne erkennbare Wiederholung kachelt es ein Stück von 32 px. */
+function musterStart(p) {
+ const W = FIG.W, H = FIG.H, b = WZ.base.data, R = 18, voll = (cx, cy) => { let n = 0, ok = 0; for (let dy = -R; dy <= R; dy += 3) for (let dx = -R; dx <= R; dx += 3) { const x = Math.round(cx + dx), y = Math.round(cy + dy); if (x < 0 || y < 0 || x >= W || y >= H) return false; n++; if (b[(y * W + x) * 4 + 3] > 220) ok++; } return ok >= n * .9; };
+ let c = null; if (voll(p[0], p[1])) c = [Math.round(p[0]), Math.round(p[1])];
+ for (let r = 6; !c && r <= 200; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) { c = [Math.round(cx), Math.round(cy)]; break; } }
+ if (!c) return null;
+ const L = (x, y) => { const k = (y * W + x) * 4; return b[k + 3] > 200 ? b[k] * .3 + b[k + 1] * .59 + b[k + 2] * .11 : null; };
+ const takt = (ax) => { let best = 32, bd = 1e9, d1 = null, mx = 0;
+  for (let d = 2; d <= 40; d++) { let s2 = 0, n = 0; for (let v = -20; v <= 20; v += 2) for (let u = -20; u <= 20; u += 2) { const x = c[0] + u, y = c[1] + v, x2 = x + (ax ? d : 0), y2 = y + (ax ? 0 : d); if (x2 >= W || y2 >= H || x < 0 || y < 0) continue; const a = L(x, y), q = L(x2, y2); if (a == null || q == null) continue; s2 += Math.abs(a - q); n++; }
+   if (!n) continue; const m = s2 / n; if (d === 2) d1 = m; mx = Math.max(mx, m); if (d >= 3 && m < bd) { bd = m; best = d; } }
+  return mx > 0 && bd < mx * .6 ? best : 32; };
+ const gross = t => t >= 32 ? t : t * Math.max(1, Math.round(20 / t));   /* Vielfaches des Takts (≈ 20 px): bleibt nahtlos, bringt mehr Schattierung mit */
+ return {c, px: gross(takt(1)), py: gross(takt(0))};
+}
+function musterDab(cx, cy) {
+ const M = WZ.mu; if (!M) return; const e = ST.vor.ebene.getContext('2d'), W = FIG.W, H = FIG.H, r = WZ.size / 2, {z} = wzCtx(), b = WZ.base.data;
+ const x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r)), x1 = Math.min(W, Math.ceil(cx + r)), y1 = Math.min(H, Math.ceil(cy + r)); if (x1 <= x0 || y1 <= y0) return;
+ const img = e.getImageData(x0, y0, x1 - x0, y1 - y0), d = img.data, wrap = (v, P) => ((v % P) + P) % P - (P >> 1);
+ for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+  const dist = Math.hypot(x - cx, y - cy); if (dist > r) continue; const gi = y * W + x; if (!z.zone[gi] || (z.schutz && z.schutz[gi])) continue;
+  const sx = M.c[0] + wrap(x - M.c[0], M.px), sy = M.c[1] + wrap(y - M.c[1], M.py); if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue; const k = (sy * W + sx) * 4; if (b[k + 3] < 200) continue;
+  const li = ((y - y0) * (x1 - x0) + (x - x0)) * 4, t = Math.min(1, (r - dist) / 2.5), A = d[li + 3] / 255;
+  for (let ch = 0; ch < 3; ch++) d[li + ch] = d[li + ch] * A * (1 - t) / Math.max(.001, A * (1 - t) + t) + b[k + ch] * t / Math.max(.001, A * (1 - t) + t);
+  d[li + 3] = Math.max(d[li + 3], 255 * t);
+ }
+ e.putImageData(img, x0, y0);
+}
 /* Zauberstab wie in Illustrator: Antippen wählt die zusammenhängende Fläche ähnlicher Farbe im Teil (keine Linie ziehen),
    weiteres Antippen fügt Flächen hinzu. Toleranz über den Regler. Danach: Auswahl entfernen, nur Auswahl behalten, Auswahl aufheben. */
 WZ.sel = null; WZ.tol = 60; let SELB = null;
@@ -58,7 +87,31 @@ function selAnwenden(behalten) {
  for (let i = 0; i < m.length; i++) if (behalten ? !m[i] : m[i]) d[i * 4 + 3] = 0;
  x.putImageData(img, 0, 0); WZ.sel = null; nachBearbeiten(); paintTools();
 }
-const WZ_ZONE = ['zplus', 'zminus'];
+const WZ_ZONE = ['zplus', 'zminus', 'skizze'];
+/* Skizze (Passform): grober Umriss genügt. Die Striche werden etwas breiter gemacht, was sie umschließen, wird gefüllt;
+   umschließen sie nichts (nur ein Bogen), gilt die Hülle um alle Striche. Das Ergebnis ist die Passform: die KI malt nur dort. */
+WZ.skCv = document.createElement('canvas'); WZ.skCv.width = FIG.W; WZ.skCv.height = FIG.H; WZ.skN = 0; WZ.skP = null;
+function skWeg() { WZ.skCv.getContext('2d').clearRect(0, 0, FIG.W, FIG.H); WZ.skN = 0; WZ.skP = null; }
+function skDab(x0, y0, x1, y1) { const k = WZ.skCv.getContext('2d'); k.strokeStyle = '#ff5fa2'; k.lineWidth = 5; k.lineCap = k.lineJoin = 'round'; k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1 + .01, y1); k.stroke(); WZ.skN++; if (WZ.skP) WZ.skP.push([x1, y1]); }
+function skFlaeche() {
+ const a = WZ.skCv.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data, m = mNew(); let ns = 0;
+ for (let i = 0; i < m.length; i++) if (a[i * 4 + 3] > 20) { m[i] = 1; ns++; } if (!ns) return null;
+ const d = mDil(m, 14), f = mFill(d); let nd = 0, nf = 0; for (let i = 0; i < m.length; i++) { nd += d[i]; nf += f[i]; }
+ if (nf - nd > nd * .5) return f;                                   /* Umriss umschließt eine Fläche */
+ const pts = []; for (let y = 0; y < FIG.H; y += 3) for (let x = 0; x < FIG.W; x += 3) if (m[y * FIG.W + x]) pts.push([x, y]);
+ pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]), lo = [], hi = [];
+ for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+ for (const p of pts.slice().reverse()) { while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+ const hull = lo.slice(0, -1).concat(hi.slice(0, -1)), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d');
+ x.fillStyle = '#fff'; x.beginPath(); hull.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill();
+ const h = x.getImageData(0, 0, FIG.W, FIG.H).data, o = d.slice(); for (let i = 0; i < o.length; i++) if (h[i * 4 + 3] > 127) o[i] = 1; return o;
+}
+function skUebernehmen() { const r = skFlaeche(); if (!r) return; ZM.pid = ST.cur.id; ZM.m = r; ZM.v++; zmSave(); }
+/* Für die KI: Figur mit der Skizze als zusätzliches Vorlagebild (nur Cloudflare; der Mac malt ohnehin nur in der Fläche) */
+function skVorlage() {
+ if (!WZ.skN || !ST.cur || ZM.pid !== ST.cur.id) return null; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d');
+ x.fillStyle = '#ebebeb'; x.fillRect(0, 0, FIG.W, FIG.H); x.drawImage(ST.fig[ST.g], 0, 0); x.drawImage(WZ.skCv, 0, 0); return c.toDataURL('image/jpeg', .9);
+}
 /* Markierung für „Markiertes neu zeichnen“: deckend rot auf eigener Ebene, angezeigt halb durchsichtig */
 WZ.markCv = document.createElement('canvas'); WZ.markCv.width = FIG.W; WZ.markCv.height = FIG.H; WZ.markN = 0;
 function markWeg() { WZ.markCv.getContext("2d").clearRect(0, 0, FIG.W, FIG.H); WZ.markN = 0; WZ.sel = null; }
@@ -140,6 +193,7 @@ function anKoerper() {
 }
 function dab(x0, y0, x1, y1) {
  if (WZ.tool === 'markieren') return markDab(x0, y0, x1, y1);
+ if (WZ.tool === 'muster') { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / Math.max(1, WZ.size * .2))); for (let i = 0; i <= n; i++) musterDab(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); return; }
  if (WZ_ZONE.includes(WZ.tool)) return zoneDab(x0, y0, x1, y1);
  if (['kante', 'fuellen'].includes(WZ.tool)) {
   const r = WZ.size / 2, L = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(L / Math.max(1, r * 0.35)));
@@ -205,13 +259,15 @@ stage.addEventListener('pointerdown', ev => {
   const [a, b] = [...WZ.ptr.values()], m = viewMatrix(); WZ.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, k: m.a, ox: m.e, oy: m.f}; return;
  }
  if (WZ.ptr.size > 1) return;
+ if (ST.zone && ST.cur && WZ.tool === 'skizze' && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); WZ.zredo = []; WZ.stroke = 'skizze'; const p = toFig(ev); WZ.last = p; WZ.skP = [p]; skDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (ST.zone && ST.cur && WZ_ZONE.includes(WZ.tool) && !ST.roh) { WZ.zundo.push(ZM.m && ZM.pid === ST.cur.id ? ZM.m.slice() : null); if (WZ.zundo.length > 20) WZ.zundo.shift(); WZ.zredo = []; WZ.stroke = 'zone'; const p = toFig(ev); WZ.last = p; zoneDab(p[0], p[1], p[0], p[1]); draw(); return; }
  const edit = ST.vor && !ST.roh && !ST.zone && WZ_EDIT.includes(WZ.tool);
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit) { adjFest(); snapshot(); WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
-  else { if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); } draw(); }
+  else { if (WZ.tool === 'muster') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.mu = musterStart(p); if (!WZ.mu) toast('Kein Stoff in der Nähe: beginne den Strich im Teil.'); }
+   if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); } draw(); }
  else { const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; }
 });
 stage.addEventListener('pointermove', ev => {
@@ -221,13 +277,15 @@ stage.addEventListener('pointermove', ev => {
   const cx0 = P.cx - r.left, cy0 = P.cy - r.top, cx1 = (a.x + b.x) / 2 - r.left, cy1 = (a.y + b.y) / 2 - r.top;
   setView(k, cx1 - (cx0 - P.ox) * (k / P.k), cy1 - (cy0 - P.oy) * (k / P.k)); return;
  }
+ if (WZ.stroke === 'skizze') { const p = toFig(ev); skDab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'zone' || WZ.stroke === 'mark') { const p = toFig(ev); dab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke) { const p = toFig(ev); if (WZ.tool === 'formen') { if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); draw(); }); } else { dab(WZ.last[0], WZ.last[1], p[0], p[1]); draw(); } WZ.last = p; return; }
  if (WZ.pan && WZ.tool === 'hand') { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); }
 });
 const ende = ev => {
  WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2) WZ.pinch = null; if (WZ.ptr.size) return;
- WZ.pan = null; if (WZ.tool === 'fuellen') { WZ.base = null; WZ.qd = null; WZ.off = null; }
+ WZ.pan = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
+ if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
  if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); zmSave(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; } WZ.stroke = false; nachBearbeiten(); }
 };
@@ -239,11 +297,11 @@ function paintTools() {
  const el = $('tools'), kat = katOf(ST.k), btn = (k, n, t) => `<button class="pill${WZ.tool === k ? ' on' : ''}" data-tool="${k}" title="${t}">${n}</button>`, gr = `<label class="pill sz">Größe <input type="range" min="4" max="60" value="${WZ.size}" id="wz-size"></label>`;
  /* Passform bearbeiten: eigene Fläche zeichnen, speichern, gespeicherte wählen */
  if (ST.zone && ST.cur && !kat.raum && !ST.roh) {
-  if (!WZ_ZONE.includes(WZ.tool) && WZ.tool !== 'hand') WZ.tool = 'zplus';
+  if (!WZ_ZONE.includes(WZ.tool) && WZ.tool !== 'hand') WZ.tool = 'skizze';
   const eig = (ST.pfs || []).filter(f => f.g === ST.g);
-  el.hidden = false; el.innerHTML = `${btn('hand', 'Bewegen', 'Ansicht verschieben')}${btn('zplus', 'Bereich +', 'Fläche dazumalen, auf der das Teil liegen darf')}${btn('zminus', 'Bereich −', 'Fläche wegnehmen')}${gr}
+  el.hidden = false; el.innerHTML = `${btn('hand', 'Bewegen', 'Ansicht verschieben')}${btn('skizze', 'Skizze', 'groben Umriss ziehen (nicht ausmalen): daraus wird die Fläche, die KI malt nur dort')}${btn('zplus', 'Bereich +', 'Fläche dazumalen, auf der das Teil liegen darf')}${btn('zminus', 'Bereich −', 'Fläche wegnehmen')}${gr}
    <button class="pill" data-zundo="1"${WZ.zundo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig">↶</button><button class="pill" data-zredo="1"${WZ.zredo.length ? '' : ' disabled'} aria-label="Wiederholen" title="Wiederholen">↷</button>
-   <button class="pill" data-zsave="1">Passform speichern</button>
+   ${WZ.skN ? '<button class="pill" data-skweg="1">Skizze löschen</button>' : ''}<button class="pill" data-zsave="1">Passform speichern</button>
    <select class="pill" data-zpick="1" aria-label="Passform wählen"><option value="">Passform wählen …</option><option value="std">Standard</option><option value="leer">Leer anfangen</option>${eig.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join('')}</select>`;
   return;
  }
@@ -252,7 +310,7 @@ function paintTools() {
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
  const T = [['hand', 'Bewegen', 'Ansicht verschieben'], ['radier', 'Radierer', 'Teil wegradieren'], ['zurueck', 'Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen'], ['formen', 'Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich, wie bei Vektorgrafiken'],
-  ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'schließt Lücken am Körper: mit dem Stoff aus dem KI-Bild, sonst wie ein Kopierstempel mit Stoff von nebenan'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll'], ['zauber', 'Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe aus (wie in Illustrator)']];
+  ['kante', 'Kante', 'radiert nur, was über die Linie der Figur hinausragt'], ['fuellen', 'Füllen', 'schließt Lücken am Körper: mit dem Stoff aus dem KI-Bild, sonst wie ein Kopierstempel mit Stoff von nebenan'], ['muster', 'Musterstift', 'im Stoff anfangen und weiterziehen: malt das Teil im selben Muster weiter (ohne KI)'], ['markieren', 'Markieren', 'Stelle markieren, die die KI sauber neu zeichnen soll'], ['zauber', 'Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe aus (wie in Illustrator)']];
  el.innerHTML = `${T.map(([k, n, t]) => btn(k, n, t)).join('')}${gr}
   <button class="pill" data-tool-undo="1"${WZ.undo.length ? '' : ' disabled'} aria-label="Rückgängig" title="Rückgängig">↶</button><button class="pill" data-tool-redo="1"${WZ.redo.length ? '' : ' disabled'} aria-label="Wiederholen" title="Wiederholen">↷</button>
   ${kleid ? '<button class="pill" data-tool-body="1" title="Schneidet alles ab, was über die Figur hinausragt">An den Körper</button>' : ''}
@@ -261,7 +319,8 @@ function paintTools() {
   ${WZ.sel ? '<button class="pill on" data-sel="weg">Auswahl entfernen</button><button class="pill" data-sel="nur">Nur Auswahl behalten</button><button class="pill" data-sel="auf">Auswahl aufheben</button>' : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ if (t.dataset.skweg) { skWeg(); draw(); return paintTools(); }
  if (t.dataset.sel) { if (t.dataset.sel === 'auf') { WZ.sel = null; draw(); return paintTools(); } return selAnwenden(t.dataset.sel === 'nur'); }
  if (t.dataset.toolRedo) return wzRedo();
  if (t.dataset.zredo) return zRedo();

@@ -42,7 +42,7 @@ const NEG_KAT = {
  acc: 'clothing, hair, skin', tasche: 'clothing, hair, skin', schmuck: 'clothing, hair, hat, makeup',
 };
 const kiNeg = p => 'blurry, messy, deformed, extra limbs, text, watermark, logo, nude, low quality' + (NEG_KAT[p.k] ? ', ' + NEG_KAT[p.k] : '');
-function kiPrompt(p) { return kiPrompt0(p) + ' ' + (NUR[p.k] || ''); }
+function kiPrompt(p) { return kiPrompt0(p) + ' ' + (NUR[p.k] || '') + (p.skizze ? ' The last reference image shows the wanted shape as a rough pink outline on the character: fill exactly that shape, no pink lines in the result.' : ''); }
 function kiPrompt0(p) {
  const b = BEREICH[p.k], area = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b;
  if (p.ausbessern) return `Edit this image. Some spots of ${area} are messy: rough or broken edges, smeared or unclean areas, parts not fitting the body. ` +

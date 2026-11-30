@@ -31,7 +31,7 @@ function zoneFor(g, k, sub) {
  return zoneStd(g, k, sub);
 }
 async function zmLoad(p) {
- ZM.pid = p ? p.id : null; ZM.m = null; ZM.v++;
+ ZM.pid = p ? p.id : null; ZM.m = null; ZM.v++; if (typeof skWeg === 'function') skWeg();
  if (!p || !p.zm) return; const d = await STORE.loadImg(p.zm).catch(() => null); if (!d) return;
  const img = await loadImg(d), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
  const a = x.getImageData(0, 0, FIG.W, FIG.H).data, m = mNew(); for (let i = 0; i < m.length; i++) m[i] = a[i * 4 + 3] > 127 ? 1 : 0;
@@ -65,7 +65,7 @@ async function draw() {
  if (ST.show) cx.drawImage(ST.show, 0, 0);
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
- if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); }
+ if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); if (typeof WZ !== 'undefined' && WZ.skN) cx.drawImage(WZ.skCv, 0, 0); }
  if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab. Rot bleibt immer geschützt.'; return; }
  if (ST.show) { fit(z.box); $('zinfo').textContent = 'Deine unveränderte Grundfigur mit dem Teil als eigener Ebene.'; return; }
  fit(z.box);
@@ -205,7 +205,8 @@ async function generate(opt = {}) {
    const r = await moebelRun(p, refs, setBusy), genImg = await loadImg(r.img), c = moebelFreistellen(genImg);
    ST.vor = {ebene: c, genImg, checks: pruefeMoebel(c), seed: r.seed, prompt: r.prompt, raum: 1}; ST.show = c; ST.busy = null; draw(); return paintPanel();
   }
-  const r = await kiRun(opt.ausbessern ? {...p, ausbessern: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p, fig, refs, setBusy);
+  const skv = KI.provider !== 'mac' && typeof skVorlage === 'function' ? skVorlage() : null;   /* Skizze als Formvorlage */
+  const r = await kiRun({...(opt.ausbessern ? {...p, ausbessern: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p), skizze: !!skv}, fig, skv ? [...refs.slice(0, 2), skv] : refs, setBusy);
   setBusy('Teil wird angepasst …');
   const genImg = await loadImg(r.img), z = zoneFor(ST.g, ST.k, ST.sub);
   const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
