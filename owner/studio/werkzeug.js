@@ -219,7 +219,7 @@ function kantenSaeubern() {
 /* Objekt ausschneiden (ein Tipp): das, was die KI gemalt hat, als Ganzes sauber aus dem KI-Bild freistellen, wie das automatische
    Freistellen in Bild-Apps. Unabhängig von der Passform (nur Gesicht und Hände bleiben geschützt), ohne KI-Hintergrund und Haut,
    nur das Hauptstück mit allem, was daran hängt. Danach anpassen (verschieben, formen, an den Körper); die Passform wächst mit. */
-function objektAusschneiden() {
+async function objektAusschneiden() {
  const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.');
  adjFest(); snapshot(); const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: new Uint8Array(FIG.W * FIG.H).fill(1), schutz: mNew()};   /* beim Ausschneiden alles, auch Rüschen über Hals und Händen */
  const H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), voll, {haut: ST.k !== 'gesicht', kat: ST.k, g: ST.g}), x = H.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data;   /* Umriss erst ohne Haut finden */
@@ -275,8 +275,43 @@ function objektAusschneiden() {
   const m3 = mNew(); for (let i = 0; i < m3.length; i++) m3[i] = e2[i * 4 + 3] > 40 ? 1 : 0; const {lab: l3, sizes: s3} = stuecke(m3);   /* Krümel weg */
   for (let i = 0; i < m3.length; i++) if (m3[i] && s3[l3[i]] < 80) e2[i * 4 + 3] = 0;
   x.putImageData(glattKante(d2, 1.4, -1), 0, 0); }                     /* automatisch gesäubert: glatte Kante, nichts schmaler */
+ /* Feinschnitt mit Segment Anything (wie das Freistellen in Bild-Apps): die grobe Erkennung oben liefert die Punkte „gehört dazu“,
+    Gesicht, Haut, die eigene Hose und der Hintergrund die Punkte „gehört nicht dazu“. Klappt das nicht, bleibt die grobe Erkennung. */
+ try { if (window.SAM) { toast('KI schneidet das Objekt aus … (beim ersten Mal lädt das Modell, etwas Geduld)'); const sm = await samSchnitt(V, x, H.bg); if (sm) { x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(sm, 0, 0); } } }
+ catch (err) { console.warn('SAM', err); toast('Feinschnitt nicht möglich, grob ausgeschnitten.'); }
  const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); V.quelle = null;
  zoneMitwachsen(); nachBearbeiten(); toast('Objekt aus dem KI-Bild ausgeschnitten. Jetzt verschieben, formen oder „An den Körper“.');
+}
+/* Punkte für Segment Anything aus der groben Erkennung bestimmen und das Objekt fein ausschneiden. Gibt ein Canvas mit dem Objekt zurück. */
+async function samSchnitt(V, grobCtx, bg) {
+ const W = FIG.W, H = FIG.H, N = W * H, B = BODY[ST.g], F = B.gesicht, gd = imageDataOf(V.genImg), g = gd.data;
+ const grob = grobCtx.getImageData(0, 0, W, H).data, ref = mNew(); for (let i = 0; i < N; i++) ref[i] = grob[i * 4 + 3] > 40 ? 1 : 0;
+ const kern = mErode(ref, 10), weit = mDil(ref, 25), fo = ST.figData[ST.g].data;
+ const verteilt = (m, n, raster) => { const c = []; for (let y = raster / 2; y < H; y += raster) for (let x = raster / 2; x < W; x += raster) if (m[(y | 0) * W + (x | 0)]) c.push([x | 0, y | 0]);
+  if (c.length <= n) return c; const r = []; for (let k = 0; k < n; k++) r.push(c[Math.floor(k * c.length / n)]); return r; };
+ const pos = verteilt(kern, 10, 36); if (pos.length < 2) return null;
+ /* „gehört nicht dazu“: Gesicht, Haut der Figur neben dem Teil, die eigene Hose (bei Oberteilen), Hintergrund */
+ const neg = [], add = (x, y) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H && !ref[y * W + x]) neg.push([x, y]); };
+ if (ST.k !== 'gesicht') add(F.cx, F.cy + F.ry * .2);
+ if (['oberteil', 'jacke'].includes(ST.k)) { add(B.cx, (B.huefte + B.schritt) / 2 + 10); add(B.cx - 45, B.schritt + 40); add(B.cx + 45, B.schritt + 40); }
+ if (ST.k === 'haare') { add(B.cx, B.halsAnsatz + 30); add(B.cx - 90, B.schulter + 20); add(B.cx + 90, B.schulter + 20); }
+ const hm = hautModell(ST.figData[ST.g]), haut = mNew(); for (let i = 0; i < N; i++) if (!weit[i] && fo[i * 4 + 3] > 200 && hm(g[i * 4], g[i * 4 + 1], g[i * 4 + 2])) haut[i] = 1;
+ neg.push(...verteilt(haut, 4, 48)); add(12, 12); add(W - 12, H - 12);
+ const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(V.genImg, 0, 0, W, H);
+ const sm = await window.SAM.maske(c, pos, neg, ref);
+ /* Objekt = Maske des Modells (ohne reinen KI-Hintergrund), Krümel weg, glatte Kante */
+ /* Modell nur zum Ergänzen: die grobe Erkennung bleibt ganz (das kleine Modell lässt sonst Streifen und Löcher), dazu Ränder und Rüschen,
+    die das Modell bis 20 px daneben erkennt */
+ const nahe = mDil(ref, 20), m = mNew(); for (let i = 0; i < N; i++) m[i] = ref[i] || (sm[i] && nahe[i] && !bg[i]) ? 1 : 0;
+ /* Haut, die die KI gemalt hat (Ausschnitt, durch Netz), gehört nicht zum Teil: dort scheint die Figur durch */
+ if (ST.k !== 'gesicht') { const hm2 = hautModell(ST.figData[ST.g]), hs = mNew(); for (let i = 0; i < N; i++) if (m[i] && hm2(g[i * 4], g[i * 4 + 1], g[i * 4 + 2])) hs[i] = 1;
+  const {lab: hl, sizes: hz} = stuecke(hs); for (let i = 0; i < N; i++) if (hs[i] && hz[hl[i]] >= 60) m[i] = 0;   /* nur größere Hautflächen, helle Stoffe behalten ihre Lichter */
+  const netz = mNew(); for (let i = 0; i < N; i++) if (hs[i] && hz[hl[i]] < 60) netz[i] = 1;   /* winzige Hautpunkte = Netz-Löcher: auch weg, wenn sie dicht stehen */
+  const dicht = mDil(mErode(mDil(netz, 2), 4), 2); for (let i = 0; i < N; i++) if (netz[i] && dicht[i]) m[i] = 0; }
+ const {lab, sizes} = stuecke(m), gross = Math.max(...sizes.slice(1), 0); for (let i = 0; i < N; i++) if (m[i] && sizes[lab[i]] < Math.max(80, gross * .01)) m[i] = 0;
+ const out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d'), od = ox.createImageData(W, H);
+ for (let i = 0; i < N; i++) if (m[i]) { const q = ref[i] ? grob : g; od.data[i * 4] = q[i * 4]; od.data[i * 4 + 1] = q[i * 4 + 1]; od.data[i * 4 + 2] = q[i * 4 + 2]; od.data[i * 4 + 3] = ref[i] ? Math.max(200, grob[i * 4 + 3]) : 255; }
+ ox.putImageData(glattKante(od, 1.2, -1), 0, 0); return out;
 }
 /* Ganzes Teil an den Körper: alles, was über die Linie der Figur hinausragt, fällt weg (weiche Kante wie die Figur) */
 function anKoerper() {
