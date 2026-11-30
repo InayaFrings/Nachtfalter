@@ -164,7 +164,7 @@ async function paintPanel() { queueMicrotask(() => setTimeout(kiListeMalen, 0));
   <div class="kib" id="kib"></div>
   ${V ? `<div class="checks">${V.checks.map(c => `<div class="ck ${c.ok ? 'ok' : c.hart ? 'bad' : 'warn'}">${c.ok ? '✓' : c.hart ? '✕' : '!'} ${esc(c.text)}</div>`).join('')}</div>
    ${V.raum ? '' : `<details class="adj"${ST.adjOffen ? ' open' : ''}><summary>Anpassen: Farbe, Lage, Rand</summary>
-    ${[['h', 'Farbton', -180, 180, '°'], ['s', 'Sättigung', 0, 200, ' %'], ['b', 'Helligkeit', 40, 160, ' %'], ['dx', 'Links/rechts', -40, 40, ' px'], ['dy', 'Hoch/runter', -40, 40, ' px'], ['sc', 'Größe', 85, 115, ' %'], ['rand', 'Rand', 0, 3, ' px']].map(([k, n, mn, mx, u]) => { const v = (V.adj || {})[k] ?? ADJ0[k]; return `<label class="f2">${n} <span data-adjv="${k}">${v}${u}</span><input type="range" min="${mn}" max="${mx}" value="${v}" data-adj="${k}"></label>`; }).join('')}
+    ${[['h', 'Farbton', -180, 180, '°'], ['s', 'Sättigung', 0, 200, ' %'], ['b', 'Helligkeit', 40, 160, ' %'], ['dx', 'Links/rechts', -40, 40, ' px'], ['dy', 'Hoch/runter', -40, 40, ' px'], ['sc', 'Größe', 50, 150, ' %'], ['rand', 'Rand', 0, 3, ' px']].map(([k, n, mn, mx, u]) => { const v = (V.adj || {})[k] ?? ADJ0[k]; return `<label class="f2">${n} <span data-adjv="${k}">${v}${u}</span><input type="range" min="${mn}" max="${mx}" value="${v}" data-adj="${k}"></label>`; }).join('')}
     <label class="f2">Umfärben <span></span><span class="row"><input type="color" data-adj="tint" value="${(V.adj || {}).tint || '#7a3fd1'}">${(V.adj || {}).tint ? '<button class="btn" data-tint-aus="1">Original</button>' : ''}</span></label>
     <button class="btn" data-adj-reset="1">Alles zurücksetzen</button>
    </details>`}
@@ -294,7 +294,7 @@ async function keepVersion(still) {
  const p = ST.cur, V = ST.vor; if (!V) return; toast('Wird gespeichert …');
  const id = await STORE.saveImg(V.ebene.toDataURL('image/png'));
  let kid = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); kid = await STORE.saveImg(kc.toDataURL('image/jpeg', 0.9)); }
- const v = {id: uid('v'), img: id, ki: kid, off: V.off && (V.off[0] || V.off[1]) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
+ const v = {id: uid('v'), img: id, ki: kid, off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
  VL[v.id] = await loadImg(V.ebene.toDataURL('image/png'));
  p.versions = [...(p.versions || []), v]; ST.showV = v.id; ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast('Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
 }
@@ -426,7 +426,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a22d4e5381';
+const STUDIO_BUILD = 'a22d52138e';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
