@@ -206,15 +206,14 @@ function glattKante(img, r, schrumpf = 0) {
  for (let i = 3; i < d.length; i += 4) { if (!d[i]) continue; const v = b[i] / 255, k = v <= t0 ? 0 : v >= t1 ? 1 : ((v - t0) / (t1 - t0)) ** 2 * (3 - 2 * (v - t0) / (t1 - t0)); d[i] = Math.round(d[i] * k); }
  return img;
 }
-/* Kanten säubern (ein Tipp, z. B. nach dem Radieren): Treppen, Krümel, Fransen und kleine Kerben weg, lose Reste weg, weiche Kante.
-   Bei Kleidung wie nach dem Entwurf (glaetten), sonst nur Krümel und lose Reste. */
+/* Kanten säubern (ein Tipp, z. B. nach dem Radieren): NUR die Ränder des Teils glätten (Treppen, Zacken) und winzige lose Krümel weg.
+   Nichts wird an den Körper angepasst, beschnitten oder schmaler gemacht (Inaya 30.11.2026); feine Strähnen bleiben. */
 function kantenSaeubern() {
- const V = ST.vor; if (!V) return; adjFest(); snapshot(); const z = zoneFor(ST.g, ST.k, ST.sub), o = ST.figData[ST.g];
- if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(V.ebene, o, z, ST.k, ST.sub, ST.g);
- else { const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data; let m = mNew(); for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 60 ? 1 : 0;
-  m = mDil(mErode(m, 1), 1); const {lab, sizes} = stuecke(m), gross = Math.max(...sizes.slice(1), 0);
-  for (let i = 0; i < m.length; i++) if (!m[i] || sizes[lab[i]] < Math.max(30, gross * .01)) e[i * 4 + 3] = 0; x.putImageData(img, 0, 0); }
- { const x = V.ebene.getContext('2d'); x.putImageData(glattKante(x.getImageData(0, 0, FIG.W, FIG.H), 2), 0, 0); }   /* glatte, weiche Kante */
+ const V = ST.vor; if (!V) return; adjFest(); snapshot();
+ const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data, m = mNew();
+ for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 40 ? 1 : 0;
+ const {lab, sizes} = stuecke(m); for (let i = 0; i < m.length; i++) if (m[i] && sizes[lab[i]] < 25) e[i * 4 + 3] = 0;   /* nur winzige Krümel */
+ x.putImageData(glattKante(img, 1.3, -1), 0, 0);                      /* Kante bleibt, wo sie ist, nur glatt */
  nachBearbeiten(); toast('Kanten gesäubert');
 }
 /* Objekt ausschneiden (ein Tipp): das, was die KI gemalt hat, als Ganzes sauber aus dem KI-Bild freistellen, wie das automatische
@@ -223,10 +222,21 @@ function kantenSaeubern() {
 function objektAusschneiden() {
  const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.');
  adjFest(); snapshot(); const z = zoneFor(ST.g, ST.k, ST.sub), voll = {...z, zone: mAndNot(new Uint8Array(FIG.W * FIG.H).fill(1), z.schutz || mNew())};
- const H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), voll, {haut: ST.k !== 'gesicht', kat: ST.k, g: ST.g}), x = H.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data;
+ const H = herausloesen(ST.figData[ST.g], imageDataOf(V.genImg), voll, {haut: ST.k !== 'gesicht', kat: ST.k, g: ST.g}), x = H.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data;   /* Umriss erst ohne Haut finden */
  const m = mNew(); for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 60 ? 1 : 0;
+ /* Außerhalb der normalen Fläche der Ebene (z. B. Hose bei Oberteilen) zählt nur, was die KI deutlich anders gemalt hat als die Figur
+    (weich verglichen, damit leicht verschoben nachgemalte Hosen nicht als Teil gelten). Über die Figur hinaus (weite Ärmel) bleibt alles. */
+ const std = zoneStd(ST.g, ST.k, ST.sub).zone, fo = ST.figData[ST.g].data, weich = src => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const k = c.getContext('2d'); k.filter = 'blur(2px)'; k.drawImage(src, 0, 0); return k.getImageData(0, 0, FIG.W, FIG.H).data; };
+ const gb = weich(V.genImg), fc = document.createElement('canvas'); fc.width = FIG.W; fc.height = FIG.H; const fk = fc.getContext('2d'); fk.fillStyle = '#ebebeb'; fk.fillRect(0, 0, FIG.W, FIG.H); fk.drawImage(ST.fig[ST.g], 0, 0); const ob = weich(fc);
+ const anders = i => Math.abs(gb[i * 4] - ob[i * 4]) + Math.abs(gb[i * 4 + 1] - ob[i * 4 + 1]) + Math.abs(gb[i * 4 + 2] - ob[i * 4 + 2]) > 70;
+ const erlaubt = i => std[i] || fo[i * 4 + 3] < 128 || anders(i);
+ for (let i = 0; i < m.length; i++) if (m[i] && !erlaubt(i)) { m[i] = 0; e[i * 4 + 3] = 0; }
  const {lab, sizes} = stuecke(m), gross = Math.max(...sizes.slice(1), 0);
- for (let i = 0; i < m.length; i++) if (!m[i] || sizes[lab[i]] < gross * .04) e[i * 4 + 3] = 0;   /* Hauptstück und größere Teile davon */
+ for (let i = 0; i < m.length; i++) if (!m[i] || sizes[lab[i]] < gross * .2) { e[i * 4 + 3] = 0; m[i] = 0; }   /* nur das Objekt, lose Einzelteile weg */
+ /* Das ganze Objekt: Umriss schließen (kleine Lücken), alles darin gehört dazu, genau so, wie die KI es gemalt hat
+    (auch Stoff, der aussieht wie die Figur darunter, z. B. Schwarz auf Schwarz). Nur KI-Hintergrund, Gesicht und Hände bleiben draußen. */
+ const innen = mFill(mErode(mDil(m, 6), 6)), gd = imageDataOf(V.genImg).data, sch = z.schutz;
+ for (let i = 0; i < m.length; i++) if (innen[i] && !m[i] && !H.bg[i] && !(sch && sch[i]) && erlaubt(i)) { e[i * 4] = gd[i * 4]; e[i * 4 + 1] = gd[i * 4 + 1]; e[i * 4 + 2] = gd[i * 4 + 2]; e[i * 4 + 3] = 255; }
  x.putImageData(img, 0, 0);
  aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);        /* helle KI-Hintergrund-Reste am Rand weg */
  { const m2 = mNew(), d2 = x.getImageData(0, 0, FIG.W, FIG.H), e2 = d2.data;                     /* helle, fast farblose Streifen, die von außen hereinragen */
@@ -408,7 +418,7 @@ function paintTools() {
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
  el.innerHTML = `${['hand', 'verschieben', 'radier', 'zurueck', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'].map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
-  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Treppen, Krümel und lose Reste weg')}${ST.vor && ST.vor.genImg ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
+  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ST.vor && ST.vor.genImg ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
@@ -448,3 +458,6 @@ document.addEventListener('click', ev => {
  if (t.dataset.tintAus) { ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), tint: ''}; adjAnwenden(); paintPanel(); }
 });
 document.addEventListener('change', ev => { const t = ev.target; if (t.dataset && t.dataset.zpick && t.value) zoneWaehlen(t.value); });
+/* Safari: langes Drücken im Bild startet keine Textauswahl und kein Kontextmenü */
+['selectstart', 'contextmenu'].forEach(t => stage.addEventListener(t, ev => ev.preventDefault()));
+document.addEventListener('selectstart', ev => { if (!ev.target.closest || !ev.target.closest('input,textarea')) { const el = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement; if (el && !el.closest('input,textarea')) ev.preventDefault(); } });
