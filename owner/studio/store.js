@@ -56,6 +56,19 @@ const STORE = {
   if (LOCAL) return kvPut('i:' + id, undefined);
   const ref = fbDb.doc('studio/data/i/' + id), c = await ref.collection('c').get(), b = fbDb.batch(); c.docs.forEach(d => b.delete(d.ref)); b.delete(ref); return b.commit();
  },
+ /* Eigene Passformen: {id, n: Name, g: Figur, img: Bild-ID der Maske, ts} */
+ async listPf() {
+  if (LOCAL) return (await kvGet('pf:list')) || [];
+  const q = await fbDb.collection('studio/data/pf').get(); return q.docs.map(d => ({...d.data(), id: d.id}));
+ },
+ async savePf(f) {
+  if (LOCAL) { const l = (await kvGet('pf:list')) || [], i = l.findIndex(x => x.id === f.id); if (i >= 0) l[i] = f; else l.push(f); return kvPut('pf:list', l); }
+  const {id, ...rest} = f; return fbDb.doc('studio/data/pf/' + id).set(rest);
+ },
+ async deletePf(f) {
+  if (LOCAL) { const l = ((await kvGet('pf:list')) || []).filter(x => x.id !== f.id); return kvPut('pf:list', l); }
+  return fbDb.doc('studio/data/pf/' + f.id).delete();
+ },
  /* Shop: freigegebene Teile liegen öffentlich lesbar in shopv2/<id> (Ebene in Stücken c/<i>); nur die Owner darf schreiben */
  async publish(item, layerDataUrl) {
   if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl}); return; }

@@ -17,7 +17,29 @@ async function figur(g) {
  ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
 }
 const ZC = {};
-function zoneFor(g, k, sub) { const key = g + '|' + k + '|' + (sub || ''); if (ZC[key]) return ZC[key];
+/* Eigene Passform des offenen Entwurfs: Maske 768 × 1600 (1 = Teil darf hier liegen). Gespeichert als Bild (p.zm), Geschütztes (Gesicht, Hände) bleibt immer geschützt. */
+const ZM = {pid: null, m: null, v: 0};
+function zoneFor(g, k, sub) {
+ const p = ST.cur;
+ if (p && ZM.m && ZM.pid === p.id && p.g === g && p.k === k && (p.sub || '') === (sub || '')) {
+  const key2 = 'zm|' + p.id + '|' + ZM.v; if (ZC[key2]) return ZC[key2];
+  for (const k2 in ZC) if (k2.startsWith('zm|')) delete ZC[k2];
+  const base = zoneStd(g, k, sub), zone = mNew(); let x0 = FIG.W, y0 = FIG.H, x1 = -1, y1 = -1;
+  for (let i = 0; i < zone.length; i++) if (ZM.m[i] && !base.schutz[i]) { zone[i] = 1; const x = i % FIG.W, y = (i / FIG.W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return ZC[key2] = {...base, zone, eigen: 1, box: x1 < 0 ? base.box : {x0, y0, x1, y1}, cvZone: maskToCanvas(zone, [185, 156, 255, 95])};
+ }
+ return zoneStd(g, k, sub);
+}
+async function zmLoad(p) {
+ ZM.pid = p ? p.id : null; ZM.m = null; ZM.v++;
+ if (!p || !p.zm) return; const d = await STORE.loadImg(p.zm).catch(() => null); if (!d) return;
+ const img = await loadImg(d), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+ const a = x.getImageData(0, 0, FIG.W, FIG.H).data, m = mNew(); for (let i = 0; i < m.length; i++) m[i] = a[i * 4 + 3] > 127 ? 1 : 0;
+ if (ZM.pid === p.id) { ZM.m = m; ZM.v++; }
+}
+function zmBild(m) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), d = x.createImageData(FIG.W, FIG.H); for (let i = 0; i < m.length; i++) if (m[i]) { d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return c.toDataURL('image/png'); }
+async function zmSave() { const p = ST.cur; if (!p) return; if (!ZM.m) { p.zm = null; } else p.zm = await STORE.saveImg(zmBild(ZM.m)); if (ST.vor) ST.vor.quelle = null; await saveCur(true); }
+function zoneStd(g, k, sub) { const key = g + '|' + k + '|' + (sub || ''); if (ZC[key]) return ZC[key];
  const r = zoneOf(g, k, sub, figMask(g, ST.figData[g])); let x0 = FIG.W, y0 = FIG.H, x1 = -1, y1 = -1;
  for (let y = 0; y < FIG.H; y++) for (let x = 0; x < FIG.W; x++) if (r.zone[y * FIG.W + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
  return ZC[key] = {...r, box: x1 < 0 ? null : {x0, y0, x1, y1}, cvZone: maskToCanvas(r.zone, [185, 156, 255, 95]), cvSchutz: maskToCanvas(r.schutz, [255, 90, 90, 70])}; }
@@ -37,7 +59,9 @@ async function draw() {
  if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
  cx.drawImage(img, 0, 0);
  if (ST.show) cx.drawImage(ST.show, 0, 0);
- else if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); }
+ if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
+ if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); }
+ if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab. Rot bleibt immer geschützt.'; return; }
  if (ST.show) { fit(z.box); $('zinfo').textContent = 'Deine unveränderte Grundfigur mit dem Teil als eigener Ebene.'; return; }
  fit(z.box);
  $('zinfo').textContent = ST.zone ? 'Lila: hier darf das Teil liegen. Rot: geschützt, dort ändert sich nie etwas. Alles andere bleibt Pixel für Pixel deine Grundfigur.' : '';
@@ -166,7 +190,7 @@ async function versThumb(v) {
 /* ---------- KI-Entwurf ---------- */
 async function generate(opt = {}) {
  const p = ST.cur; if ($('e-name')) { p.name = $('e-name').value; p.prompt = $('e-prompt').value; }
- if (!p.prompt.trim() && !opt.nachzeichnen) return toast('Schreib zuerst, was die KI gestalten soll.');
+ if (!p.prompt.trim() && !opt.nachzeichnen && !opt.ausbessern) return toast('Schreib zuerst, was die KI gestalten soll.');
  await saveCur(true); const vorher = {vor: ST.vor, show: ST.show}; ST.vor = null; ST.show = null; ST.roh = null; ST.showV = null; WZ.undo = [];
  const setBusy = t => { ST.busy = t; const b = document.querySelector('[data-act=gen]'); if (b) { b.textContent = t; b.disabled = true; } };
  setBusy('KI zeichnet …'); draw();
@@ -176,19 +200,27 @@ async function generate(opt = {}) {
    const r = await moebelRun(p, refs, setBusy), genImg = await loadImg(r.img), c = moebelFreistellen(genImg);
    ST.vor = {ebene: c, genImg, checks: pruefeMoebel(c), seed: r.seed, prompt: r.prompt, raum: 1}; ST.show = c; ST.busy = null; draw(); return paintPanel();
   }
-  const r = await kiRun(opt.nachzeichnen ? {...p, nachzeichnen: true} : p, fig, refs, setBusy);
+  const r = await kiRun(opt.ausbessern ? {...p, ausbessern: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p, fig, refs, setBusy);
   setBusy('Teil wird angepasst …');
   const genImg = await loadImg(r.img), z = zoneFor(ST.g, ST.k, ST.sub);
   const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k), kat: ST.k, g: ST.g});
   aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
   if (['oberteil', 'kleid', 'jacke', 'unterteil'].includes(ST.k)) anliegen(H.ebene, ST.figData[ST.g], z);
   aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);
+  armUeberstand(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Schnittmaske Oberkörper: kein Rumpf-Stoff auf dem Arm */
   anschmiegen(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);
   altesTopWeg(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);     /* erst nach den Schultern: sonst sperrt die Haut über dem Träger die Schulter-Füllung */
   if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(H.ebene, ST.figData[ST.g], z, ST.k, ST.sub, ST.g);
+  if (opt.alt && opt.maske) {                                       /* nur die markierte Stelle übernehmen (weicher Rand), alles andere bleibt wie vorher */
+   const mc = document.createElement('canvas'); mc.width = FIG.W; mc.height = FIG.H; const mx = mc.getContext('2d'); mx.filter = 'blur(3px)'; mx.drawImage(opt.maske, 0, 0);
+   const m = mx.getImageData(0, 0, FIG.W, FIG.H).data, a = opt.alt.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), ad = a.data, nd = H.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data;
+   for (let i = 0; i < ad.length; i += 4) { const t = m[i + 3] / 255; if (!t) continue; const aa = ad[i + 3] * (1 - t), na = nd[i + 3] * t, A = aa + na;
+    if (A > 0) for (let c = 0; c < 3; c++) ad[i + c] = (ad[i + c] * aa + nd[i + c] * na) / A; ad[i + 3] = A; }
+   H.ebene.getContext('2d').putImageData(a, 0, 0);
+  }
   const checks = pruefe(fig, H.ebene, z, ST.k);
-  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene;
- } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen) { ST.vor = vorher.vor; ST.show = vorher.show; } }
+  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt}; ST.show = H.ebene; if (opt.alt && typeof markWeg === 'function') markWeg();
+ } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
 async function keepVersion() {
@@ -223,7 +255,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.k) { ST.k = t.dataset.k; ST.sub = null; } if (t.dataset.sub) ST.sub = t.dataset.sub; if (t.dataset.g) ST.g = t.dataset.g;
   ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; ST.view = null; paintKats(); draw(); return paintPanel();
  }
- if (t.dataset.open) { ST.cur = JSON.parse(JSON.stringify(ST.projects.find(x => x.id === t.dataset.open))); ST.vor = ST.roh = null; const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; draw(); return paintPanel(); }
+ if (t.dataset.open) { ST.cur = JSON.parse(JSON.stringify(ST.projects.find(x => x.id === t.dataset.open))); ST.vor = ST.roh = null; if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; draw(); return paintPanel(); }
  if (t.dataset.rmref) { const id = t.dataset.rmref; ST.cur.refs = ST.cur.refs.filter(r => r !== id); await saveCur(true); STORE.deleteImg(id).catch(() => {}); return paintPanel(); }
  const a = t.dataset.act;
  if (a === 'gen' || a === 'again') return generate();
@@ -238,9 +270,9 @@ document.addEventListener('click', async e => {
  }
  if (a === 'drop') { ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
  if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }
- if (a === 'new') { ST.cur = newProject(); return paintPanel(); }
+ if (a === 'new') { ST.cur = newProject(); if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); draw(); return paintPanel(); }
  if (a === 'save') { await saveCur(); return paintPanel(); }
- if (a === 'close') { await saveCur(true); ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
+ if (a === 'close') { await saveCur(true); ST.cur = null; await zmLoad(null); if (typeof markWeg === 'function') markWeg(); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
  if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
  if (a === 'addref') { ST.cur.name = $('e-name').value; ST.cur.prompt = $('e-prompt').value; return $('f-ref').click(); }
 });
@@ -265,6 +297,7 @@ async function start() {
  }
  $('app').hidden = false;
  try { ST.projects = await STORE.listProjects(); } catch (e) { toast('Entwürfe ließen sich nicht laden: ' + (e.message || e)); }
+ try { ST.pfs = await STORE.listPf(); } catch (e) { ST.pfs = []; }
  await Promise.all([figur('frau'), figur('mann')]);
  paintKats(); await draw(); paintPanel();
 }

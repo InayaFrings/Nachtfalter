@@ -19,6 +19,9 @@ const BEREICH = {
 };
 function kiPrompt(p) {
  const b = BEREICH[p.k], area = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b;
+ if (p.ausbessern) return `Edit this image. Some spots of ${area} are messy: rough or broken edges, smeared or unclean areas, parts not fitting the body. ` +
+  `Redraw ${area} cleanly and neatly: keep exactly the same design, colors, print and material, clean edges, following the body shape. ${p.prompt.trim()}. ` +
+  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style.';
  if (p.nachzeichnen) return `Edit this image. The clothing on the character was roughly transferred from another body and has rough edges, gaps and seams. ` +
   `Redraw ONLY ${area} cleanly so it fits this body naturally: keep exactly the same design, colors, print and material, clean edges, clean neckline, sleeves following the arms, no gaps to the body. ${p.prompt.trim()}. ` +
   'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style.';

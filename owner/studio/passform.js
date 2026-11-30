@@ -150,6 +150,51 @@ function pruefe(origImg, ebeneCanvas, z, kat) {
    1. schmale Lücken im Teil (bis 24 px, z. B. zwischen Ärmel und Rumpf) werden aus beiden Seiten gefüllt,
    2. liegt das Teil am Rand des Stücks nicht an, wird sein äußerster Lauf bis an den Rand gezogen (Farben gedehnt).
    Breite Lücken wie der Halsausschnitt bleiben frei. Nichts wird dazuerfunden, alles liegt im Passform-Bereich. */
+/* Schnittmaske Oberkörper: je Zeile linke und rechte Kante des Rumpfs (ohne Arme).
+   Unter der Achsel (Arm getrennt) = mittleres Stück der Figur. Darüber, wo Arm und Brust sich berühren, wird die Körperlinie aus dem Bild der
+   Figur nach oben verfolgt (stärkste Helligkeitskante, je Zeile höchstens 3 px seitlich), bis zur Achsel. Ergebnis wird je Figur gemerkt. */
+const RUMPF = {};
+function rumpfGrenzen(g, orig) {
+ if (RUMPF[g]) return RUMPF[g];
+ const B = BODY[g], W = FIG.W, o = orig.data, fm = figMask(g, orig), TL = new Int16Array(FIG.H).fill(-1), TR = new Int16Array(FIG.H).fill(-1);
+ const segs = y => { const r = [], row = y * W; let s = -1; for (let xx = 0; xx <= W; xx++) { const on = xx < W && fm[row + xx]; if (on && s < 0) s = xx; if (!on && s >= 0) { if (xx - s > 2) r.push([s, xx - 1]); s = -1; } } return r; };
+ const L = (x, y) => { let v = 0; for (let d = -2; d <= 2; d++) { const i = ((y + d) * W + x) * 4; v += o[i] * .3 + o[i + 1] * .59 + o[i + 2] * .11; } return v / 5; };
+ let ay = -1; for (let y = B.achsel - 40; y < B.huefte; y++) if (segs(y).length >= 3) { ay = y; break; }
+ if (ay < 0) return RUMPF[g] = {TL, TR, top: FIG.H, ay: FIG.H};
+ for (let y = ay; y < B.handgelenk; y++) { const sg = segs(y); if (sg.length >= 3) { const m = sg.slice(1, -1); TL[y] = m[0][0]; TR[y] = m[m.length - 1][1]; } }
+ const top = B.achsel; let xl = TL[ay], xr = TR[ay];
+ for (let y = ay - 1; y >= top; y--) {
+  for (const side of [0, 1]) { const x0 = side ? xr : xl; let best = x0, bv = -1;
+   for (let x = x0 - 3; x <= x0 + 3; x++) { if (!fm[y * W + x]) continue; const gr = Math.abs(L(x + 2, y) - L(x - 2, y)); if (gr > bv) { bv = gr; best = x; } }
+   if (side) xr = TR[y] = best; else xl = TL[y] = best; }
+ }
+ return RUMPF[g] = {TL, TR, top, ay};
+}
+
+/* Rumpf-Stoff, der auf den Arm läuft (die KI malt den Körper oft breiter), wird an der Schnittmaske abgeschnitten.
+   Ein Ärmel bleibt: In Zeilen, in denen das Teil auch die Außenseite des Arms bedeckt, ist dort Ärmel, sonst nur Überstand. */
+function armUeberstand(ebene, orig, kat, g) {
+ if (!['oberteil', 'kleid', 'jacke'].includes(kat)) return 0;
+ const B = BODY[g], W = FIG.W, R = rumpfGrenzen(g, orig), fm = figMask(g, orig), x = ebene.getContext('2d'), img = x.getImageData(0, 0, W, FIG.H), e = img.data;
+ const y1 = B.handgelenk, rows = [];
+ for (let y = R.top; y < y1; y++) {
+  if (R.TL[y] < 0) { rows.push(null); continue; }
+  const row = y * W; let a = -1, b = -1; for (let xx = 0; xx < W; xx++) if (fm[row + xx]) { if (a < 0) a = xx; b = xx; }
+  const q = {y, L: null, R: null};
+  const deck = (u, v) => { let c = 0, n = 0; for (let k = u; k <= v; k++) { if (!fm[row + k]) continue; n++; if (e[(row + k) * 4 + 3] > 200) c++; } return n ? c / n : 0; };
+  if (R.TL[y] - a > 10) { const w = R.TL[y] - a; q.L = {u: a, v: R.TL[y] - 2, d: deck(a, a + Math.round(w * .3))}; }
+  if (b - R.TR[y] > 10) { const w = b - R.TR[y]; q.R = {u: R.TR[y] + 2, v: b, d: deck(b - Math.round(w * .3), b)}; }
+  rows.push(q);
+ }
+ let n = 0;
+ rows.forEach((q, i) => { if (!q) return; for (const sd of ['L', 'R']) {
+  const a = q[sd]; if (!a) continue; const v = []; for (let d = -6; d <= 6; d++) { const r = rows[i + d]; if (r && r[sd]) v.push(r[sd].d); }
+  v.sort((p, r) => p - r); if (v[v.length >> 1] >= .5) continue;          /* Ärmel */
+  const row = q.y * W; for (let k = a.u; k <= a.v; k++) if (e[(row + k) * 4 + 3]) { e[(row + k) * 4 + 3] = 0; n++; }
+ } });
+ x.putImageData(img, 0, 0); return n;
+}
+
 /* Ärmel auf den echten Arm legen (Oberteile, Kleider, Jacken).
    Die KI malt den Arm oft schmaler oder breiter als die Grundfigur; dann läge Körper-Stoff (oder der Druck von der Brust) auf der Innenseite
    des Arms. Je Zeile (getrennter Arm und bis 40 Zeilen über der Achsel): Wo der Ärmel der KI aufhört, erkennt man daran, dass sich die Farbe
@@ -345,19 +390,20 @@ function anschmiegen(ebene, orig, z, kat, g) {
  const fm = figMask(g, orig); ARMFM = fm; const arme = mArme(B, 0, H);
  const on = i => e[i * 4 + 3] > 200, fig = i => o[i * 4 + 3] > 128; let n = 0;
  const put = (i, j) => { if (!z.zone[i] || !fig(i)) return; e[i * 4] = e[j * 4]; e[i * 4 + 1] = e[j * 4 + 1]; e[i * 4 + 2] = e[j * 4 + 2]; e[i * 4 + 3] = 255; n++; };
- /* Halsbreite am Halsansatz (Stück um die Gesichtsmitte), dazu 8 px Rand */
- const yh = Math.round(B.halsAnsatz - 16); let ha = Math.round(B.gesicht.cx), hb = ha; while (ha > 0 && fm[yh * W + ha - 1]) ha--; while (hb < W - 1 && fm[yh * W + hb + 1]) hb++; ha -= 8; hb += 8;
+ /* Halsbreite zwischen Kinn und Halsansatz (am Halsansatz beginnen beim Mann schon die Schultern), dazu 8 px Rand */
+ const yh = Math.round(B.kinn + (B.halsAnsatz - B.kinn) * .5); let ha = Math.round(B.gesicht.cx), hb = ha; while (ha > 0 && fm[yh * W + ha - 1]) ha--; while (hb < W - 1 && fm[yh * W + hb + 1]) hb++; ha -= 8; hb += 8;
  /* Ausschnitt der KI: von der Mitte nach außen, bis das Teil oben an die Figur reicht. Innerhalb bleibt Haut (sonst entsteht über dem Kragen eine zweite Stufe mit dunklen Kanten) */
  const lueckeAt = xx => { let yf = -1; for (let y = Math.max(0, B.kinn); y < B.achsel + 60; y++) if (fig(y * W + xx)) { yf = y; break; } if (yf < 0) return 1e9; for (let y = yf; y < Math.min(H, yf + 90); y++) if (on(y * W + xx)) return y - yf; return 1e9; };
  /* vom Hals nach außen, solange der Kragen der KI noch ansteigt (Abstand zur Figur nimmt nach außen deutlich ab) */
- const aus = (x0, dir) => { let xx = x0; for (let k = 0; k < 140 && xx > 4 && xx < W - 5; k++) { const g1 = lueckeAt(xx), g2 = lueckeAt(xx + dir * 4); if (g1 >= 1e9 || g1 - g2 > 2) xx += dir; else break; } return xx; };
+ /* höchstens 40 px über den Hals hinaus und nur, solange der Abstand noch groß ist: sonst läuft es über die ganze Schulterschräge (beim Mann ist die KI-Schulter flacher als die Figur) */
+ const aus = (x0, dir) => { let xx = x0; for (let k = 0; k < 140 && xx > 4 && xx < W - 5; k++) { const g1 = lueckeAt(xx), g2 = lueckeAt(xx + dir * 4); if (g1 >= 1e9 || (g1 > 14 && k < 40 && g1 - g2 > 2)) xx += dir; else break; } return xx; };
  ha = aus(ha, -1); hb = aus(hb, 1);
  /* 1. Schultern */
  for (let xx = 0; xx < W; xx++) {
   if (xx >= ha && xx <= hb) continue;
   let yf = -1; for (let y = Math.max(0, B.kinn); y < B.achsel + 60; y++) if (fig(y * W + xx)) { yf = y; break; } if (yf < 0 || yf > B.achsel) continue;
   let yg = -1; for (let y = yf; y < Math.min(H, yf + 70); y++) if (on(y * W + xx)) { yg = y; break; } if (yg <= yf) continue;
-  { const dist = xx < ha ? ha - xx : xx - hb; if (yg - yf > 6 + dist * .9) continue; }   /* am Kragen sanft auslaufen statt senkrechter Stufe */
+  { const dist = xx < ha ? ha - xx : xx - hb; if (yg - yf > 14 + dist * 1.2) continue; }   /* am Kragen sanft auslaufen statt senkrechter Stufe */
   for (let y = yf; y < yg; y++) put(y * W + xx, Math.min(H - 1, yg + (yg - y)) * W + xx);
  }
  /* 2. Ärmel bis an die Armkanten */
