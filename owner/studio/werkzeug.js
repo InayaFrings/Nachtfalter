@@ -284,6 +284,55 @@ function randAbtragen() {
  const mm = mNew(); for (let i = 0; i < N; i++) mm[i] = d[i * 4 + 3] > 40 ? 1 : 0; const {lab, sizes} = stuecke(mm); for (let i = 0; i < N; i++) if (mm[i] && sizes[lab[i]] < 20) d[i * 4 + 3] = 0;
  x.putImageData(glattKante(img, 1, -.2), 0, 0); nachBearbeiten(); toast(n ? `Rand abgetragen (${n} Bildpunkte). Nochmal tippen nimmt mehr weg.` : 'Nichts mehr abzutragen');
 }
+/* Umriss sauber ausschneiden (Inaya 30.11.2026: „schön um den Gegenstand herumfahren, nichts innen drin, wie bei Adobe“):
+   wie „Motiv auswählen“ bei Adobe: es zählt nur der äußere Umriss des Teils. Kerben und Zacken am Rand werden geschlossen (Schließen mit 3 px),
+   lose Stücke weg (nur das Hauptstück und große Teile davon), kleine Löcher innen gefüllt (mit dem KI-Bild an der Stelle, sonst der Stoff daneben),
+   große Lücken (z. B. zwischen Arm und Körper) bleiben offen, die Kante wird weich geglättet, ein weißer Schleier entfernt. */
+function umrissSchnitt() {
+ const V = ST.vor; if (!V) return; adjFest(); snapshot(); const W = FIG.W, H = FIG.H, N = W * H, x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, W, H), d = img.data, src = new Uint8ClampedArray(d);
+ let m = mNew(); for (let i = 0; i < N; i++) m[i] = d[i * 4 + 3] > 40 ? 1 : 0;
+ const ki = V.genImg ? kiBild() : null, kd = ki ? ki.getContext('2d').getImageData(0, 0, W, H).data : null;
+ /* „gehört nie zum Teil“: Hintergrund der KI (vom Bildrand aus), gemalte Haut, bei dunklen Teilen heller grauer Hintergrund */
+ let nie = null;
+ if (kd && ST.figData[ST.g]) {
+  const bgk = new Uint8Array(N), st = new Int32Array(N); let tp = 0; const kb = [kd[0], kd[1], kd[2]], nahB = i => Math.abs(kd[i * 4] - kb[0]) < 26 && Math.abs(kd[i * 4 + 1] - kb[1]) < 26 && Math.abs(kd[i * 4 + 2] - kb[2]) < 26;
+  const pb = i => { if (!bgk[i] && nahB(i)) { bgk[i] = 1; st[tp++] = i; } }; for (let xx = 0; xx < W; xx++) { pb(xx); pb((H - 1) * W + xx); } for (let y = 0; y < H; y++) { pb(y * W); pb(y * W + W - 1); }
+  while (tp) { const i = st[--tp], xx = i % W; if (xx > 0) pb(i - 1); if (xx < W - 1) pb(i + 1); if (i >= W) pb(i - W); if (i < N - W) pb(i + W); }
+  const haut = ST.k !== 'gesicht' ? hautModell(ST.figData[ST.g]) : null, lum = i => .2126 * kd[i * 4] + .7152 * kd[i * 4 + 1] + .0722 * kd[i * 4 + 2];
+  const hellGrau = i => Math.max(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2]) - Math.min(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2]) < 14 && lum(i) > 165;
+  /* was die KI anders als die Figur gemalt hat (Rüschen, weite Ärmel, Saum) gehört dazu */
+  const blur = c => { const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d'); tx.filter = 'blur(1.5px)'; tx.drawImage(c, 0, 0); return tx.getImageData(0, 0, W, H).data; };
+  const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const fx = fc.getContext('2d'); fx.fillStyle = `rgb(${kb[0]},${kb[1]},${kb[2]})`; fx.fillRect(0, 0, W, H); fx.drawImage(ST.fig[ST.g], 0, 0);
+  const A = blur(ki), B = blur(fc), zg = mDil(zoneFor(ST.g, ST.k, ST.sub).zone, 30), diff = mNew();
+  for (let i = 0; i < N; i++) { if (!zg[i] || kd[i * 4 + 3] < 200 || bgk[i] || hellGrau(i) || (haut && haut(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2]))) continue;
+   if (Math.max(Math.abs(A[i * 4] - B[i * 4]), Math.abs(A[i * 4 + 1] - B[i * 4 + 1]), Math.abs(A[i * 4 + 2] - B[i * 4 + 2])) > 48) diff[i] = 1; }
+  const dm = mDil(mErode(diff, 1), 1); for (let i = 0; i < N; i++) if (dm[i]) m[i] = 1;
+  const ls = []; for (let i = 0; i < N; i += 7) if (m[i] && kd[i * 4 + 3] > 200) ls.push(lum(i)); ls.sort((a, b) => a - b); const med = ls.length ? ls[ls.length >> 1] : 255, dunkel = med < 110;
+  const fd = ST.figData[ST.g].data, hautF = haut ? i => fd[i * 4 + 3] > 200 && haut(fd[i * 4], fd[i * 4 + 1], fd[i * 4 + 2]) : () => false;
+  /* wo die Figur Haut hat und die KI dort fast dasselbe oder deutlich Helleres als den dunklen Stoff gemalt hat (Hals im Schatten), ist es Haut, kein Stoff */
+  const gleich = i => Math.max(Math.abs(A[i * 4] - B[i * 4]), Math.abs(A[i * 4 + 1] - B[i * 4 + 1]), Math.abs(A[i * 4 + 2] - B[i * 4 + 2])) < 60 && lum(i) > 90;
+  nie = mNew(); for (let i = 0; i < N; i++) if (kd[i * 4 + 3] > 200 && (bgk[i] || (haut && haut(kd[i * 4], kd[i * 4 + 1], kd[i * 4 + 2])) || (dunkel && hellGrau(i)) || (dunkel && hautF(i) && (gleich(i) || lum(i) > med + 55)))) nie[i] = 1;
+  for (let i = 0; i < N; i++) if (nie[i]) m[i] = 0;
+ }
+ m = mErode(mDil(m, 3), 3);                                           /* Kerben und Zacken am Rand schließen */
+ m = mDil(mErode(m, 2), 2);                                           /* dünne Fäden und Träger-Reste (bis 4 px) weg */
+ { const {lab, sizes} = stuecke(m); let big = 0, bk = 0; for (let k = 1; k < sizes.length; k++) if (sizes[k] > big) { big = sizes[k]; bk = k; }
+  for (let i = 0; i < N; i++) if (m[i] && lab[i] !== bk && sizes[lab[i]] < big * .12) m[i] = 0; }   /* lose Stücke weg, nur das Hauptstück und große Teile */
+ let area = 0; for (let i = 0; i < N; i++) area += m[i];
+ { const inv = mNew(); for (let i = 0; i < N; i++) inv[i] = m[i] ? 0 : 1; const {lab, sizes} = stuecke(inv), rand = new Set(), hz = new Map();
+  for (let xx = 0; xx < W; xx++) { rand.add(lab[xx]); rand.add(lab[(H - 1) * W + xx]); } for (let y = 0; y < H; y++) { rand.add(lab[y * W]); rand.add(lab[y * W + W - 1]); }
+  const max = Math.max(1500, area * .05), loch = i => inv[i] && !rand.has(lab[i]) && sizes[lab[i]] < max;
+  if (nie) for (let i = 0; i < N; i++) if (loch(i)) { const h = hz.get(lab[i]) || [0, 0]; h[1]++; if (nie[i]) h[0]++; hz.set(lab[i], h); }
+  for (let i = 0; i < N; i++) if (loch(i)) { const h = hz.get(lab[i]); if (h && h[0] > h[1] * .4) continue; m[i] = 1; } }   /* Löcher innen füllen (nicht, wo Haut oder Hintergrund zu sehen ist), große Lücken bleiben */
+ if (nie) for (let i = 0; i < N; i++) if (nie[i] && m[i] && !(src[i * 4 + 3] > 200 && !kd)) { /* nach dem Glätten keine Haut-/Hintergrund-Punkte am Rand */ const xx = i % W; let rand2 = false; for (const k of [xx > 0 ? i - 1 : -1, xx < W - 1 ? i + 1 : -1, i - W, i + W]) if (k >= 0 && k < N && !m[k]) { rand2 = true; break; } if (rand2) m[i] = 0; }
+ /* Farbe: das KI-Bild (dort ist das Teil so, wie es gemalt wurde), sonst der Stoff daneben */
+ for (let i = 0; i < N; i++) { if (!m[i]) { d[i * 4 + 3] = 0; continue; }
+  if (kd && kd[i * 4 + 3] > 200 && !(nie && nie[i])) { d[i * 4] = kd[i * 4]; d[i * 4 + 1] = kd[i * 4 + 1]; d[i * 4 + 2] = kd[i * 4 + 2]; d[i * 4 + 3] = 255; continue; }
+  if (src[i * 4 + 3] > 200 && !(nie && nie[i])) { d[i * 4 + 3] = 255; continue; }
+  const px = i % W, py = (i / W) | 0; let best = -1; for (let r = 1; r < 12 && best < 0; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) { const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (m[k] && !(nie && nie[k]) && (kd ? kd[k * 4 + 3] > 200 : src[k * 4 + 3] > 200)) { best = k; break; } }
+  if (best >= 0) { const S = kd || src; d[i * 4] = S[best * 4]; d[i * 4 + 1] = S[best * 4 + 1]; d[i * 4 + 2] = S[best * 4 + 2]; d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; }
+ glattKante(img, 1.4, 0); saumWeg(img); x.putImageData(img, 0, 0); V.quelle = null; zoneMitwachsen(); nachBearbeiten(); toast('Umriss sauber ausgeschnitten (so, wie die KI das Teil gemalt hat)');
+}
 function saumCanvas(c) { const x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), n = saumWeg(img); if (n) x.putImageData(img, 0, 0); return n; }
 function saumWerkzeug() { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const n = saumCanvas(V.ebene); if (!n) WZ.undo.pop(); nachBearbeiten(); toast(n ? `Weißer Schleier entfernt (${n} Bildpunkte)` : 'Kein weißer Schleier gefunden'); }
 /* Kanten säubern (ein Tipp, z. B. nach dem Radieren): NUR die Ränder des Teils glätten (Treppen, Zacken) und winzige lose Krümel weg.
@@ -617,6 +666,7 @@ const ICO = {
  innen: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M9 15l6-6M10.5 9H15v4.5"/>',
  schleier: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M3 3l18 18"/>',
  abtragen: '<path d="M5 19c-1.5-5 1-11 7-13 5-1.6 8 1 8 4"/><path d="M8.5 19c-.8-3.6 1-7.6 5-8.8 3-.9 4.8.6 4.8 2.3" stroke-dasharray="2 2.2"/><path d="M3 21h18"/>',
+ umriss: '<path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" stroke-dasharray="2.6 2.2"/><path d="M9 15.5c-1-2.5.4-6 3-6.5 2.6.5 4 4 3 6.5z"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
 /* Pinselgröße 1 bis 80 px, der Regler ist unten fein abgestuft (für enge Spalten), oben grob */
@@ -663,15 +713,16 @@ function paintTools() {
  el.innerHTML = `${(fk ? ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber'] : ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber']).map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
-  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
+  ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
+ if (t.dataset.toolUmriss) return umrissSchnitt();
  if (t.dataset.toolAbtr) return randAbtragen();
  if (t.dataset.toolSaum) return saumWerkzeug();
  if (t.dataset.toolClean) return kantenSaeubern();
