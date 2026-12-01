@@ -687,7 +687,7 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'lasso') { WZ.stroke = 'lasso'; WZ.lasP = [toFig(ev)]; draw(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
- if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? WZ.undo[WZ.undo.length - 1] : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
+ if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? (WZ.undo[WZ.undo.length - 1] || {}).img : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   WZ.rBase = null; WZ.rPts = null; if ((WZ.tool === 'radier' || WZ.tool === 'stift') && radSanft()) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(aktivCv(), 0, 0); WZ.rBase = c; WZ.rPts = []; }
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
   else { if (WZ.tool === 'muster') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.mu = musterStart(p); if (!WZ.mu) toast('Kein Stoff in der Nähe: beginne den Strich im Teil.'); }
@@ -956,7 +956,7 @@ function anordnenMalen(cx) {
 }
 function selHinten() {
  const V = ST.vor; if (!V || !WZ.sel || typeof layOk !== 'function' || !layOk()) return; adjFest();
- WZ.undo.push(stand('zwei')); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = [];
+ vlPush(stand('zwei'));
  const W = FIG.W, H = FIG.H, m = WZ.sel, ex = V.ebene.getContext('2d'), img = ex.getImageData(0, 0, W, H), d = img.data, c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'), sd = cx.createImageData(W, H);
  for (let i = 0; i < m.length; i++) if (m[i]) { for (let q = 0; q < 4; q++) sd.data[i * 4 + q] = d[i * 4 + q]; d[i * 4 + 3] = 0; }
  cx.putImageData(sd, 0, 0); ex.putImageData(img, 0, 0); unterCv().getContext('2d').drawImage(c, 0, 0); LAYV.unter = true; WZ.sel = null; WZ.selMode = null;

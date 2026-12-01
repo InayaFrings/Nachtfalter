@@ -177,7 +177,7 @@ async function kiListeMalen() {
  el.innerHTML = `<label>KI-Bilder dieses Entwurfs (antippen = wieder laden)</label><div class="kirow">${l.map(k => `<button class="kit${ST.vor && ST.vor.kiId === k.id ? ' on' : ''}" data-kiload="${k.id}" title="${new Date(k.ts).toLocaleString('de-DE')}"><span data-kith="${k.id}"></span></button>`).join('')}</div>`;
  for (const k of l) { const sp = el.querySelector(`[data-kith="${k.id}"]`); if (!sp) continue; kiThumb(k.id).then(u => { if (u && sp.isConnected) sp.style.backgroundImage = `url('${u}')`; }).catch(() => {}); }
 }
-async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrotask(() => setTimeout(kiListeMalen, 0));
+async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrotask(() => setTimeout(kiListeMalen, 0)); if (typeof aufMerken === 'function') aufMerken();
  const p = ST.cur, kat = katOf(ST.k), sub = (kat.subs || []).find(s => s[0] === ST.sub), list = mine();
  const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum || ST.k === 'begleiter' || kat.pet ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`, fk = kat.frei;
  if (!p) {
@@ -189,33 +189,45 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
  }
  const thumbs = await Promise.all(p.refs.map(refThumb));
  const V = ST.vor, vthumbs = await Promise.all((p.versions || []).map(versThumb));
- $('panel').innerHTML = `<h2>${esc(where)}</h2>
+ /* Logisch geordnet (Inaya 01.12.2026): Kopf (Kategorie, Zurück) · Name · 1 Entwerfen · 2 Aktuelles Teil · 3 Versionen · KI-Bilder · Shop · Speichern.
+    Name und Beschreibung werden bei jeder Eingabe übernommen (eingabeMerken), damit ein KI-Wechsel oder Neuzeichnen nichts verliert. */
+ const hart = V && V.checks.some(c => c.hart && !c.ok), nOk = V ? V.checks.filter(c => c.ok).length : 0;
+ $('panel').innerHTML = `<div class="phd"><h2>${esc(where)}</h2><button class="btn" data-act="close">Zurück</button></div>
   <label>Name<input type="text" id="e-name" maxlength="60" placeholder="${fk ? (p.k === 'avatar' ? 'z. B. Avatar mit großen Augen' : kat.pet === 'hat' ? 'z. B. Mini-Hexenhut mit Mond' : kat.pet === 'neck' ? 'z. B. Nietenhalsband mit Herz' : 'z. B. Plüsch-Fledermaus mit Flicken') : 'z. B. Band-Shirt mit Fledermaus'}" value="${esc(p.name)}"></label>
-  <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="${fk ? (kat.pet === 'hat' ? 'z. B. kleiner schwarzer Hexenhut mit lila Band und einem Mond' : kat.pet === 'neck' ? 'z. B. schwarzes Lederhalsband mit silbernen Nieten und Herzanhänger' : p.k === 'avatar' ? 'z. B. schlanke Figur, große dunkle Manga-Augen, blasse Haut, weichere Gesichtszüge, kürzere Beine' : 'z. B. kleine lila Fledermaus aus Stoff mit Flicken und einem Knopfauge') : 'z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print'}">${esc(p.prompt)}</textarea></label>
-  ${fk && !kat.pet ? `<label class="vlchk"><input type="checkbox" id="e-vorlage"${p.vorlage !== false ? ' checked' : ''}> ${p.k === 'avatar' ? 'Deine Grundfigur als Vorlage mitschicken (Pose und Maße bleiben ähnlich, dann passt die Kleidung später besser)' : 'Den Begleiter aus Noctibat als Vorlage mitschicken (bei Fledermaus, Katze, Hase, Rabe)'}</label>` : ''}
-  <label>Referenzbilder (höchstens 3${fk ? '' : ', die Grundfigur geht immer mit'})</label>
-  <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
-  <div class="row">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
-  <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
-  ${kat.raum ? '' : '<button class="btn" data-act="upl">Eigenes Bild hochladen und freistellen</button>'}
-  ${ST.sicherung ? `<button class="btn" data-act="sicherung">Ungespeicherte Arbeit von ${new Date(ST.sicherung).toLocaleString('de-DE')} wiederherstellen</button>` : ''}
-  <div class="kib" id="kib"></div>
-  ${V ? `<div class="checks">${V.checks.map(c => `<div class="ck ${c.ok ? 'ok' : c.hart ? 'bad' : 'warn'}">${c.ok ? '✓' : c.hart ? '✕' : '!'} ${esc(c.text)}</div>`).join('')}</div>
+  <section class="pb"><h3>1 · Entwerfen</h3>
+   <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="${fk ? (kat.pet === 'hat' ? 'z. B. kleiner schwarzer Hexenhut mit lila Band und einem Mond' : kat.pet === 'neck' ? 'z. B. schwarzes Lederhalsband mit silbernen Nieten und Herzanhänger' : p.k === 'avatar' ? 'z. B. schlanke Figur, große dunkle Manga-Augen, blasse Haut, weichere Gesichtszüge, kürzere Beine' : 'z. B. kleine lila Fledermaus aus Stoff mit Flicken und einem Knopfauge') : 'z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print'}">${esc(p.prompt)}</textarea></label>
+   <label>Referenzbilder (höchstens 3${fk ? '' : ', die Grundfigur geht immer mit'})</label>
+   <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
+   ${fk && !kat.pet ? `<label class="vlchk"><input type="checkbox" id="e-vorlage"${p.vorlage !== false ? ' checked' : ''}> ${p.k === 'avatar' ? 'Deine Grundfigur als Vorlage mitschicken (Pose und Maße bleiben ähnlich, dann passt die Kleidung später besser)' : 'Den Begleiter aus Noctibat als Vorlage mitschicken (bei Fledermaus, Katze, Hase, Rabe)'}</label>` : ''}
+   <label>KI</label><div class="seg3">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
+   <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
+   ${kat.raum ? '' : '<button class="btn" data-act="upl">oder eigenes Bild hochladen und freistellen</button>'}
+   ${ST.sicherung ? `<button class="btn" data-act="sicherung">Ungespeicherte Arbeit von ${new Date(ST.sicherung).toLocaleString('de-DE')} wiederherstellen</button>` : ''}
+   <div class="kib" id="kib"></div>
+  </section>
+  ${V ? `<section class="pb"><h3>2 · Aktuelles Teil</h3>
+   <details class="checks"${hart ? ' open' : ''}><summary>${hart ? '✕ Prüfung: noch nicht fertig' : `✓ Prüfung: alles in Ordnung (${nOk})`}</summary>${V.checks.map(c => `<div class="ck ${c.ok ? 'ok' : c.hart ? 'bad' : 'warn'}">${c.ok ? '✓' : c.hart ? '✕' : '!'} ${esc(c.text)}</div>`).join('')}</details>
+   <div class="row"><button class="go" data-act="keep"${hart ? ' disabled' : ''}>Als Version behalten</button>${V.genImg ? `<button class="btn" data-act="roh">${ST.roh ? 'Teil ansehen' : 'KI-Bild ansehen'}</button>` : ''}</div>
+   <div class="row"><button class="btn" data-act="again">Nochmal entwerfen</button>${V.xfer ? '<button class="btn" data-act="xferki">Von der KI neu zeichnen lassen</button>' : ''}<button class="btn red" data-act="drop">Verwerfen</button></div>
    ${V.raum ? '' : `<details class="adj"${ST.adjOffen ? ' open' : ''}><summary>Anpassen: Farbe, Lage, Rand, Deckkraft</summary>
     ${[['h', 'Farbton', -180, 180, '°'], ['s', 'Sättigung', 0, 200, ' %'], ['b', 'Helligkeit', 40, 160, ' %'], ['dx', 'Links/rechts', -40, 40, ' px'], ['dy', 'Hoch/runter', -40, 40, ' px'], ['sc', 'Größe', 50, 150, ' %'], ['rand', 'Rand', 0, 3, ' px'], ['op', 'Deckkraft', 5, 100, ' %']].map(([k, n, mn, mx, u]) => { const v = (V.adj || {})[k] ?? ADJ0[k]; return `<label class="f2">${n} <span data-adjv="${k}">${v}${u}</span><input type="range" min="${mn}" max="${mx}" value="${v}" data-adj="${k}"></label>`; }).join('')}
     <label class="f2">Umfärben <span></span><span class="row"><input type="color" data-adj="tint" value="${(V.adj || {}).tint || '#7a3fd1'}">${(V.adj || {}).tint ? '<button class="btn" data-tint-aus="1">Original</button>' : ''}</span></label>
     <button class="btn" data-adj-reset="1">Alles zurücksetzen</button>
    </details>`}
-   <p class="note">${fk ? 'Im Bild: Radierer nimmt weg, KI-Bild-Pinsel holt das KI-Bild zurück, Formen zieht Kanten, zwei Finger zoomen.' : 'Im Bild: Radierer nimmt weg, KI-Bild-Pinsel holt das KI-Bild zurück, zwei Finger zoomen. Deine Figur bleibt dabei immer unverändert.'}</p>
-   ${V.xfer ? '<button class="btn" data-act="xferki">Von der KI neu zeichnen lassen</button>' : ''}
-   <div class="row"><button class="btn" data-act="keep"${V.checks.some(c => c.hart && !c.ok) ? ' disabled' : ''}>Behalten</button><button class="btn" data-act="again">Nochmal</button>${V.genImg ? `<button class="btn" data-act="roh">${ST.roh ? 'Teil ansehen' : 'KI-Bild ansehen'}</button>` : ''}<button class="btn red" data-act="drop">Verwerfen</button></div>` : ''}
-  ${vthumbs.length ? `<label>Versionen</label><div class="refs">${(p.versions || []).map((v, i) => `<div class="ref${ST.showV === v.id ? ' sel' : ''}" data-vers="${v.id}"><img alt="" src="${vthumbs[i]}"></div>`).join('')}</div>` : ''}
-  ${(V || ST.showV) && !kat.raum ? '<button class="btn" data-act="png">Als PNG herunterladen</button>' : ''}
-  ${(V || ST.showV) && katOf(p.k) && !katOf(p.k).raum && !fk ? `<button class="btn" data-act="xfer">Auf ${p.g === 'frau' ? 'Mann' : 'Frau'} übertragen</button>` : ''}
-  ${ST.showV && !V ? '<button class="btn" data-act="editv">Diese Version bearbeiten</button>' : ''}
+  </section>` : ''}
+  ${vthumbs.length || V ? `<section class="pb"><h3>3 · Versionen</h3>
+   ${vthumbs.length ? `<div class="refs">${(p.versions || []).map((v, i) => `<div class="ref${ST.showV === v.id ? ' sel' : ''}" data-vers="${v.id}"><img alt="" src="${vthumbs[i]}"></div>`).join('')}</div>` : '<p class="note">Noch keine Version. „Als Version behalten“ oder „Speichern“ legt eine an.</p>'}
+   <div class="row">${ST.showV && !V ? '<button class="btn" data-act="editv">Diese Version bearbeiten</button>' : ''}${(V || ST.showV) && !kat.raum ? '<button class="btn" data-act="png">Als PNG</button>' : ''}${(V || ST.showV) && katOf(p.k) && !katOf(p.k).raum && !fk ? `<button class="btn" data-act="xfer">Auf ${p.g === 'frau' ? 'Mann' : 'Frau'} übertragen</button>` : ''}</div>
+  </section>` : ''}
   ${shopOk(p) && (V || (p.versions || []).length) ? shopHTML(p) : ''}
-  <div class="row"><button class="btn" data-act="save">Speichern</button>${V || (p.versions || []).length ? '<button class="btn" data-act="variante">Als neue Variante speichern</button>' : ''}<button class="btn" data-act="close">Zurück</button><button class="btn red" data-act="del">Löschen</button></div>`;
+  <div class="row pfoot"><button class="go" data-act="save">Speichern</button>${V || (p.versions || []).length ? '<button class="btn" data-act="variante">Als neue Variante</button>' : ''}<button class="btn red" data-act="del">Entwurf löschen</button></div>`;
 }
+/* Name und Beschreibung sofort übernehmen (Inaya 01.12.2026: beim Wechsel der KI war das Geschriebene weg) und kurz danach speichern */
+let EINT = null;
+document.addEventListener('input', e => { const p = ST.cur, id = e.target.id; if (!p || !['e-name', 'e-prompt', 'e-vorlage'].includes(id)) return;
+ if (id === 'e-name') p.name = e.target.value; else if (id === 'e-prompt') p.prompt = e.target.value; else p.vorlage = e.target.checked;
+ clearTimeout(EINT); EINT = setTimeout(() => saveCur(true), 1500); });
+document.addEventListener('change', e => { if (e.target.id === 'e-vorlage' && ST.cur) { ST.cur.vorlage = e.target.checked; saveCur(true); } });
 /* ---------- Shop-Übergabe ---------- */
 const PREIS = {gesicht: 120, haare: 300, kopf: 200, oberteil: 250, kleid: 350, jacke: 350, unterteil: 250, schuhe: 220, acc: 150, tasche: 200, schmuck: 120, moebel: 300};
 /* Veröffentlichen (Inaya 01.12.2026: „auf Veröffentlichen drücken und es landet automatisch im Shop“): offenes Teil wird erst als Version gespeichert,
@@ -262,7 +274,7 @@ async function xferCur() {
   const rx = rc.getContext('2d'); rx.fillStyle = '#ebebeb'; rx.fillRect(0, 0, 512, 512); const sx = (b.x0 + b.x1 - sz) / 2, sy = (b.y0 + b.y1 - sz) / 2;
   rx.drawImage(ST.fig[p.g], sx, sy, sz, sz, 0, 0, 512, 512); rx.drawImage(src, sx, sy, sz, sz, 0, 0, 512, 512);
   const rd = rc.toDataURL('image/jpeg', 0.9), rid = await STORE.saveImg(rd); ST.refImgs[rid] = rd; q.refs = [rid]; }
- ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = [];
+ ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; ST.zone = false; if (typeof vlCheck === 'function') vlCheck();
  { const z = zoneFor(zu, p.k, p.sub); if (z.schutz) { const x = c.getContext('2d'), im = x.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i]) im.data[i * 4 + 3] = 0; x.putImageData(im, 0, 0); } }   /* Gesicht/Hände frei */
  ST.vor = {ebene: c, genImg: null, checks: [], seed: 0, prompt: 'übertragen', xfer: 1}; ST.show = c; WZ.tool = 'verschieben';
  zoneMitwachsen(); ST.vor.checks = pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k);   /* Passform wächst mit, „Behalten“ bleibt frei */
@@ -326,7 +338,7 @@ function teilAusKi(genImg, fig, opt = {}) {
 async function generate(opt = {}) {
  const p = ST.cur; if ($('e-name')) { p.name = $('e-name').value; p.prompt = $('e-prompt').value; } if ($('e-vorlage')) p.vorlage = $('e-vorlage').checked;
  if (!p.prompt.trim() && !opt.nachzeichnen && !opt.ausbessern) return toast('Schreib zuerst, was die KI gestalten soll.');
- await saveCur(true); const vorher = {vor: ST.vor, show: ST.show}; ST.vor = null; ST.show = null; ST.roh = null; ST.showV = null; WZ.undo = []; WZ.redo = [];
+ await saveCur(true); const vorher = {vor: ST.vor, show: ST.show}; if (typeof verlaufWechsel === 'function' && !opt.ausbessern) verlaufWechsel(ST.vor); ST.vor = null; ST.show = null; ST.roh = null; ST.showV = null;
  const setBusy = t => { ST.busy = t; const b = document.querySelector('[data-act=gen]'); if (b) { b.textContent = t; b.disabled = true; } };
  setBusy('KI zeichnet …'); draw();
  try {
@@ -350,6 +362,17 @@ async function generate(opt = {}) {
  } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
+/* gespeicherte Version wieder in die Werkzeuge laden (als neue Version speicherbar); der Verlauf (Zurück) bleibt */
+async function versionBearbeiten() {
+ const v0 = ST.cur && ST.cur.versions.find(x => x.id === ST.showV); if (!v0) return;
+ if (typeof verlaufWechsel === 'function') { verlaufWechsel(ST.vor); const o = WZ.undo[WZ.undo.length - 1]; if (o && o.sv && !ST.vor && v0 === ST.cur.versions.slice(-1)[0]) { WZ.undo.pop(); vlWeg(o); vlSichern(); } }   /* gerade gespeicherter Stand = diese Version: kein leerer Schritt */
+  const v = ST.cur.versions.find(x => x.id === ST.showV), L = await versLayer(v), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
+  const ki = v.ki ? await STORE.loadImg(v.ki) : null, genImg = ki ? (freiOf(ST.k) ? await freiGen(await loadImg(ki)) : await loadImg(ki)) : null;
+  if (v.teil) { const T = await loadImg(await STORE.loadImg(v.teil)).catch(() => null); if (T) { c.getContext('2d').clearRect(0, 0, FIG.W, FIG.H); c.getContext('2d').drawImage(T, 0, 0); } }   /* Ebenen getrennt (ebenen.js) */
+  ST.vor = {ebene: c, genImg, off: v.off || null, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: '', teilUnten: !!v.tu}; ST.show = c; ST.zone = false;
+  if (v.unter) { const U = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); if (U) unterCv().getContext('2d').drawImage(U, 0, 0); }
+  paintKats(); draw(); return paintPanel();
+}
 async function keepVersion(still) {
  const p = ST.cur, V = ST.vor; if (!V) return; toast('Wird gespeichert …');
  const EB = typeof ebenenBild === 'function' && !V.raum && !freiOf(ST.k) ? ebenenBild(V, ST.g) : V.ebene, mehr = EB !== V.ebene;   /* Unterlage/Teil unter dem Avatar: zu einer Ebene zusammengesetzt */
@@ -357,7 +380,7 @@ async function keepVersion(still) {
  let kid = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); kid = await STORE.saveImg(V.upl ? kc.toDataURL('image/png') : kc.toDataURL('image/jpeg', 0.9)); }
  const v = {id: uid('v'), img: id, ki: kid, off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok), ...(mehr ? {teil: tid, unter: uid2, tu: V.teilUnten ? 1 : 0} : {})};
  VL[v.id] = await loadImg(EB.toDataURL('image/png'));
- p.versions = [...(p.versions || []), v]; ST.showV = v.id; ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast('Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
+ p.versions = [...(p.versions || []), v]; ST.showV = v.id; if (typeof verlaufWechsel === 'function') verlaufWechsel(V, 1); ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast('Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
 }
 async function saveCur(quiet) {
  const p = ST.cur; if (!p) return; p.name = ($('e-name') || {}).value ?? p.name; p.prompt = ($('e-prompt') || {}).value ?? p.prompt; if ($('e-vorlage')) p.vorlage = $('e-vorlage').checked; p.ts = Date.now();
@@ -398,15 +421,8 @@ document.addEventListener('click', async e => {
  if (a === 'unpublish') return unpublishCur();
  if (a === 'xfer') return xferCur();
  if (a === 'xferki') return xferKi();
- if (a === 'editv') {                                             /* gespeicherte Version wieder in die Werkzeuge laden (als neue Version speicherbar) */
-  const v = ST.cur.versions.find(x => x.id === ST.showV), L = await versLayer(v), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
-  const ki = v.ki ? await STORE.loadImg(v.ki) : null, genImg = ki ? (freiOf(ST.k) ? await freiGen(await loadImg(ki)) : await loadImg(ki)) : null;
-  if (v.teil) { const T = await loadImg(await STORE.loadImg(v.teil)).catch(() => null); if (T) { c.getContext('2d').clearRect(0, 0, FIG.W, FIG.H); c.getContext('2d').drawImage(T, 0, 0); } }   /* Ebenen getrennt (ebenen.js) */
-  ST.vor = {ebene: c, genImg, off: v.off || null, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: '', teilUnten: !!v.tu}; ST.show = c; WZ.undo = []; WZ.redo = []; ST.zone = false;
-  if (v.unter) { const U = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); if (U) unterCv().getContext('2d').drawImage(U, 0, 0); }
-  paintKats(); draw(); return paintPanel();
- }
- if (a === 'drop') { ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
+ if (a === 'editv') return versionBearbeiten();
+ if (a === 'drop') { if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
  if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }
  if (a === 'new') { ST.cur = newProject(); if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); draw(); return paintPanel(); }
  if (a === 'png') return hgPng();
@@ -414,7 +430,7 @@ document.addEventListener('click', async e => {
  if (a === 'variante') return varianteSpeichern();
  if (a === 'save') { if (ST.vor && !ST.vor.raum) return keepVersion(true); await saveCur(); return paintPanel(); }   /* Speichern sichert auch das aktuelle Teil mit KI-Bild */
  if (a === 'close') { await saveCur(true); ST.cur = null; await zmLoad(null); if (typeof markWeg === 'function') markWeg(); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
- if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
+ if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); if (typeof verlaufLoeschen === 'function') verlaufLoeschen(ST.cur.id); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
  if (a === 'addref') { ST.cur.name = $('e-name').value; ST.cur.prompt = $('e-prompt').value; return $('f-ref').click(); }
 });
 $('f-ref').addEventListener('change', async e => {
@@ -441,7 +457,7 @@ async function kiLaden(id) {
  let genImg = await loadImg(d), ausr = null; if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g);
  if (!freiOf(ST.k) && typeof kiAusgerichtet === 'function') { const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* auch ältere KI-Bilder sitzen danach genau */
  const haarM = ST.k === 'haare' && typeof hgMaske === 'function' ? (toast('Haarkanten werden freigestellt …'), await hgMaske(genImg).catch(() => null)) : null, {H, checks, off} = teilAusKi(genImg, fig, haarM ? {haarM} : {});
- ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: ausr ? null : id, off: off || null, ausr}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel(); sicherungBald();
+ if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: ausr ? null : id, off: off || null, ausr}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; paintKats(); draw(); paintPanel(); sicherungBald();
  toast(freiOf(ST.k) ? 'KI-Bild geladen und freigestellt.' : ausr ? 'KI-Bild geladen. ' + ausr : 'KI-Bild geladen. Mit „Objekt ausschneiden“ ganz freistellen, dann formen und speichern.');
 }
 /* ---------- Automatische Sicherung der ungespeicherten Arbeit (auf diesem Gerät, IndexedDB) ---------- */
@@ -453,11 +469,11 @@ async function sicherungSchreiben() {
   await kvPut('arbeit:' + p.id, {ts: Date.now(), layer: V.ebene.toDataURL('image/png'), kiId: V.kiId || null, ki: g, off: V.off || null, unter: V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter) ? V.unter.toDataURL('image/png') : null, tu: V.teilUnten ? 1 : 0}); } catch (e) { /* Speicher voll o. ä. */ }
 }
 function sicherungWeg(pid) { kvPut('arbeit:' + pid, undefined).catch(() => {}); }
-async function sicherungLaden() {
+async function sicherungLaden(still) {
  const p = ST.cur; if (!p) return; const s2 = await kvGet('arbeit:' + p.id); if (!s2) return toast('Keine Sicherung gefunden.');
  const ki = s2.kiId ? await STORE.loadImg(s2.kiId) : s2.ki, genImg = ki ? (freiOf(ST.k) ? await freiGen(await loadImg(ki)) : await loadImg(ki)) : null, L = await loadImg(s2.layer), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(L, 0, 0);
- ST.vor = {ebene: c, genImg, off: s2.off || null, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: 0, prompt: '', kiId: s2.kiId || null, teilUnten: !!s2.tu}; if (s2.unter) { const U = await loadImg(s2.unter); unterCv().getContext('2d').drawImage(U, 0, 0); } ST.show = c; ST.showV = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel();
- toast('Ungespeicherte Arbeit wiederhergestellt. Jetzt speichern.');
+ if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = {ebene: c, genImg, off: s2.off || null, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: 0, prompt: '', kiId: s2.kiId || null, teilUnten: !!s2.tu}; if (s2.unter) { const U = await loadImg(s2.unter); unterCv().getContext('2d').drawImage(U, 0, 0); } ST.show = c; ST.showV = null; ST.zone = false; paintKats(); draw(); paintPanel();
+ if (!still) toast('Ungespeicherte Arbeit wiederhergestellt. Jetzt speichern.');
 }
 
 /* ---------- Entwurf öffnen (auch aus dem Ordner, über alle Kategorien) ---------- */
@@ -467,7 +483,7 @@ async function oeffnen(id) {
  ST.cur = JSON.parse(JSON.stringify(p0)); ST.vor = ST.roh = null; if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur);
  const lv = (ST.cur.versions || []).slice(-1)[0]; ST.showV = lv ? lv.id : null; ST.show = lv ? await versLayer(lv) : null; if (lv) ST.zone = false;
  paintKats(); draw(); await paintPanel();
- const s2 = await kvGet('arbeit:' + id).catch(() => null), lt = lv ? lv.ts : 0; if (s2 && s2.ts > lt) { ST.sicherung = s2.ts; paintPanel(); toast('Es gibt ungespeicherte Arbeit von ' + new Date(s2.ts).toLocaleString('de-DE') + '. Unten wiederherstellen.'); } else ST.sicherung = 0;
+ const s2 = await kvGet('arbeit:' + id).catch(() => null), lt = lv ? lv.ts : 0; if (s2 && s2.ts > lt) { ST.sicherung = 0; await sicherungLaden(true); toast('Weitergemacht, wo du warst (Stand ' + new Date(s2.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'}) + ').'); } else ST.sicherung = 0;
 }
 /* ---------- Ordner: alle gespeicherten Entwürfe, nach Kategorie, mit Vorschau; öffnen oder löschen ---------- */
 const ORDNER = [['owner', 'Owner', 'deine Entwürfe'], ['claude', 'Claude', 'von Claude angelegt']];
@@ -529,7 +545,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232b4d9e1';
+const STUDIO_BUILD = 'a232c09e41';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
@@ -556,8 +572,14 @@ async function start() {
  try { ST.pfs = await STORE.listPf(); } catch (e) { ST.pfs = []; }
  await Promise.all([figur('frau'), figur('mann')]);
  paintKats(); await draw(); paintPanel();
+ /* Weitermachen, wo du warst (Inaya 01.12.2026: nach Neuladen oder Absturz soll der Zwischenstand da sein) */
+ try { const a = AUF0; if (a && a.id && ST.projects.some(p => p.id === a.id)) { await oeffnen(a.id); if (a.voll && typeof vbSetzen === 'function') vbSetzen(true); } } catch (e) { console.warn('weitermachen', e); }
 }
+/* vor dem ersten Zeichnen lesen: das erste paintPanel (noch ohne Entwurf) löscht den Merker sonst */
+const AUF0 = (() => { try { return JSON.parse(localStorage.getItem('nf-studio-auf') || 'null'); } catch (e) { return null; } })();
 start(); buildCheck();
+/* Merken, welcher Entwurf offen ist (und ob groß), damit nach dem Neuladen genau dort weitergeht */
+function aufMerken() { try { if (ST.cur && !ST.figEdit) localStorage.setItem('nf-studio-auf', JSON.stringify({id: ST.cur.id, voll: document.body.classList.contains('vollbild'), ts: Date.now()})); else if (!ST.cur) localStorage.removeItem('nf-studio-auf'); } catch (e) {} }
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('adj')) ST.adjOffen = e.target.open; }, true);
 
 /* ---------- Grundfigur bearbeiten (Inaya 30.11.2026: „nicht so ordentlich ausgeschnitten, zwischen den Händen ist noch weiß“) ----------
@@ -567,13 +589,13 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
 async function figEditStart() {
  if (ST.vor && !confirm('Das offene, ungespeicherte Teil wird dafür geschlossen. Weiter?')) return;
  const g = ST.g, cur = await figur(g), orig = await loadImg(`figuren/${g}.png?v=4`), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(cur, 0, 0);
- ST.figEdit = {g, cur: ST.cur, zone: ST.zone, bg: BGW, tool: WZ.tool}; ST.cur = null; ST.zone = false; ST.roh = null; ST.showV = null; markWeg && markWeg();
+ if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.figEdit = {g, cur: ST.cur, zone: ST.zone, bg: BGW, tool: WZ.tool, wz: {u: WZ.undo, r: WZ.redo}}; ST.cur = null; ST.zone = false; ST.roh = null; ST.showV = null; markWeg && markWeg();
  ST.vor = {ebene: c, genImg: orig, checks: [], seed: 0, prompt: '', figEdit: 1}; ST.show = c; WZ.undo = []; WZ.redo = []; WZ.sel = null; WZ.selMode = null; WZ.tool = 'radier';
  paintKats(); draw(); paintPanel(); paintTools();
 }
 function figEditEnde(ok) {
  if (!ST.figEdit) return; if (!ok && WZ.undo.length && !confirm('Änderungen an der Grundfigur verwerfen?')) return;
- const F = ST.figEdit; ST.figEdit = null; ST.cur = F.cur; ST.zone = F.zone; ST.vor = null; ST.show = null; WZ.undo = []; WZ.redo = []; WZ.sel = null; WZ.selMode = null; WZ.tool = F.tool === 'original' ? 'hand' : F.tool;
+ const F = ST.figEdit; ST.figEdit = null; ST.cur = F.cur; ST.zone = F.zone; ST.vor = null; ST.show = null; WZ.undo = F.wz ? F.wz.u : []; WZ.redo = F.wz ? F.wz.r : []; WZ.sel = null; WZ.selMode = null; WZ.tool = F.tool === 'original' ? 'hand' : F.tool;
  if (ST.cur) { const lv = (ST.cur.versions || []).slice(-1)[0]; if (lv) { ST.showV = lv.id; versLayer(lv).then(L => { ST.show = L; draw(); }); } }
  paintKats(); draw(); paintPanel(); paintTools();
 }

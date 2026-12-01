@@ -61,8 +61,8 @@ async function hgHochladen(file) {
  const s = Math.min((b.x1 - b.x0) / img.width, (b.y1 - b.y0) / img.height), w = img.width * s, h = img.height * s, x = (b.x0 + b.x1 - w) / 2, y = (b.y0 + b.y1 - h) / 2;
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, x, y, w, h);
  const genImg = await loadImg(c.toDataURL('image/png')), fig = await figur(ST.g);
- ST.vor = {ebene: hgKopie(c), genImg, checks: [], seed: 0, prompt: '', kiId: null, off: null, upl: {img, url, x, y, w, h, name: file.name}};
- ST.show = ST.vor.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = []; WZ.tool = 'hand';
+ if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = {ebene: hgKopie(c), genImg, checks: [], seed: 0, prompt: '', kiId: null, off: null, upl: {img, url, x, y, w, h, name: file.name}};
+ ST.show = ST.vor.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.tool = 'hand';
  if (f) ST.vor.checks = pruefeFrei(ST.vor.ebene, f); else { zoneMitwachsen(); ST.vor.checks = pruefe(fig, ST.vor.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k); }
  paintKats(); draw(); paintPanel(); paintTools(); sicherungBald();
  toast(`Bild hochgeladen (${img.width} × ${img.height}). Jetzt „Hintergrund entfernen“ antippen.`);
