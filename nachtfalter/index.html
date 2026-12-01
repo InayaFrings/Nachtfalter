@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='f0b5523758de';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='cbcd92e5521b';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4939,6 +4939,7 @@ svg.av2{display:block}
 .av2t{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;min-width:0}
 .av2t[aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
 .av2tp{display:block;width:100%;aspect-ratio:470/600}.av2tp svg{width:100%;height:100%}
+.av2aug .av2tp{aspect-ratio:210/100}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -8185,6 +8186,11 @@ const AV2_FIG = {w:'/pwa/av2/frau.webp?v=1', m:'/pwa/av2/mann.webp?v=1'};
    je Ton eine fertig eingefärbte Figur (pwa/av2/<frau|mann>-<ton>.webp, Licht, Schatten, Linien und Augen bleiben), Feld o.ton */
 const AV2_TONE = [['blass', 'Blass'], ['normal', 'Normal'], ['gebraeunt', 'Gebräunt'], ['dunkel', 'Dunkelbraun']];
 const av2Fig = (g, ton) => ton && ton !== 'blass' && AV2_TONE.some(([k]) => k === ton) ? `/pwa/av2/${g === 'm' ? 'mann' : 'frau'}-${ton}.webp?v=2` : AV2_FIG[g];
+/* Augenfarbe (v1115, Inaya: „grau wie jetzt, blau, grün, braun“): Feld o.auge; nur die Iris ist eingefärbt, als durchsichtige Ebene
+   pwa/av2/auge-<frau|mann>-<farbe>.webp über der Figur (passt zu jedem Hautton, Augen sind dort unverändert). Auswahl nur als Bilder. */
+const AV2_AUGE = [['grau', 'Grau'], ['blau', 'Blau'], ['gruen', 'Grün'], ['braun', 'Braun']];
+const av2Auge = (g, a) => a && a !== 'grau' && AV2_AUGE.some(([k]) => k === a) ? `/pwa/av2/auge-${g === 'm' ? 'mann' : 'frau'}-${a}.webp?v=1` : '';
+const av2AugeHTML = (o, act) => `<div class="av2ton av2aug">${AV2_AUGE.map(([v, l]) => `<button type="button" class="av2t" data-act="${act}" data-k="auge" data-v="${v}" aria-pressed="${(o.auge || 'grau') === v}" aria-label="${l}"><span class="av2tp">${av2SVG({body:o.body, ton:o.ton, auge:v}, 'augen')}</span></button>`).join('')}</div>`;
 const av2TonHTML = (o, act) => `<div class="av2ton">${AV2_TONE.map(([v, l]) => `<button type="button" class="av2t" data-act="${act}" data-k="ton" data-v="${v}" aria-pressed="${(o.ton || 'blass') === v}" aria-label="${l}"><span class="av2tp">${av2SVG({body:o.body, ton:v}, 'bust')}</span></button>`).join('')}</div>`; /* v1114 (Inaya): nur die Bilder, kein Text */
 const AV2_TINT = false; /* v1113 (Inaya): Klamotten lassen sich nicht mehr umfärben, sie veröffentlicht Farbvarianten als eigene Teile. Code bleibt. */
 /* Umfärben der Studio-Teile (v1112, Inaya: „Farbe der Artikel weiterhin im Shop ändern“): o.v2c = {<artikel>:'#farbe'}. SVG-Filter wie beim Begleiter:
@@ -8194,10 +8200,10 @@ function av2TintDef(id, hex, m){ const T = [1, 3, 5].map(k => parseInt(hex.slice
   return `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${tab(T[0])}"/><feFuncG type="table" tableValues="${tab(T[1])}"/><feFuncB type="table" tableValues="${tab(T[2])}"/></feComponentTransfer></filter>`; }
 /* Ausschnitte in Figur-Koordinaten (Maße aus owner/studio/zonen.js BODY): Frau Kopf 110–372, Mann 91–352, Sohle 1591 */
 const AV2_VIEWS = {
-  w:{full:'-44 -40 850 1700', head:'190 85 380 380', hair:'140 40 480 480', bust:'146 80 470 600', face:'265 180 220 220', mouth:'320 300 110 110', ear:'230 210 150 150', neck:'290 350 180 180',
+  w:{augen:'275 228 210 100', full:'-44 -40 850 1700', head:'190 85 380 380', hair:'140 40 480 480', bust:'146 80 470 600', face:'265 180 220 220', mouth:'320 300 110 110', ear:'230 210 150 150', neck:'290 350 180 180',
     navel:'320 600 120 120', pet:'440 1240 400 400', hand:'90 820 220 220', arms:'110 620 540 420', belt:'280 620 200 200', top:'140 390 480 520', dress:'110 390 540 760',
     bottom:'130 670 500 800', legs:'110 800 540 820', shoes:'200 1280 360 340'},
-  m:{full:'-44 -60 850 1700', head:'190 65 380 380', hair:'140 20 480 480', bust:'146 60 470 600', face:'265 158 220 220', mouth:'320 280 110 110', ear:'230 190 150 150', neck:'290 330 180 180',
+  m:{augen:'275 205 210 100', full:'-44 -60 850 1700', head:'190 65 380 380', hair:'140 20 480 480', bust:'146 60 470 600', face:'265 158 220 220', mouth:'320 280 110 110', ear:'230 190 150 150', neck:'290 330 180 180',
     navel:'320 590 120 120', pet:'440 1240 400 400', hand:'90 810 220 220', arms:'100 600 560 440', belt:'280 610 200 200', top:'130 370 500 540', dress:'110 370 540 780',
     bottom:'130 660 500 810', legs:'110 800 540 820', shoes:'200 1280 360 340'},
 };
@@ -8228,7 +8234,7 @@ function av2Layers(o, g){ const L = [], add = id => { const i = item(id); if (!i
 function av2SVG(o0, view = 'full'){ const o = o0 || {}, g = o.body === 'm' ? 'm' : 'w', V = AV2_VIEWS[g], vb = V[view] || V.full; let defs = '';
   const imgs = av2Layers(o, g).map(([pid, id]) => { const u = sv2Url(pid); if (!u) return ''; const c = AV2_TINT && o.v2c && /^#[0-9a-f]{6}$/i.test(o.v2c[id] || '') ? o.v2c[id] : null;
     if (!c) return `<image href="${u}" width="768" height="1600"/>`; const fid = 'ai' + (++avN) + 'v'; defs += av2TintDef(fid, c, SV2.med[pid]); return `<image href="${u}" width="768" height="1600" filter="url(#${fid})"/>`; }).join('');
-  return `<svg viewBox="${vb}" role="img" aria-label="Avatar" class="av2" preserveAspectRatio="xMidYMid meet">${defs ? `<defs>${defs}</defs>` : ''}<image href="${av2Fig(g, o.ton)}" width="768" height="1600"/>${imgs}</svg>`; }
+  return `<svg viewBox="${vb}" role="img" aria-label="Avatar" class="av2" preserveAspectRatio="xMidYMid meet">${defs ? `<defs>${defs}</defs>` : ''}<image href="${av2Fig(g, o.ton)}" width="768" height="1600"/>${av2Auge(g, o.auge) ? `<image href="${av2Auge(g, o.auge)}" width="768" height="1600"/>` : ''}${imgs}</svg>`; }
 const AVC = new Map();
 // Jede Kopie bekommt eigene IDs: Gleiche IDs zweimal auf der Seite und die erste versteckt (z. B. Chatliste hinter offenem Chat) = Haare/Farbverläufe fehlen in allen anderen (Inaya, 2026-10-15)
 const avFresh = s => { const m = /id="(ai\d+)/.exec(s); return m ? s.replace(new RegExp('(["#])' + m[1] + '(?!\\d)', 'g'), '$1ai' + (++avN)) : s; };
@@ -9435,7 +9441,7 @@ function curColor(cat, o){ // aktuelle Farbe für den kleinen Punkt am Knopf
 function colorPanel(cat, o, act){
   if (cat === 'body') return `<fieldset class="opt"><legend class="lbl">Körper</legend><div class="chips">${[['w','Mädchen'],['m','Junge']].map(([v,l]) =>
       `<button type="button" data-act="${act}" data-k="body" data-v="${v}" aria-pressed="${(o.body === 'm' ? 'm' : 'w') === v}">${l}</button>`).join('')}</div><p class="note" style="margin:6px 0 0">Danach richtet sich die Figur.</p></fieldset>`
-    + (AV2 ? av2TonHTML(o, act) : withPick(swatches('skin','Hautfarbe',SKINS,o.skin || SKINS[0][0],act), 'skin', o.skin, act) + withPick(swatches('eyes','Augen',EYES,o.eyes || 'hohl',act), 'eyes', o.eyes, act)); /* v1110: die neuen Figuren haben feste Haut und Augen */ /* v735: eigene Augenfarbe wie bei der Haut (Inaya) */
+    + (AV2 ? av2TonHTML(o, act) + av2AugeHTML(o, act) : withPick(swatches('skin','Hautfarbe',SKINS,o.skin || SKINS[0][0],act), 'skin', o.skin, act) + withPick(swatches('eyes','Augen',EYES,o.eyes || 'hohl',act), 'eyes', o.eyes, act)); /* v1110: die neuen Figuren haben feste Haut und Augen */ /* v735: eigene Augenfarbe wie bei der Haut (Inaya) */
   if (MULTI.includes(cat)) {
     const on = Object.keys(asObj(o[cat])).filter(k => cat !== 'jewel' || inSub(item(k) || {cat})), pal = cat === 'jewel' ? JEWELC : cat === 'legw' || cat === 'acc' ? CLOTHC.slice(1) : HAIRC;
     return on.length ? on.map(k => withPick(swatches(cat + '.' + k, 'Farbe: ' + (item(k)?.name || k), pal, o[cat][k], act), cat + '.' + k, o[cat][k], act) + sideChips(item(k), o, act)).join('') : cat === 'jewel' ? '<p class="note" style="margin:0">Zieh hier ein Teil an, dann erscheint oben die Farbauswahl dafür. Tipp Schmuck an, du kannst mehrere Teile gleichzeitig tragen. Jedes bekommt seine eigene Farbe.</p>' : cat === 'acc' ? '<p class="note" style="margin:0">Tipp Accessoires an, du kannst so viele tragen, wie du willst. Jedes bekommt seine eigene Farbe.</p>' : cat === 'legw' ? '<p class="note" style="margin:0">Tipp Strumpfhosen, Socken oder Stulpen an, du kannst sie auch kombinieren. Jedes Teil bekommt seine eigene Farbe.</p>' : '<p class="note" style="margin:0">Tipp Haarschmuck, Mützen oder Hüte an, du kannst mehrere gleichzeitig tragen. Jedes bekommt seine eigene Farbe.</p>';
