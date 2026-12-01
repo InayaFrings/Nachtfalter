@@ -270,18 +270,22 @@ function hinterhaarWerkzeug() {
   else if (last && R.length) { Lb = R.find(q => q[1] < last[0] + 4) ? R[0] : null; Rb = R.find(q => q[0] > last[1] - 4) ? R[R.length - 1] : null; if (!Lb && !Rb) { last = null; continue; } }
   else { last = null; continue; }
   Z[y] = {a: last[0], b: last[1], L: Lb, R: Rb}; }
- /* 2. Innenkanten der Bänder stark glätten (±60 Zeilen): so bleibt die Zuordnung Spalte → Quelle über viele Zeilen gleich und die Strähnen laufen gerade statt im Zickzack */
- const glatt = f => { const v = Z.map(z => z ? f(z) : null), o = new Float32Array(H); for (let y = 0; y < H; y++) { if (!Z[y]) continue; let s2 = 0, m = 0; for (let k = Math.max(0, y - 60); k <= Math.min(H - 1, y + 60); k++) if (v[k] != null) { s2 += v[k]; m++; } o[y] = s2 / m; } return o; };
- const LI = glatt(z => z.L ? z.L[1] : z.a - 1), RI = glatt(z => z.R ? z.R[0] : z.b + 1), BW = 30;
- /* 3. Jede Spalte der Lücke bekommt fest eine Quellspalte im Band (in Gruppen von 3–7 px = eine Strähne, zufällig, aber immer gleich): keine Spiegelnaht in der Mitte */
- const KX = new Int16Array(W); { let x = 0, seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  while (x < W) { const w = 3 + Math.floor(rnd() * 5), o = 2 + Math.floor(rnd() * (BW - w - 2)); for (let k = 0; k < w && x < W; k++, x++) KX[x] = o + k; } }
+ /* 2. Gerade Strähnen statt kopierter Stücke (Inaya 01.12.2026: „zicke-zacke“): Farbe je Zeile = mittlere Haarfarbe der beiden Bänder
+    (über ±25 Zeilen geglättet, so bleiben Licht und Schatten von oben nach unten), dazu je Spalte ein fester Strähnen-Verlauf:
+    Strähnen 3–8 px breit, jede eigene Helligkeit, zur Kante hin dunkler, feine dunkle Fugen. Nichts hängt von der Zeile ab, also laufen alle Linien senkrecht. */
+ const C = new Float32Array(H * 3), CN = new Float32Array(H); let yEnd = -1;
+ for (let y = 0; y < H; y++) { const z = Z[y]; if (!z) continue; yEnd = y; let r = 0, g = 0, bb = 0, m = 0;
+  for (const band of [z.L, z.R]) if (band) for (let x = band[0]; x <= band[1]; x++) { const j = (y * W + x) * 4; if (src[j + 3] > 200) { r += src[j]; g += src[j + 1]; bb += src[j + 2]; m++; } }
+  if (m) { C[y * 3] = r / m; C[y * 3 + 1] = g / m; C[y * 3 + 2] = bb / m; CN[y] = 1; } }
+ const CS = new Float32Array(H * 3); for (let y = 0; y < H; y++) { if (!Z[y]) continue; let s0 = 0, s1 = 0, s2 = 0, m = 0; for (let k = Math.max(0, y - 25); k <= Math.min(H - 1, y + 25); k++) if (CN[k]) { s0 += C[k * 3]; s1 += C[k * 3 + 1]; s2 += C[k * 3 + 2]; m++; } if (m) { CS[y * 3] = s0 / m; CS[y * 3 + 1] = s1 / m; CS[y * 3 + 2] = s2 / m; } }
+ let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+ const F = new Float32Array(W), END = new Int16Array(W); { let x = 0; while (x < W) { const w = 3 + Math.floor(rnd() * 6), hell = .78 + rnd() * .38, ende = Math.round(rnd() * 45);
+   for (let k = 0; k < w && x < W; k++, x++) { const t = (k + .5) / w, rund = 1 - Math.pow(Math.abs(t - .5) * 2, 2) * .28; F[x] = hell * rund * (k === 0 ? .82 : 1); END[x] = ende; } } }
  let n = 0;
- for (let y = 0; y < H; y++) { const z = Z[y]; if (!z) continue; const mid = (z.a + z.b) / 2;
+ for (let y = 0; y < H; y++) { const z = Z[y]; if (!z) continue;
   for (let x = z.a; x <= z.b; x++) { const i = (y * W + x) * 4; if (u[i + 3] > 0 || src[i + 3] > 200) continue;
-   const vonL = z.L && (!z.R || x <= mid), kante = vonL ? LI[y] : RI[y], k = KX[x];
-   const sx = Math.round(vonL ? kante - k : kante + k); if (sx < 0 || sx >= W) continue; const j = (y * W + sx) * 4; if (src[j + 3] < 20) continue;
-   u[i] = Math.round(src[j] * .72); u[i + 1] = Math.round(src[j + 1] * .72); u[i + 2] = Math.round(src[j + 2] * .72); u[i + 3] = src[j + 3]; n++; } }
+   const ende = yEnd - END[x], rest = ende - y; if (rest < 0) continue; const al = rest < 14 ? rest / 14 : 1, f = F[x] * .74;
+   u[i] = Math.min(255, Math.round(CS[y * 3] * f)); u[i + 1] = Math.min(255, Math.round(CS[y * 3 + 1] * f)); u[i + 2] = Math.min(255, Math.round(CS[y * 3 + 2] * f)); u[i + 3] = Math.round(255 * al); n++; } }
  if (!n) return toast('Hier gibt es keine Lücke zwischen linken und rechten Haaren zum Füllen.');
  /* Rückgängig für die Unterlage (vorher merken), dann schreiben */
  const lay0 = ST.lay; ST.lay = 'unter'; snapshot(); ST.lay = lay0;
