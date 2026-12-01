@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='70ed3de88fcf';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='fac5dfd8c227';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4990,6 +4990,18 @@ svg.av2{display:block}
 .wardrobe .mirror-card .lyarr button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .wardrobe .mirror-card .lyarr button:disabled{opacity:.3;cursor:default}
 .wardrobe .mirror-card .lyarr .lyn{font-size:10px;line-height:1.15;text-align:center;color:#f2f0f4;opacity:.8;max-width:64px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+
+/* v1160: Anmeldung Avatar wie Garderobe/Mall; Mädchen/Junge ohne Scrollen */
+.obwear2{width:min(720px,100%);margin:0 auto;box-sizing:border-box;padding:0 12px calc(76px + env(safe-area-inset-bottom,0px))}
+.obwear2 .obfoot2{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:space-between;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#0b0a0d;border-top:1px solid #ffffff1a}
+.obwear2 .obfoot2 .btn{flex:1;max-width:340px}
+.obwear2 .wardrobe:not(.obwear .wardrobe) .mirror-card{height:clamp(110px,calc(100dvh - 334px - min(118px,(100vw - 40px) / 3.6)),620px)!important}
+html:has(.obwear2),html:has(.obwear2) body{overflow:hidden;overscroll-behavior:none}
+html:has(.obfigpg),html:has(.obfigpg) body{overflow:hidden;overscroll-behavior:none}
+.obfigpg{min-height:0!important;height:calc(100dvh - 66px);box-sizing:border-box;padding-top:8px!important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;align-content:start}
+.obfigpg .gate-card{gap:10px!important;padding-top:14px!important;padding-bottom:14px!important}
+.obfigpg .gate-card>svg:first-child,.obfigpg .gate-card>.logo{max-height:56px}
+.obfigpg .obfigb .obfigp{height:clamp(120px,calc(100dvh - 470px),330px)}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -5197,7 +5209,7 @@ let wearTimer = null;
 /* v872 (Inaya): Gesichts-Teile (Augen, Lippen, Make-up, Bart, Piercings, Ohrringe) zeigen den Avatar im Spiegel von Garderobe und Mall ganz nah, andere Reiter zoomen wieder heraus. Weich über den viewBox (bleibt in jedem Browser scharf), Bauchnabel-Piercing zeigt den Bauch */
 const ZM = {cur:null, tgt:null, raf:0, t0:0, from:null, nav:null, tab:'', pg:''};
 const ZM_FOC = {w:{face:[175, 200, 196], ear:[175, 206, 262], navel:[173, 578, 190]}, m:{face:[200, 180, 188], ear:[200, 186, 250], navel:[200, 566, 190]}}; /* Mitte x, y und Größe in Figur-Koordinaten */
-const zmPg = () => V.name === 'wardrobe' || V.name === 'mall' ? V.name : S.pending?.step === 'avatar' && document.querySelector('.obwear') ? 'ob' : ''; /* v965: auch bei der Anmeldung (Schritt Avatar) */
+const zmPg = () => V.name === 'wardrobe' || V.name === 'mall' ? V.name : S.pending?.step === 'avatar' && document.querySelector('.obwear, .obwear2') ? 'ob' : ''; /* v965: auch bei der Anmeldung (Schritt Avatar) */
 function zmWant(){ if (AV2) return null; const pg = zmPg(), c = pg === 'wardrobe' ? shopCat : pg === 'mall' ? mallCat : pg === 'ob' ? obCat : null; if (!c) return null;
   const tab = c + '|' + jewelSub; if (tab !== ZM.tab) { ZM.tab = tab; ZM.nav = null; }
   if (c === 'jewel') return jewelSub === 'pierc' ? (ZM.nav === 'p_nabel' ? 'navel' : 'face') : jewelSub === 'ohr' ? 'ear' : null;
@@ -8372,12 +8384,12 @@ function av2Layers(o, g){ const L = [], add = id => { const i = item(id); if (!i
   return R.map(x => [x[1], x[2]]); }
 /* Pfeile am Spiegel (Garderobe, Mall): das zuletzt angetippte Teil eine Ebene nach oben/unten */
 let LYSEL = null;
-function lyCtx(){ return V.name === 'mall' ? MTRY : V.name === 'wardrobe' ? (trial || me()?.outfit) : null; }
+function lyCtx(){ if (S.pending?.step === 'avatar' && document.querySelector('.obwear2')) return S.pending.outfit; return V.name === 'mall' ? MTRY : V.name === 'wardrobe' ? (trial || me()?.outfit) : null; }
 function lyInfo(o){ if (!AV2 || !o || !LYSEL) return null; const L = av2Layers(o, o.body === 'm' ? 'm' : 'w').map(x => x[1]), k = L.indexOf(LYSEL); return k < 0 || L.length < 2 ? null : {L, k}; }
 function lyArrHTML(o){ const f = lyInfo(o), it = f && item(LYSEL); return `<div class="lyarr"${f ? '' : ' hidden'}>${f ? `<button type="button" data-act="ly-up" ${f.k >= f.L.length - 1 ? 'disabled' : ''} title="${esc(tr('Eine Ebene nach oben'))}" aria-label="${esc(tr('Eine Ebene nach oben'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button type="button" data-act="ly-down" ${f.k <= 0 ? 'disabled' : ''} title="${esc(tr('Eine Ebene nach unten'))}" aria-label="${esc(tr('Eine Ebene nach unten'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>` : ''}</div>`; }
 function lyPaint(){ const el = document.querySelector('.wardrobe .mirror-card .lyarr'); if (!el) return; const t = document.createElement('div'); t.innerHTML = lyArrHTML(lyCtx()); el.replaceWith(t.firstChild); }
 function lyMove(dir){ const o = lyCtx(), f = lyInfo(o); if (!f) return; const j = f.k + dir; if (j < 0 || j >= f.L.length) return; const L = [...f.L]; [L[f.k], L[j]] = [L[j], L[f.k]]; o.ord = L;
-  if (V.name === 'wardrobe' && !trial) save(); const pic = document.querySelector('.wardrobe .mirror .pic'); if (pic) pic.innerHTML = avatar(o, 'full'); lyPaint(); }
+  if ((V.name === 'wardrobe' && !trial) || S.pending) save(); const pic = document.querySelector('.wardrobe .mirror .pic'); if (pic) pic.innerHTML = avatar(o, 'full'); lyPaint(); }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="ly-up"],[data-act="ly-down"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); lyMove(b.dataset.act === 'ly-up' ? 1 : -1); }, true);
 const AV2G = {"w":{"cx":381,"ny":414,"sy":445,"pit":580,"cy":850,"ky":1080,"fy":1591,"wr":840,"AB":1000,"sh":[[277,485],[482,485]],"arm":[[580,251,302,457,506],[590,251,303,457,507],[600,251,304,457,508],[610,251,305,456,508],[620,250,306,456,509],[630,250,307,456,510],[640,249,305,457,512],[650,247,308,455,513],[660,244,309,455,518],[670,240,308,456,523],[680,235,306,459,527],[690,231,303,463,532],[700,228,299,467,535],[710,225,296,472,537],[720,224,289,478,539],[730,223,286,481,540],[740,222,281,487,541],[750,221,278,490,541],[760,221,274,495,543],[770,220,270,498,544],[780,220,267,503,545],[790,218,264,505,547],[800,217,261,508,548],[810,216,259,511,550],[820,213,257,514,552],[830,211,254,517,555],[840,209,256,514,558],[850,209,257,514,558],[860,207,259,512,560],[870,206,261,511,562],[880,203,261,510,564],[890,202,261,511,566],[900,199,260,511,569],[910,197,262,510,570],[920,202,263,509,564],[930,207,263,510,560],[940,211,265,507,557],[950,219,268,504,547],[960,231,264,507,536],[970,231,266,506,536],[980,231,267,506,536],[990,231,268,504,536],[1000,231,269,503,536]],"legs":[[850,268,383,391,506],[860,268,384,390,506],[870,268,378,397,507],[880,268,378,397,506],[890,269,378,397,506],[900,269,378,397,505],[910,270,378,398,503],[920,272,378,398,503],[930,273,378,399,502],[940,275,377,399,500],[950,277,377,399,498],[960,279,377,400,496],[970,282,376,400,494],[980,284,376,401,493],[990,286,376,401,490],[1000,289,375,402,488],[1010,291,375,403,486],[1020,294,374,403,483],[1030,297,374,403,480],[1040,299,374,404,478],[1050,302,373,404,476],[1060,304,373,405,474],[1070,305,372,406,473],[1080,306,372,407,473],[1090,307,372,408,473],[1100,305,373,406,474],[1110,304,373,406,475],[1120,304,372,408,476],[1130,303,369,411,479],[1140,300,367,414,483],[1150,297,365,416,487],[1160,294,364,416,490],[1170,290,366,416,493],[1180,288,367,414,496],[1190,286,369,413,498],[1200,284,370,411,499],[1210,284,372,410,500],[1220,284,372,410,499],[1230,285,372,410,499],[1240,286,371,412,498],[1250,288,369,413,496],[1260,290,368,415,494],[1270,293,366,417,492],[1280,295,364,419,489],[1290,298,363,420,487],[1300,300,362,421,484],[1310,303,361,422,482],[1320,305,361,423,479],[1330,307,360,424,477],[1340,309,359,425,474],[1350,312,359,425,473],[1360,314,359,425,470],[1370,315,358,425,469],[1380,316,359,425,468],[1390,318,359,425,467],[1400,318,360,424,466],[1410,319,361,424,466],[1420,318,362,422,467],[1430,316,365,419,469],[1440,314,367,418,470],[1450,316,365,420,469],[1460,314,364,420,471],[1470,311,366,419,475],[1480,307,367,418,479],[1490,304,369,415,483],[1500,300,369,415,487],[1510,296,368,417,491],[1520,292,368,416,495],[1530,287,370,415,499],[1540,283,372,412,504],[1550,277,373,411,508],[1560,274,371,413,510],[1570,278,369,415,506],[1580,300,368,416,484],[1590,343,359,426,440]]},"m":{"cx":381,"ny":394,"sy":430,"pit":560,"cy":840,"ky":1065,"fy":1591,"wr":830,"AB":1000,"sh":[[263,470],[499,470]],"arm":[[560,233,292,469,529],[570,233,293,469,529],[580,233,295,468,530],[590,232,296,467,530],[600,232,297,466,530],[610,232,297,466,532],[620,231,298,466,532],[630,230,298,466,534],[640,228,297,467,536],[650,224,296,468,540],[660,218,295,469,544],[670,214,294,471,549],[680,210,293,472,553],[690,208,291,473,556],[700,206,288,476,557],[710,206,283,482,558],[720,206,281,485,558],[730,206,276,489,558],[740,206,274,492,557],[750,207,270,496,557],[760,208,267,499,557],[770,207,264,502,557],[780,207,261,505,558],[790,206,258,507,558],[800,205,257,510,559],[810,205,254,512,561],[820,203,252,515,563],[830,200,252,516,566],[840,201,255,513,564],[850,200,258,510,566],[860,199,259,508,567],[870,198,260,507,569],[880,195,260,507,571],[890,194,259,508,572],[900,191,259,508,575],[910,193,260,507,573],[920,199,261,507,568],[930,204,261,507,564],[940,208,264,505,559],[950,220,266,503,546],[960,238,262,507,529],[970,238,263,506,529],[980,238,264,505,529],[990,238,265,504,529],[1000,238,266,504,529]],"legs":[[840,267,380,388,500],[850,267,382,387,500],[860,266,376,394,501],[870,267,376,394,501],[880,267,376,395,501],[890,267,375,395,501],[900,267,375,396,501],[910,268,375,397,500],[920,269,374,397,500],[930,271,374,398,499],[940,272,373,399,497],[950,274,372,401,496],[960,276,371,402,495],[970,277,371,402,494],[980,279,370,403,492],[990,281,369,404,490],[1000,283,369,405,489],[1010,286,368,406,487],[1020,287,368,406,485],[1030,290,367,407,484],[1040,291,366,408,482],[1050,293,365,409,481],[1060,294,364,411,481],[1070,293,364,412,481],[1080,292,364,411,482],[1090,291,365,411,484],[1100,291,365,411,484],[1110,290,362,413,486],[1120,287,360,417,488],[1130,285,356,420,491],[1140,281,356,421,495],[1150,278,356,421,499],[1160,276,358,421,501],[1170,273,360,420,504],[1180,272,361,418,505],[1190,271,363,416,506],[1200,270,364,416,508],[1210,271,364,415,507],[1220,271,364,415,506],[1230,272,363,417,505],[1240,274,361,419,504],[1250,276,359,422,503],[1260,278,356,425,501],[1270,280,354,427,499],[1280,283,352,430,497],[1290,285,350,431,495],[1300,287,349,433,494],[1310,288,347,434,492],[1320,291,347,436,491],[1330,292,346,436,489],[1340,294,346,437,488],[1350,295,346,437,486],[1360,297,346,437,486],[1370,298,346,437,485],[1380,299,346,437,484],[1390,300,347,437,484],[1400,300,347,436,483],[1410,300,349,435,483],[1420,299,352,432,485],[1430,296,355,429,487],[1440,295,356,428,489],[1450,297,354,431,486],[1460,297,353,431,488],[1470,292,355,430,493],[1480,288,357,428,497],[1490,285,360,426,501],[1500,280,360,426,506],[1510,275,356,430,512],[1520,270,356,431,518],[1530,264,358,428,523],[1540,259,360,427,528],[1550,252,360,426,535],[1560,251,357,429,537],[1570,254,353,435,532],[1580,277,352,436,509],[1590,323,342,445,464]]}}; /* v1134: aus pwa/av2/frau|mann.webp gemessen (Achsel pit, Schritt cy, Knie ky, Sohle fy, Schulter-Gelenke sh, je 10 px: Arme [y, außen L, innen L, innen R, außen R], Beine [y, L0, L1, R0, R1]) */
 
@@ -9874,7 +9886,7 @@ function nameView(){
   </div></div>`;
 }
 function creatorView(){ // Anmeldung: Ankleiden genau wie in der Garderobe der App
-  const p = S.pending, o = p.outfit;
+  const p = S.pending, o = p.outfit; if (AV2) return creatorAV2(p, o);
   /* v965 (Inaya: „bei der Anmeldung funktioniert Avatar bearbeiten nicht wie danach“, „Männer-Körpern werden nicht alle Klamotten angezeigt, die Kleider“): alle Teile für jeden Körper (`fits(…, true)` wie in der Mall), keine „Keine …“/„Normal“-Karten (nochmal antippen zieht aus, `WEAR_OFF`), Vorschaubilder nur mit dem einen Teil auf der Figur in den eigenen Farben wie in der Garderobe (schneller), Zoom aufs Gesicht wie dort (`zmPg`). */
   const ok = i => fits(i, o, true);
   const tb = obCat === 'body' ? null : ncThumbBase(ncBare(o), o);
@@ -9899,15 +9911,30 @@ function creatorView(){ // Anmeldung: Ankleiden genau wie in der Garderobe der A
     <div class="card obfoot"><div class="row"><button class="btn ghost" data-act="ob-back" data-v="${AV2 ? 'figur' : 'name'}">Zurück</button><span class="sp"></span><button class="btn" data-act="ob-next">Weiter zu deiner Seite</button></div></div>
   </div>`;
 }
+/* v1160 (Inaya: „alle Reiter, genau gleich wie später im Shop“): Anmeldung, Schritt Avatar = dieselbe Seite wie Garderobe und Mall (Spiegel, Symbol-Reiter,
+   Teile-Reihe, Ebenen-Pfeile), alle Studio-Teile für die gewählte Figur plus Haut- und Augenfarben. Was man hier anzieht, ist das gratis Startoutfit
+   (ncKeep übernimmt seit v1160 auch Studio-Teile ins Inventar, einmal je Konto). */
+function creatorAV2(p, o){
+  if (obCat === 'body') obCat = 'ton'; obCat = av2TabFix(obCat, o);
+  const tb = ncThumbBase(ncBare(o), o), sr = (L, a, b) => L.findIndex(x => x[0] === a.sv) - L.findIndex(x => x[0] === b.sv);
+  const list = ITEMS.filter(i => !i.gone && !i.abo && catIs(i, obCat) && inSub(i) && (i.sv || (i.v2 && sv2Fits(i, o)))).sort((a, b) => ((a.cat === 'auge') - (b.cat === 'auge')) || (a.v2 && b.v2 ? sv2Cmp(a, b) : 0) || sr(AV2_TONE, a, b) || sr(AV2_AUGE, a, b));
+  const items = list.map(i => { const on = isOn(o, i), t = i.sv ? null : previewOutfit(MULTI.includes(i.cat) && on ? {...tb, [i.cat]:{[i.id]:asObj(o[i.cat])[i.id]}} : tb, i);
+    return `<div class="item ${on ? 'on' : ''}"><button type="button" class="thumb" data-act="ob-item" data-id="${i.id}" aria-label="${esc(i.name)} anziehen">${i.sv ? av2ColThumb(i, o) : avatar(t, thumbView(i), '', true)}</button></div>`; }).join('');
+  return `${obBar(2)}<div class="obwear2"><div class="wardrobe">
+    <div class="card mirror-card">${lyArrHTML(o)}${portrait({outfit:o}, {frame:'ornament', shape:'bogen'}, 'mirror')}</div>
+    <div class="card"><div class="card-in"><div class="ctabs">${catTabs(obCat, 'ob-cat', false, o, i => true, null)}</div>
+      <div class="shopgrid">${items || av2SoonTile(obCat)}</div></div></div></div>
+    <div class="obfoot2"><button class="btn ghost" data-act="ob-back" data-v="figur">Zurück</button><button class="btn" data-act="ob-next">Weiter zu deiner Seite</button></div></div>`;
+}
 // Beim Ankleiden nicht sofort alles neu bauen: Spiegel und Häkchen sofort, der Rest kurz danach (wie in der Garderobe)
 let obGridT = null;
 const obRender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
 function obPatch(full){
-  const o = S.pending?.outfit, pic = document.querySelector('.obwear .mirror .pic');
+  const o = S.pending?.outfit, pic = document.querySelector('.obwear .mirror .pic, .obwear2 .mirror .pic');
   clearTimeout(obGridT);
   if (!o || !pic || full) return obRender();
-  pic.innerHTML = avatar(o, 'full'); zmApply();
-  document.querySelectorAll('.obwear .shopgrid .item').forEach(el => { const t = el.querySelector('.thumb'), it = t && item(t.dataset.id); if (it) el.classList.toggle('on', isOn(o, it)); });
+  pic.innerHTML = avatar(o, 'full'); zmApply(); lyPaint();
+  document.querySelectorAll('.obwear .shopgrid .item, .obwear2 .shopgrid .item').forEach(el => { const t = el.querySelector('.thumb'), it = t && item(t.dataset.id); if (it) el.classList.toggle('on', isOn(o, it)); });
   obGridT = setTimeout(() => { if (S.pending?.step === 'avatar') obRender(); }, 650);
 }
 const coverHTML = c => c && /^data:image\//.test(c) ? `<div class="pcover" style="background-image:url('${cssUrl(c)}')" role="img" aria-label="Banner"></div>` : '';
@@ -10008,8 +10035,8 @@ function onboardView(){
 /* v1151 (Inaya: „Man soll sein Geschlecht später nicht mehr ändern können“): vor der Garderobe einmal Mädchen oder Junge, beide Figuren nebeneinander, Antippen geht weiter */
 function figurView(){
   const p = S.pending, o = p.outfit || {}, cur = o.body === 'm' ? 'm' : o.body === 'w' ? 'w' : '';
-  return `${obBar(2)}<div class="gate"><div class="card gate-card obfig">
-    ${logoSVG('big')}${obSteps(2)}
+  return `${obBar(2)}<div class="gate obfigpg"><div class="card gate-card obfig">
+    ${logoSVG()}${obSteps(2)}
     <h2 class="obfigh">Bist du ein Mädchen oder ein Junge?</h2>
     <p class="note" style="margin:0">Das kannst du später nicht mehr ändern.</p>
     <div class="obfigs">${[['w', 'Mädchen'], ['m', 'Junge']].map(([v, l]) => `<button type="button" class="obfigb${cur === v ? ' on' : ''}" data-act="ob-figur" data-v="${v}" aria-label="${l}"><span class="obfigp">${avatar({body:v, ton:o.ton, auge:o.auge}, 'full')}</span><b>${l}</b></button>`).join('')}</div>
@@ -10161,7 +10188,7 @@ document.addEventListener('click', e => {
   else if (a === 'gmode') { gateMode = b.dataset.v; render(); document.querySelector('.gate input')?.focus(); }
   else if (a === 'ob-cat') { obCat = b.dataset.c; obPatch(true); }
   else if (a === 'jsub') { jewelSub = b.dataset.c; render(); }
-  else if (a === 'ob-item') { const i = item(b.dataset.id); if (i) { ZM.nav = i.id; wearItem(p.outfit, i); save(); obPatch(); } }
+  else if (a === 'ob-item') { const i = item(b.dataset.id); if (i) { ZM.nav = i.id; LYSEL = i.id; wearItem(p.outfit, i); save(); obPatch(); } }
   else if (a === 'allg') { showAllG = !showAllG; try { localStorage.setItem('nf-allg', showAllG ? '1' : '0'); } catch (e) {} S.pending && document.querySelector('.obwear') ? obPatch(true) : render(); }
   else if (a === 'icol') { colItem = b.dataset.id; S.pending && document.querySelector('.obwear') ? obPatch(true) : render(); requestAnimationFrame(() => window.cgOpenPanel?.()); } /* v726: Farbpunkt öffnet direkt die Palette */
   else if (a === 'ob-color') { setColor(p.outfit, b.dataset.k, b.dataset.v); save(); obPatch(true); }
@@ -20017,7 +20044,7 @@ async function ncKeep(){ if (WAL.keeping || !WAL.d || WAL.d.kp || !social) retur
   try { const pd = await social.db.doc('profiles/' + social.uid).get({source:'server'}); const p = pd.exists ? pd.data() : null;
     if (!p || !Array.isArray(p.rk) || p.rk.some(x => !String(x).startsWith('m:'))) { WAL.keeping = false; if (++WAL.keepTry < 6) { publishProfile(); setTimeout(ncKeep, 4000); } return; }
     const o = p.outfit || {}, had = new Set([...['back', 'front', 'top', 'dress', 'bottom', 'shoes', 'jacket', 'eyeform', 'lips', 'face', 'beard'].map(k => o[k]), ...['hacc', 'jewel', 'acc', 'legw'].flatMap(k => Object.keys(o[k] && typeof o[k] === 'object' ? o[k] : {})), ...p.rk]);
-    const ids = [...had].filter(id => typeof id === 'string' && ncPaid(ncItem(id)) && !ncItem(id).lv && !ncItem(id).gone && !ncItem(id).v2).slice(0, 150); /* v1110: keine alten und keine Studio-Teile gratis übernehmen */
+    const ids = [...had].filter(id => typeof id === 'string' && ncPaid(ncItem(id)) && !ncItem(id).lv && !ncItem(id).gone && !ncItem(id).abo).slice(0, 150); /* v1110: keine alten Teile; v1160 (Inaya): Studio-Teile aus dem Startoutfit der Anmeldung gehören einem (einmal je Konto, kp) */
     const r = await walTx(w => w.kp ? null : {upd:{inv:{...(w.inv || {}), ...Object.fromEntries(ids.filter(id => !w.inv?.[id]).map(id => [id, true]))}, kp:true, op:{t:'keep', n:ids.length}}}); if (r?.err === 'permission-denied') { WAL.old = true; ncPaint(); } }
   catch {} WAL.keeping = false; }
 /* v698 (Inaya): Nachzahlung der Level-Coins. Bis die Regeln mit der Tabelle eingespielt waren, gab es je Level nur die alte Formel (30 je Level + 100 alle 5 Level). Einmal je Wallet (Feld lf) kommt der Unterschied bis zur Tabelle LVTAB für das jetzige Level dazu; die Regeln rechnen dasselbe nach (op lvfix) */
@@ -23478,7 +23505,7 @@ function renderInner(){
   const restoreX = () => keepX.forEach(([cls, i, x]) => { const el = app.querySelectorAll(`[class="${CSS.escape(cls)}"]`)[i]; if (el) el.scrollLeft = x; });
   if (BANNED) { applyPage(null); app.innerHTML = `<div class="gate"><div class="card gate-card">${logoSVG('big')}<p style="margin:0">Dieses Konto wurde entfernt. Du wirst abgemeldet.</p></div></div>`; return; }
   if (!S.unlocked) { applyPage(null); app.innerHTML = gateView(); return; }
-  if (REGPV || !S.me || !S.users[S.me]) { applyPage(null); app.innerHTML = onboardView(); restoreX(); zmApply(); /* v1100: Zoom aufs Gesicht auch bei der Anmeldung (lief dort nie) */ return; }
+  if (REGPV || !S.me || !S.users[S.me]) { applyPage(null); app.innerHTML = onboardView(); restoreX(); zmApply(); if (document.querySelector('.obwear2')) { hslFit(); fitChk(); } /* v1100: Zoom aufs Gesicht auch bei der Anmeldung (lief dort nie) */ return; }
   { const u = S.users[S.me]; if (!u.lang) { u.lang = LANG; save(); } else if (u.lang !== LANG && LANGS[u.lang] && !I18N.re) { I18N.re = true; try { localStorage.setItem('nf-lang', u.lang); } catch {} location.reload(); return; } } // Sprache aus dem Konto (Inaya, 2026-10-15)
   if (birthProblem(S.users[S.me].birth)) { const rb = regBirth(); if (rb) { S.users[S.me].birth = rb; save(); } }
   if (tooYoung()) { applyPage(null); app.innerHTML = youngView(); return; }
