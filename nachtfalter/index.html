@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='28b6e59e2276';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='a5260d36830c';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5939,7 +5939,7 @@ const heartPath = (cx, cy, k=1) => `M${cx} ${cy+3*k}C${cx-3*k} ${cy+.6*k} ${cx-4
 const POSES = [ // Ganzkörper-Posen: Körper, Kopf, Arme (Drehung an der Schulter) und Handzeichen
   // [key, label, body, head, [armLinks, armRechts], [handLinks, handRechts], css-Bewegung]
   ['gerade','Gerade', '', '', [0, 0], ['', '']],
-  ['springen','Springen', '', '', [158, 158], ['peace', 'metal'], 'jump'],
+  ['springen','Springen', '', '', [14, 14], ['peace', 'metal'], 'jump'], /* v1139 (Inaya): hochgerissene Arme sahen mit Ärmeln komisch aus (Flügel zwischen Arm und Oberteil), jetzt nur leicht abgespreizt, den Sprung macht die Bewegung */
   ['drehen','Drehen', '', '', [16, 16], ['', ''], 'spin'],
   ['laessig','Lässig', 'rotate(3 100 392)', 'rotate(-7 100 114)', [12, 0], ['', '']],
   ['schuechtern','Schüchtern', 'translate(0 3)', 'rotate(8 100 114) translate(0 3)', [-5, -5], ['', '']],
@@ -8358,44 +8358,59 @@ function av2WarpGL(){ if (AV2P.gl !== null) return AV2P.gl; try { const cv = doc
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;attribute vec2 u;attribute float z;uniform vec4 f;varying vec2 v;void main(){v=u;gl_Position=vec4((p.x-f.x)/f.z*2.0-1.0,1.0-(p.y-f.y)/f.w*2.0,0.5-z*0.1,1.0);}'));
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){vec4 c=texture2D(t,v);if(c.a<0.03)discard;gl_FragColor=c;}')); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 0;
     AV2P.gl = {cv, gl, pr}; } catch (e) { AV2P.gl = false; } return AV2P.gl; }
-async function av2Warp(key, srcs, g, pose){ AV2P.busy.add(key);
+async function av2Warp(key, srcs, g, pose, cats = []){ AV2P.busy.add(key);
+  /* v1139 (Inaya: „Klamotten werden noch zerschnitten, sauberer biegen, Oberkörper bleibt gleich“): jede Ebene (Grundfigur, Rock, Oberteil, Jacke …) wird einzeln verformt
+     und in ihrer Reihenfolge gezeichnet. Studio-Ebenen sind vollständig, auch wo sie im Stand verdeckt sind (Rock hinter einem weiten Ärmel), darum entstehen beim
+     Wegbewegen keine Löcher. Gewichte aus dem Abstand zu den Körperteilen der nackten Grundfigur (Rumpf, Arm L/R, Bein L/R; Chamfer-Abstand im 4-px-Raster):
+     Kleidung folgt dem nächsten Körperteil, nichts wird weggeschnitten, an Grenzen wird nur gedehnt. Hose, Rock, Strümpfe, Schuhe und der Rockteil von Kleidern
+     gehen nie mit den Armen. Schultern biegen weich über die Achselhöhe, das Knie genau am Knie (KY). */
   try { const G = AV2G[g], PZ = POSES.find(x => x[0] === pose), X = av2WarpGL(); if (!X || !PZ) throw 0; const imgs = await Promise.all(srcs.map(av2Img));
-    const W = 768, H = 1600, tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d', {willReadFrequently:true}); imgs.forEach(im => tx.drawImage(im, 0, 0, W, H));
-    const A = tx.getImageData(0, 0, W, H).data, ST = 10, NX = W / ST + 1 | 0, NY = H / ST + 1;
+    const W = 768, H = 1600, ST = 10, NX = W / ST + 1 | 0, NY = H / ST + 1;
     const AR = PZ[4] || [0, 0], HR = PZ[3] ? parseFloat(PZ[3].replace('rotate(', '')) || 0 : 0, SIT = pose === 'sitzen', LIE = pose === 'liegen';
     const cut = G.ny - 12, pr = irow(G.arm, G.pit), hc = G.cy - 30, ileg = (k, y) => { const r = irow(G.legs, y); return [r[1 + k * 2], r[2 + k * 2]]; };
-    const hip = k => { const e = ileg(k, hc); return [(e[0] + e[1]) / 2, hc]; }, knee = k => { const e = ileg(k, G.ky); return [(e[0] + e[1]) / 2, G.ky]; };
+    const hip = k => { const e = ileg(k, hc); return [(e[0] + e[1]) / 2, hc]; };
     const TH = k => SIT ? (k ? -72 : 72) : LIE && k ? -32 : 0, SH = k => SIT ? (k ? 150 : -150) : LIE && k ? 64 : 0;
     const edge = (k, y) => { if (y < G.pit) return k ? pr[3] : pr[2]; const a = irow(G.arm, y), e = y >= G.wr - 20 ? ileg(k, y) : null; return k ? (e ? Math.min(a[3] - 1, e[1] + 1) : a[3] - 1) : (e ? Math.max(a[2] + 1, e[0] - 1) : a[2] + 1); };
-    const P = new Float32Array(NX * NY * 2), U = new Float32Array(NX * NY * 2), Z = new Float32Array(NX * NY), WT = new Float32Array(NX * NY * 4), LS0 = G.legs[0][0];
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const n = j * NX + i, x = Math.min(W, i * ST), y = Math.min(H, j * ST); U[n * 2] = x / W; U[n * 2 + 1] = y / H;
-      const wh = HR ? av2Sm(cut + 16, cut - 16, y) : 0, vA = y < cut ? 0 : av2Sm(G.sy - 10, G.pit - 6, y) * (y > G.AB + 8 ? 0 : 1);
-      const ab = y < G.pit ? 44 : 8, snap = (w, d, r) => d > r ? (w > .5 ? 1 : 0) : w; /* weich nur nahe am Gelenk, sonst klare Grenze (wie Puppet Warp: Teile hängen nur am Gelenk zusammen) */
-      const wa = [0, 1].map(k => AR[k] ? snap(Math.max(0, Math.min(1, (k ? x - edge(1, y) : edge(0, y) - x) / ab + .5)) * vA, Math.hypot(x - G.sh[k][0], y - G.sh[k][1]), 125) : 0), wsum = Math.min(1, wa[0] + wa[1]);
-      const lb = y < LS0 ? 70 : 14, vL = av2Sm(hc - 50, hc + 30, y) * (1 - wsum), sl0 = Math.max(0, Math.min(1, (G.cx - x) / lb + .5)), sl = Math.min(Math.hypot(x - hip(0)[0], y - hc), Math.hypot(x - hip(1)[0], y - hc)) > 150 ? (sl0 > .5 ? 1 : 0) : sl0, wl = [sl * vL, (1 - sl) * vL];
-      WT[n * 4] = wa[0]; WT[n * 4 + 1] = wa[1]; WT[n * 4 + 2] = wl[0]; WT[n * 4 + 3] = wl[1]; /* Dreiecke über einen scharfen Rand (Spalt zwischen Arm und Rumpf, zwischen den Beinen) fallen weg, sonst würden sie gestreckt */
-      let dx = 0, dy = 0, z = 0;
-      if (wh) { const q = av2Rot(x, y, G.cx, cut, HR * wh); dx += q[0] - x; dy += q[1] - y; }
-      [0, 1].forEach(k => { if (!wa[k]) return; const q = av2Rot(x, y, G.sh[k][0], G.sh[k][1], (k ? -AR[1] : AR[0]) * wa[k]); dx += q[0] - x; dy += q[1] - y; z += 3 * wa[k]; });
-      [0, 1].forEach(k => { const t = TH(k), sa = SH(k); if (!wl[k] || (!t && !sa)) return; const s2 = av2Sm(G.ky - 22, G.ky + 22, y), kn = knee(k), hp = hip(k);
-        let q = av2Rot(x, y, kn[0], kn[1], sa * wl[k] * s2); q = av2Rot(q[0], q[1], hp[0], hp[1], t * wl[k]); dx += q[0] - x; dy += q[1] - y; z += wl[k] * (1 + s2 * (1 + (k ? 0 : .2))); });
-      P[n * 2] = x + dx; P[n * 2 + 1] = y + dy; Z[n] = z; }
-    const idx = []; for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { let on = false; const x0 = i * ST, y0 = j * ST;
-      for (let yy = y0; yy < Math.min(H, y0 + ST + 1) && !on; yy += 2) for (let xx = x0; xx < Math.min(W, x0 + ST + 1); xx += 2) if (A[(yy * W + xx) * 4 + 3] > 8) { on = true; break; }
-      if (!on) continue; const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1;
-      const ok3 = (p, q, r) => { for (let m = 0; m < 4; m++) { const v1 = WT[p * 4 + m], v2 = WT[q * 4 + m], v3 = WT[r * 4 + m]; if (Math.max(v1, v2, v3) - Math.min(v1, v2, v3) > .55) return false; } return true; };
-      if (ok3(a, b, c)) idx.push(a, b, c); if (ok3(b, d, c)) idx.push(b, d, c); }
+    const C = 4, GW = Math.ceil(W / C), GH = Math.ceil(H / C), lc = document.createElement('canvas'); lc.width = GW; lc.height = GH; const lx = lc.getContext('2d', {willReadFrequently:true});
+    const LA = imgs.map(im => { lx.clearRect(0, 0, GW, GH); lx.drawImage(im, 0, 0, GW, GH); return lx.getImageData(0, 0, GW, GH).data; });
+    const FA = LA[0], LB = new Int8Array(GW * GH).fill(-1); /* 0 Rumpf, 1 Arm L, 2 Arm R, 3 Bein L, 4 Bein R (aus der nackten Grundfigur) */
+    for (let cy = 0; cy < GH; cy++) for (let cx = 0; cx < GW; cx++) { if (FA[(cy * GW + cx) * 4 + 3] < 90) continue; const x = cx * C + C / 2, y = cy * C + C / 2; let l = 0;
+      if (y >= G.sy + 30 && y <= G.AB + 10) { if (x < edge(0, y) - (y < G.pit ? 8 : 0)) l = 1; else if (x > edge(1, y) + (y < G.pit ? 8 : 0)) l = 2; }
+      if (!l && y >= hc) l = x < G.cx ? 3 : 4; LB[cy * GW + cx] = l; }
+    const DS = [0, 1, 2, 3, 4].map(L => { const d = new Float32Array(GW * GH).fill(1e6); for (let q = 0; q < d.length; q++) if (LB[q] === L) d[q] = 0;
+      for (let cy = 0; cy < GH; cy++) for (let cx = 0; cx < GW; cx++) { const q = cy * GW + cx; let v = d[q]; if (cx) v = Math.min(v, d[q - 1] + 1); if (cy) { v = Math.min(v, d[q - GW] + 1); if (cx) v = Math.min(v, d[q - GW - 1] + 1.414); if (cx < GW - 1) v = Math.min(v, d[q - GW + 1] + 1.414); } d[q] = v; }
+      for (let cy = GH - 1; cy >= 0; cy--) for (let cx = GW - 1; cx >= 0; cx--) { const q = cy * GW + cx; let v = d[q]; if (cx < GW - 1) v = Math.min(v, d[q + 1] + 1); if (cy < GH - 1) { v = Math.min(v, d[q + GW] + 1); if (cx < GW - 1) v = Math.min(v, d[q + GW + 1] + 1.414); if (cx) v = Math.min(v, d[q + GW - 1] + 1.414); } d[q] = v; }
+      return d; });
+    const KY = G.ky + 25, kneeP = k => { const e = ileg(k, KY); return [(e[0] + e[1]) / 2, KY]; };
+    /* Netz je Art: 'a' = darf mit den Armen gehen, 'n' = nie (Hose, Rock …), 'd' = Kleid (unter der Hüfte nicht) */
+    const meshFor = typ => { const P = new Float32Array(NX * NY * 2), U = new Float32Array(NX * NY * 2), Z = new Float32Array(NX * NY);
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const n = j * NX + i, x = Math.min(W, i * ST), y = Math.min(H, j * ST); U[n * 2] = x / W; U[n * 2 + 1] = y / H;
+        const q = Math.min(GH - 1, y / C | 0) * GW + Math.min(GW - 1, x / C | 0), m = DS.map(d => 1 / Math.pow(d[q] * C + 3, 3)), ms = m[0] + m[1] + m[2] + m[3] + m[4];
+        const okA = typ === 'n' ? 0 : typ === 'd' ? 1 - av2Sm(hc - 90, hc - 20, y) : 1, wh = HR ? av2Sm(cut + 16, cut - 16, y) : 0, vA = av2Sm(G.sy + 10, G.pit + 10, y) * okA;
+        const wa = [AR[0] ? m[1] / ms * vA : 0, AR[1] ? m[2] / ms * vA : 0], wl = [m[3] / ms, m[4] / ms];
+        let dx = 0, dy = 0, z = 0;
+        if (wh) { const r = av2Rot(x, y, G.cx, cut, HR * wh); dx += r[0] - x; dy += r[1] - y; }
+        [0, 1].forEach(k => { if (wa[k] < .001) return; const r = av2Rot(x, y, G.sh[k][0], G.sh[k][1], (k ? -AR[1] : AR[0]) * wa[k]); dx += r[0] - x; dy += r[1] - y; z += 3 * wa[k]; });
+        [0, 1].forEach(k => { const t = TH(k), sa = SH(k); if (wl[k] < .001 || (!t && !sa)) return; const s2 = av2Sm(KY - 14, KY + 14, y), kn = kneeP(k), hp = hip(k);
+          let r = av2Rot(x, y, kn[0], kn[1], sa * wl[k] * s2); r = av2Rot(r[0], r[1], hp[0], hp[1], t * wl[k]); dx += r[0] - x; dy += r[1] - y; z += wl[k] * (1 + s2 * (1 + (k ? 0 : .2))); });
+        P[n * 2] = x + dx; P[n * 2 + 1] = y + dy; Z[n] = z; }
+      return {P, U, Z}; };
+    const MS = {}, typOf = c => { const b = (c || 'fig').split('+')[0]; return ['bottom', 'legw', 'shoes'].includes(b) ? 'n' : (c || '').endsWith('+d') ? 'd' : 'a'; };
     const {gl, pr: prg, cv} = X, F = AV2P.F, SC = AV2P.SC; cv.width = Math.round(F.w * SC); cv.height = Math.round(F.h * SC); gl.viewport(0, 0, cv.width, cv.height);
     gl.useProgram(prg); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const buf = (arr, name, n) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); const l = gl.getAttribLocation(prg, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); return b; };
-    const bs = [buf(P, 'p', 2), buf(U, 'u', 2), buf(Z, 'z', 1)];
-    const ext = gl.getExtension('OES_element_index_uint'), ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ext ? new Uint32Array(idx) : new Uint16Array(idx), gl.STATIC_DRAW);
-    if (!ext && NX * NY > 65535) throw 0;
-    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform4f(gl.getUniformLocation(prg, 'f'), F.x, F.y, F.w, F.h); gl.uniform1i(gl.getUniformLocation(prg, 't'), 0);
-    gl.drawElements(gl.TRIANGLES, idx.length, ext ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
-    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); bs.forEach(b => gl.deleteBuffer(b)); gl.deleteBuffer(ib); gl.deleteTexture(tex); if (!blob) throw 0;
+    const ext = gl.getExtension('OES_element_index_uint'); if (!ext) throw 0; const tmp = [];
+    const buf = (arr, name, n) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); const l = gl.getAttribLocation(prg, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); tmp.push(b); };
+    imgs.forEach((im, l) => { const typ = typOf(cats[l]), M = MS[typ] || (MS[typ] = meshFor(typ)), A = LA[l], idx = [];
+      for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { let on = false; const c0 = i * ST / C | 0, r0 = j * ST / C | 0, c1 = Math.min(GW - 1, (i + 1) * ST / C | 0), r1 = Math.min(GH - 1, (j + 1) * ST / C | 0);
+        for (let rr = r0; rr <= r1 && !on; rr++) for (let cc = c0; cc <= c1; cc++) if (A[(rr * GW + cc) * 4 + 3] > 4) { on = true; break; }
+        if (!on) continue; const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1; idx.push(a, b, c, b, d, c); }
+      if (!idx.length) return; buf(M.P, 'p', 2); buf(M.U, 'u', 2); buf(M.Z, 'z', 1);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW); tmp.push(ib);
+      const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.clear(gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0); gl.deleteTexture(tex); });
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); tmp.forEach(b => gl.deleteBuffer(b)); if (!blob) throw 0;
     if (AV2P.c.size > 24) { const k0 = AV2P.c.keys().next().value; URL.revokeObjectURL(AV2P.c.get(k0)); AV2P.c.delete(k0); }
     AV2P.c.set(key, URL.createObjectURL(blob)); av2Soon(); }
   catch (e) { AV2P.fail.add(key); }
@@ -8406,17 +8421,17 @@ const AV2_HEADC = ['back', 'front', 'hacc'];
 function av2SVG(o0, view = 'full', pose = ''){ const o = o0 || {}, g = o.body === 'm' ? 'm' : 'w', V = AV2_VIEWS[g], vb = V[view] || V.full; let defs = '';
   const L = av2Layers(o, g).map(([pid, id]) => { const u = sv2Url(pid); if (!u) return null; const c = AV2_TINT && o.v2c && /^#[0-9a-f]{6}$/i.test(o.v2c[id] || '') ? o.v2c[id] : null; let h;
     if (!c) h = `<image href="${u}" width="768" height="1600"/>`; else { const fid = 'ai' + (++avN) + 'v'; defs += av2TintDef(fid, c, SV2.med[pid]); h = `<image href="${u}" width="768" height="1600" filter="url(#${fid})"/>`; }
-    return {h, cat:item(id)?.cat}; }).filter(Boolean);
+    return {h, cat:item(id)?.cat, dress:!!item(id)?.dress}; }).filter(Boolean);
   const fig = `<image href="${av2Fig(g, o.ton)}" width="768" height="1600"/>${av2Auge(g, o.auge) ? `<image href="${av2Auge(g, o.auge)}" width="768" height="1600"/>` : ''}`;
   const PZ = pose && pose !== 'gerade' ? POSES.find(x => x[0] === pose) : null;
   if (!PZ) return `<svg viewBox="${vb}" role="img" aria-label="Avatar" class="av2" preserveAspectRatio="xMidYMid meet">${defs ? `<defs>${defs}</defs>` : ''}${fig}${L.map(x => x.h).join('')}</svg>`;
   const G = AV2G[g], u = 'ai' + (++avN), W = 768, AB = G.AB, f1 = v => Math.round(v * 10) / 10, iarm = y => irow(G.arm, y), ileg = (k, y) => { const r = irow(G.legs, y); return [r[1 + k * 2], r[2 + k * 2]]; };
-  { const srcs = [av2Fig(g, o.ton), av2Auge(g, o.auge), ...L.filter(x => !AV2_HEADC.includes(x.cat)).map(x => /href="([^"]+)"/.exec(x.h)[1])].filter(Boolean), wk = pose + '|' + srcs.join('|'), wu = AV2P.c.get(wk);
+  { const BL = L.filter(x => !AV2_HEADC.includes(x.cat)), srcs = [av2Fig(g, o.ton), av2Auge(g, o.auge), ...BL.map(x => /href="([^"]+)"/.exec(x.h)[1])].filter(Boolean), cats = ['fig', ...(av2Auge(g, o.auge) ? ['fig'] : []), ...BL.map(x => x.cat + (x.dress ? '+d' : ''))], wk = pose + '|' + srcs.join('|'), wu = AV2P.c.get(wk);
     if (wu) { const HR0 = PZ[3] ? parseFloat(PZ[3].replace('rotate(', '')) || 0 : 0, F = AV2P.F, hl = L.filter(x => AV2_HEADC.includes(x.cat)).map(x => x.h).join(''), hc0 = G.cy - 30, SIT0 = pose === 'sitzen', LIE0 = pose === 'liegen';
       let inn = `<image href="${wu}" x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}"/>${hl ? `<g transform="rotate(${HR0} ${G.cx} ${G.ny - 12})">${hl}</g>` : ''}`; if (SIT0) inn = `<g transform="translate(0 ${f1(G.fy - hc0 - 240)})">${inn}</g>`;
       const vbb0 = vb.split(' ').map(Number), PT0 = {laessig:`rotate(2 ${G.cx} ${G.fy})`, schuechtern:`translate(0 8) rotate(1.5 ${G.cx} ${G.fy})`, liegen:`translate(${f1(G.cx - (G.fy - 60) / 2)} ${f1(G.cx + vbb0[1] + vbb0[3] - 165)}) rotate(-90)`}[pose] || '';
       return `<svg viewBox="${vb}" role="img" aria-label="Avatar" class="av2"${LIE0 ? ' style="overflow:visible"' : ''} preserveAspectRatio="xMidYMid meet">${defs ? `<defs>${defs}</defs>` : ''}<g transform="${PT0}">${inn}</g></svg>`; }
-    if (!AV2P.busy.has(wk) && !AV2P.fail.has(wk)) av2Warp(wk, srcs, g, pose); }
+    if (!AV2P.busy.has(wk) && !AV2P.fail.has(wk)) av2Warp(wk, srcs, g, pose, cats); }
   const AR = PZ[4] || [0, 0], HR = PZ[3] ? parseFloat(PZ[3].replace('rotate(', '')) || 0 : 0, SIT = pose === 'sitzen', LIE = pose === 'liegen', D = [];
   const headL = L.filter(x => AV2_HEADC.includes(x.cat)).map(x => x.h).join('');
   D.push(`<g id="${u}c">${fig}${L.filter(x => !AV2_HEADC.includes(x.cat)).map(x => x.h).join('')}</g>`, `<g id="${u}r">${fig}${L.filter(x => !AV2_HEADC.includes(x.cat) && x.cat !== 'bottom').map(x => x.h).join('')}</g>`);
