@@ -26,7 +26,7 @@ const KATS = [
  {k: 'schuhe', n: 'Schuhe', z: 48},
  {k: 'acc', n: 'Accessoires', z: 95},
  {k: 'tasche', n: 'Taschen', z: 96},
- {k: 'schmuck', n: 'Schmuck', z: 97},
+ {k: 'schmuck', n: 'Schmuck', subs: [['schmuck', 'Schmuck'], ['piercing', 'Piercings'], ['guertel', 'Gürtel']], z: 97},   /* v1129 (Inaya): Piercings und Gürtel eigene Reiter im Shop */
  {k: 'moebel', n: 'Möbel', z: 0, raum: true, subs: [['poster', 'Poster'], ['bett', 'Betten'], ['sofa', 'Sofas'], ['lampe', 'Lampen'], ['fenster', 'Fenster'], ['schrank', 'Schränke'], ['tisch', 'Tische'], ['tier', 'Haustiere'], ['teppich', 'Teppiche'], ['deko', 'Deko'], ['wand', 'Wand'], ['boden', 'Boden']]},
 ];
 /* Freie Designs (Inaya 30.11.2026: „ein extra Feld, wo ich Avatar-Designs und Begleiter-Designs machen kann“): ganze Figur bzw. ganzer
@@ -111,7 +111,10 @@ function zoneOf(g, k, sub, fm) {
    const ohren = mOr(mEll(F.cx - F.rx * 1.05, B.augen + 30, 22, 55), mEll(F.cx + F.rx * 1.05, B.augen + 30, 22, 55));
    const hals = mAnd(mBand(B.kinn - 5, B.halsAnsatz + 90), dil(10));
    const hand = mAnd(mArme(B, B.handgelenk - 60, B.finger + 15), dil(10));
-   zone = mOr(mOr(mOr(ohren, hals), hand), gesicht); break; }                  /* Gesicht für Piercings */
+   const s = sub || 'schmuck';
+   if (s === 'guertel') { zone = mAnd(mBand(B.taille - 25, B.huefte + 80), dil(30)); break; }          /* Gürtel: um Taille und Hüfte */
+   if (s === 'piercing') { zone = mOr(mOr(gesicht, ohren), mAnd(mBand(B.taille - 60, B.huefte), dil(4))); break; }  /* Gesicht, Ohren, Bauchnabel */
+   zone = mOr(mOr(mOr(ohren, hals), hand), gesicht); break; }                  /* Ketten, Armbänder, Ohrringe, Handstulpen */
   case 'bhut': case 'bhals': zone = mBox(0, 0, FIG.W, FIG.H); break;   /* Zubehör darf über den Rand der Begleiter-Fläche ragen (hohe Hüte) */
   case 'avatar': case 'begleiter': { const f = KATS.find(c => c.k === k).frei; zone = mBox(f.x, f.y, f.x + f.w, f.y + f.h); break; }   /* freie Designs: ganze Fläche, nichts geschützt */
   default: zone = mNew();

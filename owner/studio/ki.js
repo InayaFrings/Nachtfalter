@@ -15,7 +15,7 @@ const BEREICH = {
  unterteil: {hose: 'the lower body: replace the black shorts completely with the new pants', rock: 'the lower body: replace the black shorts completely with the new skirt',
   strumpf: 'the legs: add tights', socke: 'the feet and lower legs: add socks', ok: 'the legs: add over-knee socks', bstulpe: 'the lower legs: add leg warmers'},
  schuhe: 'the feet: put the new shoes on the bare feet',
- acc: 'an accessory', tasche: 'a bag carried by the character', schmuck: 'jewelry and piercings',
+ acc: 'an accessory', tasche: 'a bag carried by the character', schmuck: {schmuck: 'jewelry: necklaces, bracelets, earrings or arm warmers', piercing: 'piercings', guertel: 'a belt worn around the waist'},
 };
 /* Sperre je Ebene: die KI soll wirklich nur das eine Teil malen (Inaya 30.11.2026) */
 const NUR = {                                                       /* kurz halten: lange Verbotslisten mit Körperwörtern lösen den Sicherheitsfilter aus */
@@ -59,7 +59,7 @@ function kiPrompt0(p) {
 /* Mac (Stable Diffusion 1.5, malt nur in der Maske): kurze englische Stichworte statt Bearbeitungs-Anweisung */
 const KURZ = {gesicht: {augen: 'beautiful detailed eyes', brauen: 'eyebrows', lippen: 'lips', makeup: 'face make-up', bart: 'beard'}, haare: 'hairstyle, detailed hair strands', kopf: 'headwear, hat',
  oberteil: 'top, upper body clothing', kleid: 'dress', jacke: 'jacket', unterteil: {hose: 'pants', rock: 'skirt', strumpf: 'tights', socke: 'socks', ok: 'over-knee socks', bstulpe: 'leg warmers'},
- schuhe: 'shoes', acc: 'accessory', tasche: 'bag', schmuck: 'jewelry'};
+ schuhe: 'shoes', acc: 'accessory', tasche: 'bag', schmuck: {schmuck: 'jewelry', piercing: 'piercings', guertel: 'belt'}};
 function kiPromptMac(p) { const b = KURZ[p.k], k = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b; return `${p.prompt.trim()}, ${k}, semi realistic manga illustration, clean lines, detailed, high quality`; }
 function maskeBild(z) { const c = maskToCanvas(z.zone, [255, 255, 255, 255]), o = document.createElement('canvas'); o.width = FIG.W; o.height = FIG.H; const x = o.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, FIG.W, FIG.H); x.drawImage(c, 0, 0); return o.toDataURL('image/png'); }
 

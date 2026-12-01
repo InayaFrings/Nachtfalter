@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='5b54fe14c8f9';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='7914f1e65fe9';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5147,7 +5147,7 @@ const MULTI = ['hacc','jewel','legw','acc'];
 const JEWELC = [['#d8d8de','Silber'],['#d4af37','Gold'],['#e0a090','Roségold'],['#141218','Schwarz'],['#f2f0eb','Weiß'],['#8a1020','Blutrot'],['#e05aa0','Pink'],['#7a3aa0','Lila'],['#3a6ad0','Blau'],['#2aa0a0','Türkis'],['#3a9a4a','Grün'],['#e8d23a','Gelb']];
 const JEWEL_SUB = [['pierc','Piercings'],['kette','Ketten'],['arm','Armbänder'],['stulpe','Handstulpen'],['ohr','Ohrringe'],['ring','Ringe'],['guertel','Gürtel']]; /* Armbänder und Stulpen getrennt (Inaya, 2026-10-16) */
 let jewelSub = 'pierc';
-const inSub = i => i.cat === 'acc' ? !!i.bag === (topSub === 'tasche') : i.cat === 'top' ? (i.id === 't_kein' || isDress(i) === (topSub === 'kleid')) : i.cat === 'bottom' ? (i.id === 'u_kein' || isSkirt(i) === (bottomSub === 'rock')) : i.cat === 'legw' ? (!!i.none || bottomSub === 'beine' || legSub(i) === (['strumpf', 'socke', 'ok', 'bstulpe'].includes(bottomSub) ? bottomSub : 'strumpf')) : i.cat !== 'jewel' || (jewelSub === 'alle' ? i.sub !== 'ring' : (i.sub || 'kette') === jewelSub);
+const inSub = i => i.cat === 'acc' ? !!i.bag === (topSub === 'tasche') : i.cat === 'top' ? (i.id === 't_kein' || isDress(i) === (topSub === 'kleid')) : i.cat === 'bottom' ? (i.id === 'u_kein' || isSkirt(i) === (bottomSub === 'rock')) : i.cat === 'legw' ? (!!i.none || bottomSub === 'beine' || legSub(i) === (['strumpf', 'socke', 'ok', 'bstulpe'].includes(bottomSub) ? bottomSub : 'strumpf')) : i.cat !== 'jewel' || (jewelSub === 'alle' ? !['ring', 'pierc', 'guertel'].includes(i.sub || 'kette') : (i.sub || 'kette') === jewelSub);
 const inFace = c => FACE_SUB.some(([k]) => k === c);
 // Unterteile getrennt in Hosen und Röcke (Inaya, 2026-10-10)
 const BOTTOM_SUB = [['bottom','Hosen','hose'],['bottom','Röcke','rock'],['legw','Strumpfhosen','strumpf'],['legw','Socken','socke'],['legw','Overknees','ok'],['legw','Beinstulpen','bstulpe']]; /* Beinkleidung in vier Reitern (Inaya, 2026-10-16) */
@@ -5225,11 +5225,13 @@ const TABI = {
 const AV2_TABS = [{c:'top', ts:'kleid', l:'Kleider', i:'kleid'}, {c:'top', ts:'ober', l:'Oberteile', i:'ober'}, {c:'jacket', l:'Jacken', i:'jacke'},
   {c:'bottom', bs:'rock', l:'Röcke', i:'rock'}, {c:'bottom', bs:'hose', l:'Hosen', i:'hose'}, {c:'legw', bs:'beine', l:'Strumpfhosen, Socken und Stulpen', i:'beine'},
   {c:'shoes', l:'Schuhe', i:'shoes'}, {c:'hacc', l:'Kopfbedeckung', i:'hacc'}, {c:'back', l:'Haare', i:'back'}, /* v1125: kein Pony-Reiter mehr, Frisur samt Pony steckt in Haare */
-  {c:'eyeform', l:'Augen', i:'eyeform'}, {c:'face', l:'Augen-Make-up', i:'mascara'}, {c:'lips', l:'Lippen', i:'face'}, {c:'beard', l:'Bart', i:'beard'},
-  {c:'acc', ts:'zub', l:'Accessoires', i:'zub'}, {c:'acc', ts:'tasche', l:'Taschen', i:'tasche'}, {c:'jewel', js:'alle', l:'Schmuck', i:'kette'}];
+  {c:'eyeform', l:'Augen', i:'eyeform'}, {c:'lips', l:'Lippen', i:'face'}, {c:'face', l:'Augen-Make-up', i:'mascara'}, {c:'beard', l:'Bart', i:'beard'},
+  {c:'jewel', js:'alle', l:'Schmuck', i:'kette'}, {c:'jewel', js:'pierc', l:'Piercings', i:'pierc'}, {c:'jewel', js:'guertel', l:'Gürtel', i:'guertel'},
+  {c:'acc', ts:'tasche', l:'Taschen', i:'tasche'}, {c:'acc', ts:'zub', l:'Accessoires', i:'zub'}];
+/* v1129 (Inaya): Reihenfolge wie oben; Piercings und Gürtel wieder eigene Reiter (Studio: Schmuck → Schmuck/Piercings/Gürtel, AV2_JSUB) */
 /* v1127 (Inaya): Münder unter dem Lippenstift, Augen-Make-up mit Mascara-Symbol, EIN Schmuck-Reiter (Ketten, Armbänder, Ohrringe, Handstulpen, Piercings; keine Ringe),
    Strumpfhosen, Socken, Overknees und Beinstulpen in EINEM Reiter (bottomSub 'beine', jewelSub 'alle', siehe inSub). */
-const av2Norm = c => { if (!AV2) return; if (c === 'legw') bottomSub = 'beine'; else if (c === 'bottom' && !['hose', 'rock'].includes(bottomSub)) bottomSub = 'hose'; if (c === 'jewel') jewelSub = 'alle'; }; /* v1127: zusammengelegte Reiter */
+const av2Norm = c => { if (!AV2) return; if (c === 'legw') bottomSub = 'beine'; else if (c === 'bottom' && !['hose', 'rock'].includes(bottomSub)) bottomSub = 'hose'; if (c === 'jewel' && !['alle', 'pierc', 'guertel'].includes(jewelSub)) jewelSub = 'alle'; }; /* v1127: zusammengelegte Reiter */
 const tabIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${TABI[k] || ''}</svg>`;
 function av2CatTabs(cur, act, withBody, o, has, nw){
   const L = (withBody ? [{c:'body', l:'Körper', i:'body'}, ...AV2_TABS] : AV2_TABS).filter(t => (t.c !== 'beard' || o?.body === 'm') && (!has || has(t.c, t.ts || null, t.bs, t.js)));
@@ -19700,7 +19702,7 @@ function sv2Apply(docs, live){
     const lw = m.k === 'unterteil' && AV2_LEGW.includes(m.sub), id = 'v2_' + root, nc = Math.max(0, ...ds.map(d => +d.preis || 0)); if (!nc || (m.k === 'gesicht' && !AV2_GSUB[m.sub])) continue;
     const it = {id, cat:lw ? 'legw' : m.k === 'gesicht' ? AV2_GSUB[m.sub] : AV2_KAT[m.k], name:m.name || 'Neues Teil', nc, v2, kz:(m.k === 'gesicht' ? AV2_GZ[m.sub] : AV2_KZ[m.k]) || 50, st:'Noctibat', ts:Math.max(...ds.map(d => d.ts || 0))};
     if (!v2.w || !v2.m) it.g = v2.w ? 'w' : 'm';
-    if (m.k === 'kleid') it.dress = 1; if (m.k === 'unterteil' && m.sub === 'rock') it.skirt = 1; if (lw) it.lsub = m.sub; if (m.k === 'tasche') it.bag = 1; if (m.k === 'schmuck') it.sub = 'kette';
+    if (m.k === 'kleid') it.dress = 1; if (m.k === 'unterteil' && m.sub === 'rock') it.skirt = 1; if (lw) it.lsub = m.sub; if (m.k === 'tasche') it.bag = 1; if (m.k === 'schmuck') it.sub = ({piercing:'pierc', guertel:'guertel'})[m.sub] || 'kette';
     it.t0 = Math.min(...ds.map(d => d.t0 || d.ts || 0)); it.fk = sv2Fam(m, docs);
     ITEMS.push(it); NC_PRICES[id] = nc; }
   const FT = {}; ITEMS.forEach(i => { if (i.v2) FT[i.cat + '|' + i.fk] = Math.max(FT[i.cat + '|' + i.fk] || 0, i.t0); }); ITEMS.forEach(i => { if (i.v2) i.ft = FT[i.cat + '|' + i.fk]; });
