@@ -80,7 +80,10 @@ const STORE = {
   if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl}); return; }
   const ref = fbDb.doc('shopv2/' + item.id), parts = []; for (let i = 0; i < layerDataUrl.length; i += CHUNK) parts.push(layerDataUrl.slice(i, i + CHUNK));
   const old = await ref.collection('c').get(), b = fbDb.batch(); old.docs.forEach(d => b.delete(d.ref));
-  parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {...item, n: parts.length, ts: Date.now()}); await b.commit();
+  parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {...item, n: parts.length, ts: Date.now()});
+  /* Noctibat kauft über site/prices: Artikel 'v2_<wurzel>' (Wurzel = Frau-Fassung bei Paaren), damit es sofort kaufbar ist */
+  if (item.preis > 0) b.set(fbDb.doc('site/prices'), {p: {['v2_' + (item.paar && item.paar !== item.id ? item.paar : item.id)]: item.preis}}, {merge: true});
+  await b.commit();
  },
  async unpublish(id) {
   if (LOCAL) return kvPut('shop:' + id, undefined);
