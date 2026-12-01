@@ -40,10 +40,10 @@ async function galEinfuegen(id) {
  if (typeof adjFest === 'function') adjFest();
  const [mx, my] = galMitte(), s = Math.min(1, 120 / Math.max(o.width, o.height)), w = Math.max(1, Math.round(o.width * s)), h = Math.max(1, Math.round(o.height * s)), x0 = Math.round(mx - w / 2), y0 = Math.round(my - h / 2);
  snapshot(); const ctx = aktivCv().getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(o, x0, y0, w, h);
- WZ.sel = selAusBild(x => { x.imageSmoothingQuality = 'high'; x.drawImage(o, x0, y0, w, h); }); WZ.selMode = null; WZ.tool = 'anordnen';
+ WZ.sel = selAusBild(x => { x.imageSmoothingQuality = 'high'; x.drawImage(o, x0, y0, w, h); }); WZ.selMode = null; WZ.tool = 'anordnen'; rahmenKurz();
  if (typeof zoneMitwachsen === 'function') zoneMitwachsen();
  ST.vor.checks = pruefe(ST.fig[ST.g], ST.vor.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k); nachBearbeiten(); paintTools(); draw(); await paintPanel();
- toast(`„${p.name || 'Objekt'}“ eingefügt: ziehen = verschieben, an einer Ecke ziehen = größer/kleiner`);
+ toast(`„${p.name || 'Objekt'}“ eingefügt: ziehen = verschieben; kurz antippen zeigt die Ecken zum Größer- und Kleinerziehen`);
 }
 document.addEventListener('click', e => {
  const t = e.target.closest('[data-gal],[data-galx],[data-galid]'); if (!t) { if (e.target.id === 'galov') galZu(); return; }

@@ -687,9 +687,9 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'skalieren') { adjFest(); snapshot(); if (!scaleStart(ev)) { WZ.undo.pop(); WZ.moveBase = WZ.moveRest = WZ.moveSel = null; return toast('Hier ist nichts zum Vergrößern.'); } WZ.stroke = 'scale'; return; }
  if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; moveStart(); return; }
  if (edit && WZ.tool === 'pipette') { const p = toFig(ev); pipette(p[0], p[1]); return; }
- if (edit && WZ.tool === 'stueck') { const p = toFig(ev); if (stueck(p[0], p[1])) { WZ.tool = 'anordnen'; toast('Stück ausgewählt: jetzt ziehen = verschieben, an einer Ecke ziehen = größer/kleiner. Weitere Stücke: nochmal „Stück wählen“.'); } draw(); paintTools(); return; }
+ if (edit && WZ.tool === 'stueck') { const p = toFig(ev); if (stueck(p[0], p[1])) { WZ.tool = 'anordnen'; rahmenKurz(); toast('Stück ausgewählt: jetzt ziehen = verschieben, an einer Ecke ziehen = größer/kleiner. Weitere Stücke: nochmal „Stück wählen“.'); } draw(); paintTools(); return; }
  if (edit && WZ.tool === 'farbbereich') { const p = toFig(ev); if (farbbereich(p[0], p[1])) toast('Alle Stellen in dieser Farbe sind ausgewählt. Jetzt einen Farbpunkt antippen: nur diese Stellen werden umgefärbt.'); draw(); paintTools(); return; }
- if (edit && WZ.tool === 'anordnen') { const p = toFig(ev); adjFest(); snapshot(); WZ.start = p; WZ.last = p; const ecke = WZ.sel && anordnenEcke(p);
+ if (edit && WZ.tool === 'anordnen') { const p = toFig(ev); adjFest(); snapshot(); WZ.start = p; WZ.last = p; const ecke = WZ.sel && rahmenAn() && anordnenEcke(p);
   if (ecke) { moveStart(); const b = selBox(WZ.sel); WZ.scC = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; WZ.scD0 = Math.max(8, Math.hypot(p[0] - WZ.scC[0], p[1] - WZ.scC[1])); WZ.scS = 1; WZ.stroke = 'scale2'; return; }
   WZ.stroke = 'move'; moveStart(); return; }
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
@@ -727,6 +727,7 @@ const ende = ev => {
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
  if (WZ.stroke === 'lasso') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } WZ.stroke = false; lassoEnde(); return; }
+ if (WZ.tool === 'anordnen' && (WZ.stroke === 'move' || WZ.stroke === 'scale2')) rahmenKurz();
  if (WZ.stroke === 'scale' || WZ.stroke === 'scale2') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } scaleEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
   if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } moveEnde(); WZ.stroke = false; nachBearbeiten(); return; }
@@ -955,8 +956,11 @@ function farbbereich(px, py) {
  WZ.sel = m; WZ.selV = (WZ.selV || 0) + 1; return n > 0;
 }
 function anordnenEcke(p) { const b = selBox(WZ.sel); if (!b) return false; const k = viewMatrix().a || 1, r = 30 / k; return [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < r); }
+/* Rahmen beim Anordnen nur beim Berühren und kurz danach (Inaya 01.12.2026: „nervt, um zu sehen, ob es richtig liegt“); die Auswahl bleibt, ziehen verschiebt weiter */
+const rahmenAn = () => !['anordnen', 'stueck'].includes(WZ.tool) || !!WZ.stroke || Date.now() < (WZ.rahmenBis || 0);
+function rahmenKurz(ms = 2500) { WZ.rahmenBis = Date.now() + ms; clearTimeout(WZ.rahT); WZ.rahT = setTimeout(() => { if (typeof draw === 'function') draw(); }, ms + 60); }
 function anordnenMalen(cx) {
- if (!ST.vor || !WZ.sel || !['anordnen', 'stueck'].includes(WZ.tool) || WZ.stroke === 'move' || WZ.stroke === 'scale2') return; const b = selBox(WZ.sel); if (!b) return; const k = viewMatrix().a || 1;
+ if (!ST.vor || !WZ.sel || !['anordnen', 'stueck'].includes(WZ.tool) || WZ.stroke === 'move' || WZ.stroke === 'scale2' || !rahmenAn()) return; const b = selBox(WZ.sel); if (!b) return; const k = viewMatrix().a || 1;
  cx.save(); cx.lineWidth = 2 / k; cx.setLineDash([8 / k, 6 / k]); cx.strokeStyle = '#ffffff'; cx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); cx.setLineDash([]);
  for (const [x, y] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) { cx.beginPath(); cx.arc(x, y, 11 / k, 0, Math.PI * 2); cx.fillStyle = '#ffffff'; cx.fill(); cx.lineWidth = 2.5 / k; cx.strokeStyle = '#141218'; cx.stroke(); }
  cx.restore();
