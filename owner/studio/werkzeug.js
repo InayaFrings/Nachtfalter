@@ -4,6 +4,18 @@
    „Kante“ radiert nur, was über die Linie der Figur hinausragt, „Füllen“ deckt Stellen am Körper mit dem Stoff daneben zu,
    „An den Körper“ schneidet alles ab, was über die Figur hinausragt. Die Grundfigur wird dabei nie angefasst: bearbeitet wird nur die Ebene.
    Zwei Finger zoomen und verschieben die Ansicht, mit „Bewegen“ geht das auch mit einem Finger. */
+/* Radiergummi (Inaya 01.12.2026): Stärke einstellbar (nicht ganz deckend radieren) und „Weicher Rand“ wie bei PicsArt (Mitte ganz weg,
+   zum Rand hin blasser). Der ganze Strich wird als eine Maske gezeichnet (kein Aufaddieren beim Überlappen) und mit der Stärke abgezogen. */
+const RAD = (() => { try { const v = JSON.parse(localStorage.getItem('nf-studio-rad') || 'null'); if (v) return {st: Math.max(10, Math.min(100, +v.st || 100)), weich: !!v.weich}; } catch (e) {} return {st: 100, weich: false}; })();
+const radSpeichern = () => { try { localStorage.setItem('nf-studio-rad', JSON.stringify(RAD)); } catch (e) {} };
+const radSanft = () => RAD.st < 100 || RAD.weich;
+function radMaske() { const P = WZ.rPts, r = WZ.size / 2; if (!P || !P.length) return;
+ const m = WZ.rm || (WZ.rm = document.createElement('canvas')); if (m.width !== FIG.W || m.height !== FIG.H) { m.width = FIG.W; m.height = FIG.H; } const x = m.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H);
+ const pfad = dx => { x.beginPath(); x.moveTo(P[0][0] + dx, P[0][1]); if (P.length === 1) x.lineTo(P[0][0] + dx + .01, P[0][1]); else P.slice(1).forEach(p => x.lineTo(p[0] + dx, p[1])); };
+ x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#fff';
+ if (RAD.weich) { const O = FIG.W * 3; x.lineWidth = Math.max(1, r * 1.35); x.shadowColor = '#fff'; x.shadowBlur = Math.max(1, r * .5); x.shadowOffsetX = O; pfad(-O); x.stroke(); x.shadowColor = 'transparent'; }   /* nur der weiche Schatten landet im Bild */
+ else { x.lineWidth = Math.max(1, r * 2); pfad(0); x.stroke(); }
+ const e = ST.vor.ebene.getContext('2d'); e.save(); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = 'copy'; e.drawImage(WZ.rBase, 0, 0); e.globalCompositeOperation = 'destination-out'; e.globalAlpha = RAD.st / 100; e.drawImage(m, 0, 0); e.restore(); }
 const WZ = {tool: 'hand', size: 14, undo: [], redo: [], zundo: [], zredo: [], ptr: new Map(), pinch: null, stroke: false, last: null};
 
 /* Ansicht: eigene Vergrößerung statt automatisch auf den Bereich */
@@ -491,6 +503,7 @@ function dab(x0, y0, x1, y1) {
   for (let s = 1; s <= steps; s++) pxDab(x0 + (x1 - x0) * s / steps, y0 + (y1 - y0) * s / steps, r, 0, 0);
   return;
  }
+ if (WZ.tool === 'radier' && WZ.rBase) { const P = WZ.rPts; if (!P.length || P[P.length - 1][0] !== x1 || P[P.length - 1][1] !== y1) P.push([x1, y1]); return radMaske(); }
  const e = ST.vor.ebene.getContext('2d'), r = WZ.size / 2, steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * 0.35)));
  for (let s = 0; s <= steps; s++) {
   const x = x0 + (x1 - x0) * s / steps, y = y0 + (y1 - y0) * s / steps;
@@ -509,7 +522,7 @@ function nachBearbeiten() { if (ST.figEdit) { draw(); paintTools(); return; } if
 /* Anpassen: Farbe (Farbton, Sättigung, Helligkeit, Umfärben auf eine Farbe), Lage (verschieben, Größe) und Rand.
    Alles wird vom Stand vor dem Anpassen (basis) neu berechnet, also beliebig oft änderbar; ein Pinselstrich übernimmt den Stand fest.
    Am Ende wird immer auf den Passform-Bereich beschnitten. */
-const ADJ0 = {h: 0, s: 100, b: 100, tint: '', dx: 0, dy: 0, sc: 100, rand: 0};
+const ADJ0 = {h: 0, s: 100, b: 100, tint: '', dx: 0, dy: 0, sc: 100, rand: 0, op: 100};   /* op = Deckkraft des ganzen Teils (Inaya 01.12.2026) */
 function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
 function hsl2rgb(h, s, l) { if (!s) return [l * 255, l * 255, l * 255]; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255]; }
@@ -532,6 +545,7 @@ function adjAnwenden() {
   const [r, g, b] = hsl2rgb(h, s2, l); d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; }
  /* Rand und Bereich */
  if (A.rand) glattKante(img, 1.2 + A.rand * .9, A.rand);           /* Rand: glatt schmaler und weicher, ohne Stufen */
+ if (A.op !== 100) for (let i = 0; i < N; i++) d[i * 4 + 3] = Math.round(d[i * 4 + 3] * A.op / 100);
  for (let i = 0; i < N; i++) if (!z.zone[i]) d[i * 4 + 3] = 0;
  x.putImageData(img, 0, 0);
  V.checks = pruefe(ST.fig[ST.g], V.ebene, z, ST.k); ST.show = V.ebene; draw();
@@ -636,7 +650,7 @@ stage.addEventListener('pointerdown', ev => {
  if (ev.target.closest('.tools,.stagebar,.raum')) return;          /* Knöpfe im Bild nicht als Malstrich werten */
  WZ.ptr.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); stage.setPointerCapture(ev.pointerId);
  if (WZ.ptr.size === 2) {                                         /* zwei Finger: zoomen und verschieben */
-  if (WZ.stroke === 'lasso') { WZ.stroke = false; WZ.lasP = null; }
+  if (WZ.stroke === 'lasso') { WZ.stroke = false; WZ.lasP = null; } WZ.rBase = null; WZ.rPts = null;
   if (WZ.stroke && WZ.undo.length) { standSetzen(WZ.undo.pop()); WZ.stroke = false; WZ.moveBase = WZ.moveRest = WZ.moveSel = null; draw(); }
   const [a, b] = [...WZ.ptr.values()], m = viewMatrix(); WZ.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, k: m.a, ox: m.e, oy: m.f}; return;
  }
@@ -654,6 +668,7 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'lasso') { WZ.stroke = 'lasso'; WZ.lasP = [toFig(ev)]; draw(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? WZ.undo[WZ.undo.length - 1] : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
+  WZ.rBase = null; WZ.rPts = null; if (WZ.tool === 'radier' && radSanft()) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(ST.vor.ebene, 0, 0); WZ.rBase = c; WZ.rPts = []; }
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
   else { if (WZ.tool === 'muster') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.mu = musterStart(p); if (!WZ.mu) toast('Kein Stoff in der Nähe: beginne den Strich im Teil.'); }
    if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); selLock(p[0], p[1], p[0], p[1], lockPad()); } draw(); }
@@ -679,7 +694,7 @@ stage.addEventListener('pointermove', ev => {
 const ende = ev => {
  WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2 && WZ.pinch) { WZ.pinch = null; WZ.pan = null; WZ.nachPinch = true; }   /* der übrige Finger verschiebt nicht mehr (sonst sprang die Ansicht zurück) */
  if (WZ.ptr.size) return; WZ.nachPinch = false;
- WZ.pan = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
+ WZ.pan = null; WZ.rBase = null; WZ.rPts = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
  if (WZ.stroke === 'lasso') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } WZ.stroke = false; lassoEnde(); return; }
@@ -739,6 +754,8 @@ const ICO = {
  schleier: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M3 3l18 18"/>',
  abtragen: '<path d="M5 19c-1.5-5 1-11 7-13 5-1.6 8 1 8 4"/><path d="M8.5 19c-.8-3.6 1-7.6 5-8.8 3-.9 4.8.6 4.8 2.3" stroke-dasharray="2 2.2"/><path d="M3 21h18"/>',
  umriss: '<path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" stroke-dasharray="2.6 2.2"/><path d="M9 15.5c-1-2.5.4-6 3-6.5 2.6.5 4 4 3 6.5z"/>',
+ staerke: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
+ weich: '<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="7" stroke-dasharray="1.5 2" opacity=".7"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="1 3" opacity=".4"/>',
  lasso: '<path d="M12 4c5 0 8.5 2.3 8.5 5.5S17 15 12 15 3.5 12.7 3.5 9.5 7 4 12 4z" stroke-dasharray="3 2.4"/><path d="M6 13.5c-1.6 1.5-1.4 4 .8 4.6 1.6.4 2.2-1.4 1-2.2-1.3-.9-3 .6-2.4 3.1"/>',
  alle: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M8 12l3 3 5-6"/>',
  dup: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/><path d="M14 11v6M11 14h6"/>',
@@ -779,6 +796,7 @@ function paintTools() {
   el.hidden = false; el.innerHTML = `${['hand', 'radier', 'original', 'zauber'].map(btn).join('')}${gr}
    ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: Rand der Figur glätten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier am Rand entfernen')}
    ${WZ.tool === 'original' ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'Original im Hintergrund einblenden' : 'Original im Hintergrund ausblenden', !GEIST_AUS) : ''}
+   ${WZ.tool === 'radier' ? `<label class="pill sz" title="Stärke: wie stark der Radierer wegnimmt">${svgI('staerke')}<input type="range" min="10" max="100" step="5" value="${RAD.st}" id="wz-rst" aria-label="Stärke"><span class="szn" id="wz-rstn">${RAD.st} %</span></label>` + ib('weich', 'data-rweich="1"', 'Weicher Rand: Mitte radiert ganz, zum Rand hin blasser (wie bei PicsArt)', RAD.weich) : ''}
    ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
    ${WZ.sel ? ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
   return;
@@ -793,12 +811,14 @@ function paintTools() {
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
   ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
+  ${WZ.tool === 'radier' ? `<label class="pill sz" title="Stärke: wie stark der Radierer wegnimmt">${svgI('staerke')}<input type="range" min="10" max="100" step="5" value="${RAD.st}" id="wz-rst" aria-label="Stärke"><span class="szn" id="wz-rstn">${RAD.st} %</span></label>` + ib('weich', 'data-rweich="1"', 'Weicher Rand: Mitte radiert ganz, zum Rand hin blasser (wie bei PicsArt)', RAD.weich) : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${ib('alle', 'data-sel="alle"', 'Alles auswählen: das ganze Teil')}${WZ.sel ? ib('dup', 'data-sel="dup"', 'Duplizieren: Kopie der Auswahl daneben') + ib('seite', 'data-sel="seite"', 'Auf die andere Seite: gespiegelte Kopie auf der anderen Körper- bzw. Gesichtshälfte') : ''}${ib('spiegeln', 'data-sel="flip"', WZ.sel ? 'Auswahl spiegeln' : 'Ganzes Teil spiegeln')}
   ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ if (t.dataset.rweich) { RAD.weich = !RAD.weich; radSpeichern(); toast(RAD.weich ? 'Weicher Rand an: Mitte radiert ganz, zum Rand hin blasser' : 'Weicher Rand aus'); return paintTools(); }
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
  if (t.dataset.toolUmriss) return umrissSchnitt();
@@ -830,7 +850,7 @@ document.addEventListener('click', ev => {
 });
 let adjT = null;
 document.addEventListener('input', ev => {
- const t = ev.target; if (t.id === 'wz-size') { WZ.size = reglerZuGroesse(+t.value); const n = $('wz-szn'); if (n) n.textContent = WZ.size; return; } if (t.id === 'wz-tol') return WZ.tol = +t.value;
+ const t = ev.target; if (t.id === 'wz-size') { WZ.size = reglerZuGroesse(+t.value); const n = $('wz-szn'); if (n) n.textContent = WZ.size; return; } if (t.id === 'wz-tol') return WZ.tol = +t.value; if (t.id === 'wz-rst') { RAD.st = +t.value; radSpeichern(); const n = $('wz-rstn'); if (n) n.textContent = RAD.st + ' %'; return; }
  if (!t.dataset.adj || !ST.vor) return;
  const k = t.dataset.adj, v = t.type === 'color' ? t.value : +t.value; ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), [k]: v};
  const lab = document.querySelector(`[data-adjv="${k}"]`); if (lab) lab.textContent = t.type === 'color' ? '' : v + (k === 'h' ? '°' : k === 'rand' || k === 'dx' || k === 'dy' ? ' px' : ' %');

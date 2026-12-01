@@ -128,7 +128,7 @@ function pruefe(origImg, ebeneCanvas, z, kat) {
  add(ebeneCanvas.width === FIG.W && ebeneCanvas.height === FIG.H, `Größe ${ebeneCanvas.width} × ${ebeneCanvas.height} (soll ${FIG.W} × ${FIG.H})`);
  let aussen = 0, deck = 0, halb = 0; for (let i = 0; i < N; i++) { const a = e[i * 4 + 3]; if (!a) continue; if (!z.zone[i]) aussen++; if (a === 255) deck++; else halb++; }
  add(aussen === 0, aussen === 0 ? 'Nichts außerhalb des Passform-Bereichs' : `${aussen} Bildpunkte außerhalb des Bereichs`);
- add(deck > 0, deck > 0 ? 'Transparenz: Teil deckend, Rest durchsichtig' : 'Leere Ebene: die KI hat hier nichts gemalt');
+ add(deck + halb > 0, deck > 0 ? 'Transparenz: Teil deckend, Rest durchsichtig' : halb > 0 ? 'Transparenz: Teil halb durchsichtig (Deckkraft eingestellt)' : 'Leere Ebene: die KI hat hier nichts gemalt');
  /* Figur bleibt unverändert: Bild = Grundfigur + Ebene; außerhalb der Ebene müssen alle Punkte gleich der Grundfigur sein */
  const comp = document.createElement('canvas'); comp.width = FIG.W; comp.height = FIG.H; const cx = comp.getContext('2d'); cx.drawImage(origImg, 0, 0); cx.drawImage(ebeneCanvas, 0, 0);
  const cd = cx.getImageData(0, 0, FIG.W, FIG.H).data, od = imageDataOf(origImg).data; let anders = 0;
