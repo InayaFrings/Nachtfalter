@@ -338,10 +338,11 @@ async function generate(opt = {}) {
   const skv = KI.provider !== 'mac' && typeof skVorlage === 'function' ? skVorlage() : null;   /* Skizze als Formvorlage */
   const r = await kiRun({...(opt.ausbessern ? {...p, ausbessern: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p), skizze: !!skv}, fig, skv ? [...refs.slice(0, 2), skv] : refs, setBusy);
   setBusy('Teil wird angepasst …');
-  const genImg = await loadImg(r.img);
+  let genImg = await loadImg(r.img), ausr = null;
+  if (!opt.alt && typeof kiAusgerichtet === 'function') { setBusy('KI-Bild wird an deinen Avatar angepasst …'); const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* Kopf/Körper der KI genau auf die Grundfigur (seit 01.12.2026) */
   if (ST.k === 'haare' && !opt.alt && typeof hgMaske === 'function') { setBusy('Haarkanten werden freigestellt …'); opt = {...opt, haarM: await hgMaske(genImg).catch(e => { console.warn('hgMaske', e); return null; })}; }   /* BiRefNet-Maske für die Außenkanten */
   const {H, checks} = teilAusKi(genImg, fig, opt);
-  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: r.ki || null}; ST.show = H.ebene; ST.zone = false; paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald();   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
+  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: ausr ? null : (r.ki || null), ausr}; ST.show = H.ebene; ST.zone = false; paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); if (ausr) toast(ausr);   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
  } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
@@ -419,7 +420,7 @@ $('f-ref').addEventListener('change', async e => {
    die letzten 30 (p.kis), ältere Entwürfe finden ihre KI-Bilder über die Aufträge (Feld p). */
 async function kiMerken(p, V, dataUrl) {
  try { const id = V.kiId || await STORE.saveImg(dataUrl.startsWith('data:') ? dataUrl : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })());
-  V.kiId = id; p.kis = [{id, ts: Date.now()}, ...(p.kis || []).filter(k => k.id !== id)].slice(0, 30); await saveCur(true); } catch (e) { /* nicht schlimm */ }
+  if (!V.ausr) V.kiId = id; p.kis = [{id, ts: Date.now()}, ...(p.kis || []).filter(k => k.id !== id)].slice(0, 30); await saveCur(true); } catch (e) { /* nicht schlimm */ }
 }
 async function kiBilder(p) {
  const l = [...(p.kis || [])]; try { for (const j of await STORE.jobsVon(p.id)) if (j.result && !l.some(k => k.id === j.result)) l.push({id: j.result, ts: j.ts}); } catch (e) { /* lokal oder offline */ }
@@ -429,10 +430,11 @@ const KIT = {};
 async function kiThumb(id) { if (KIT[id]) return KIT[id]; const d = await STORE.loadImg(id); if (!d) return ''; const im = await loadImg(d), c = document.createElement('canvas'); c.width = 120; c.height = 250; const kx = c.getContext('2d'), ks = Math.min(120 / im.width, 250 / im.height); kx.fillStyle = '#16151a'; kx.fillRect(0, 0, 120, 250); kx.drawImage(im, (120 - im.width * ks) / 2, (250 - im.height * ks) / 2, im.width * ks, im.height * ks); return KIT[id] = c.toDataURL('image/jpeg', .8); }
 async function kiLaden(id) {
  const d = await STORE.loadImg(id); if (!d) return toast('Dieses KI-Bild ist nicht mehr da.');
- let genImg = await loadImg(d); if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g);
+ let genImg = await loadImg(d), ausr = null; if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g);
+ if (!freiOf(ST.k) && typeof kiAusgerichtet === 'function') { const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* auch ältere KI-Bilder sitzen danach genau */
  const haarM = ST.k === 'haare' && typeof hgMaske === 'function' ? (toast('Haarkanten werden freigestellt …'), await hgMaske(genImg).catch(() => null)) : null, {H, checks, off} = teilAusKi(genImg, fig, haarM ? {haarM} : {});
- ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: id, off: off || null}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel(); sicherungBald();
- toast(freiOf(ST.k) ? 'KI-Bild geladen und freigestellt.' : 'KI-Bild geladen. Mit „Objekt ausschneiden“ ganz freistellen, dann formen und speichern.');
+ ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: ausr ? null : id, off: off || null, ausr}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; WZ.undo = []; WZ.redo = []; paintKats(); draw(); paintPanel(); sicherungBald();
+ toast(freiOf(ST.k) ? 'KI-Bild geladen und freigestellt.' : ausr ? 'KI-Bild geladen. ' + ausr : 'KI-Bild geladen. Mit „Objekt ausschneiden“ ganz freistellen, dann formen und speichern.');
 }
 /* ---------- Automatische Sicherung der ungespeicherten Arbeit (auf diesem Gerät, IndexedDB) ---------- */
 let SICH_T = null;
@@ -519,7 +521,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23261d2fc';
+const STUDIO_BUILD = 'a232763c23';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
