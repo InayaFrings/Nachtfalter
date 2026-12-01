@@ -71,9 +71,9 @@ function zoneMitwachsen() {
 /* Ebenen (seit 01.12.2026, ebenen.js): Pinsel arbeiten auf der gewählten Ebene (Teil oder Unterlage unter dem Avatar); Rückgängig merkt, welche */
 const layCv = lay => lay === 'unter' && typeof layOk === 'function' && layOk() ? unterCv() : ST.vor.ebene;
 const aktivCv = () => layCv(typeof ST.lay === 'string' ? ST.lay : 'teil');
-function snapshot() { const lay = ST.figEdit ? 'teil' : (ST.lay || 'teil'), s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; WZ.undo.push(s); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
-function stand(lay = 'teil') { if (lay === 'zwei') return {lay, a: stand('teil'), b: stand('unter')}; const s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; return s; }
-function standSetzen(s) { if (s.lay === 'zwei') { standSetzen(s.a); standSetzen(s.b); return; } layCv(s.lay || 'teil').getContext('2d').putImageData(s, 0, 0); if ((s.lay || 'teil') === 'teil') kiOffSetzen(s.off); }
+function snapshot() { const lay = ST.figEdit ? 'teil' : (ST.lay || 'teil'), s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; s.gi = ST.vor.genImg; WZ.undo.push(s); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
+function stand(lay = 'teil') { if (lay === 'zwei') return {lay, a: stand('teil'), b: stand('unter')}; const s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; if (lay === 'teil') s.gi = ST.vor.genImg; return s; }
+function standSetzen(s) { if (s.lay === 'zwei') { standSetzen(s.a); standSetzen(s.b); return; } layCv(s.lay || 'teil').getContext('2d').putImageData(s, 0, 0); if ('gi' in s && s.gi !== ST.vor.genImg) { const V = ST.vor; V.genImg = s.gi; V.kiCv = V.geist = V.quelle = null; } if ((s.lay || 'teil') === 'teil') kiOffSetzen(s.off); }
 /* Rückgängig / Wiederholen (Wiederholen holt einen versehentlich zurückgenommenen Schritt wieder) */
 function wzUndo() { if (!WZ.undo.length || !ST.vor) return; const u = WZ.undo.pop(); WZ.redo.push(stand(u.lay)); standSetzen(u); nachBearbeiten(); }
 function wzRedo() { if (!WZ.redo.length || !ST.vor) return; const u = WZ.redo.pop(); WZ.undo.push(stand(u.lay)); standSetzen(u); nachBearbeiten(); }
@@ -584,6 +584,7 @@ function moveEnde() {
  moveMalen(); const [dx, dy] = moveD(), x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
  if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }
  if (WZ.moveSel) {                                                 /* Auswahl wandert mit */
+  if (dx || dy) kiStueck(WZ.moveSel, x2 => x2.translate(dx, dy));   /* das KI-Bild an dieser Stelle wandert mit */
   WZ.sel = selAusBild(x2 => x2.drawImage(WZ.moveBase, dx, dy)); WZ.selV = (WZ.selV || 0) + 1;   /* genau das verschobene Stück, auch der weiche Rand */
  } else if (dx || dy) { const o = kiOff(); kiOffSetzen([o[0] + dx, o[1] + dy, o[2]]); }
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen();
@@ -602,6 +603,7 @@ function scaleEnde() {
  scaleMalen(); const s = WZ.scS, [cx, cy] = WZ.scC, x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
  if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }
  if (WZ.moveSel) {                                                 /* Auswahl wächst mit */
+  if (s !== 1) kiStueck(WZ.moveSel, x2 => x2.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)));
   WZ.sel = selAusBild(x2 => { x2.imageSmoothingQuality = 'high'; x2.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); x2.drawImage(WZ.moveBase, 0, 0); }); WZ.selV = (WZ.selV || 0) + 1;
  } else if (s !== 1) { const o = kiOff(); kiOffSetzen([s * o[0] + cx * (1 - s), s * o[1] + cy * (1 - s), s * o[2]]); }
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Größe ${Math.round(s * 100)} %`);
@@ -632,6 +634,7 @@ function selUmsetzen(m, f, weg) {
  for (let i = 0; i < m.length; i++) { if (!m[i]) continue; const [X, Y] = f(i % W, (i / W) | 0); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X, a = src[i * 4 + 3] / 255, b = 1 - a, k = j * 4, s = i * 4;
   const ao = a + d[k + 3] / 255 * b; if (ao > 0) for (let c = 0; c < 3; c++) d[k + c] = (src[s + c] * a + d[k + c] * (d[k + 3] / 255) * b) / ao; d[k + 3] = ao * 255; n2[j] = 1; }
  x.putImageData(img, 0, 0); WZ.sel = n2; WZ.selV = (WZ.selV || 0) + 1; ST.vor.quelle = null;
+ kiStueckPx(m, f, weg);   /* KI-Bild an dieser Stelle genauso umsetzen */
 }
 function selDuplizieren() {
  const V = ST.vor; if (!V || !WZ.sel) return toast('Erst etwas auswählen: Lasso, Zauberstab oder „Alles auswählen“.'); const b = selBox(WZ.sel); if (!b) return;
@@ -833,7 +836,7 @@ function paintTools() {
   el.innerHTML = `${['hand', 'stift', 'pipette', 'radier'].map(btn).join('')}${stiftFarbeHTML()}${gr}${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('weg', 'data-unter-weg="1"', 'Unterlage leeren')}`;
   return;
  }
- el.innerHTML = `${(fk ? ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber', 'lasso', 'stueck', 'farbbereich', 'anordnen'] : ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso', 'stueck', 'farbbereich', 'anordnen']).map(btn).join('')}${WZ.tool === 'stift' || WZ.tool === 'pipette' ? stiftFarbeHTML() : ''}${gr}
+ el.innerHTML = `${(fk ? ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'original', 'formen', 'muster', 'zauber', 'lasso', 'stueck', 'farbbereich', 'anordnen'] : ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso', 'stueck', 'farbbereich', 'anordnen']).map(btn).join('')}${WZ.tool === 'stift' || WZ.tool === 'pipette' ? stiftFarbeHTML() : ''}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
   ${ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, symmetrisch, Glatze ganz bedeckt') : ''}${ib('symL', 'data-tool-sym="l"', 'Symmetrisch: linke Hälfte auf die rechte spiegeln')}${ib('symR', 'data-tool-sym="r"', 'Symmetrisch: rechte Hälfte auf die linke spiegeln')}
@@ -947,3 +950,17 @@ function selAusBild(malen) { const c = document.createElement('canvas'); c.width
 function lab(r, g, b) { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, R = f(r), G = f(g), B = f(b);
  const X = (R * .4124 + G * .3576 + B * .1805) / .95047, Y = R * .2126 + G * .7152 + B * .0722, Z = (R * .0193 + G * .1192 + B * .9505) / 1.08883, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
  const fx = h(X), fy = h(Y), fz = h(Z); return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]; }
+
+/* KI-Bild wandert mit (Inaya 01.12.2026: „wenn ich etwas verschiebe, soll sich das KI-Bild mitverschieben, damit ich immer an der richtigen Stelle zurückhole“):
+   Wird nur eine Auswahl verschoben, vergrößert, gespiegelt oder kopiert, passiert dasselbe mit dem KI-Bild an dieser Stelle (Auswahl + 12 px Rand,
+   damit Strähnenspitzen und Kanten mitkommen). Das Ergebnis wird das neue KI-Bild des Entwurfs (V.genImg, Verschiebung V.off wieder 0),
+   Rückgängig stellt das alte wieder her (s.gi in snapshot). Wird das ganze Teil verschoben, wandert wie bisher das ganze KI-Bild (V.off). */
+function kiNeu(f) { const V = ST.vor, k = kiBild(); if (!k) return; const K = document.createElement('canvas'); K.width = FIG.W; K.height = FIG.H; K.getContext('2d').drawImage(k, 0, 0); f(K);
+ V.genImg = K; V.off = null; V.kiCv = K; V.geist = V.quelle = null; V.kiId = null; V.hgM = null; }
+function kiStueckMaske(m) { const r = typeof haarMorph === 'function' ? haarMorph(m, 12, 'dil') : m, k = kiBild(), P = document.createElement('canvas'); P.width = FIG.W; P.height = FIG.H; const px = P.getContext('2d'); px.drawImage(k, 0, 0);
+ const im = px.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < r.length; i++) if (!r[i]) im.data[i * 4 + 3] = 0; px.putImageData(im, 0, 0); return P; }
+function kiStueck(m, transform) { if (!ST.vor || !ST.vor.genImg || !m) return; const P = kiStueckMaske(m); kiNeu(K => { const x = K.getContext('2d'); x.save(); x.imageSmoothingQuality = 'high'; transform(x); x.drawImage(P, 0, 0); x.restore(); }); }
+function kiStueckPx(m, f, weg) { if (!ST.vor || !ST.vor.genImg || !m) return; const r = typeof haarMorph === 'function' ? haarMorph(m, 12, 'dil') : m;
+ kiNeu(K => { const x = K.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data, src = new Uint8ClampedArray(d), W = FIG.W, H = FIG.H;
+  for (let i = 0; i < r.length; i++) { if (!r[i]) continue; const [X, Y] = f(i % W, (i / W) | 0); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = (Y * W + X) * 4; for (let c = 0; c < 4; c++) d[j + c] = src[i * 4 + c]; }
+  x.putImageData(img, 0, 0); }); }

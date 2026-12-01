@@ -7,6 +7,7 @@
    Teil und Unterlage werden zusätzlich getrennt in der Version gemerkt (v.teil, v.unter), damit „Diese Version bearbeiten“ wieder Ebenen hat. */
 const STIFT = {farbe: (() => { try { return localStorage.getItem('nf-studio-stift') || '#4a2c17'; } catch (e) { return '#4a2c17'; } })()};
 const LAYV = {teil: true, unter: true};   /* sichtbar */
+const LAYO = {teil: 100, fig: 100, unter: 100};   /* Deckkraft je Ebene, nur zum Ansehen beim Arbeiten (Inaya 01.12.2026: Teil runterstellen, um die Linien des Körpers zu sehen); gespeichert wird immer voll */
 ST.lay = 'teil';
 Object.assign(ICO, {
  stift: '<path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/>',
@@ -68,17 +69,18 @@ document.addEventListener('change', e => { if (e.target.dataset && e.target.data
 function paintLay() {
  const el = $('lay'); if (!el) return; const V = ST.vor, ok = layOk(), kat = katOf(ST.k);
  if (!ok && ST.lay !== 'teil') ST.lay = 'teil';
- const row = (id, name, sub, sel, eye, extra) => `<div class="lrow${sel ? ' on' : ''}"${id ? ` data-lsel="${id}"` : ''}>${eye}<span class="lname"><b>${name}</b><small>${sub}</small></span>${extra || ''}</div>`;
+ const row = (id, name, sub, sel, eye, extra, ok2) => `<div class="lrow${sel ? ' on' : ''}"${id ? ` data-lsel="${id}"` : ''}>${eye}<span class="lname"><b>${name}</b><small>${sub}</small><label class="lop" title="Deckkraft beim Ansehen (gespeichert wird immer voll)"><input type="range" min="5" max="100" step="5" value="${LAYO[ok2]}" data-lop="${ok2}" aria-label="Deckkraft ${name}"><span data-lopn="${ok2}">${LAYO[ok2]} %</span></label></span>${extra || ''}</div>`;
  const eyeBtn = (k, on) => `<button class="pill ico lk" data-lv="${k}" title="${on ? 'Ausblenden' : 'Einblenden'}" aria-label="${on ? 'Ausblenden' : 'Einblenden'}">${svgI(on ? 'auge' : 'augeZu')}</button>`;
- const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Unter den Avatar schieben'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '');
- const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`);
- const unterRow = row('unter', 'Unterlage', 'unter dem Avatar: Lücken zumalen', ST.lay === 'unter', eyeBtn('unter', LAYV.unter));
+ const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Unter den Avatar schieben'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '', 'teil');
+ const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`, 'fig');
+ const unterRow = row('unter', 'Unterlage', 'unter dem Avatar: Lücken zumalen', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter');
  el.innerHTML = `<div class="lbar"><span class="lhd">Ebenen</span><button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button></div>
   ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) : teilRow}
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}`;
 }
 document.addEventListener('click', e => {
+ if (e.target.closest('.lop')) return;   /* Deckkraft-Regler wählt die Ebene nicht */
  const t = e.target.closest('[data-lsel],[data-lv],[data-lmove],[data-voll],[data-unter-weg],#b-voll'); if (!t) return;
  if (t.id === 'b-voll') return vbSetzen(!document.body.classList.contains('vollbild'));
  if (t.dataset.voll) return vbSetzen(t.dataset.voll === '1');
@@ -99,3 +101,4 @@ addEventListener('resize', () => { if (document.body.classList.contains('vollbil
 { const pt = paintTools; paintTools = function () { pt.apply(this, arguments); const el = $('tools');   /* Zurück/Vor und Größe fürs Vollbild markieren (oben links bzw. oben mittig) */
   el.querySelectorAll('[data-tool-undo],[data-tool-redo],[data-zundo],[data-zredo]').forEach(b => b.classList.add('ur')); const g = $('wz-size'); if (g) g.closest('label').classList.add('gr');
   if (document.body.classList.contains('vollbild')) paintLay(); }; }
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.lop; if (!k) return; LAYO[k] = +e.target.value; document.querySelectorAll(`[data-lopn="${k}"]`).forEach(n => n.textContent = LAYO[k] + ' %'); draw(); });

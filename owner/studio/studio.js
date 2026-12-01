@@ -97,12 +97,12 @@ async function draw() {
   cx.fillStyle = karo(); cx.fillRect(0, 0, FIG.W, FIG.H);
  }
  if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
- const LV = typeof LAYV !== 'undefined' ? LAYV : {teil: true, unter: true}, V0 = ST.vor;
- if (V0 && V0.unter && LV.unter && !ST.zone) cx.drawImage(V0.unter, 0, 0);            /* Ebene „Unterlage“ unter dem Avatar (ebenen.js) */
- if (V0 && V0.teilUnten && ST.show && LV.teil) cx.drawImage(ST.show, 0, 0);           /* Teil unter den Avatar geschoben */
- if (!ST.figAus) cx.drawImage(img, 0, 0);
+ const LV = typeof LAYV !== 'undefined' ? LAYV : {teil: true, unter: true}, LO = typeof LAYO !== 'undefined' ? LAYO : {teil: 100, fig: 100, unter: 100}, V0 = ST.vor, ga = k => { cx.globalAlpha = LO[k] / 100; };
+ if (V0 && V0.unter && LV.unter && !ST.zone) { ga('unter'); cx.drawImage(V0.unter, 0, 0); cx.globalAlpha = 1; }           /* Ebene „Unterlage“ unter dem Avatar (ebenen.js) */
+ if (V0 && V0.teilUnten && ST.show && LV.teil) { ga('teil'); cx.drawImage(ST.show, 0, 0); cx.globalAlpha = 1; }          /* Teil unter den Avatar geschoben */
+ if (!ST.figAus) { ga('fig'); cx.drawImage(img, 0, 0); cx.globalAlpha = 1; }
  if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
- if (ST.show && LV.teil && !(V0 && V0.teilUnten)) cx.drawImage(ST.show, 0, 0);
+ if (ST.show && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(ST.show, 0, 0); cx.globalAlpha = 1; }
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof lassoMalen === 'function' && ST.vor && !ST.zone) lassoMalen(cx);              /* Lasso beim Ziehen */
@@ -206,7 +206,7 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
     <label class="f2">Umfärben <span></span><span class="row"><input type="color" data-adj="tint" value="${(V.adj || {}).tint || '#7a3fd1'}">${(V.adj || {}).tint ? '<button class="btn" data-tint-aus="1">Original</button>' : ''}</span></label>
     <button class="btn" data-adj-reset="1">Alles zurücksetzen</button>
    </details>`}
-   <p class="note">${fk ? 'Im Bild: Radierer nimmt weg, Zurückholen holt das KI-Bild zurück, Formen zieht Kanten, zwei Finger zoomen.' : 'Im Bild: Radierer nimmt weg, Zurückholen holt KI-Stoff zurück, zwei Finger zoomen. Deine Figur bleibt dabei immer unverändert.'}</p>
+   <p class="note">${fk ? 'Im Bild: Radierer nimmt weg, KI-Bild-Pinsel holt das KI-Bild zurück, Formen zieht Kanten, zwei Finger zoomen.' : 'Im Bild: Radierer nimmt weg, KI-Bild-Pinsel holt das KI-Bild zurück, zwei Finger zoomen. Deine Figur bleibt dabei immer unverändert.'}</p>
    ${V.xfer ? '<button class="btn" data-act="xferki">Von der KI neu zeichnen lassen</button>' : ''}
    <div class="row"><button class="btn" data-act="keep"${V.checks.some(c => c.hart && !c.ok) ? ' disabled' : ''}>Behalten</button><button class="btn" data-act="again">Nochmal</button>${V.genImg ? `<button class="btn" data-act="roh">${ST.roh ? 'Teil ansehen' : 'KI-Bild ansehen'}</button>` : ''}<button class="btn red" data-act="drop">Verwerfen</button></div>` : ''}
   ${vthumbs.length ? `<label>Versionen</label><div class="refs">${(p.versions || []).map((v, i) => `<div class="ref${ST.showV === v.id ? ' sel' : ''}" data-vers="${v.id}"><img alt="" src="${vthumbs[i]}"></div>`).join('')}</div>` : ''}
@@ -529,7 +529,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232a6b36a';
+const STUDIO_BUILD = 'a232ac5d37';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
