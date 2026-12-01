@@ -373,14 +373,16 @@ async function versionBearbeiten() {
   if (v.unter) { const U = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); if (U) unterCv().getContext('2d').drawImage(U, 0, 0); }
   paintKats(); draw(); return paintPanel();
 }
-async function keepVersion(still) {
- const p = ST.cur, V = ST.vor; if (!V) return; toast('Wird gespeichert …');
+/* Entwurf aus dem Claude-Ordner, den Inaya bearbeitet und speichert, wandert in ihren Ordner (Inaya 01.12.2026: „damit ich weiß, das habe ich schon gemacht“) */
+function meinOrdner(p) { if (!p || p.von !== 'claude') return false; delete p.von; p.inaya = true; return true; }
+async function keepVersion(still, mo) {
+ const p = ST.cur, V = ST.vor; if (!V) return; mo = meinOrdner(p) || mo; toast('Wird gespeichert …');
  const EB = typeof ebenenBild === 'function' && !V.raum && !freiOf(ST.k) ? ebenenBild(V, ST.g) : V.ebene, mehr = EB !== V.ebene;   /* Unterlage/Teil unter dem Avatar: zu einer Ebene zusammengesetzt */
  const id = await STORE.saveImg(EB.toDataURL('image/png')), tid = mehr ? await STORE.saveImg(V.ebene.toDataURL('image/png')) : null, uid2 = mehr && V.unter && !cvLeer(V.unter) ? await STORE.saveImg(V.unter.toDataURL('image/png')) : null;
  let kid = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); kid = await STORE.saveImg(V.upl ? kc.toDataURL('image/png') : kc.toDataURL('image/jpeg', 0.9)); }
  const v = {id: uid('v'), img: id, ki: kid, off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok), ...(mehr ? {teil: tid, unter: uid2, tu: V.teilUnten ? 1 : 0} : {})};
  VL[v.id] = await loadImg(EB.toDataURL('image/png'));
- p.versions = [...(p.versions || []), v]; ST.showV = v.id; if (typeof verlaufWechsel === 'function') verlaufWechsel(V, 1); ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast('Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
+ p.versions = [...(p.versions || []), v]; ST.showV = v.id; if (typeof verlaufWechsel === 'function') verlaufWechsel(V, 1); ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast(mo ? 'Gespeichert und in deinen Ordner „Owner“ verschoben' : 'Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
 }
 async function saveCur(quiet) {
  const p = ST.cur; if (!p) return; p.name = ($('e-name') || {}).value ?? p.name; p.prompt = ($('e-prompt') || {}).value ?? p.prompt; if ($('e-vorlage')) p.vorlage = $('e-vorlage').checked; p.ts = Date.now();
@@ -428,7 +430,7 @@ document.addEventListener('click', async e => {
  if (a === 'png') return hgPng();
  if (a === 'upl') { ST.cur.name = $('e-name').value; ST.cur.prompt = $('e-prompt').value; return $('f-upl').click(); }
  if (a === 'variante') return varianteSpeichern();
- if (a === 'save') { if (ST.vor && !ST.vor.raum) return keepVersion(true); await saveCur(); return paintPanel(); }   /* Speichern sichert auch das aktuelle Teil mit KI-Bild */
+ if (a === 'save') { const mo = meinOrdner(ST.cur); if (ST.vor && !ST.vor.raum) return keepVersion(true, mo); await saveCur(true); toast(mo ? 'Gespeichert und in deinen Ordner „Owner“ verschoben' : 'Gespeichert'); return paintPanel(); }   /* Speichern sichert auch das aktuelle Teil mit KI-Bild */
  if (a === 'close') { await saveCur(true); ST.cur = null; await zmLoad(null); if (typeof markWeg === 'function') markWeg(); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
  if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); if (typeof verlaufLoeschen === 'function') verlaufLoeschen(ST.cur.id); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
  if (a === 'addref') { ST.cur.name = $('e-name').value; ST.cur.prompt = $('e-prompt').value; return $('f-ref').click(); }
@@ -523,7 +525,7 @@ async function varianteSpeichern() {
   v = {id: uid('v'), img, ki, off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
  } else { const sv = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; if (!sv) return toast('Erst etwas entwerfen und behalten.'); v = {...sv, id: uid('v'), ts: Date.now()}; }
  const refs = []; for (const r of p.refs || []) { try { const d = await STORE.loadImg(r); if (d) refs.push(await STORE.saveImg(d)); } catch (e) {} }
- const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: Date.now()}; /* fam: Varianten stehen im Shop nebeneinander */
+ const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: Date.now()}; meinOrdner(q);   /* eigene Variante gehört in ihren Ordner */ /* fam: Varianten stehen im Shop nebeneinander */
  try { await STORE.saveProject(q); ST.projects.push(q); } catch (e) { return toast('Speichern hat nicht geklappt: ' + (e.message || e)); }
  if (V) { ST.vor = null; ST.roh = null; }                                     /* der geänderte Stand gehört jetzt der Variante */
  await oeffnen(q.id); toast(`Als „${q.name}“ gespeichert. Das Original bleibt, wie es war.`);
@@ -545,7 +547,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232c09e41';
+const STUDIO_BUILD = 'a232c57eab';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
