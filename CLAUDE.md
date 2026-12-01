@@ -880,6 +880,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1148 (Inaya): Die Mall fängt beim Betreten immer frisch an: `go('mall')` von einer anderen Seite setzt die Anprobe `MTRY` zurück (Avatar nackt) und nimmt Kleidung aus der Tasche `NCCART` (Möbel `m:` bleiben). Storys starten immer stumm (`storyPaint` setzt beim ersten Zeichnen eines neuen `STV` `stMute = true`, Merker `STV.sndI`), der Lautsprecher zeigt das; Antippen schaltet den Ton im Antippen ein (sonst blieb es am iPhone still, obwohl das Symbol „an“ zeigte), er bleibt an, bis die Storys geschlossen werden.
 
+- Seit v1149 (Inaya): Haarfarben im Shop immer in derselben Reihenfolge: Schwarz, Braun, Dunkelblond, Platinblond, danach andere Farben (`sv2HairRank` aus dem Namen, Feld `it.hr`, in `sv2Cmp` innerhalb der Familie vor „neueste zuerst“). Ohne Farbwort im Namen zählt als Schwarz, Tippfehler wie „Duneklblond“/„Platinum“ werden erkannt. `SV2_COL` nimmt jetzt auch Wörter mit „blond“ und „platin…“ heraus, damit alle Farben einer Frisur eine Familie sind.
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.

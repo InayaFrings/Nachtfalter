@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='d83ed8625f33';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='42ec617ccfea';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -19871,7 +19871,7 @@ function sv2Apply(docs, live){
     const it = {id, cat:lw ? 'legw' : m.k === 'gesicht' ? AV2_GSUB[m.sub] : AV2_KAT[m.k], name:m.name || 'Neues Teil', nc, v2, kz:(m.k === 'gesicht' ? AV2_GZ[m.sub] : AV2_KZ[m.k]) || 50, st:'Noctibat', ts:Math.max(...ds.map(d => d.ts || 0))};
     if (!v2.w || !v2.m) it.g = v2.w ? 'w' : 'm';
     if (m.k === 'kleid') it.dress = 1; if (m.k === 'unterteil' && m.sub === 'rock') it.skirt = 1; if (lw) it.lsub = m.sub; if (m.k === 'tasche') it.bag = 1; if (m.k === 'schmuck') it.sub = ({piercing:'pierc', guertel:'guertel'})[m.sub] || 'kette';
-    it.t0 = Math.min(...ds.map(d => d.t0 || d.ts || 0)); it.fk = sv2Fam(m, docs);
+    it.t0 = Math.min(...ds.map(d => d.t0 || d.ts || 0)); it.fk = sv2Fam(m, docs); if (m.k === 'haare') it.hr = sv2HairRank(m.name);
     ITEMS.push(it); NC_PRICES[id] = nc; }
   const FT = {}; ITEMS.forEach(i => { if (i.v2) FT[i.cat + '|' + i.fk] = Math.max(FT[i.cat + '|' + i.fk] || 0, i.t0); }); ITEMS.forEach(i => { if (i.v2) i.ft = FT[i.cat + '|' + i.fk]; });
   if (live) { SV2.ready = true; if (amOwner) ncPrices(); }
@@ -19879,10 +19879,12 @@ function sv2Apply(docs, live){
 /* v1122 (Inaya: „Varianten nebeneinander, die neuesten Sachen immer am Anfang, für alles im Shop“): Familie eines Teils = Feld fam aus „Als neue Variante speichern“
    (über die Wurzel des Paars), sonst der Name ohne Farbwörter und „(Variante N)“ („Emo skull Shirt grey“ → „emo skull shirt“). Im Shop zuerst die Familie mit dem
    neuesten Teil (ft = spätestes erstes Veröffentlichen t0), darin das neueste zuerst (sv2Cmp). Neu veröffentlichen ändert t0 nicht. */
-const SV2_COL = /(?<![\p{L}\d])(pink|rosa|rose|lila|purple|violett|violet|lavendel|lavender|green|gr(ü|ue)n|mint|grey|gray|grau|silver|silber|blue|blau|black|schwarz|white|wei(ß|ss)|red|rot|yellow|gelb|orange|brown|braun|beige|t(ü|ue)rkis|turquoise|cyan|gold|neon|dark|dunkel|light|hell|bunt|colorful|creme|cream|navy|bordeaux|weinrot)(?![\p{L}\d])/giu;
+const SV2_COL = /(?<![\p{L}\d])(pink|rosa|rose|lila|purple|violett|violet|lavendel|lavender|green|gr(ü|ue)n|mint|grey|gray|grau|silver|silber|blue|blau|black|schwarz|white|wei(ß|ss)|red|rot|yellow|gelb|orange|brown|braun|beige|t(ü|ue)rkis|turquoise|cyan|gold|neon|dark|dunkel|light|hell|bunt|colorful|creme|cream|navy|bordeaux|weinrot|\p{L}*blond|platin\p{L}*)(?![\p{L}\d])/giu;
+/* v1149 (Inaya): Haarfarben im Shop immer Schwarz, Braun, Dunkelblond, Platinblond, dann andere Farben; ohne Farbwort = Schwarz (auch bei Tippfehlern wie „Duneklblond“) */
+function sv2HairRank(n){ n = String(n || '').toLowerCase(); if (/platin|hell\s*blond|light\s*blond/.test(n)) return 3; if (/blond/.test(n)) return 2; if (/braun|brown/.test(n)) return 1; if (/schwarz|black/.test(n)) return 0; SV2_COL.lastIndex = 0; const o = SV2_COL.test(n); SV2_COL.lastIndex = 0; return o ? 4 : 0; }
 function sv2Fam(m, docs){ const nk = x => { const n = String(x.name || '').toLowerCase().replace(/\(variante\s*\d+\)/g, '').replace(SV2_COL, ' ').replace(/[\s\-_.,/+&]+/g, ' ').trim(); return 'n:' + (n || x.id); };
   if (m.fam) { const r = docs[m.fam], w = r?.paar && docs[r.paar] ? docs[r.paar] : r; return w ? nk(w) : 'f:' + m.fam; } return nk(m); } /* Varianten hängen am Namen des Originals, auch wenn sie anders heißen */
-const sv2Cmp = (a, b) => (b.ft || 0) - (a.ft || 0) || String(a.fk).localeCompare(String(b.fk)) || (b.t0 || 0) - (a.t0 || 0);
+const sv2Cmp = (a, b) => (b.ft || 0) - (a.ft || 0) || String(a.fk).localeCompare(String(b.fk)) || (a.hr || 0) - (b.hr || 0) || (b.t0 || 0) - (a.t0 || 0);
 function sv2Start(){ if (!AV2 || !social || SV2.unsub) return;
   SV2.unsub = social.db.collection('shopv2').onSnapshot(q => { const docs = {};
     q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null}; });
