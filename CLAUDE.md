@@ -900,6 +900,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1162 (Inaya): Schmuck/Piercings im Shop je Art immer Black, Silber, Gold (`sv2MetRank`, `it.hr`). In einer Familie wird zuerst nach dem Namen ohne Farbe sortiert (`it.nk`), damit Varianten anderer Art (z. B. Dimples als Variante der Dahlias angelegt) als eigene Gruppe zusammenbleiben.
 
+- Seit v1163 (Inaya): Vorschaubilder von Studio-Schmuck (Piercings, Ketten …) zeigen genau die Stelle, wo das Teil sitzt: beim Laden einer Ebene wird ihr Kasten gemessen (`sv2BoxMiss`, `SV2.box` je `pid@ts`, `localStorage nf-sv2box`), `thumbView` gibt dann einen eigenen viewBox zurück (`av2BoxView`, mindestens 110 px; `av2SVG` nimmt fertige viewBox-Strings). Im Spiegel von Mall, Garderobe und Anmeldung zoomt der Reiter Piercings aufs Gesicht (`zmWant` mit AV2, Ziel `face2` in `ZM_FOC`), außer das zuletzt angetippte Teil liegt am Bauch (`av2Bauch`: Kasten unter y 500), dann ganz heraus.
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.

@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='8d671e9f6e53';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='4b9ed5d4e576';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5208,9 +5208,10 @@ const inBottom = c => BOTTOM_SUB.some(([k]) => k === c);
 let wearTimer = null;
 /* v872 (Inaya): Gesichts-Teile (Augen, Lippen, Make-up, Bart, Piercings, Ohrringe) zeigen den Avatar im Spiegel von Garderobe und Mall ganz nah, andere Reiter zoomen wieder heraus. Weich über den viewBox (bleibt in jedem Browser scharf), Bauchnabel-Piercing zeigt den Bauch */
 const ZM = {cur:null, tgt:null, raf:0, t0:0, from:null, nav:null, tab:'', pg:''};
-const ZM_FOC = {w:{face:[175, 200, 196], ear:[175, 206, 262], navel:[173, 578, 190]}, m:{face:[200, 180, 188], ear:[200, 186, 250], navel:[200, 566, 190]}}; /* Mitte x, y und Größe in Figur-Koordinaten */
+const ZM_FOC = {w:{face:[175, 200, 196], ear:[175, 206, 262], navel:[173, 578, 190], face2:[376, 292, 250]}, m:{face:[200, 180, 188], ear:[200, 186, 250], navel:[200, 566, 190], face2:[376, 272, 250]}}; /* face2 = neue Figuren (v1163) */ /* Mitte x, y und Größe in Figur-Koordinaten */
 const zmPg = () => V.name === 'wardrobe' || V.name === 'mall' ? V.name : S.pending?.step === 'avatar' && document.querySelector('.obwear, .obwear2') ? 'ob' : ''; /* v965: auch bei der Anmeldung (Schritt Avatar) */
-function zmWant(){ if (AV2) return null; const pg = zmPg(), c = pg === 'wardrobe' ? shopCat : pg === 'mall' ? mallCat : pg === 'ob' ? obCat : null; if (!c) return null;
+function zmWant(){ if (AV2) { const pg = zmPg(), c = pg === 'wardrobe' ? shopCat : pg === 'mall' ? mallCat : pg === 'ob' ? obCat : null, tab = c + '|' + jewelSub; if (tab !== ZM.tab) { ZM.tab = tab; ZM.nav = null; }
+  if (c !== 'jewel' || jewelSub !== 'pierc') return null; const o = pg === 'mall' ? (MTRY || ncBare()) : pg === 'ob' ? S.pending?.outfit : (trial || me()?.outfit); return ZM.nav && av2Bauch(item(ZM.nav), o?.body) ? null : 'face2'; } /* v1163 (Inaya): Piercings ans Gesicht, Bauchnabel wieder raus */ const pg = zmPg(), c = pg === 'wardrobe' ? shopCat : pg === 'mall' ? mallCat : pg === 'ob' ? obCat : null; if (!c) return null;
   const tab = c + '|' + jewelSub; if (tab !== ZM.tab) { ZM.tab = tab; ZM.nav = null; }
   if (c === 'jewel') return jewelSub === 'pierc' ? (ZM.nav === 'p_nabel' ? 'navel' : 'face') : jewelSub === 'ohr' ? 'ear' : null;
   return inFace(c) ? 'face' : null; }
@@ -5681,7 +5682,7 @@ function previewOutfit(o, i){
   if (MULTI.includes(i.cat)) return {...o, ...(i.cat === 'legw' ? {bottom:'shorts'} : i.id === 'p_nabel' ? {top:'t_kein', jacket:'j_kein'} : {}), [i.cat]:{[i.id]:(o[i.cat] || {})[i.id] || HACC_C[i.id] || '#141218'}};
   const t = {...o, hacc:{...(o.hacc || {})}, jewel:{...(o.jewel || {})}, legw:{...(o.legw || {})}}; if (!isOn(o, i)) wearItem(t, i); return t;
 }
-const thumbView = i => i.cat === 'brows' ? 'face' : i.cat === 'top' && isDress(i) ? 'dress' : i.cat === 'legw' ? 'legs' : i.cat === 'beard' ? 'face' : i.id === 'schleier' ? 'bust' : i.cat === 'eyeform' ? 'face' : i.cat === 'lips' ? 'mouth' : i.cat === 'jewel' ? (i.id === 'p_nabel' ? 'navel' : i.sub === 'ohr' || ['ohrringe','p_helix','p_industrial','p_tragus','p_daith','p_conch','p_tunnel'].includes(i.id) ? 'ear' : i.sub === 'pierc' ? (['p_bridge','p_braue','p_augenbraue','p_dermal'].includes(i.id) ? 'face' : 'mouth') : i.sub === 'stulpe' ? 'arms' /* v718: beide Unterarme mit Händen (Inaya) */ : i.sub === 'arm' || i.sub === 'ring' ? 'hand' : i.sub === 'guertel' ? (/^ko_/.test(i.id) ? 'top' : 'belt') : 'neck') : i.cat === 'jacket' ? (i.id === 'mantel' ? 'full' : 'top') : i.cat === 'acc' ? (i.id === 'kette' ? 'bottom' : i.thumb || 'full') : i.cat === 'back' ? 'bust' : i.cat === 'front' || i.cat === 'hacc' ? 'hair' : i.cat;
+const thumbView = i => AV2 && i.v2 && i.cat === 'jewel' ? (av2BoxView(i, (S.pending?.outfit || me()?.outfit)?.body) || 'face') : i.cat === 'brows' ? 'face' : i.cat === 'top' && isDress(i) ? 'dress' : i.cat === 'legw' ? 'legs' : i.cat === 'beard' ? 'face' : i.id === 'schleier' ? 'bust' : i.cat === 'eyeform' ? 'face' : i.cat === 'lips' ? 'mouth' : i.cat === 'jewel' ? (i.id === 'p_nabel' ? 'navel' : i.sub === 'ohr' || ['ohrringe','p_helix','p_industrial','p_tragus','p_daith','p_conch','p_tunnel'].includes(i.id) ? 'ear' : i.sub === 'pierc' ? (['p_bridge','p_braue','p_augenbraue','p_dermal'].includes(i.id) ? 'face' : 'mouth') : i.sub === 'stulpe' ? 'arms' /* v718: beide Unterarme mit Händen (Inaya) */ : i.sub === 'arm' || i.sub === 'ring' ? 'hand' : i.sub === 'guertel' ? (/^ko_/.test(i.id) ? 'top' : 'belt') : 'neck') : i.cat === 'jacket' ? (i.id === 'mantel' ? 'full' : 'top') : i.cat === 'acc' ? (i.id === 'kette' ? 'bottom' : i.thumb || 'full') : i.cat === 'back' ? 'bust' : i.cat === 'front' || i.cat === 'hacc' ? 'hair' : i.cat;
 ITEMS.push(
   {id:'m_fliege',cat:'top',name:'Hemd mit Fliege',st:'Viktorianisch',g:'m'},
   {id:'m_offen',cat:'top',name:'Offenes Karohemd über Shirt',st:'Grunge',g:'m'},
@@ -8369,7 +8370,16 @@ async function sv2Load(pid){ const key = pid + '@' + (SV2.d[pid]?.ts || 0); if (
   catch (e) { SV2.fail[pid] = Date.now(); console.warn('shopv2', pid, e?.code || e?.message); }
   SV2.busy[pid] = false; }
 /* mittlere Helligkeit der deckenden Pixel (für das Umfärben), auf kleinem Bild gemessen */
-function sv2Med(pid, url){ const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = 96; c.height = 200; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 96, 200);
+/* v1163 (Inaya: „Piercings in den Vorschaubildern immer zu erkennen“): Lage jeder Studio-Ebene (Kasten um alles Sichtbare, Figur-Koordinaten), gemerkt je Veröffentlichung */
+SV2.box = (() => { try { return JSON.parse(localStorage.getItem('nf-sv2box') || '{}'); } catch { return {}; } })();
+const sv2BoxKey = pid => pid + '@' + (SV2.d[pid]?.ts || 0);
+function sv2BoxMiss(pid, im){ const k = sv2BoxKey(pid); if (SV2.box[k]) return; const c = document.createElement('canvas'); c.width = 192; c.height = 400; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 192, 400);
+  const d = x.getImageData(0, 0, 192, 400).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let y = 0; y < 400; y++) for (let xx = 0; xx < 192; xx++) if (d[(y * 192 + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return; SV2.box[k] = [x0 * 4, y0 * 4, x1 * 4 + 4, y1 * 4 + 4]; try { const o = {}; Object.keys(SV2.box).slice(-400).forEach(q => o[q] = SV2.box[q]); localStorage.setItem('nf-sv2box', JSON.stringify(o)); } catch {} }
+function av2BoxView(i, g){ const pid = i?.v2?.[g === 'm' ? 'm' : 'w'], b = pid && SV2.box[sv2BoxKey(pid)]; if (!b) return null;
+  const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, n = Math.max(110, Math.max(b[2] - b[0], b[3] - b[1]) + 56); return `${Math.round(cx - n / 2)} ${Math.round(cy - n / 2)} ${n} ${n}`; }
+const av2Bauch = (i, g) => { const pid = i?.v2?.[g === 'm' ? 'm' : 'w'], b = pid && SV2.box[sv2BoxKey(pid)]; return !!b && b[1] > 500; }
+function sv2Med(pid, url){ const im = new Image(); im.onload = () => { try { sv2BoxMiss(pid, im); const c = document.createElement('canvas'); c.width = 96; c.height = 200; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 96, 200);
   const d = x.getImageData(0, 0, 96, 200).data, L = []; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 128) L.push((.299 * d[k] + .587 * d[k + 1] + .114 * d[k + 2]) / 255);
   if (L.length) { L.sort((a, b) => a - b); SV2.med[pid] = L[L.length >> 1]; av2Soon(); } } catch {} }; im.src = url; }
 let AV2T = 0; function av2Soon(){ clearTimeout(AV2T); AV2T = setTimeout(() => { if (typeof softRender === 'function') softRender(); }, 60); }
@@ -8467,7 +8477,7 @@ async function av2Warp(key, srcs, g, pose, cats = []){ AV2P.busy.add(key);
 const AV2_HEADC = ['back', 'front', 'hacc'];
 /* v1134 (Inaya: „die Posen funktionieren nicht mehr … benutz das alte System, nur auf die neuen Figuren“): wie avatarI werden Arme, Kopf und Beine aus der fertigen Figur
    (Grundfigur + Ebenen) ausgeschnitten und an Schulter, Hals, Hüfte und Knie gedreht. Haare und Kopfbedeckung drehen ganz mit dem Kopf und liegen oben, Hose/Rock bleiben beim Drehen der Arme unten. */
-function av2SVG(o0, view = 'full', pose = ''){ const o = o0 || {}, g = o.body === 'm' ? 'm' : 'w', V = AV2_VIEWS[g], vb = V[view] || V.full; let defs = '';
+function av2SVG(o0, view = 'full', pose = ''){ const o = o0 || {}, g = o.body === 'm' ? 'm' : 'w', V = AV2_VIEWS[g], vb = V[view] || (/^-?\d+ -?\d+ \d+ \d+$/.test(view) ? view : V.full); let defs = '';
   const L = av2Layers(o, g).map(([pid, id]) => { const u = sv2Url(pid); if (!u) return null; const c = AV2_TINT && o.v2c && /^#[0-9a-f]{6}$/i.test(o.v2c[id] || '') ? o.v2c[id] : null; let h;
     if (!c) h = `<image href="${u}" width="768" height="1600"/>`; else { const fid = 'ai' + (++avN) + 'v'; defs += av2TintDef(fid, c, SV2.med[pid]); h = `<image href="${u}" width="768" height="1600" filter="url(#${fid})"/>`; }
     return {h, cat:item(id)?.cat, dress:!!item(id)?.dress}; }).filter(Boolean);
