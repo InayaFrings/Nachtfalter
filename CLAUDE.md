@@ -892,6 +892,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1156 (Inaya): Haut- und Augenfarben sind Teile (`ton_<ton>`, `auge_<farbe>`, Feld `sv` = Wert in `o.ton`/`o.auge`, `sd` = Standard; `isOn`/`wearItem` behandeln `sv` eigens, ausziehen geht nicht). Blass und Grau hat jede:r, die anderen kosten je 100 Coins (`nc`, Preise über `site/prices`, gilt erst, wenn Inaya Noctibat öffnet). Was jemand vor v1156 trug bzw. bei der Anmeldung wählt, bleibt gekauft (`u.av2Own`, gesetzt in `ensureHelpers` und `finishOb`, geprüft in `ncOwns`). Neuer erster Reiter Hautfarbe (`AV2_TABS` `ton`, Garderobe startet dort, kein Körper-Reiter mehr in der Garderobe); Augenfarben stehen im Augen-Reiter hinter den Linsen (`catIs`, Sortierung `auge` zuletzt). Vorschaubilder `av2ColThumb`. Die Anmeldung behält die freie Wahl (Körper + Augen). Pfeile am Spiegel ohne Namen des Teils.
 
+- Seit v1158 (Inaya): Andy und Juliet sind in der Suche zu finden (`srRun` nimmt Helfer aus `S.users` dazu), in der Ergebniszeile ohne Freundschafts-Knöpfe (`personRow` bei `u.helper`).
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.

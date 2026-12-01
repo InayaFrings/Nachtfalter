@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='e22fe0186a1d';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='fa116f83e273';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -15438,7 +15438,7 @@ function frReqHTML(id){
 }
 function personRow(id){
   const p = PROF[id] || {}, u = S.users[id] || remoteUser(id, p);
-  const btn = isFriend(id) ? `<span class="muted">Befreundet</span> <button class="btn ghost" data-act="fr-remove" data-id="${id}">Entfernen</button>`
+  const btn = u.helper ? '' : isFriend(id) ? `<span class="muted">Befreundet</span> <button class="btn ghost" data-act="fr-remove" data-id="${id}">Entfernen</button>`
     : FR.mine.includes(id) ? `<span class="muted">Angefragt</span> <button class="btn ghost" data-act="fr-remove" data-id="${id}">Zurückziehen</button>`
     : FR.inc.includes(id) && !(S.ignoredReq || []).includes(id) ? `<button class="btn" data-act="fr-add" data-id="${id}">Annehmen</button> <button class="btn ghost" data-act="fr-ignore" data-id="${id}">Ablehnen</button>`
     : `<button class="btn" data-act="fr-add" data-id="${id}">Hinzufügen</button>`;
@@ -23029,7 +23029,7 @@ async function srRun(raw){
   // Vorschläge: dazu alle bekannten Leute, deren Name oder @Name passt; was vorne passt, kommt zuerst (Inaya, 2026-10-12)
   const ids = new Set(FR.results || []);
   Object.keys(PROF).forEach(id => { const x = PROF[id]; if (x && id !== social?.uid && !isTestHandle(x.handle) && `${x.name || ''} ${x.handle || ''}`.toLowerCase().includes(k)) ids.add(id); });
-  Object.values(S.users).forEach(u => { if (u.remote && `${u.name || ''} ${u.handle || ''}`.toLowerCase().includes(k)) ids.add(u.id); });
+  Object.values(S.users).forEach(u => { if ((u.remote || u.helper) && `${u.name || ''} ${u.handle || ''}`.toLowerCase().includes(k)) ids.add(u.id); }); /* v1158: Andy und Juliet sind auch zu finden */
   Object.keys(NM).forEach(id => { const x = NM[id]; if (id !== social?.uid && x.h && !isTestHandle(x.h) && !isBlk(id) && `${x.n || ''} ${x.h}`.toLowerCase().includes(k)) ids.add(id); }); /* v683: Name und Nutzername aller Konten, privat oder öffentlich (Inaya) */
   const nm = id => { const x = S.users[id] || PROF[id] || {}, y = NM[id] || {}; return [(y.n || x.name || '').toLowerCase(), (y.h || x.handle || '').toLowerCase()]; };
   const rank = id => { const [n, h] = nm(id); return h.startsWith(k) || n.startsWith(k) ? 0 : n.split(/\s+/).some(w => w.startsWith(k)) ? 1 : 2; };
