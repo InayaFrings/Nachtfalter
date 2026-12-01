@@ -1,5 +1,6 @@
 /* Symbole der Reiter, gleich wie in Noctibat (TABI in index.html, v1133). Bei neuen Symbolen dort und hier gleich halten. */
 const SYM = {
+"objekt": "<path d=\"M12 3l7.5 4.2v8.6L12 20l-7.5-4.2V7.2z\"/><path d=\"M4.5 7.2L12 11.4l7.5-4.2M12 11.4V20\"/>",
 "kleid": "<path d=\"M9.2 2.4 8.6 6Q12 8.4 15.4 6l-.6-3.6\"/><path d=\"M8.6 6v4.4L3.8 19.6q2 2 4.2.8 2 1.4 4 .2 2 1.2 4-.2 2.2 1.2 4.2-.8L15.4 10.4V6\"/><path d=\"M8.6 10.4h6.8\"/><path d=\"M12 10.4l-1.5-1v2zM12 10.4l1.5-1v2z\" fill=\"currentColor\"/><path d=\"M10.4 12.4 9 19.4M13.6 12.4l1.4 7\" opacity=\".5\"/>",
 "ober": "<path d=\"M8.6 3.5 4 6l-1.6 4 3.1 1.3 1-1.6v10.8h11v-10.8l1 1.6 3.1-1.3L20 6l-4.6-2.5Q12 6.2 8.6 3.5z\"/>",
 "jacke": "<path d=\"M8.3 3 4 5.6 2.6 20H6l.6-9.5V21h10.8V10.5L18 20h3.4L20 5.6 15.7 3\"/><path d=\"M8.3 3 12 11.2 15.7 3\"/><path d=\"M12 11.2V21\"/><circle cx=\"13.4\" cy=\"14\" r=\".7\" fill=\"currentColor\"/><circle cx=\"13.4\" cy=\"17.5\" r=\".7\" fill=\"currentColor\"/>",

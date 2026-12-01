@@ -36,6 +36,8 @@ KATS.unshift(
  /* Kopfbedeckungen und Halsbänder für die Begleiter (Inaya 30.11.2026): der Begleiter steht darunter, die KI malt nur das Teil, das Studio setzt es auf Kopf bzw. Hals */
  {k: 'bhut', n: 'Begleiter-Kopfbedeckung', z: 3, pet: 'hat', frei: {x: 0, y: 416, w: 768, h: 768}, subs: [['fled', 'Fledermaus'], ['katze', 'Katze'], ['hase', 'Hase'], ['rabe', 'Rabe']]},
  {k: 'bhals', n: 'Begleiter-Halsband', z: 4, pet: 'neck', frei: {x: 0, y: 416, w: 768, h: 768}, subs: [['fled', 'Fledermaus'], ['katze', 'Katze'], ['hase', 'Hase'], ['rabe', 'Rabe']]});
+/* Objekt gestalten (Inaya 01.12.2026): kleine Einzelteile (z. B. Piercing-Kugeln) einmal entwerfen, in der Galerie speichern und in jedem Entwurf einsetzen (objekte.js) */
+KATS.push({k: 'objekt', n: 'Objekt', z: 99, frei: {x: 0, y: 416, w: 768, h: 768}});
 const katOf = k => KATS.find(c => c.k === k);
 const freiOf = k => (katOf(k) || {}).frei || null;
 
@@ -117,7 +119,7 @@ function zoneOf(g, k, sub, fm) {
    if (s === 'piercing') { zone = mOr(mOr(gesicht, ohren), mAnd(mBand(B.taille - 60, B.huefte), dil(4))); break; }  /* Gesicht, Ohren, Bauchnabel */
    zone = mOr(mOr(mOr(ohren, hals), hand), gesicht); break; }                  /* Ketten, Armbänder, Ohrringe, Handstulpen */
   case 'bhut': case 'bhals': zone = mBox(0, 0, FIG.W, FIG.H); break;   /* Zubehör darf über den Rand der Begleiter-Fläche ragen (hohe Hüte) */
-  case 'avatar': case 'begleiter': { const f = KATS.find(c => c.k === k).frei; zone = mBox(f.x, f.y, f.x + f.w, f.y + f.h); break; }   /* freie Designs: ganze Fläche, nichts geschützt */
+  case 'avatar': case 'begleiter': case 'objekt': { const f = KATS.find(c => c.k === k).frei; zone = mBox(f.x, f.y, f.x + f.w, f.y + f.h); break; }   /* freie Designs: ganze Fläche, nichts geschützt */
   default: zone = mNew();
  }
  const roh = zone; zone = mAndNot(zone, schutz);

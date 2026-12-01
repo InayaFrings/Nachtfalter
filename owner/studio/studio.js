@@ -147,7 +147,7 @@ const STABS = [{l: 'Kleider', k: 'kleid', i: 'kleid'}, {l: 'Oberteile', k: 'ober
  {l: 'Augen', k: 'gesicht', sub: 'augen', i: 'eyeform'}, {l: 'Lippen', k: 'gesicht', sub: 'lippen', i: 'face'}, {l: 'Augen-Make-up', k: 'gesicht', sub: 'makeup', i: 'mascara'},
  {l: 'Schmuck', k: 'schmuck', sub: 'schmuck', i: 'kette'}, {l: 'Piercings', k: 'schmuck', sub: 'piercing', i: 'pierc'}, {l: 'Gürtel', k: 'schmuck', sub: 'guertel', i: 'guertel'},
  {l: 'Taschen', k: 'tasche', i: 'tasche'}, {l: 'Accessoires', k: 'acc', i: 'zub'},
- {l: 'Möbel', k: 'moebel', i: 'm_sofa', sep: 1}, {l: 'Begleiter-Kopfbedeckung', k: 'bhut', i: 'b_hut'}, {l: 'Begleiter-Halsband', k: 'bhals', i: 'b_hals'}];
+ {l: 'Möbel', k: 'moebel', i: 'm_sofa', sep: 1}, {l: 'Begleiter-Kopfbedeckung', k: 'bhut', i: 'b_hut'}, {l: 'Begleiter-Halsband', k: 'bhals', i: 'b_hals'}, {l: 'Objekt gestalten', k: 'objekt', i: 'objekt', sep: 1}];
 const subGleich = (a, b) => (a || null) === (b || null) || (LEGW.includes(a) && LEGW.includes(b));
 const tabOn = t => t.k === ST.k && (!t.sub || subGleich(t.sub, ST.sub));
 function paintKats() {
@@ -171,7 +171,7 @@ function paintKats() {
 }
 
 /* ---------- Entwürfe ---------- */
-const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum || ST.k === 'begleiter' || katOf(ST.k).pet ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
+const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum || ST.k === 'begleiter' || ST.k === 'objekt' || katOf(ST.k).pet ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
 const mine = () => ST.projects.filter(p => p.k === ST.k && subGleich(p.sub, ST.sub) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
 async function refThumb(id) { if (ST.refImgs[id]) return ST.refImgs[id]; const d = await STORE.loadImg(id); return ST.refImgs[id] = d || ''; }
 async function kiListeMalen() {
@@ -181,7 +181,7 @@ async function kiListeMalen() {
 }
 async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrotask(() => setTimeout(kiListeMalen, 0)); if (typeof aufMerken === 'function') aufMerken();
  const p = ST.cur, kat = katOf(ST.k), sub = (kat.subs || []).find(s => s[0] === ST.sub), list = mine();
- const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum || ST.k === 'begleiter' || kat.pet ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`, fk = kat.frei;
+ const where = `${kat.n}${sub ? ' · ' + sub[1] : ''}${kat.raum || ST.k === 'begleiter' || ST.k === 'objekt' || kat.pet ? '' : ' · ' + (ST.g === 'frau' ? 'Frau' : 'Mann')}`, fk = kat.frei;
  if (!p) {
   $('panel').innerHTML = `<h2>${esc(where)}</h2>
    <button class="go" data-act="new">+ Neuer Entwurf</button>
@@ -195,15 +195,16 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
     Name und Beschreibung werden bei jeder Eingabe übernommen (eingabeMerken), damit ein KI-Wechsel oder Neuzeichnen nichts verliert. */
  const hart = V && V.checks.some(c => c.hart && !c.ok), nOk = V ? V.checks.filter(c => c.ok).length : 0;
  $('panel').innerHTML = `<div class="phd"><h2>${esc(where)}</h2><button class="btn" data-act="close">Zurück</button></div>
-  <label>Name<input type="text" id="e-name" maxlength="60" placeholder="${fk ? (p.k === 'avatar' ? 'z. B. Avatar mit großen Augen' : kat.pet === 'hat' ? 'z. B. Mini-Hexenhut mit Mond' : kat.pet === 'neck' ? 'z. B. Nietenhalsband mit Herz' : 'z. B. Plüsch-Fledermaus mit Flicken') : 'z. B. Band-Shirt mit Fledermaus'}" value="${esc(p.name)}"></label>
+  <label>Name<input type="text" id="e-name" maxlength="60" placeholder="${fk ? (p.k === 'objekt' ? 'z. B. Piercing-Kugel silbern' : p.k === 'avatar' ? 'z. B. Avatar mit großen Augen' : kat.pet === 'hat' ? 'z. B. Mini-Hexenhut mit Mond' : kat.pet === 'neck' ? 'z. B. Nietenhalsband mit Herz' : 'z. B. Plüsch-Fledermaus mit Flicken') : 'z. B. Band-Shirt mit Fledermaus'}" value="${esc(p.name)}"></label>
   <section class="pb"><h3>1 · Entwerfen</h3>
-   <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="${fk ? (kat.pet === 'hat' ? 'z. B. kleiner schwarzer Hexenhut mit lila Band und einem Mond' : kat.pet === 'neck' ? 'z. B. schwarzes Lederhalsband mit silbernen Nieten und Herzanhänger' : p.k === 'avatar' ? 'z. B. schlanke Figur, große dunkle Manga-Augen, blasse Haut, weichere Gesichtszüge, kürzere Beine' : 'z. B. kleine lila Fledermaus aus Stoff mit Flicken und einem Knopfauge') : 'z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print'}">${esc(p.prompt)}</textarea></label>
+   <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="${fk ? (kat.pet === 'hat' ? 'z. B. kleiner schwarzer Hexenhut mit lila Band und einem Mond' : kat.pet === 'neck' ? 'z. B. schwarzes Lederhalsband mit silbernen Nieten und Herzanhänger' : p.k === 'objekt' ? 'z. B. kleine glänzende Silberkugel, wie bei einem Piercing' : p.k === 'avatar' ? 'z. B. schlanke Figur, große dunkle Manga-Augen, blasse Haut, weichere Gesichtszüge, kürzere Beine' : 'z. B. kleine lila Fledermaus aus Stoff mit Flicken und einem Knopfauge') : 'z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print'}">${esc(p.prompt)}</textarea></label>
    <label>Referenzbilder (höchstens 3${fk ? '' : ', die Grundfigur geht immer mit'})</label>
    <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
-   ${fk && !kat.pet ? `<label class="vlchk"><input type="checkbox" id="e-vorlage"${p.vorlage !== false ? ' checked' : ''}> ${p.k === 'avatar' ? 'Deine Grundfigur als Vorlage mitschicken (Pose und Maße bleiben ähnlich, dann passt die Kleidung später besser)' : 'Den Begleiter aus Noctibat als Vorlage mitschicken (bei Fledermaus, Katze, Hase, Rabe)'}</label>` : ''}
+   ${fk && !kat.pet && p.k !== 'objekt' ? `<label class="vlchk"><input type="checkbox" id="e-vorlage"${p.vorlage !== false ? ' checked' : ''}> ${p.k === 'avatar' ? 'Deine Grundfigur als Vorlage mitschicken (Pose und Maße bleiben ähnlich, dann passt die Kleidung später besser)' : 'Den Begleiter aus Noctibat als Vorlage mitschicken (bei Fledermaus, Katze, Hase, Rabe)'}</label>` : ''}
    <label>KI</label><div class="seg3">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
    <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
    ${kat.raum ? '' : '<button class="btn" data-act="upl">oder eigenes Bild hochladen und freistellen</button>'}
+   ${kat.raum || fk ? '' : '<button class="btn" data-gal="1">Objekt aus der Galerie einfügen</button>'}
    ${ST.sicherung ? `<button class="btn" data-act="sicherung">Ungespeicherte Arbeit von ${new Date(ST.sicherung).toLocaleString('de-DE')} wiederherstellen</button>` : ''}
    <div class="kib" id="kib"></div>
   </section>
@@ -600,7 +601,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a233733170';
+const STUDIO_BUILD = 'a233c372b9';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
