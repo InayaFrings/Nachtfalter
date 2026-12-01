@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='014a022fda08';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='b4b001a5a712';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4942,6 +4942,12 @@ svg.av2{display:block}
 .av2t[aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
 .av2tp{display:block;width:100%;aspect-ratio:1}.av2tp svg{width:100%;height:100%}
 .av2aug .av2tp{aspect-ratio:210/100}
+/* v1123: Reiter als runde Symbol-Knöpfe (Mall, Garderobe, Anmeldung) */
+.ctabs>.tabs.icotabs,.wardrobe .ctabs>.tabs.icotabs{gap:10px!important;border:0!important;padding:4px 3px 6px!important;align-items:center}
+.ctabs .tabs.icotabs button,.wardrobe .ctabs .tabs.icotabs button{flex:none;width:50px!important;height:50px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid var(--line)!important;background:#ffffff0a!important;color:var(--fg)!important;display:grid;place-items:center;font-size:0!important;transition:background .15s,color .15s,box-shadow .15s}
+.ctabs .tabs.icotabs button svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ctabs .tabs.icotabs button[aria-selected="true"]{background:var(--fg)!important;color:var(--ink,#0a0a0b)!important;border-color:var(--fg)!important;box-shadow:0 0 0 2px var(--paper,#0a0a0b),0 0 0 3.5px var(--fg)}
+.ctabs .tabs.icotabs button .newdot{position:absolute;top:1px;right:1px}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -5174,7 +5180,52 @@ function mobWear(id){ // Handy wie Momio: Spiegel und Häkchen sofort, Vorschaub
   document.querySelectorAll('.wardrobe .shopgrid .item').forEach(el => { const t = el.querySelector('.thumb'), it = t && item(t.dataset.id); if (it) el.classList.toggle('on', isOn(o, it)); });
   clearTimeout(wearTimer); wearTimer = setTimeout(() => { if (V.name === 'wardrobe') softRender(); }, 650);
 }
-function catTabs(cur, act, withBody, o, ok = i => fits(i, o), has = null, nw = null){ /* nw (v714): Punkt an Reitern mit neu Gekauftem */ const ND = q => nw && q ? NEWDOT : ''; /* has (v702): nur Reiter mit passenden Teilen zeigen, z. B. im Event-Filter */
+/* v1123 (Inaya, nach einem Bild mit runden Symbol-Reitern: „Hose abgebildet statt Hose geschrieben, keine Unterkategorien mehr, ein cleaner Reiter“):
+   Mit AV2 eine einzige Reihe runder Symbol-Knöpfe, jede frühere Unterkategorie (Röcke, Augen, Lippen, Piercings …) ist ein eigener Reiter.
+   Ein Reiter = Abteilung c + Unter-Auswahl ts (topSub), bs (bottomSub), js (jewelSub); gezeigt wird nur, was Teile hat (has). Name nur als aria-label/title. */
+const TABI = {
+  body:'<circle cx="12" cy="4.6" r="2.4"/><path d="M12 8.2c-3 0-4.6 1.6-4.6 4.2v3h2.1l.6 6h3.8l.6-6h2.1v-3c0-2.6-1.6-4.2-4.6-4.2z"/>',
+  kleid:'<path d="M9.2 2.5v3Q8 7.6 8.6 10L5 20.8Q12 22.6 19 20.8L15.4 10q.6-2.4-.6-4.5v-3"/><path d="M8.6 10q3.4 1.2 6.8 0"/><path d="M12 11v9.5" opacity=".45"/>',
+  ober:'<path d="M8.6 3.5 4 6l-1.6 4 3.1 1.3 1-1.6v10.8h11v-10.8l1 1.6 3.1-1.3L20 6l-4.6-2.5Q12 6.2 8.6 3.5z"/>',
+  jacke:'<path d="M8.3 3 4 5.6 2.6 20H6l.6-9.5V21h10.8V10.5L18 20h3.4L20 5.6 15.7 3"/><path d="M8.3 3 12 11.2 15.7 3"/><path d="M12 11.2V21"/><circle cx="13.4" cy="14" r=".7" fill="currentColor"/><circle cx="13.4" cy="17.5" r=".7" fill="currentColor"/>',
+  hose:'<path d="M6.2 3h11.6l1.2 18h-5l-2-11-2 11H5z"/><path d="M6.1 6h11.8"/><path d="M12 6v4"/>',
+  rock:'<path d="M7.6 4h8.8l4 15q-8.4 2.6-16.8 0z"/><path d="M7.4 7h9.2"/><path d="M10.4 7 9 19.8M13.6 7l1.4 12.8" opacity=".55"/>',
+  strumpf:'<path d="M7 3h10v4.5l-1.4 11.2q.3 1.6 2.4 2.3H13l-.6-10.5-.8 0-.6 10.5H6q2.1-.7 2.4-2.3L7 7.5z"/><path d="M7 5.5h10"/><path d="M8.2 10.5l3 3M8.8 15l2.4 2.4M15.8 10.5l-3 3M15.2 15l-2.4 2.4" opacity=".5"/>',
+  socke:'<path d="M8.6 3h6v9.2l3.6 3.4a2.6 2.6 0 0 1-3.6 3.8l-5.4-5Q8.6 13.8 8.6 13z"/><path d="M8.6 6.2h6"/><path d="M15.6 16.4l1.5-1.4" opacity=".55"/>',
+  ok:'<path d="M8.8 2h5.4v12.6l3.9 3.4a2.4 2.4 0 0 1-3.3 3.5l-5.3-4.7q-.7-.6-.7-1.5z"/><path d="M8.8 4.6h5.4M8.8 7.6h5.4M8.8 10.6h5.4"/>',
+  bstulpe:'<path d="M7.6 3.5Q12 5 16.4 3.5l-1 17Q12 22 8.6 20.5z"/><path d="M8 7.2q4 1.2 8 0M8.2 10.8q3.8 1.2 7.6 0M8.4 14.4q3.6 1.2 7.2 0M8.5 17.8q3.5 1.1 7 0" opacity=".6"/>',
+  shoes:'<path d="M6.5 2.5h6.6v10.6l5.4 3.1q2.6 1.4 2.6 3.8H4.5V14z"/><path d="M4.5 17.6h16.4"/><path d="M13.1 5.6h-3M13.1 8.6h-3M13.1 11.6h-3" opacity=".65"/>',
+  hacc:'<path d="M2.8 16.6q9.2 3.8 18.4 0"/><path d="M7.4 16.9V5.6q4.6-1.8 9.2 0v11.3"/><path d="M7.4 12.8q4.6 1.4 9.2 0"/>',
+  back:'<path fill="currentColor" fill-rule="evenodd" stroke-width="1" d="M3.4 21.2Q5.6 17 5.3 11 5.2 2.8 12 2.8t6.7 8.2q-.3 6 1.9 10.2h-4.4q-1-2.2-1.2-4.6Q13.6 17.8 12 17.8t-3 -1.2q-.2 2.4-1.2 4.6zM12 6.6c-2.4 0-3.9 2.2-3.9 4.9s1.5 4.9 3.9 4.9 3.9-2.2 3.9-4.9-1.5-4.9-3.9-4.9z"/>',
+  front:'<circle cx="12" cy="12.4" r="8.2"/><path d="M4 11q.8-6.8 8-6.8t8 6.8q-1.9-1.4-3.5-.9l-1.1-2.2-1.1 2.6-2.3-2.6-2.3 2.6-1.1-2.6-1.1 2.2Q5.9 9.6 4 11z" fill="currentColor"/>',
+  eyeform:'<path d="M2.4 12q9.6-9.8 19.2 0-9.6 9.8-19.2 0z"/><circle cx="12" cy="12" r="3.3"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
+  brows:'<path d="M2.8 11.6q4.2-4.6 8.4-2.2M12.8 9.4q4.2-2.4 8.4 2.2" stroke-width="2.6"/><path d="M5 16.4q2.6-1.6 5.2 0M13.8 16.4q2.6-1.6 5.2 0" opacity=".55"/>',
+  lips:'<path d="M2.6 12q3.2-5 6.3-4.4 1.9.4 3.1 1.6 1.2-1.2 3.1-1.6Q18.2 7 21.4 12q-4 5.6-9.4 5.6T2.6 12z"/><path d="M2.6 12q9.4 2 18.8 0"/>',
+  face:'<path d="M9 21.2V12.4h6v8.8z"/><path d="M9.6 12.4V9.2l2.6-5.2 2.2 2.8v5.6"/><path d="M9 15.4h6"/>',
+  beard:'<path d="M4.2 4.8v5.2q0 9.2 7.8 11.2 7.8-2 7.8-11.2V4.8q-1 4.2-4 5.2-2-1.6-3.8-1.6T8.2 10q-3-1-4-5.2z"/><path d="M10 14h4"/>',
+  zub:'<path d="M12 12 4 7v10zM12 12l8-5v10z"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>',
+  tasche:'<path d="M5 9h14l-1.2 12H6.2z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/><path d="M9.5 13.5h5" opacity=".55"/>',
+  pierc:'<path d="M10.2 7.6a6 6 0 1 0 3.6 0"/><circle cx="12" cy="7.3" r="1.9" fill="currentColor"/>',
+  kette:'<path d="M3.8 3q1.2 10 8.2 11 7-1 8.2-11"/><path d="M12 14v1.4"/><path d="M12 15.4v6M9.6 17.6h4.8"/>',
+  arm:'<ellipse cx="12" cy="10" rx="8" ry="4"/><path d="M4 10v3.4c0 2.2 3.6 4 8 4s8-1.8 8-4V10"/><circle cx="8" cy="14.6" r=".8" fill="currentColor"/><circle cx="12" cy="15.4" r=".8" fill="currentColor"/><circle cx="16" cy="14.6" r=".8" fill="currentColor"/>',
+  stulpe:'<path d="M8 21.5v-7.2L5.4 10.6a1.4 1.4 0 0 1 2.2-1.7L9 10.4V5a1.3 1.3 0 0 1 2.6 0v4.6V3.8a1.3 1.3 0 0 1 2.6 0v5.8V5a1.3 1.3 0 0 1 2.6 0v4.8V7.6a1.3 1.3 0 0 1 2.6 0v6.6l-2 7.3"/><path d="M8 13.4h10.6M8 17.4h10" opacity=".6"/>',
+  ohr:'<path d="M12 2.6q3 0 3 3t-3 3v3.6"/><path d="M12 12.2q3.2 3.6 3.2 6.2a3.2 3.2 0 0 1-6.4 0q0-2.6 3.2-6.2z"/>',
+  ring:'<circle cx="12" cy="15.2" r="5.8"/><path d="M9.4 9.4l1-2.6h3.2l1 2.6L12 11.8z"/>',
+  guertel:'<path d="M2 9.2h20v5.6H2z"/><rect x="9" y="7.6" width="6" height="8.8" rx="1.2"/><path d="M11 12h3.2"/>'
+};
+const AV2_TABS = [{c:'top', ts:'kleid', l:'Kleider', i:'kleid'}, {c:'top', ts:'ober', l:'Oberteile', i:'ober'}, {c:'jacket', l:'Jacken', i:'jacke'},
+  {c:'bottom', bs:'rock', l:'Röcke', i:'rock'}, {c:'bottom', bs:'hose', l:'Hosen', i:'hose'}, {c:'legw', bs:'strumpf', l:'Strumpfhosen', i:'strumpf'}, {c:'legw', bs:'socke', l:'Socken', i:'socke'},
+  {c:'legw', bs:'ok', l:'Overknees', i:'ok'}, {c:'legw', bs:'bstulpe', l:'Beinstulpen', i:'bstulpe'}, {c:'shoes', l:'Schuhe', i:'shoes'}, {c:'hacc', l:'Kopfbedeckung', i:'hacc'},
+  {c:'back', l:'Haare', i:'back'}, {c:'front', l:'Pony', i:'front'}, {c:'eyeform', l:'Augen', i:'eyeform'}, {c:'brows', l:'Augenbrauen', i:'brows'}, {c:'lips', l:'Lippen', i:'lips'},
+  {c:'face', l:'Make-up', i:'face'}, {c:'beard', l:'Bart', i:'beard'}, {c:'acc', ts:'zub', l:'Accessoires', i:'zub'}, {c:'acc', ts:'tasche', l:'Taschen', i:'tasche'},
+  ...JEWEL_SUB.map(([k, l]) => ({c:'jewel', js:k, l, i:k}))];
+const tabIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${TABI[k] || ''}</svg>`;
+function av2CatTabs(cur, act, withBody, o, has, nw){
+  const L = (withBody ? [{c:'body', l:'Körper', i:'body'}, ...AV2_TABS] : AV2_TABS).filter(t => (t.c !== 'beard' || o?.body === 'm') && (!has || has(t.c, t.ts || null, t.bs, t.js)));
+  const on = t => t.c === cur && (!t.ts || t.ts === topSub) && (!t.bs || t.bs === bottomSub) && (!t.js || t.js === jewelSub);
+  return `<div class="tabs icotabs" role="tablist">${L.map(t => `<button type="button" role="tab" data-act="${act}" data-c="${t.c}"${t.ts ? ` data-ts="${t.ts}"` : ''}${t.bs ? ` data-bs="${t.bs}"` : ''}${t.js ? ` data-js="${t.js}"` : ''} aria-selected="${on(t)}" aria-label="${t.l}" title="${t.l}">${tabIco(t.i)}${nw && nw(t.c, t.ts || null, t.bs, t.js) ? NEWDOT : ''}</button>`).join('')}</div>`; }
+function catTabs(cur, act, withBody, o, ok = i => fits(i, o), has = null, nw = null){
+  if (AV2) return av2CatTabs(cur, act, withBody, o, has, nw); /* nw (v714): Punkt an Reitern mit neu Gekauftem */ const ND = q => nw && q ? NEWDOT : ''; /* has (v702): nur Reiter mit passenden Teilen zeigen, z. B. im Event-Filter */
   const sub = FACE_SUB.filter(([k]) => k !== 'beard' || o?.body === 'm');
   const dressOk = !o || ITEMS.some(i => isDress(i) && ok(i)); if (!dressOk) topSub = 'ober'; // Kleider-Reiter nur, wenn es passende Kleider gibt
   const tabs = (withBody ? [['body','Körper'], ...TABS] : TABS).filter(([k, , ts]) => (ts !== 'kleid' || dressOk) && (!has || has(k, ts)));
@@ -9882,6 +9933,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, p = S.pending;
   if (b.dataset.bs) bottomSub = b.dataset.bs;
   if (b.dataset.ts) topSub = b.dataset.ts;
+  if (b.dataset.js) jewelSub = b.dataset.js; /* v1123: Schmuck-Reiter in der einen Reihe */
   if (a === 'auth') { authMode = b.dataset.v; forgotPw = false; render(); }
   if (a === 'lang') { setLang(b.dataset.v); return; }
   else if (a === 'forgot') { forgotSent = ''; const lc = document.getElementById('li-contact')?.value.trim(); if (lc) forgotContact = lc; forgotPw = !!b.dataset.v; render(); if (forgotPw && forgotContact) { const fp = document.getElementById('fg-birth'); if (fp) { fp.focus(); return; } } document.querySelector('.gate input')?.focus(); }
