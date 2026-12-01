@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='092f96d8a28b';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='5894dccfb2d7';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4967,7 +4967,7 @@ svg.av2{display:block}
 .item .idel:hover,.item .idel:focus-visible{background:#3a1218;border-color:#ff8a98;color:#ff8a98}
 .item .igft{position:absolute;right:5px;bottom:4px;z-index:3;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#0a0a0bcc;color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer}
 .item .igft svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.item.shopgo.soon .shopgob{cursor:default;border-style:dotted!important}.item.shopgo.soon .shopgob svg{opacity:.75}
+.wardrobe .item.shopgo.solo{flex-shrink:0}.wardrobe .item.shopgo.solo .shopgob,.item.shopgo.soon .shopgob{min-height:0!important;height:100%!important;box-sizing:border-box}.item.shopgo.soon{flex-shrink:0}.item.shopgo.soon .shopgob{cursor:default;border-style:dotted!important;min-height:0!important;height:100%!important;box-sizing:border-box}.item.shopgo.soon .shopgob svg{opacity:.75}
 .item .igft:hover,.item .igft:focus-visible{background:var(--fg);color:var(--ink)}
 </style>
 
@@ -11116,7 +11116,8 @@ function fitPrev(){ // Handy: links das ganze Profil in Handybreite, verkleinert
 /* Waagerechte Reiterleisten (Garderobe, Mall, Möbelhaus, Zimmer) mit eigenem Schieberegler darunter, am PC und Handy (Inaya, 2026-10-16).
    Eigener Regler, weil Handys die Scrollleiste ausblenden. Ziehen oder Tippen auf die Leiste schiebt die Reiter. */
 const HSL_SEL = '.ctabs > .tabs, .moebel .card-in > .tabs, .roomtabs, .posetabs, .pstabs, .rposes, .wardrobe .shopgrid, .moebel .shopgrid, .rcard .shopgrid'; /* v973: Auswahl in Garderobe, Mall, Zimmer und Möbelhaus als eine Reihe mit Regler */ /* v590: auch die Posen im Zimmer */ /* v590: auch die Posen im Zimmer */ /* v588: auch die Reiter im Gestaltungs-Fenster */ /* v580: Posen im Profil auch mit Regler */
-function hslPaint(el){ const bar = el.nextElementSibling; if (!bar?.classList.contains('hslbar')) return; const over = el.scrollWidth - el.clientWidth; bar.hidden = over < 4; if (over < 4) return;
+function hslPaint(el){ const bar = el.nextElementSibling; if (!bar?.classList.contains('hslbar')) return; const over = el.scrollWidth - el.clientWidth;
+  if (el.matches('.shopgrid, .ctabs > .tabs, .roomtabs')) { bar.hidden = false; bar.style.visibility = over < 4 ? 'hidden' : ''; } else bar.hidden = over < 4; if (over < 4) return; /* v1137 (Inaya): in Mall, Garderobe, Möbelhaus, Zimmer bleibt der Platz des Reglers, sonst springt alles beim Reiterwechsel */
   const t = bar.firstElementChild; t.style.width = (el.clientWidth / el.scrollWidth * 100).toFixed(2) + '%'; t.style.left = (el.scrollLeft / el.scrollWidth * 100).toFixed(2) + '%'; }
 const HSLPOS = {}; /* Schiebe-Stelle je Leiste: bleibt beim Neuzeichnen (z. B. nach Klick auf „Jacken“) erhalten */
 /* v973 (Inaya): Mausrad scrollt die Teile-Reihen seitlich */
@@ -23851,7 +23852,7 @@ function fitChk(){ const de = document.documentElement; let on = FIXPG();
 /* v1027 (Inaya: in der Mall verdeckte die Leiste unten die Teile): Auf den festen Seiten wird gemessen, ob die Teile-Reihe über die untere Leiste ragt
    (Safe Area, Statusleiste, längere Reiter …). Dann wird der Spiegel bzw. das Zimmer um genau so viel kleiner (--fixsh, je Seite gemerkt in FIXSH). */
 const FIXSH = {}; { const fixTop = () => { if (!document.documentElement.classList.contains('fitpg') || document.activeElement?.matches?.('input,textarea,[contenteditable]')) return; const vv = window.visualViewport; if (scrollY > 0 || (vv && vv.scale <= 1.01 && vv.offsetTop > 0.5)) scrollTo(0, 0); }; addEventListener('scroll', fixTop, {passive:true}); window.visualViewport?.addEventListener('scroll', fixTop); } /* v1032 (Inaya: beim Zimmer einrichten rutschte die Leiste oben unter die Uhrzeit): feste Seiten bleiben immer ganz oben */
-function fixFit(){ const de = document.documentElement, k = V.name + (V.name === 'room' ? roomMode : ''); if (!FIXPG()) { if (de.style.getPropertyValue('--fixsh')) de.style.removeProperty('--fixsh'); return; }
+function fixFit(){ const de = document.documentElement, k = V.name + (V.name === 'room' ? roomMode : ''); document.querySelectorAll('.main .wardrobe .shopgrid > .item.soon, .main .wardrobe .shopgrid > .item.shopgo.solo').forEach(x => { const h = Math.round(x.getBoundingClientRect().width + 36) + 'px'; if (x.style.height !== h) x.style.height = h; }); /* v1137: „Demnächst verfügbar“ so hoch wie die Kacheln */ if (!FIXPG()) { if (de.style.getPropertyValue('--fixsh')) de.style.removeProperty('--fixsh'); return; }
   const cur = FIXSH[k] || 0; if (de.style.getPropertyValue('--fixsh') !== cur + 'px') de.style.setProperty('--fixsh', cur + 'px');
   const nav = document.querySelector('.mobnav'); if (!nav || !nav.getClientRects().length) return; const top = nav.getBoundingClientRect().top;
   const els = [...document.querySelectorAll('.main .shopgrid, .main .shopgrid + .hslbar, .main .av2tw')].filter(x => x.getClientRects().length && !x.hidden); if (!els.length) return;
