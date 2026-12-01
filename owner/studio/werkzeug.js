@@ -689,7 +689,9 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'pipette') { const p = toFig(ev); pipette(p[0], p[1]); return; }
  if (edit && WZ.tool === 'stueck') { const p = toFig(ev); if (stueck(p[0], p[1])) { WZ.tool = 'anordnen'; rahmenKurz(); toast('Stück ausgewählt: jetzt ziehen = verschieben, an einer Ecke ziehen = größer/kleiner. Weitere Stücke: nochmal „Stück wählen“.'); } draw(); paintTools(); return; }
  if (edit && WZ.tool === 'farbbereich') { const p = toFig(ev); if (farbbereich(p[0], p[1])) toast('Alle Stellen in dieser Farbe sind ausgewählt. Jetzt einen Farbpunkt antippen: nur diese Stellen werden umgefärbt.'); draw(); paintTools(); return; }
- if (edit && WZ.tool === 'anordnen') { const p = toFig(ev); adjFest(); snapshot(); WZ.start = p; WZ.last = p; const ecke = WZ.sel && rahmenAn() && anordnenEcke(p);
+ if (edit && WZ.tool === 'anordnen') { const p = toFig(ev), ecke = WZ.sel && rahmenAn() && anordnenEcke(p);
+  if (!ecke && !(WZ.sel && selTreffer(p))) { if (!stueckAn(p)) { WZ.sel = null; WZ.selMode = null; draw(); paintTools(); const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; WZ.panPunkte = true; return; } rahmenKurz(); paintTools(); }   /* anderes Stück antippen = dieses wählen, ins Leere = Auswahl weg (Inaya 01.12.2026) */
+  adjFest(); snapshot(); WZ.start = p; WZ.last = p;
   if (ecke) { moveStart(); const b = selBox(WZ.sel); WZ.scC = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; WZ.scD0 = Math.max(8, Math.hypot(p[0] - WZ.scC[0], p[1] - WZ.scC[1])); WZ.scS = 1; WZ.stroke = 'scale2'; return; }
   WZ.stroke = 'move'; moveStart(); return; }
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
@@ -700,7 +702,7 @@ stage.addEventListener('pointerdown', ev => {
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
   else { if (WZ.tool === 'muster') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.mu = musterStart(p); if (!WZ.mu) toast('Kein Stoff in der Nähe: beginne den Strich im Teil.'); }
    if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); selLock(p[0], p[1], p[0], p[1], lockPad()); } draw(); }
- else { const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; }
+ else { const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; WZ.tap = WZ.tool === 'hand' ? {x: ev.clientX, y: ev.clientY, t: Date.now(), p: toFig(ev)} : null; }
 });
 stage.addEventListener('pointermove', ev => {
  if (!WZ.ptr.has(ev.pointerId)) return; WZ.ptr.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
@@ -723,6 +725,7 @@ stage.addEventListener('pointermove', ev => {
 const ende = ev => {
  WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2 && WZ.pinch) { WZ.pinch = null; WZ.pan = null; WZ.nachPinch = true; }   /* der übrige Finger verschiebt nicht mehr (sonst sprang die Ansicht zurück) */
  if (WZ.ptr.size) return; WZ.nachPinch = false;
+ { const t = WZ.tap; WZ.tap = null; if (t && WZ.tool === 'hand' && !WZ.pinch && Math.hypot(ev.clientX - t.x, ev.clientY - t.y) < 8 && Date.now() - t.t < 500) objektTipp(t.p); }   /* Ansicht: ein Objekt kurz antippen = auswählen und bearbeiten */
  WZ.pan = null; WZ.rBase = null; WZ.rPts = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
@@ -954,6 +957,20 @@ function farbbereich(px, py) {
   if (ok === undefined) { const [l, a2, b2] = lab(e[k], e[k + 1], e[k + 2]), dl = (l - L0) * .35; ok = dl * dl + (a2 - A0) ** 2 + (b2 - B0) ** 2 <= t2; C.set(key, ok); }
   if (ok) { m[i] = 1; n++; } }
  WZ.sel = m; WZ.selV = (WZ.selV || 0) + 1; return n > 0;
+}
+/* Antippen eines Objekts (Inaya 01.12.2026: „wenn man die Kugel antippt, soll man sie wieder bewegen und bearbeiten können“) */
+function selTreffer(p) { const W = FIG.W, H = FIG.H, x0 = Math.round(p[0]), y0 = Math.round(p[1]), r = Math.max(4, Math.round(10 / (viewMatrix().a || 1)));
+ for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const X = x0 + dx, Y = y0 + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && WZ.sel[Y * W + X]) return true; } return false; }
+function stueckAn(p, cv) { const W = FIG.W, H = FIG.H, x0 = Math.round(p[0]), y0 = Math.round(p[1]), r = Math.max(4, Math.round(12 / (viewMatrix().a || 1))), c0 = cv || (ST.vor && ST.vor.ebene); if (!c0) return false; let c = c0; if (!c.getContext) { c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(c0, 0, 0, FIG.W, FIG.H); }   /* gespeicherte Version ist ein Bild */
+ const ax = Math.max(0, x0 - r), ay = Math.max(0, y0 - r), w = Math.min(W, x0 + r + 1) - ax, h = Math.min(H, y0 + r + 1) - ay; if (w <= 0 || h <= 0) return false;
+ const d = c.getContext('2d').getImageData(ax, ay, w, h).data; let best = null, bd = 1e9;
+ for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { const dd = (ax + x - x0) ** 2 + (ay + y - y0) ** 2; if (dd < bd) { bd = dd; best = [ax + x, ay + y]; } }
+ if (!best || cv) return !!best; WZ.sel = null; WZ.selMode = null; return stueck(best[0], best[1]); }
+async function objektTipp(p) {
+ if (ST.zone || ST.roh || ST.figEdit || !ST.cur || katOf(ST.k).raum) return;
+ if (!ST.vor) { if (!ST.show || !stueckAn(p, ST.show)) return; await versionBearbeiten(); if (!ST.vor) return; }
+ if (!stueckAn(p)) return; WZ.tool = 'anordnen'; rahmenKurz(); draw(); paintTools();
+ toast('Ausgewählt: ziehen = verschieben, an einer Ecke ziehen = größer/kleiner');
 }
 function anordnenEcke(p) { const b = selBox(WZ.sel); if (!b) return false; const k = viewMatrix().a || 1, r = 30 / k; return [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < r); }
 /* Rahmen beim Anordnen nur beim Berühren und kurz danach (Inaya 01.12.2026: „nervt, um zu sehen, ob es richtig liegt“); die Auswahl bleibt, ziehen verschiebt weiter */
