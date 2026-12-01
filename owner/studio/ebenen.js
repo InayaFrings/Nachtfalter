@@ -1,0 +1,96 @@
+/* Noctibat Fashion-Studio: Ebenen, Stift, Pipette, Vollbild (Inaya 01.12.2026: „an den Seiten eine Ebenenskala: unten der Avatar, darüber die Haare,
+   und unter den Avatar noch eine Ebene, auf die ich mit dem Stift malen kann, z. B. Lücken im Hintergrund in der Farbe der Haare zumalen; Pipette;
+   den Arbeitsbereich groß machen, Werkzeuge links, Ebenen und Farben rechts“).
+   Ebenen von oben nach unten: Teil (Haare, Oberteil …), Avatar (Grundfigur, nie veränderbar), Unterlage (liegt unter dem Avatar).
+   Das Teil lässt sich auch unter den Avatar schieben. Beim Speichern wird alles zu EINER Ebene zusammengesetzt, damit Noctibat nichts Neues
+   können muss: was unter dem Avatar liegt, zählt nur dort, wo der Avatar durchsichtig ist (genau das, was man im Studio sieht).
+   Teil und Unterlage werden zusätzlich getrennt in der Version gemerkt (v.teil, v.unter), damit „Diese Version bearbeiten“ wieder Ebenen hat. */
+const STIFT = {farbe: (() => { try { return localStorage.getItem('nf-studio-stift') || '#4a2c17'; } catch (e) { return '#4a2c17'; } })()};
+const LAYV = {teil: true, unter: true};   /* sichtbar */
+ST.lay = 'teil';
+Object.assign(ICO, {
+ stift: '<path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/>',
+ pipette: '<path d="M14.5 4.5l5 5"/><path d="M17.5 2.8a2 2 0 0 1 2.8 2.8l-2.6 2.6-2.8-2.8z" fill="currentColor"/><path d="M13.2 7.4l3.4 3.4-8.4 8.4-3.2.8.8-3.2z"/>',
+ voll: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+ klein: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+ auge: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ augeZu: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" opacity=".45"/><path d="M4 4l16 16"/>',
+ schloss: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ runter: '<path d="M12 5v14M6 13l6 6 6-6"/>', hoch: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+});
+const layOk = () => !!(ST.vor && !ST.vor.raum && !freiOf(ST.k) && !ST.figEdit);
+function unterCv() { const V = ST.vor; if (!V.unter) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; V.unter = c; } return V.unter; }
+function cvLeer(c) { if (!c) return true; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i]) return false; return true; }
+/* Alles, was unter dem Avatar liegt, nur dort, wo der Avatar durchsichtig ist (so sieht man es auch im Studio) */
+function unterMaskiert(src, g) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'destination-out'; x.drawImage(ST.fig[g], 0, 0); return c; }
+/* Eine Ebene für Noctibat: Unterlage + (Teil oben oder unten) */
+function ebenenBild(V, g) {
+ const u = V.unter && !cvLeer(V.unter); if (!u && !V.teilUnten) return V.ebene;
+ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d');
+ if (u) x.drawImage(unterMaskiert(V.unter, g), 0, 0);
+ x.drawImage(V.teilUnten ? unterMaskiert(V.ebene, g) : V.ebene, 0, 0); return c;
+}
+function stiftFarbeHTML() { return `<label class="pill ico farbe" title="Farbe des Stifts (antippen = jede Farbe)" aria-label="Farbe des Stifts"><span class="fdot" style="background:${STIFT.farbe}"></span><input type="color" data-stiftfarbe="1" value="${STIFT.farbe}"></label>`; }
+function stiftSetzen(c, still) { STIFT.farbe = c; try { localStorage.setItem('nf-studio-stift', c); } catch (e) {} document.querySelectorAll('.fdot').forEach(d => d.style.background = c); document.querySelectorAll('[data-stiftfarbe]').forEach(i => { if (i.value !== c) i.value = c; });
+ if (!still && !['stift'].includes(WZ.tool)) { WZ.tool = 'stift'; paintTools(); paintLay(); } }
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.stiftfarbe) stiftSetzen(e.target.value); });
+/* Nach Malen/Radieren auf der Unterlage gilt sie als neue Grundlage zum Umfärben */
+{ const nb = nachBearbeiten; nachBearbeiten = function () { if (ST.vor && ST.lay === 'unter') ST.vor.unterBasis = null; return nb.apply(this, arguments); }; }
+/* Pipette: Farbe an dieser Stelle, wie man sie sieht (Teil, sonst Avatar, sonst Unterlage) */
+function pipette(x, y) {
+ x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FIG.W || y >= FIG.H) return; const V = ST.vor, hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+ const px = c => c ? c.getContext('2d').getImageData(x, y, 1, 1).data : null, F = ST.figData[ST.g] ? ST.figData[ST.g].data : null, fi = (y * FIG.W + x) * 4;
+ const reihe = [];
+ if (V && LAYV.teil && !V.teilUnten) reihe.push(px(V.ebene));
+ if (F && !ST.figAus && !freiOf(ST.k)) reihe.push([F[fi], F[fi + 1], F[fi + 2], F[fi + 3]]);
+ if (V && LAYV.teil && V.teilUnten) reihe.push(px(V.ebene));
+ if (V && V.unter && LAYV.unter) reihe.push(px(V.unter));
+ const d = reihe.find(q => q && q[3] > 40); if (!d) return toast('Hier ist nichts, nur Hintergrund.');
+ stiftSetzen(hex(d), true); WZ.tool = 'stift'; toast('Farbe aufgenommen ' + hex(d) + ': jetzt mit dem Stift malen'); paintTools(); paintLay();
+}
+/* Haarfarben: feste Grundfarben (HAARFARBEN) + eigene über das Plus, als Verlauf dunkel → hell aus der gewählten Farbe */
+function hfPalette(hex) { const n = parseInt(hex.slice(1), 16), [h, s, l] = rgb2hsl(n >> 16, n >> 8 & 255, n & 255), H = v => '#' + v.map(c => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('');
+ return [H(hsl2rgb(h, Math.min(1, s * .9), Math.max(.04, l * .2))), H(hsl2rgb(h, s, Math.max(.1, l * .55))), hex, H(hsl2rgb(h, s * .65, Math.min(.96, l + (1 - l) * .6)))]; }
+const HF_EIGEN = (() => { try { return JSON.parse(localStorage.getItem('nf-studio-hf') || '[]'); } catch (e) { return []; } })();
+HF_EIGEN.forEach(h => { HAARFARBEN['x' + h.slice(1)] = {n: h, p: hfPalette(h), eigen: 1}; });
+function hfNeu(hex) { const k = 'x' + hex.slice(1); if (!HAARFARBEN[k]) { HAARFARBEN[k] = {n: hex, p: hfPalette(hex), eigen: 1}; HF_EIGEN.unshift(hex); HF_EIGEN.splice(12); try { localStorage.setItem('nf-studio-hf', JSON.stringify(HF_EIGEN)); } catch (e) {} }
+ haarFarbeWerkzeug(k); paintLay(); }
+function hfHTML() {
+ return `<div class="lhd">Haarfarbe</div><div class="lhf">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${esc(f.n)}" aria-label="Haarfarbe ${esc(f.n)}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}
+  <label class="hfdot hfplus" title="Weitere Farbe wählen" aria-label="Weitere Haarfarbe">+<input type="color" data-hfneu="1" value="#3c8a4a"></label></div>`;
+}
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.hfneu) hfNeu(e.target.value); });
+
+/* Ebenen-Leiste (rechts im Vollbild) */
+function paintLay() {
+ const el = $('lay'); if (!el) return; const V = ST.vor, ok = layOk(), kat = katOf(ST.k);
+ if (!ok && ST.lay !== 'teil') ST.lay = 'teil';
+ const row = (id, name, sub, sel, eye, extra) => `<div class="lrow${sel ? ' on' : ''}"${id ? ` data-lsel="${id}"` : ''}>${eye}<span class="lname"><b>${name}</b><small>${sub}</small></span>${extra || ''}</div>`;
+ const eyeBtn = (k, on) => `<button class="pill ico lk" data-lv="${k}" title="${on ? 'Ausblenden' : 'Einblenden'}" aria-label="${on ? 'Ausblenden' : 'Einblenden'}">${svgI(on ? 'auge' : 'augeZu')}</button>`;
+ const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Unter den Avatar schieben'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '');
+ const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`);
+ const unterRow = row('unter', 'Unterlage', 'unter dem Avatar: Lücken zumalen', ST.lay === 'unter', eyeBtn('unter', LAYV.unter));
+ el.innerHTML = `<div class="lbar"><span class="lhd">Ebenen</span><button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button></div>
+  ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) : teilRow}
+  ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div>` : ''}
+  ${V && ST.k === 'haare' && typeof HAARFARBEN !== 'undefined' ? hfHTML() : ''}`;
+}
+document.addEventListener('click', e => {
+ const t = e.target.closest('[data-lsel],[data-lv],[data-lmove],[data-voll],[data-unter-weg],#b-voll'); if (!t) return;
+ if (t.id === 'b-voll') return vbSetzen(!document.body.classList.contains('vollbild'));
+ if (t.dataset.voll) return vbSetzen(t.dataset.voll === '1');
+ if (t.dataset.unterWeg) { if (!ST.vor || !ST.vor.unter) return; snapshot(); unterCv().getContext('2d').clearRect(0, 0, FIG.W, FIG.H); draw(); paintTools(); return toast('Unterlage geleert'); }
+ if (t.dataset.lv) { e.stopPropagation(); const k = t.dataset.lv; if (k === 'fig') ST.figAus = !ST.figAus; else LAYV[k] = !LAYV[k]; draw(); paintLay(); if (typeof paintKats === 'function') paintKats(); return; }
+ if (t.dataset.lmove) { e.stopPropagation(); ST.vor.teilUnten = !ST.vor.teilUnten; toast(ST.vor.teilUnten ? 'Teil liegt jetzt unter dem Avatar' : 'Teil liegt wieder über dem Avatar'); draw(); paintLay(); sicherungBald(); return; }
+ if (t.dataset.lsel) { if (!layOk() && t.dataset.lsel === 'unter') return; ST.lay = t.dataset.lsel; if (ST.lay === 'unter') { LAYV.unter = true; if (!['hand', 'stift', 'radier', 'pipette'].includes(WZ.tool)) WZ.tool = 'stift'; toast('Unterlage gewählt: malen, was unter dem Avatar liegen soll'); } paintTools(); paintLay(); draw(); }
+});
+/* Vollbild: nur Arbeitsbereich, Werkzeuge links, Ebenen rechts */
+function vbSetzen(on) {
+ document.body.classList.toggle('vollbild', on);
+ try { if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+ ST.view = null; paintLay(); paintTools(); draw(); if (typeof paintKats === 'function') paintKats();
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('vollbild')) { /* Esc am PC: Arbeitsbereich bleibt groß, nur ohne Browser-Vollbild */ } setTimeout(() => { ST.view = null; draw(); }, 60); });
+addEventListener('resize', () => { if (document.body.classList.contains('vollbild')) { ST.view = null; draw(); } });
+/* Leiste nach jedem Zeichnen der Werkzeuge mit aktualisieren */
+{ const pt = paintTools; paintTools = function () { pt.apply(this, arguments); if (document.body.classList.contains('vollbild')) paintLay(); }; }

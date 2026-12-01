@@ -21,6 +21,8 @@ const HAARFARBEN = {
  pink: {n: 'Pink', p: ['#3a0b24', '#8e2a5e', '#d65a98', '#ffb4d8']},
  lila: {n: 'Lila', p: ['#1c0b2e', '#4a2478', '#8058b8', '#c4a6ee']},
  blau: {n: 'Blau', p: ['#07122a', '#163a74', '#3c72b8', '#9cc4ee']},
+ gruen: {n: 'Grün', p: ['#071c0e', '#1c5230', '#3f9a5a', '#a6e0b4']},
+ gelb: {n: 'Gelb', p: ['#3a2c04', '#8a6a10', '#e0b62c', '#fff0a0']},
 };
 function haarHsv(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx / 255, s = mx ? (mx - mn) / mx : 0; let h = 0;
  if (mx !== mn) { h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h *= 60; if (h < 0) h += 360; } return [h, s, v]; }
@@ -110,7 +112,7 @@ function haarSchnitt(genImg, g, opt = {}) {
  { const d = ox.getImageData(0, 0, W, H), dd = d.data, seen = new Uint8Array(N); for (let i = 0; i < N; i++) { if (seen[i] || dd[i * 4 + 3] < 20) continue; const st = [i], comp = []; seen[i] = 1;
    while (st.length) { const j = st.pop(); comp.push(j); const x = j % W; for (const n of [j - 1, j + 1, j - W, j + W]) { if (n < 0 || n >= N || seen[n] || dd[n * 4 + 3] < 20) continue; if (Math.abs(n % W - x) > 1) continue; seen[n] = 1; st.push(n); } }
    if (comp.length < 500) comp.forEach(j => dd[j * 4 + 3] = 0); } ox.putImageData(d, 0, 0); }
- if (opt.anlegen !== false) haarAnlegen(ebene, g);   /* keine Lücken zwischen Haar und Kopf/Körper */
+ if (opt.anlegen) haarAnlegen(ebene, g);   /* automatisch füllen nur auf Wunsch; Inaya malt Lücken lieber selbst auf der Unterlage (ebenen.js) */
  haarRand(ebene, opt.matte ? FD : null);
  return {ebene, info: {hue: Math.round(hue), bunt, sMed: +sMed.toFixed(2)}};
 }
@@ -172,12 +174,12 @@ function haarRand(cv, FDm) {   /* FDm: Figur; mit Hintergrund-Maske bleibt die w
  const bl = document.createElement('canvas'); bl.width = W; bl.height = H; const bx = bl.getContext('2d'); bx.filter = 'blur(.9px)'; bx.drawImage(cv, 0, 0); const BA = bx.getImageData(0, 0, W, H).data;
  for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] && !(FDm && FDm[i * 4 + 3] <= 90)) d[i * 4 + 3] = Math.min(255, Math.round(BA[i * 4 + 3] * 1.08)); x.putImageData(D, 0, 0); }
 /* Umfärben über die Helligkeit (Licht und Schatten bleiben): pal = 4 Farben dunkel → hell */
-function haarFaerben(cv, pal) { const W = cv.width, H = cv.height, o = document.createElement('canvas'); o.width = W; o.height = H; const ox = o.getContext('2d'); ox.drawImage(cv, 0, 0); const D = ox.getImageData(0, 0, W, H), d = D.data;
+function haarFaerben(cv, pal, lohi) {   /* lohi: Helligkeitsbereich einer anderen Ebene (Unterlage färbt sich wie die Haare) */ const W = cv.width, H = cv.height, o = document.createElement('canvas'); o.width = W; o.height = H; const ox = o.getContext('2d'); ox.drawImage(cv, 0, 0); const D = ox.getImageData(0, 0, W, H), d = D.data;
  const Ls = []; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 128) Ls.push(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]); Ls.sort((a, b) => a - b); if (!Ls.length) return o;
- const lo = Ls[Math.floor(Ls.length * .02)], hi = Ls[Math.floor(Ls.length * .985)], P = pal.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))), stops = [0, .38, .72, 1];
+ const lo = lohi ? lohi[0] : Ls[Math.floor(Ls.length * .02)], hi = lohi ? lohi[1] : Ls[Math.floor(Ls.length * .985)], P = pal.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))), stops = [0, .38, .72, 1];
  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; let t = (.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2] - lo) / Math.max(1, hi - lo); t = Math.max(0, Math.min(1, t)); let k = 0; while (k < stops.length - 2 && t > stops[k + 1]) k++;
   const u = (t - stops[k]) / (stops[k + 1] - stops[k]); for (let c = 0; c < 3; c++) d[i + c] = Math.round(P[k][c] + (P[k + 1][c] - P[k][c]) * u); }
- ox.putImageData(D, 0, 0); return o; }
+ ox.putImageData(D, 0, 0); o.lohi = [lo, hi]; return o; }
 
 /* ---------- Werkzeuge im Studio (Kategorie Haare) ---------- */
 /* Haare sauber ausschneiden: aus dem KI-Bild neu (ersetzt die Ebene), mit Rückgängig */
@@ -196,14 +198,20 @@ function haarSymmetrieAchse(cv, seite, cx) { const W = cv.width, H = cv.height, 
 /* Haarfarbe: immer von derselben Grundlage aus (wiederholtes Umfärben verschlechtert nichts) */
 function haarFarbeWerkzeug(k) { const V = ST.vor, f = HAARFARBEN[k]; if (!V || !f) return; adjFest(); snapshot();
  if (!V.haarBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.ebene, 0, 0); V.haarBasis = b; }
- const n = haarFaerben(V.haarBasis, f.p), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(n, 0, 0); V.haarFarbe = k; toast('Haarfarbe: ' + f.n); draw(); paintTools(); sicherungBald(); }
+ const n = haarFaerben(V.haarBasis, f.p), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(n, 0, 0); V.haarFarbe = k;
+ if (V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) {   /* gemalte Unterlage färbt sich mit (gleicher Helligkeitsbereich wie die Haare) */
+  if (!V.unterBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.unter, 0, 0); V.unterBasis = b; }
+  const u = haarFaerben(V.unterBasis, f.p, n.lohi), ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(u, 0, 0); } toast('Haarfarbe: ' + f.n); draw(); paintTools(); sicherungBald(); }
 /* Alle Grundfarben als eigene Entwürfe (Varianten) speichern */
 async function haarVarianten() { const p = ST.cur, V = ST.vor; if (!p || !V) return; p.name = ($('e-name') || {}).value ?? p.name; adjFest();
- const basis = (p.name || 'Frisur').trim().replace(/\s+(Schwarz|Platinblond|Dunkelblond|Braun|Hellbraun|Rot|Weiß|Pink|Lila|Blau)$/i, '') || 'Frisur', keys = ['schwarz', 'platinblond', 'dunkelblond', 'braun'];
+ const basis = (p.name || 'Frisur').trim().replace(/\s+(Schwarz|Platinblond|Dunkelblond|Braun|Hellbraun|Rot|Weiß|Pink|Lila|Blau|Grün|Gelb)$/i, '') || 'Frisur', keys = ['schwarz', 'platinblond', 'dunkelblond', 'braun'];
  if (!confirm(`Vier Entwürfe speichern: „${basis}“ in ${keys.map(k => HAARFARBEN[k].n).join(', ')}?`)) return;
  const grund = V.haarBasis || V.ebene; let ki = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = FIG.W; kc.height = FIG.H; kc.getContext('2d').drawImage(kiBild() || V.genImg, 0, 0); ki = await STORE.saveImg(kc.toDataURL('image/jpeg', .9)); }
  toast('Varianten werden gespeichert …'); let n = 0;
- for (const k of keys) { const img = await STORE.saveImg(haarFaerben(grund, HAARFARBEN[k].p).toDataURL('image/png')), now = Date.now();
+ const ub = V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter) ? (V.unterBasis || V.unter) : null;
+ for (const k of keys) { const t = haarFaerben(grund, HAARFARBEN[k].p), u = ub ? haarFaerben(ub, HAARFARBEN[k].p, t.lohi) : null;   /* gemalte Unterlage mitfärben und zusammensetzen */
+  const eb = u || V.teilUnten ? ebenenBild({ebene: t, unter: u, teilUnten: V.teilUnten}, ST.g) : t;
+  const img = await STORE.saveImg(eb.toDataURL('image/png')), now = Date.now();
   const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: `${basis} ${HAARFARBEN[k].n}`, refs: [], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: now,
    versions: [{id: uid('v'), img, ki, off: null, ts: now, seed: V.seed || 0, g: ST.g, k: ST.k, sub: ST.sub, ok: true}]};
   try { await STORE.saveProject(q); ST.projects.push(q); n++; } catch (e) { toast('Speichern hat nicht geklappt: ' + (e.message || e)); break; } }
