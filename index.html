@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='801da2e6b0f2';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='c6ade9b78f03';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8188,18 +8188,19 @@ const AV2_VIEWS = {
 };
 const SV2 = {d:{}, url:{}, busy:{}, fail:{}, ready:false, unsub:null, t:0};
 /* Ebene eines freigegebenen Teils (shopv2/<pid>/c/<i>, Data-URL in Stücken): erst vom Gerät (Firestore-Zwischenspeicher), dann vom Server; danach als Blob-URL */
-async function sv2Load(pid){ if (SV2.url[pid] || SV2.busy[pid] || !social || (SV2.fail[pid] && Date.now() - SV2.fail[pid] < 60000)) return; SV2.busy[pid] = true;
-  try { const ref = social.db.collection('shopv2').doc(pid), n = +(SV2.d[pid]?.n || 0); let q = null;
-    try { q = await ref.collection('c').get({source:'cache'}); } catch {}
+async function sv2Load(pid){ const key = pid + '@' + (SV2.d[pid]?.ts || 0); if (SV2.url[key] || SV2.busy[pid] || !social || (SV2.fail[pid] && Date.now() - SV2.fail[pid] < 60000)) return; SV2.busy[pid] = true;
+  try { const ref = social.db.collection('shopv2').doc(pid), n = +(SV2.d[pid]?.n || 0), lk = 'nf-sv2t:' + pid; let q = null, same = false;
+    try { same = localStorage.getItem(lk) === key; } catch {} /* neu veröffentlicht (anderes ts) = vom Server holen */
+    if (same) try { q = await ref.collection('c').get({source:'cache'}); } catch {}
     if (!q || !n || q.size < n) q = await ref.collection('c').get();
     const parts = q.docs.slice().sort((a, b) => +a.id - +b.id).map(d => d.data().d || ''), s = parts.join('');
     if (!s.startsWith('data:image/')) throw new Error('leer');
     const m = /^data:(image\/[a-z]+);base64,/.exec(s), bin = atob(s.slice(m[0].length)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
-    SV2.url[pid] = URL.createObjectURL(new Blob([a], {type:m[1]})); av2Soon(); }
+    SV2.url[key] = URL.createObjectURL(new Blob([a], {type:m[1]})); try { localStorage.setItem(lk, key); } catch {} av2Soon(); }
   catch (e) { SV2.fail[pid] = Date.now(); console.warn('shopv2', pid, e?.code || e?.message); }
   SV2.busy[pid] = false; }
 let AV2T = 0; function av2Soon(){ clearTimeout(AV2T); AV2T = setTimeout(() => { if (typeof softRender === 'function') softRender(); }, 60); }
-const sv2Url = pid => { if (SV2.url[pid]) return SV2.url[pid]; sv2Load(pid); return ''; };
+const sv2Url = pid => { const u = SV2.url[pid + '@' + (SV2.d[pid]?.ts || 0)]; if (u) return u; sv2Load(pid); return ''; }; /* je Veröffentlichung (ts) eigene Ebene, damit Neu-Veröffentlichtes sofort bei allen ankommt */
 /* Ebenen eines Outfits: welche Teile getragen werden, je Figur das passende Studio-Teil (Frau/Mann über paar), Reihenfolge z aus dem Studio */
 function av2Layers(o, g){ const L = [], add = id => { const i = item(id); if (!i || !i.v2) return; const pid = i.v2[g]; if (pid) L.push([i.kz || 50, pid]); };
   for (const k of ['top', 'bottom', 'jacket', 'shoes', 'back', 'front']) if (typeof o[k] === 'string') add(o[k]);

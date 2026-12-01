@@ -190,32 +190,38 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
   ${vthumbs.length ? `<label>Versionen</label><div class="refs">${(p.versions || []).map((v, i) => `<div class="ref${ST.showV === v.id ? ' sel' : ''}" data-vers="${v.id}"><img alt="" src="${vthumbs[i]}"></div>`).join('')}</div>` : ''}
   ${(V || ST.showV) && fk ? '<button class="btn" data-act="png">Als PNG herunterladen</button>' : ''}
   ${(V || ST.showV) && katOf(p.k) && !katOf(p.k).raum && !fk ? `<button class="btn" data-act="xfer">Auf ${p.g === 'frau' ? 'Mann' : 'Frau'} übertragen</button>` : ''}
-  ${ST.showV && !V ? '<button class="btn" data-act="editv">Diese Version bearbeiten</button>' + (fk ? '' : shopHTML(p)) : ''}
+  ${ST.showV && !V ? '<button class="btn" data-act="editv">Diese Version bearbeiten</button>' : ''}
+  ${shopOk(p) && (V || (p.versions || []).length) ? shopHTML(p) : ''}
   <div class="row"><button class="btn" data-act="save">Speichern</button><button class="btn" data-act="close">Zurück</button><button class="btn red" data-act="del">Löschen</button></div>`;
 }
 /* ---------- Shop-Übergabe ---------- */
 const PREIS = {gesicht: 120, haare: 300, kopf: 200, oberteil: 250, kleid: 350, jacke: 350, unterteil: 250, schuhe: 220, acc: 150, tasche: 200, schmuck: 120, moebel: 300};
+/* Veröffentlichen (Inaya 01.12.2026: „auf Veröffentlichen drücken und es landet automatisch im Shop“): offenes Teil wird erst als Version gespeichert,
+   sonst gilt die angezeigte bzw. die neueste Version. Landet sofort in Noctibat (shopv2 + Preis in site/prices). Gesicht und Möbel gehen noch nicht. */
+const shopOk = p => { const k = katOf(p.k); return !!k && !k.frei && !k.raum && p.k !== 'gesicht'; };
+const pubVersion = p => (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).at(-1);
 function shopHTML(p) {
- const sh = p.shop || {}, v = (p.versions || []).find(x => x.id === ST.showV), frei = sh.status === 'freigegeben';
+ const sh = p.shop || {}, V = ST.vor, v = V ? {ok: !V.checks.some(c => c.hart && !c.ok)} : pubVersion(p), frei = sh.status === 'freigegeben';
  return `<div class="shopbox"><h2>Für den Shop</h2>
   <label>Preis in Nocti-Coins<input type="text" inputmode="numeric" id="e-preis" value="${esc(sh.preis ?? PREIS[p.k] ?? 200)}"></label>
-  <p class="note">${frei ? `Freigegeben am ${new Date(sh.ts).toLocaleDateString('de-DE')} (Version ${(p.versions || []).findIndex(x => x.id === sh.version) + 1}). Es erscheint, sobald die neuen Avatare in Noctibat eingebaut sind.` : 'Noch nicht freigegeben. Erst nach deiner Freigabe ist das Teil für den Shop sichtbar.'}</p>
+  <p class="note">${frei ? `Im Shop seit ${new Date(sh.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'})} (Version ${(p.versions || []).findIndex(x => x.id === sh.version) + 1}, ${sh.preis} Coins). Mit „Neu veröffentlichen“ ersetzt du es durch ${V ? 'den jetzigen Stand' : 'die gezeigte Version'} und den Preis oben.` : `Noch nicht im Shop. „Im Shop veröffentlichen“ stellt ${V ? 'den jetzigen Stand' : 'die ' + (ST.showV ? 'gezeigte' : 'neueste') + ' Version'} sofort in die Mall.`}</p>
   ${v && v.ok === false ? '<p class="note" style="color:#ff9a9a">Diese Version hat Prüffehler und kann nicht freigegeben werden.</p>' : ''}
-  <div class="row"><button class="btn" data-act="publish"${!v || v.ok === false || !p.name.trim() ? ' disabled' : ''}>${frei ? 'Diese Version freigeben' : 'Freigeben'}</button>${frei ? '<button class="btn red" data-act="unpublish">Zurückziehen</button>' : ''}</div>
-  ${!p.name.trim() ? '<p class="note">Zum Freigeben braucht das Teil einen Namen.</p>' : ''}</div>`;
+  <div class="row"><button class="go" data-act="publish"${!v || v.ok === false || !p.name.trim() ? ' disabled' : ''}>${frei ? 'Neu veröffentlichen' : 'Im Shop veröffentlichen'}</button>${frei ? '<button class="btn red" data-act="unpublish">Aus dem Shop nehmen</button>' : ''}</div>
+  ${!p.name.trim() ? '<p class="note">Zum Veröffentlichen braucht das Teil oben einen Namen.</p>' : ''}</div>`;
 }
 async function publishCur() {
- const p = ST.cur, v = (p.versions || []).find(x => x.id === ST.showV); if (!v || v.ok === false) return;
- p.name = $('e-name').value.trim(); const preis = Math.max(0, Math.min(100000, parseInt($('e-preis').value, 10) || 0));
- if (!p.name) return toast('Bitte zuerst einen Namen eintragen.');
- if (!confirm(`„${p.name}“ für ${preis} Nocti-Coins freigeben?`)) return;
+ const p = ST.cur; p.name = $('e-name').value.trim(); const preis = Math.max(1, Math.min(100000, parseInt($('e-preis').value, 10) || 0));
+ if (!p.name) return toast('Bitte zuerst oben einen Namen eintragen.');
+ if (!confirm(`„${p.name}“ für ${preis} Nocti-Coins im Shop veröffentlichen?`)) return;
+ if (ST.vor) { await keepVersion(true); if (ST.vor) return; } /* offenes Teil zuerst als Version speichern */
+ const v = pubVersion(p); if (!v || v.ok === false) return toast('Diese Version hat Prüffehler und kann nicht veröffentlicht werden.');
  const layer = await STORE.loadImg(v.img), thumb = await versThumb({...v, g: p.g, k: p.k, sub: p.sub});
  try { await STORE.publish({id: p.id, name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: p.paar || null, preis, thumb}, layer);
-  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now()}; p.status = 'freigegeben'; await saveCur(true); toast('Freigegeben'); }
- catch (e) { toast('Freigeben hat nicht geklappt: ' + (e.message || e)); }
+  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now()}; p.status = 'freigegeben'; await saveCur(true); toast('Ist jetzt im Shop'); }
+ catch (e) { toast('Veröffentlichen hat nicht geklappt: ' + (e.message || e)); }
  paintPanel();
 }
-async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop zurückziehen?')) return; await STORE.unpublish(p.id); p.shop = {...(p.shop || {}), status: null}; p.status = 'entwurf'; await saveCur(true); toast('Zurückgezogen'); paintPanel(); }
+async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop nehmen? Wer es schon gekauft hat, behält es im Inventar, sieht es aber nicht mehr.')) return; await STORE.unpublish(p.id); p.shop = {...(p.shop || {}), status: null}; p.status = 'entwurf'; await saveCur(true); toast('Aus dem Shop genommen'); paintPanel(); }
 
 /* Frau ↔ Mann: aktuelle Ebene auf die andere Figur übertragen, als eigener Entwurf (gekoppelt über paar) */
 /* Auf Mann/Frau übertragen (Inaya 30.11.2026: „1:1 übertragen, dann rücke ich es zurecht; neu generieren nur, wenn es nicht klappt“):
@@ -468,7 +474,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23118c1fb';
+const STUDIO_BUILD = 'a2311cc334';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
