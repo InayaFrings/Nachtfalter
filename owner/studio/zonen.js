@@ -16,7 +16,7 @@ const BODY = {   /* v3 (30.11.2026, Inayas „Zwillingsfiguren“): neu gemessen
 
 /* Kategorien wie im Noctibat-Shop (TABS, BOTTOM_SUB, Gesicht-Unterreiter). z = Ebenen-Reihenfolge, hinten = Teil liegt hinter der Figur */
 const KATS = [
- {k: 'gesicht', n: 'Gesicht', subs: [['augen', 'Augen'], ['brauen', 'Augenbrauen'], ['lippen', 'Lippen'], ['makeup', 'Make-up'], ['bart', 'Bart']], z: 30},
+ {k: 'gesicht', n: 'Gesicht', subs: [['augen', 'Augen'], ['lippen', 'Lippen'], ['makeup', 'Make-up'], ['bart', 'Bart']], z: 30}, /* v1128 (Inaya): keine Augenbrauen mehr */
  {k: 'haare', n: 'Haare', z: 80, hinten: true},                 /* Frisur samt Pony in einem (Inaya 30.11.2026: kein eigener Reiter Pony) */
  {k: 'kopf', n: 'Kopfbedeckung', z: 90},
  {k: 'oberteil', n: 'Oberteile', z: 50},
