@@ -110,8 +110,36 @@ function haarSchnitt(genImg, g, opt = {}) {
  { const d = ox.getImageData(0, 0, W, H), dd = d.data, seen = new Uint8Array(N); for (let i = 0; i < N; i++) { if (seen[i] || dd[i * 4 + 3] < 20) continue; const st = [i], comp = []; seen[i] = 1;
    while (st.length) { const j = st.pop(); comp.push(j); const x = j % W; for (const n of [j - 1, j + 1, j - W, j + W]) { if (n < 0 || n >= N || seen[n] || dd[n * 4 + 3] < 20) continue; if (Math.abs(n % W - x) > 1) continue; seen[n] = 1; st.push(n); } }
    if (comp.length < 500) comp.forEach(j => dd[j * 4 + 3] = 0); } ox.putImageData(d, 0, 0); }
+ if (opt.anlegen !== false) haarAnlegen(ebene, g);   /* keine Lücken zwischen Haar und Kopf/Körper */
  haarRand(ebene, opt.matte ? FD : null);
  return {ebene, info: {hue: Math.round(hue), bunt, sMed: +sMed.toFixed(2)}};
+}
+/* Anlegen an Kopf und Körper (Inaya 01.12.2026: „an jeder Stelle vom Kopf und vom Körper direkt sitzen, keine Lücken“):
+   Zeile für Zeile und auf jeder Seite: hängt neben der Figur Haar (höchstens max px entfernt), wird der Spalt bis an die Figur (2 px darunter) gefüllt.
+   So füllt sich nur, wo auf dieser Seite wirklich Haar hängt; unter dem Ende der Frisur wächst nichts nach. Farbe: die Haarfarbe daneben
+   (ohne Umrisslinie), über ±8 Zeilen geglättet, zur Figur hin bis 28 % dunkler wie Haar, das dahinter liegt. Gibt die Zahl gefüllter Bildpunkte zurück. */
+function haarAnlegen(cv, g, max = 80) {
+ const W = FIG.W, H = FIG.H, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, FD = ST.figData[g].data, src = new Uint8ClampedArray(d);
+ const hair = i => src[i * 4 + 3] > 128, fig = i => FD[i * 4 + 3] > 128, L = [], R = [];
+ for (let y = 0; y < H; y++) { const o = y * W; let fl = -1, fr = -1;
+  for (let xx = 0; xx < W; xx++) if (fig(o + xx)) { if (fl < 0) fl = xx; fr = xx; }
+  if (fl < 0) continue;
+  /* nächstes Haar neben der Figur (mindestens 3 px breit, keine Krümel) */
+  for (let xx = fl - 1, run = 0; xx >= Math.max(0, fl - max - 3); xx--) { if (hair(o + xx)) { if (++run >= 3) { const xh = xx + 2; if (fl - xh - 1 > 0) L.push({y, xh, a: xh + 1, b: Math.min(fr, fl + 2)}); break; } } else run = 0; }
+  for (let xx = fr + 1, run = 0; xx <= Math.min(W - 1, fr + max + 3); xx++) { if (hair(o + xx)) { if (++run >= 3) { const xh = xx - 2; if (xh - fr - 1 > 0) R.push({y, xh, a: Math.max(fl, fr - 2), b: xh - 1}); break; } } else run = 0; }
+ }
+ let n = 0;
+ for (const [Z, dir] of [[L, 1], [R, -1]]) {
+  /* Haarfarbe neben dem Spalt (3 … 16 px ins Haar, ohne Umrisslinie), danach über ±8 Zeilen geglättet: keine Streifen, keine Treppen */
+  for (const z of Z) { let r = 0, gg = 0, b = 0, m = 0; for (let k = 3; k <= 16; k++) { const X = z.xh - dir * k; if (X < 0 || X >= W) break; const q = (z.y * W + X) * 4; if (src[q + 3] < 200) continue; r += src[q]; gg += src[q + 1]; b += src[q + 2]; m++; }
+   if (!m) { const q = (z.y * W + z.xh) * 4; r = src[q]; gg = src[q + 1]; b = src[q + 2]; m = 1; } z.c = [r / m, gg / m, b / m]; }
+  const byY = new Map(Z.map(z => [z.y, z]));
+  for (const z of Z) { const s = [0, 0, 0]; let m = 0; for (let k = -8; k <= 8; k++) { const o = byY.get(z.y + k); if (!o) continue; for (let c = 0; c < 3; c++) s[c] += o.c[c]; m++; } z.s = s.map(v => v / m); }
+  for (const z of Z) { const x0 = dir > 0 ? z.xh + 1 : z.b, x1 = dir > 0 ? z.b : z.xh - 1, w = x1 - x0 + 1;
+   for (let X = x0; X <= x1; X++) { const i = (z.y * W + X) * 4; if (d[i + 3] > 250) continue; const k = dir > 0 ? X - z.xh : z.xh - X, t = 1 - .28 * Math.min(1, k / Math.max(10, w));
+    d[i] = z.s[0] * t; d[i + 1] = z.s[1] * t; d[i + 2] = z.s[2] * t; d[i + 3] = 255; n++; } }
+ }
+ x.putImageData(D, 0, 0); return n;
 }
 /* runde Morphologie über Weichzeichnen: 'dil' = wachsen, 'ero' = schrumpfen um r px */
 function haarMorph(A, r, mode) { const W = FIG.W, H = FIG.H, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', {willReadFrequently: true}), D = x.createImageData(W, H);
