@@ -198,8 +198,8 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
 /* ---------- Shop-Übergabe ---------- */
 const PREIS = {gesicht: 120, haare: 300, kopf: 200, oberteil: 250, kleid: 350, jacke: 350, unterteil: 250, schuhe: 220, acc: 150, tasche: 200, schmuck: 120, moebel: 300};
 /* Veröffentlichen (Inaya 01.12.2026: „auf Veröffentlichen drücken und es landet automatisch im Shop“): offenes Teil wird erst als Version gespeichert,
-   sonst gilt die angezeigte bzw. die neueste Version. Landet sofort in Noctibat (shopv2 + Preis in site/prices). Gesicht und Möbel gehen noch nicht. */
-const shopOk = p => { const k = katOf(p.k); return !!k && !k.frei && !k.raum && p.k !== 'gesicht'; };
+   sonst gilt die angezeigte bzw. die neueste Version. Landet sofort in Noctibat (shopv2 + Preis in site/prices). Möbel gehen noch nicht. */
+const shopOk = p => { const k = katOf(p.k); return !!k && !k.frei && !k.raum; };   /* seit 01.12.2026 auch Gesichtsteile (Augen, Augenbrauen, Lippen, Make-up, Bart) */
 const pubVersion = p => (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).at(-1);
 function shopHTML(p) {
  const sh = p.shop || {}, V = ST.vor, v = V ? {ok: !V.checks.some(c => c.hart && !c.ok)} : pubVersion(p), frei = sh.status === 'freigegeben';
@@ -495,7 +495,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2314caa7b';
+const STUDIO_BUILD = 'a231644893';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
