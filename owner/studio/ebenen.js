@@ -74,7 +74,7 @@ function paintLay() {
  const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Unter den Avatar schieben'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '', 'teil');
  const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`, 'fig');
  const unterRow = row('unter', 'Unterlage', 'unter dem Avatar: Lücken zumalen', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter');
- el.innerHTML = `<div class="lbar"><span class="lhd">Ebenen</span><button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button></div>
+ el.innerHTML = `<div class="lbar"><span class="lhd">Ebenen</span>${document.body.classList.contains('vollbild') ? `<button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button>` : `<button class="pill ico" data-voll="1" title="Arbeitsbereich groß: ganzer Bildschirm" aria-label="Arbeitsbereich groß">${svgI('voll')}</button>`}</div>
   ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) : teilRow}
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}`;
@@ -96,10 +96,10 @@ function vbSetzen(on) {
  ST.view = null; paintLay(); paintTools(); draw(); if (typeof paintKats === 'function') paintKats();
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('vollbild')) { /* Esc am PC: Arbeitsbereich bleibt groß, nur ohne Browser-Vollbild */ } setTimeout(() => { ST.view = null; draw(); }, 60); });
-addEventListener('resize', () => { if (document.body.classList.contains('vollbild')) { ST.view = null; draw(); } });
+addEventListener('resize', () => { ST.view = null; draw(); });
 /* Leiste nach jedem Zeichnen der Werkzeuge mit aktualisieren */
 { const pt = paintTools; paintTools = function () { pt.apply(this, arguments); const el = $('tools'), L = $('stageL');   /* Zurück/Vor oben links im Bild (Inaya 01.12.2026), Größe im Vollbild oben mittig */
   if (L) { L.innerHTML = ''; if (!el.hidden) el.querySelectorAll('[data-tool-undo],[data-tool-redo],[data-zundo],[data-zredo]').forEach(b => L.append(b)); L.hidden = !L.children.length; }
-  const g = $('wz-size'); if (g) g.closest('label').classList.add('gr');
-  if (document.body.classList.contains('vollbild')) paintLay(); }; }
+  const M = $('stageM'); if (M) { M.innerHTML = ''; const g = !el.hidden && $('wz-size'); if (g) M.append(g.closest('label')); }   /* Pinselgröße oben mittig im Bild */
+  paintLay(); }; }
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.lop; if (!k) return; LAYO[k] = +e.target.value; document.querySelectorAll(`[data-lopn="${k}"]`).forEach(n => n.textContent = LAYO[k] + ' %'); draw(); });

@@ -864,7 +864,7 @@ function paintTools() {
   + (kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : '')
   + ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten') + ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')
   + ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')
-  + (typeof HAARFARBEN !== 'undefined' && !document.body.classList.contains('vollbild') ? grp(ST.k === 'haare' ? 'Haarfarbe' : 'Farbe') + `<span class="hfrow" role="group" aria-label="Farbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Farbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>` : '')
+  + (false && typeof HAARFARBEN !== 'undefined' ? grp(ST.k === 'haare' ? 'Haarfarbe' : 'Farbe') + `<span class="hfrow" role="group" aria-label="Farbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Farbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>` : '')
   + grp('Speichern') + ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen') + (ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : '');
 }
 document.addEventListener('click', ev => {

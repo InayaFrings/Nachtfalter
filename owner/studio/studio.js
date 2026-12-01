@@ -116,7 +116,7 @@ async function draw() {
 }
 function fit(box) {
  if (typeof topH === 'function') topH();                               /* Höhen fürs Querformat immer frisch messen */
- const st = $('stage'), vb = document.body.classList.contains('vollbild'), iL = vb && !$('tools').hidden ? $('tools').offsetWidth + 8 : 0, iR = vb ? ($('lay') || {}).offsetWidth || 0 : 0, sw = st.clientWidth - iL - iR, sh = st.clientHeight;
+ const st = $('stage'), iL = !$('tools').hidden ? $('tools').offsetWidth + 8 : 0, iR = ($('lay') || {}).offsetWidth || 0, sw = st.clientWidth - iL - iR, sh = st.clientHeight;
  let b = {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H};
  if (ST.fit === 'zone' && box) { const pad = 40; b = {x0: box.x0 - pad, y0: box.y0 - pad, x1: box.x1 + pad, y1: box.y1 + pad}; }
  const k = Math.min(sw / (b.x1 - b.x0), sh / (b.y1 - b.y0)), ox = iL + (sw - (b.x1 - b.x0) * k) / 2 - b.x0 * k, oy = (sh - (b.y1 - b.y0) * k) / 2 - b.y0 * k;
@@ -529,7 +529,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232b1f078';
+const STUDIO_BUILD = 'a232b4d9e1';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
