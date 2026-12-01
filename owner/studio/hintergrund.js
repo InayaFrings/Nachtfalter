@@ -28,7 +28,7 @@ async function hgEntfernen() {
   const m = await hgMaske(src); snapshot(); if (!V.hgOrig) V.hgOrig = hgKopie(V.ebene);
   const ex = V.ebene.getContext('2d'), f = freiOf(ST.k);
   if (ST.k === 'haare' && !V.upl) {
-   const r = haarSchnitt(src, ST.g, m); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(r.ebene, 0, 0); V.haarBasis = null;
+   const r = haarSchnitt(src, ST.g, m); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(r.ebene, 0, 0); V.haarBasis = null; if (r.seite && typeof kiNeu === 'function') kiNeu(K => haarSymmetrieAchse(K, r.seite, symAchse(ST.g) || HAAR_CX));
   } else if (V.upl || f) {                                                /* hochgeladenes Bild bzw. freies Design: ganzes Bild freistellen */
    const D = ex.createImageData(FIG.W, FIG.H), d = D.data, A = m.matte, C = m.mfarbe;
    const s = document.createElement('canvas'); s.width = FIG.W; s.height = FIG.H; const sx = s.getContext('2d'); sx.drawImage(src, 0, 0, FIG.W, FIG.H); const O = sx.getImageData(0, 0, FIG.W, FIG.H).data;

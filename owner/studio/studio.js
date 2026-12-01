@@ -313,7 +313,7 @@ function teilAusKi(genImg, fig, opt = {}) {
  if (freiOf(ST.k)) return freiAusKi(genImg);
  const z = zoneFor(ST.g, ST.k, ST.sub);
  if (ST.k === 'haare' && typeof haarSchnitt === 'function' && !(opt.alt && opt.maske)) {   /* Haare: eigener sauberer Ausschnitt (haare.js), symmetrisch und am Kopf angelegt */
-  try { const r = haarSchnitt(genImg, ST.g, opt.haarM || {}); const checks = pruefe(fig, r.ebene, z, ST.k); return {H: {ebene: r.ebene}, checks}; } catch (e) { console.warn('haarSchnitt', e); } }
+  try { const r = haarSchnitt(genImg, ST.g, opt.haarM || {}); const checks = pruefe(fig, r.ebene, z, ST.k); return {H: {ebene: r.ebene, gen: r.seite ? haarKiSpiegel(genImg, r.seite, ST.g) : null}, checks}; } catch (e) { console.warn('haarSchnitt', e); } }
  const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
  const fremd = nurKategorie(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);   /* Sperre: nur Stücke, die zur Ebene gehören */
  aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
@@ -357,8 +357,8 @@ async function generate(opt = {}) {
   let genImg = await loadImg(r.img), ausr = null;
   if (!opt.alt && typeof kiAusgerichtet === 'function') { setBusy('KI-Bild wird an deinen Avatar angepasst …'); const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* Kopf/Körper der KI genau auf die Grundfigur (seit 01.12.2026) */
   if (ST.k === 'haare' && !opt.alt && typeof hgMaske === 'function') { setBusy('Haarkanten werden freigestellt …'); opt = {...opt, haarM: await hgMaske(genImg).catch(e => { console.warn('hgMaske', e); return null; })}; }   /* BiRefNet-Maske für die Außenkanten */
-  const {H, checks} = teilAusKi(genImg, fig, opt);
-  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: ausr ? null : (r.ki || null), ausr}; ST.show = H.ebene; ST.zone = false; paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); if (ausr) toast(ausr);   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
+  const {H, checks} = teilAusKi(genImg, fig, opt); if (H.gen) genImg = H.gen;   /* Haare: KI-Bild wie die Haare gespiegelt */
+  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: ausr || H.gen ? null : (r.ki || null), ausr, kiSym: H.gen ? 1 : 0}; ST.show = H.ebene; ST.zone = false; paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); if (ausr) toast(ausr);   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
  } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
@@ -446,7 +446,7 @@ $('f-ref').addEventListener('change', async e => {
    die letzten 30 (p.kis), ältere Entwürfe finden ihre KI-Bilder über die Aufträge (Feld p). */
 async function kiMerken(p, V, dataUrl) {
  try { const id = V.kiId || await STORE.saveImg(dataUrl.startsWith('data:') ? dataUrl : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })());
-  if (!V.ausr) V.kiId = id; p.kis = [{id, ts: Date.now()}, ...(p.kis || []).filter(k => k.id !== id)].slice(0, 30); await saveCur(true); } catch (e) { /* nicht schlimm */ }
+  if (!V.ausr && !V.kiSym) V.kiId = id; p.kis = [{id, ts: Date.now()}, ...(p.kis || []).filter(k => k.id !== id)].slice(0, 30); await saveCur(true); } catch (e) { /* nicht schlimm */ }
 }
 async function kiBilder(p) {
  const l = [...(p.kis || [])]; try { for (const j of await STORE.jobsVon(p.id)) if (j.result && !l.some(k => k.id === j.result)) l.push({id: j.result, ts: j.ts}); } catch (e) { /* lokal oder offline */ }
@@ -458,8 +458,8 @@ async function kiLaden(id) {
  const d = await STORE.loadImg(id); if (!d) return toast('Dieses KI-Bild ist nicht mehr da.');
  let genImg = await loadImg(d), ausr = null; if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g);
  if (!freiOf(ST.k) && typeof kiAusgerichtet === 'function') { const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* auch ältere KI-Bilder sitzen danach genau */
- const haarM = ST.k === 'haare' && typeof hgMaske === 'function' ? (toast('Haarkanten werden freigestellt …'), await hgMaske(genImg).catch(() => null)) : null, {H, checks, off} = teilAusKi(genImg, fig, haarM ? {haarM} : {});
- if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: ausr ? null : id, off: off || null, ausr}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; paintKats(); draw(); paintPanel(); sicherungBald();
+ const haarM = ST.k === 'haare' && typeof hgMaske === 'function' ? (toast('Haarkanten werden freigestellt …'), await hgMaske(genImg).catch(() => null)) : null, {H, checks, off} = teilAusKi(genImg, fig, haarM ? {haarM} : {}); if (H.gen) genImg = H.gen;
+ if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: ausr || H.gen ? null : id, off: off || null, ausr, kiSym: H.gen ? 1 : 0}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; paintKats(); draw(); paintPanel(); sicherungBald();
  toast(freiOf(ST.k) ? 'KI-Bild geladen und freigestellt.' : ausr ? 'KI-Bild geladen. ' + ausr : 'KI-Bild geladen. Mit „Objekt ausschneiden“ ganz freistellen, dann formen und speichern.');
 }
 /* ---------- Automatische Sicherung der ungespeicherten Arbeit (auf diesem Gerät, IndexedDB) ---------- */
@@ -547,7 +547,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232d2cffd';
+const STUDIO_BUILD = 'a232ddfe5a';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

@@ -95,7 +95,7 @@ function haarSchnitt(genImg, g, opt = {}) {
    if (!keep[i] && (a < .04 || !(S[i] > .08 || DK[i]))) continue;   /* außerhalb des Schnitts nur, was nach Haar aussieht */
    out[i * 4] = C[i * 4]; out[i * 4 + 1] = C[i * 4 + 1]; out[i * 4 + 2] = C[i * 4 + 2]; out[i * 4 + 3] = Math.round(a * 255); } }
  const ebene = document.createElement('canvas'); ebene.width = W; ebene.height = H; const ox = ebene.getContext('2d'); ox.putImageData(new ImageData(out, W, H), 0, 0);
- if (opt.sym !== false) haarSymmetrie(ebene, opt.seite);
+ const symSeite = opt.sym !== false ? haarSymmetrie(ebene, opt.seite, g) : null;
  /* 4. Anlegen: die Glatze oberhalb des natürlichen Haaransatzes ist ganz bedeckt; fehlt dort Haar, kommt die Farbe vom nächsten Haar in derselben Zeile
     (nie Haut aus dem KI-Bild, sonst stünden auf dunkler Haut helle Flecken) */
  { const d = ox.getImageData(0, 0, W, H), dd = d.data, scalp = opt.ansatz || Math.round(B.kopfOben + (B.brauen - B.kopfOben) * .5);
@@ -114,7 +114,7 @@ function haarSchnitt(genImg, g, opt = {}) {
    if (comp.length < 500) comp.forEach(j => dd[j * 4 + 3] = 0); } ox.putImageData(d, 0, 0); }
  if (opt.anlegen) haarAnlegen(ebene, g);   /* automatisch füllen nur auf Wunsch; Inaya malt Lücken lieber selbst auf der Unterlage (ebenen.js) */
  haarRand(ebene, opt.matte ? FD : null);
- return {ebene, info: {hue: Math.round(hue), bunt, sMed: +sMed.toFixed(2)}};
+ return {ebene, seite: symSeite, info: {hue: Math.round(hue), bunt, sMed: +sMed.toFixed(2)}};
 }
 /* Anlegen an Kopf und Körper (Inaya 01.12.2026: „an jeder Stelle vom Kopf und vom Körper direkt sitzen, keine Lücken“):
    Zeile für Zeile und auf jeder Seite: hängt neben der Figur Haar (höchstens max px entfernt), wird der Spalt bis an die Figur (2 px darunter) gefüllt.
@@ -157,11 +157,11 @@ function haarLoecher(M, W, H, max, EM, K, FDd) { const seen = new Uint8Array(W *
   if (K && FDd) { let gleich = 0; for (const j of comp) { const d0 = Math.abs(K[j * 4] - FDd[j * 4]) + Math.abs(K[j * 4 + 1] - FDd[j * 4 + 1]) + Math.abs(K[j * 4 + 2] - FDd[j * 4 + 2]); if (FDd[j * 4 + 3] > 200 && d0 < 34) gleich++; } if (gleich > comp.length * .5) continue; }   /* die KI zeigt dort die unveränderte Haut der Figur (Glanzlichter im Haar werden dagegen gefüllt) */
   comp.forEach(j => M[j] = 1); } }
 /* Spiegeln an der Kopfmitte: seite 'l' (Betrachter links ist Vorlage), 'r', sonst die Hälfte mit mehr Haar; an der Mitte 8 px weich überblendet */
-function haarSymmetrie(cv, seite) { const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, src = new Uint8ClampedArray(d);
- if (!seite) { let l = 0, r = 0; for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) if (src[(y * W + xx) * 4 + 3] > 128) { if (xx < HAAR_CX) l++; else r++; } seite = l >= r ? 'l' : 'r'; }
- for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const m = Math.round(2 * HAAR_CX - xx); if (m < 0 || m >= W) continue; const i = (y * W + xx) * 4, j = (y * W + m) * 4;
-  const eigen = seite === 'l' ? xx < HAAR_CX : xx > HAAR_CX; if (eigen) continue; const t = Math.max(0, Math.min(1, (Math.abs(xx - HAAR_CX) - 0) / 8)) * .5 + .5;
-  for (let c = 0; c < 4; c++) d[i + c] = Math.round(src[j + c] * t + src[i + c] * (1 - t)); }
+function haarSymmetrie(cv, seite, g) { const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, src = new Uint8ClampedArray(d), A = g && typeof symAchse === 'function' ? symAchse(g) : null, ax = y => A ? A[y] : HAAR_CX;   /* Achse je Zeile aus der Figur */
+ if (!seite) { let l = 0, r = 0; for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) if (src[(y * W + xx) * 4 + 3] > 128) { if (xx < ax(y)) l++; else r++; } seite = l >= r ? 'l' : 'r'; }
+ for (let y = 0; y < H; y++) { const C = ax(y); for (let xx = 0; xx < W; xx++) { const m = Math.round(2 * C - xx); if (m < 0 || m >= W) continue; const i = (y * W + xx) * 4, j = (y * W + m) * 4;
+  const eigen = seite === 'l' ? xx < C : xx > C; if (eigen) continue; const t = Math.max(0, Math.min(1, (Math.abs(xx - C) - 0) / 8)) * .5 + .5;
+  for (let c = 0; c < 4; c++) d[i + c] = Math.round(src[j + c] * t + src[i + c] * (1 - t)); } }
  x.putImageData(D, 0, 0); return seite; }
 /* Weicher Rand ohne hellen Saum: Randfarben aus dem Haar innen, Kante 1 px weich */
 function haarRand(cv, FDm) {   /* FDm: Figur; mit Hintergrund-Maske bleibt die weiche Kante dort, wo keine Figur ist, wie sie ist */ const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, a0 = new Uint8Array(W * H);
@@ -192,15 +192,27 @@ function haarFaerben(cv, pal, ref) { const W = cv.width, H = cv.height, o = docu
 /* Haare sauber ausschneiden: aus dem KI-Bild neu (ersetzt die Ebene), mit Rückgängig */
 async function haarWerkzeug() { const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.'); adjFest();
  const src = kiBild() || V.genImg, hm = typeof hgMaske === 'function' ? await hgMaske(src).catch(() => null) : null; snapshot();
- try { const r = haarSchnitt(src, ST.g, hm || {}), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(r.ebene, 0, 0); V.haarBasis = null; zoneMitwachsen(); toast('Haare sauber ausgeschnitten, symmetrisch und am Kopf angelegt'); }
+ try { const r = haarSchnitt(src, ST.g, hm || {}), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(r.ebene, 0, 0); V.haarBasis = null; if (r.seite) kiNeu(K => haarSymmetrieAchse(K, r.seite, symAchse(ST.g) || HAAR_CX)); zoneMitwachsen(); toast('Haare sauber ausgeschnitten, symmetrisch und am Kopf angelegt'); }
  catch (e) { WZ.undo.pop(); toast('Ging nicht: ' + (e.message || e)); } draw(); paintTools(); sicherungBald(); }
 /* Symmetrisch: eine Hälfte an der Mitte spiegeln (Kopf-Teile an der Kopfmitte, sonst an der Körpermitte) */
 function symWerkzeug(seite) { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const kopf = ['haare', 'kopf', 'gesicht'].includes(ST.k);
- const cx = kopf ? HAAR_CX : BODY[ST.g].cx; haarSymmetrieAchse(V.ebene, seite, cx);
+ const cx = symAchse(ST.g) || (kopf ? HAAR_CX : BODY[ST.g].cx); haarSymmetrieAchse(V.ebene, seite, cx);
  if (V.genImg && typeof kiNeu === 'function') kiNeu(K => haarSymmetrieAchse(K, seite, cx));   /* KI-Bild genauso spiegeln, sonst holt der KI-Bild-Pinsel die falsche Seite */
  V.haarBasis = null; zoneMitwachsen(); toast(seite === 'l' ? 'Linke Hälfte auf rechts gespiegelt' : 'Rechte Hälfte auf links gespiegelt'); draw(); paintTools(); sicherungBald(); }
-function haarSymmetrieAchse(cv, seite, cx) { const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, src = new Uint8ClampedArray(d);
- for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const m = Math.round(2 * cx - xx); if (m < 0 || m >= W) continue; const eigen = seite === 'l' ? xx < cx : xx > cx; if (eigen) continue; const i = (y * W + xx) * 4, j = (y * W + m) * 4, t = Math.min(1, Math.abs(xx - cx) / 8) * .5 + .5;
+/* KI-Bild genauso spiegeln wie die Haare (sonst holt der KI-Bild-Pinsel die andere Seite zurück); gibt ein neues Canvas zurück */
+function haarKiSpiegel(img, seite, g) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(img, 0, 0, FIG.W, FIG.H); haarSymmetrieAchse(c, seite, symAchse(g) || HAAR_CX); return c; }
+/* Spiegelachse je Bildzeile aus der Figur selbst (Inaya 01.12.2026: nach „Symmetrisch“ lag das Haar rechts weiter vom Arm weg als links).
+   Die Grundfiguren stehen leicht schräg: Mitte am Kopf x 373, an den Armen 382, an den Beinen 393. Eine feste Achse durch den Kopf
+   verschob das Gespiegelte an den Armen um rund 17 px. Jetzt: Mitte zwischen linkem und rechtem Rand der Figur je Zeile, über ±30 Zeilen geglättet. */
+const SYMA = {};
+function symAchse(g) { const D = ST.figData && ST.figData[g]; if (!D) return null; if (SYMA[g] && SYMA[g]._d === D) return SYMA[g];
+ const W = FIG.W, H = FIG.H, d = D.data, raw = new Float32Array(H).fill(NaN);
+ for (let y = 0; y < H; y++) { let L = -1, R = -1; for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 128) { if (L < 0) L = x; R = x; } if (L >= 0 && R - L > 20) raw[y] = (L + R) / 2; }
+ let last = NaN; for (let y = 0; y < H; y++) { if (isNaN(raw[y])) raw[y] = last; else last = raw[y]; } last = NaN; for (let y = H - 1; y >= 0; y--) { if (isNaN(raw[y])) raw[y] = last; else last = raw[y]; }
+ if (isNaN(raw[0])) return null; const A = new Float32Array(H), r = 30; for (let y = 0; y < H; y++) { let s = 0, n = 0; for (let k = Math.max(0, y - r); k <= Math.min(H - 1, y + r); k++) { s += raw[k]; n++; } A[y] = s / n; }
+ A._d = D; return SYMA[g] = A; }
+function haarSymmetrieAchse(cv, seite, cx0) { const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, src = new Uint8ClampedArray(d);
+ for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const cx = typeof cx0 === 'number' ? cx0 : cx0[y], m = Math.round(2 * cx - xx); if (m < 0 || m >= W) continue; const eigen = seite === 'l' ? xx < cx : xx > cx; if (eigen) continue; const i = (y * W + xx) * 4, j = (y * W + m) * 4, t = Math.min(1, Math.abs(xx - cx) / 8) * .5 + .5;
   for (let c = 0; c < 4; c++) d[i + c] = Math.round(src[j + c] * t + src[i + c] * (1 - t)); }
  x.putImageData(D, 0, 0); }
 /* Haarfarbe: immer von derselben Grundlage aus (wiederholtes Umfärben verschlechtert nichts) */
