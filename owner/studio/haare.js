@@ -196,7 +196,8 @@ async function haarWerkzeug() { const V = ST.vor; if (!V || !V.genImg) return to
  catch (e) { WZ.undo.pop(); toast('Ging nicht: ' + (e.message || e)); } draw(); paintTools(); sicherungBald(); }
 /* Symmetrisch: eine Hälfte an der Mitte spiegeln (Kopf-Teile an der Kopfmitte, sonst an der Körpermitte) */
 function symWerkzeug(seite) { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const kopf = ['haare', 'kopf', 'gesicht'].includes(ST.k);
- haarSymmetrieAchse(V.ebene, seite, kopf ? HAAR_CX : BODY[ST.g].cx);
+ const cx = kopf ? HAAR_CX : BODY[ST.g].cx; haarSymmetrieAchse(V.ebene, seite, cx);
+ if (V.genImg && typeof kiNeu === 'function') kiNeu(K => haarSymmetrieAchse(K, seite, cx));   /* KI-Bild genauso spiegeln, sonst holt der KI-Bild-Pinsel die falsche Seite */
  V.haarBasis = null; zoneMitwachsen(); toast(seite === 'l' ? 'Linke Hälfte auf rechts gespiegelt' : 'Rechte Hälfte auf links gespiegelt'); draw(); paintTools(); sicherungBald(); }
 function haarSymmetrieAchse(cv, seite, cx) { const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, src = new Uint8ClampedArray(d);
  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const m = Math.round(2 * cx - xx); if (m < 0 || m >= W) continue; const eigen = seite === 'l' ? xx < cx : xx > cx; if (eigen) continue; const i = (y * W + xx) * 4, j = (y * W + m) * 4, t = Math.min(1, Math.abs(xx - cx) / 8) * .5 + .5;

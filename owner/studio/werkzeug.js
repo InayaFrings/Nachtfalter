@@ -522,7 +522,7 @@ function dab(x0, y0, x1, y1) {
   if (WZ.tool === 'radier') { e.globalCompositeOperation = 'destination-out'; e.fillStyle = '#000'; e.fillRect(x - r, y - r, 2 * r, 2 * r); }
   else if (WZ.tool === 'stift') { e.fillStyle = STIFT.farbe; e.fillRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); }   /* Stift: deckend in der gewählten Farbe */
   else if (WZ.tool === 'zurueck') { const q = quelle(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }
-  else if (WZ.tool === 'original') { const q = kiBild(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }   /* alles genau wie im KI-Bild */   /* nur Stoff darüberlegen, nichts löschen */
+  else if (WZ.tool === 'original') { const q = kiPinselQuelle(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }   /* alles genau wie im KI-Bild */   /* nur Stoff darüberlegen, nichts löschen */
   e.restore();
  }
 }
@@ -973,6 +973,18 @@ function lab(r, g, b) { const f = v => { v /= 255; return v <= .04045 ? v / 12.9
    Wird nur eine Auswahl verschoben, vergrößert, gespiegelt oder kopiert, passiert dasselbe mit dem KI-Bild an dieser Stelle (Auswahl + 12 px Rand,
    damit Strähnenspitzen und Kanten mitkommen). Das Ergebnis wird das neue KI-Bild des Entwurfs (V.genImg, Verschiebung V.off wieder 0),
    Rückgängig stellt das alte wieder her (s.gi in snapshot). Wird das ganze Teil verschoben, wandert wie bisher das ganze KI-Bild (V.off). */
+/* KI-Bild-Pinsel nach dem Umfärben (Inaya 01.12.2026): wurde das ganze Teil umgefärbt, malt der Pinsel das KI-Bild in derselben Farbe zurück
+   (gleiche Zuordnung Helligkeit → Farbe, V.haarLut). Haut (warm) und heller Hintergrund des KI-Bilds bleiben, wie sie sind. */
+function kiPinselQuelle() {
+ const V = ST.vor, b = kiBild(); if (!b || !V.haarFarbe || !V.haarLut || typeof haarFaerben !== 'function' || !HAARFARBEN[V.haarFarbe]) return b;
+ if (V.kiFarbCv && V.kiFarbCv._b === b && V.kiFarbCv._f === V.haarFarbe && V.kiFarbCv._l === V.haarLut) return V.kiFarbCv;
+ const c = haarFaerben(b, HAARFARBEN[V.haarFarbe].p, V.haarLut), x = c.getContext('2d'), D = x.getImageData(0, 0, FIG.W, FIG.H), d = D.data, o = b.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data;
+ const F = ST.figData && ST.figData[ST.g] ? ST.figData[ST.g].data : null;   /* wo das KI-Bild noch die Figur zeigt (Haut, Shorts) oder hellen Hintergrund: Originalfarbe */
+ for (let i = 0; i < d.length; i += 4) { const r = o[i], g = o[i + 1], bl = o[i + 2], l = .299 * r + .587 * g + .114 * bl;
+  const figGleich = F && F[i + 3] > 200 && Math.abs(F[i] - r) + Math.abs(F[i + 1] - g) + Math.abs(F[i + 2] - bl) < 42, hg = (!F || F[i + 3] < 30) && l > 225 && Math.max(r, g, bl) - Math.min(r, g, bl) < 16;
+  if (figGleich || hg) { d[i] = r; d[i + 1] = g; d[i + 2] = bl; } }
+ x.putImageData(D, 0, 0); c._b = b; c._f = V.haarFarbe; c._l = V.haarLut; return V.kiFarbCv = c;
+}
 function kiNeu(f) { const V = ST.vor, k = kiBild(); if (!k) return; const K = document.createElement('canvas'); K.width = FIG.W; K.height = FIG.H; K.getContext('2d').drawImage(k, 0, 0); f(K);
  V.genImg = K; V.off = null; V.kiCv = K; V.geist = V.quelle = null; V.kiId = null; V.hgM = null; }
 function kiStueckMaske(m) { const r = typeof haarMorph === 'function' ? haarMorph(m, 12, 'dil') : m, k = kiBild(), P = document.createElement('canvas'); P.width = FIG.W; P.height = FIG.H; const px = P.getContext('2d'); px.drawImage(k, 0, 0);
