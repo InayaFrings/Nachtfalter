@@ -97,8 +97,9 @@ async function draw() {
   cx.fillStyle = karo(); cx.fillRect(0, 0, FIG.W, FIG.H);
  }
  if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
- const LV = typeof LAYV !== 'undefined' ? LAYV : {teil: true, unter: true}, LO = typeof LAYO !== 'undefined' ? LAYO : {teil: 100, fig: 100, unter: 100}, V0 = ST.vor, ga = k => { cx.globalAlpha = LO[k] / 100; };
+ const LV = typeof LAYV !== 'undefined' ? LAYV : {teil: true, unter: true}, LO = typeof LAYO !== 'undefined' ? LAYO : {teil: 100, fig: 100, unter: 100, ki: 100}, V0 = ST.vor, ga = k => { cx.globalAlpha = LO[k] / 100; };
  const UNb = V0 ? (V0.tausch ? V0.ebene : V0.unter) : null, TEb = V0 && V0.tausch && V0.unter ? V0.unter : ST.show;   /* bei gewählter Unterlage sind die Canvas getauscht (ebenen.js) */
+ if (V0 && V0.genImg && LV.ki && !ST.zone && typeof kiBild === 'function') { const kb = kiBild(); if (kb) { ga('ki'); cx.drawImage(kb, 0, 0); cx.globalAlpha = 1; } }   /* Ebene „KI-Bild“ ganz unten (ebenen.js), mit Verschiebung wie das Teil */
  if (UNb && LV.unter && !ST.zone) { ga('unter'); cx.drawImage(UNb, 0, 0); cx.globalAlpha = 1; }           /* Ebene „Unterlage“ unter dem Avatar (ebenen.js) */
  if (V0 && V0.teilUnten && TEb && LV.teil) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }          /* Teil unter den Avatar geschoben */
  if (!ST.figAus) { ga('fig'); cx.drawImage(img, 0, 0); cx.globalAlpha = 1; }
@@ -599,7 +600,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2331fbba9';
+const STUDIO_BUILD = 'a233733170';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

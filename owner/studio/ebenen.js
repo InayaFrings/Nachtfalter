@@ -6,8 +6,8 @@
    können muss: was unter dem Avatar liegt, zählt nur dort, wo der Avatar durchsichtig ist (genau das, was man im Studio sieht).
    Teil und Unterlage werden zusätzlich getrennt in der Version gemerkt (v.teil, v.unter), damit „Diese Version bearbeiten“ wieder Ebenen hat. */
 const STIFT = {farbe: (() => { try { return localStorage.getItem('nf-studio-stift') || '#4a2c17'; } catch (e) { return '#4a2c17'; } })()};
-const LAYV = {teil: true, unter: true};   /* sichtbar */
-const LAYO = {teil: 100, fig: 100, unter: 100};   /* Deckkraft je Ebene, nur zum Ansehen beim Arbeiten (Inaya 01.12.2026: Teil runterstellen, um die Linien des Körpers zu sehen); gespeichert wird immer voll */
+const LAYV = {teil: true, unter: true, ki: (() => { try { return localStorage.getItem('nf-studio-kiv') !== '0'; } catch (e) { return true; } })()};   /* sichtbar; ki = KI-Bild als unterste Ebene (Inaya 01.12.2026), gemerkt in localStorage */
+const LAYO = {teil: 100, fig: 100, unter: 100, ki: 100};   /* Deckkraft je Ebene, nur zum Ansehen beim Arbeiten (Inaya 01.12.2026: Teil runterstellen, um die Linien des Körpers zu sehen); gespeichert wird immer voll */
 ST.lay = 'teil';
 Object.assign(ICO, {
  stift: '<path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/>',
@@ -84,8 +84,9 @@ function paintLay() {
  const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Unter den Avatar schieben'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '', 'teil');
  const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`, 'fig');
  const unterRow = ST.k === 'haare' ? row('unter', 'Hinterhaare', 'hinter dem Körper, in Noctibat liegt Kleidung davor', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter') : row('unter', 'Unterlage', 'hinter dem Avatar, in Noctibat liegt Kleidung davor', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter');
+ const kiRow = V && V.genImg && !V.raum ? row('', 'KI-Bild', 'so hat die KI es gemalt, nur zum Ansehen', false, eyeBtn('ki', LAYV.ki), `<span class="lk lock">${svgI('schloss')}</span>`, 'ki') : '';
  const H = `<div class="lbar"><span class="lhd">Ebenen</span>${document.body.classList.contains('vollbild') ? `<button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button>` : `<button class="pill ico" data-voll="1" title="Arbeitsbereich groß: ganzer Bildschirm" aria-label="Arbeitsbereich groß">${svgI('voll')}</button>`}</div>
-  ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) : teilRow}
+  ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) + kiRow : teilRow + kiRow}
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}`;
  if (LAYDRAG) { LAYPEND = 1; return; }   /* während ein Regler gezogen wird, nichts austauschen (sonst reißt der Finger ab) */
@@ -97,7 +98,7 @@ document.addEventListener('click', e => {
  if (t.id === 'b-voll') return vbSetzen(!document.body.classList.contains('vollbild'));
  if (t.dataset.voll) return vbSetzen(t.dataset.voll === '1');
  if (t.dataset.unterWeg) { if (!ST.vor || !layOk()) return; if (!confirm((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' ganz leeren?')) return; snapshot(); layCv('unter').getContext('2d').clearRect(0, 0, FIG.W, FIG.H); nachBearbeiten(); draw(); paintTools(); return toast('Geleert (Zurück holt es wieder)'); }
- if (t.dataset.lv) { e.stopPropagation(); const k = t.dataset.lv; if (k === 'fig') ST.figAus = !ST.figAus; else LAYV[k] = !LAYV[k]; draw(); paintLay(); if (typeof paintKats === 'function') paintKats(); return; }
+ if (t.dataset.lv) { e.stopPropagation(); const k = t.dataset.lv; if (k === 'fig') ST.figAus = !ST.figAus; else LAYV[k] = !LAYV[k]; if (k === 'ki') try { localStorage.setItem('nf-studio-kiv', LAYV.ki ? '1' : '0'); } catch (e) {} draw(); paintLay(); if (typeof paintKats === 'function') paintKats(); return; }
  if (t.dataset.lmove) { e.stopPropagation(); ST.vor.teilUnten = !ST.vor.teilUnten; toast(ST.vor.teilUnten ? 'Teil liegt jetzt unter dem Avatar' : 'Teil liegt wieder über dem Avatar'); draw(); paintLay(); sicherungBald(); return; }
  if (t.dataset.lsel) { if (!layOk() && t.dataset.lsel === 'unter') return; if (typeof adjFest === 'function') adjFest(); ST.lay = t.dataset.lsel; laySync(); if (ST.lay === 'unter') { LAYV.unter = true; toast((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' gewählt: alle Werkzeuge wirken jetzt auf diese Ebene'); } paintTools(); paintLay(); draw(); }
 });
