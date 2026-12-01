@@ -370,6 +370,10 @@ service cloud.firestore {
         // v945: Premium-Monatsteil: genau die Einträge aus site/abo.p[<JJJJMM>] für den laufenden Monat (UTC)
         || (N().op.t == 'abomp' && premOk() && N().op.m is string && N().op.m == string(request.time.year() * 100 + request.time.month())
           && invAdded(get(/databases/$(database)/documents/site/abo).data.p[N().op.m]) && N().diff(W()).affectedKeys().hasOnly(['inv', 'op'])));
+      // v1124: ein Teil aus der eigenen Garderobe löschen (Mülleimer): genau ein Eintrag verschwindet aus inv, sonst ändert sich nichts, keine Coins zurück
+      allow update: if me(uid) && N().op is map && N().op.t == 'drop' && N().op.i is string && N().op.i in W().inv
+        && N().inv.diff(W().inv).removedKeys() == [N().op.i].toSet() && N().inv.diff(W().inv).addedKeys().size() == 0 && N().inv.diff(W().inv).changedKeys().size() == 0
+        && N().diff(W()).affectedKeys().hasOnly(['inv', 'op']);
       // Owner (Inaya) kann einzelnen Mitgliedern Coins schenken (Einstellungen → Nur für dich als Owner), höchstens 10.000 auf einmal
       allow update: if isOwner() && N().op is map && N().op.t == 'grant' && N().op.n is int && N().op.n > 0 && N().op.n <= 10000
         && N().c == W().c + N().op.n && N().diff(W()).affectedKeys().hasOnly(['c', 'op']);
