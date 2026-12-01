@@ -98,7 +98,8 @@ function vbSetzen(on) {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('vollbild')) { /* Esc am PC: Arbeitsbereich bleibt groß, nur ohne Browser-Vollbild */ } setTimeout(() => { ST.view = null; draw(); }, 60); });
 addEventListener('resize', () => { if (document.body.classList.contains('vollbild')) { ST.view = null; draw(); } });
 /* Leiste nach jedem Zeichnen der Werkzeuge mit aktualisieren */
-{ const pt = paintTools; paintTools = function () { pt.apply(this, arguments); const el = $('tools');   /* Zurück/Vor und Größe fürs Vollbild markieren (oben links bzw. oben mittig) */
-  el.querySelectorAll('[data-tool-undo],[data-tool-redo],[data-zundo],[data-zredo]').forEach(b => b.classList.add('ur')); const g = $('wz-size'); if (g) g.closest('label').classList.add('gr');
+{ const pt = paintTools; paintTools = function () { pt.apply(this, arguments); const el = $('tools'), L = $('stageL');   /* Zurück/Vor oben links im Bild (Inaya 01.12.2026), Größe im Vollbild oben mittig */
+  if (L) { L.innerHTML = ''; if (!el.hidden) el.querySelectorAll('[data-tool-undo],[data-tool-redo],[data-zundo],[data-zredo]').forEach(b => L.append(b)); L.hidden = !L.children.length; }
+  const g = $('wz-size'); if (g) g.closest('label').classList.add('gr');
   if (document.body.classList.contains('vollbild')) paintLay(); }; }
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.lop; if (!k) return; LAYO[k] = +e.target.value; document.querySelectorAll(`[data-lopn="${k}"]`).forEach(n => n.textContent = LAYO[k] + ' %'); draw(); });
