@@ -896,6 +896,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1160 (Inaya): Anmeldung, Schritt Avatar: „Mädchen oder Junge“ passt ohne Scrollen auf den Bildschirm (`.obfigpg`, Figuren `clamp(120px, 100dvh − 470px, 330px)`). Danach ist der Avatar-Schritt dieselbe Seite wie Garderobe und Mall (`creatorAV2`, Hülle `.obwear2` statt `.obwear`, damit die Garderoben-CSS greift): Spiegel, alle Symbol-Reiter inkl. Hautfarbe, Teile-Reihe, Ebenen-Pfeile, unten fest „Zurück“/„Weiter zu deiner Seite“ (`.obfoot2`), kein Scrollen. Angeboten werden alle Studio-Teile für die Figur und Haut-/Augenfarben. Was man dort anzieht, ist das gratis Startoutfit (Inaya): `ncKeep` übernimmt seit v1160 auch Studio-Teile (`v2_…`) einmal je Konto ins Inventar.
 
+- Seit v1161 (Inaya): Bei der Anmeldung ist „Demnächst verfügbar“ so groß wie in der Mall (`fixFit` setzt die Höhe jetzt auch in `.obwear2`, nach dem Zeichnen der Anmeldung). Septum der Claude-Piercings = Inayas Hufeisen wie gezeichnet (Ring oben, Spitzen unten), 14 px breit an der Nase.
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.
