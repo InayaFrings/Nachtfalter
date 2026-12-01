@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='147e3e4876a7';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='8048da690d17';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4077,6 +4077,7 @@ body.lvfon{overflow:hidden}
 .bk .rbitem .rbmini{overflow:hidden}
 .bk .lbno{position:absolute;left:0;right:0;bottom:-17px;text-align:center;font:600 10.5px/14px var(--f-display);font-style:normal;letter-spacing:.12em;color:#4a4044;pointer-events:none}
 .bk .bk1 .rbitem{transform:rotate(-1.2deg)}
+.bk .bk1 .look{margin:0 auto;max-width:170px;transform:rotate(-1.2deg)}.bk .bkpg.r .bk1 .look{transform:rotate(1.2deg)} /* v1147: im Lookbuch ein Look je Seite (Inaya) */
 .bk .bkpg.r .bk1 .rbitem{transform:rotate(1.2deg)}
 .bknav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:12px;font:600 12px/1 var(--f-display);letter-spacing:.12em;color:#cfc9d2}
 .bkb{width:40px;height:40px;border-radius:50%;border:1px solid #5d5660;background:#1c181e;color:#f2f0ec;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0 0 3px}
@@ -15081,7 +15082,7 @@ function lookModal(u, own){
   const L = u.looks || [];
   return `<div class="modal lbmodal" role="dialog" aria-modal="true" aria-label="Lookbuch"><div class="card modal-card lbcard">
     <div class="lbhead"><span class="lbico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5Q8 4 12 6Q16 4 20 5.5V19Q16 17.6 12 19.4Q8 17.6 4 19Z"/><path d="M12 6V19.4"/><path d="M7 9H9.6M7 12H9.6M14.4 9H17M14.4 12H17"/></svg></span><h2 class="ch-h">${own ? 'Dein Lookbuch' : 'Lookbuch von ' + esc(u.name)}</h2><button type="button" class="btn ghost lbx" data-act="lb-close" aria-label="Schließen">✕</button></div>
-    ${own ? albumHTML(u) : bookHTML('lb', L.length, i => `<div class="look" style="background:${esc(L[i].bg || '#26262b')}">${avatar(L[i].outfit, 'full', '', true)}<em class="lbno">${i + 1}</em></div>`, 4, 'Noch keine Looks gespeichert.')}
+    ${own ? albumHTML(u) : bookHTML('lb', L.length, i => `<div class="look" style="background:${esc(L[i].bg || '#26262b')}">${avatar(L[i].outfit, 'full', '', true)}<em class="lbno">${i + 1}</em></div>`, 2, 'Noch keine Looks gespeichert.')}
   </div></div>`;
 }
 const LOOK_MAX = 30;
@@ -15089,7 +15090,7 @@ function albumHTML(u){
   const L = u.looks || [];
   const sel = lookSel != null && L[lookSel] ? L[lookSel] : null;
   return `<div class="album" id="album">${limHead('looks', L.length, 'Looks')}
-    ${bookHTML('lb', L.length, i => `<button type="button" class="look ${i === lookSel ? 'on' : ''}" data-act="look-sel" data-i="${i}" style="background:${esc(L[i].bg || '#26262b')}" aria-label="Look ${i + 1}">${avatar(L[i].outfit, 'full', '', true)}<em class="lbno">${i + 1}</em></button>`, 4, 'Noch leer. Wenn dir ein Look gefällt, tipp in der Garderobe auf „Look speichern“.')}
+    ${bookHTML('lb', L.length, i => `<button type="button" class="look ${i === lookSel ? 'on' : ''}" data-act="look-sel" data-i="${i}" style="background:${esc(L[i].bg || '#26262b')}" aria-label="Look ${i + 1}">${avatar(L[i].outfit, 'full', '', true)}<em class="lbno">${i + 1}</em></button>`, 2, 'Noch leer. Wenn dir ein Look gefällt, tipp in der Garderobe auf „Look speichern“.')}
 
     ${sel ? `<div class="lookctl"><fieldset class="opt"><legend class="lbl">Hintergrund</legend><div class="swatches">${BG_COLORS.map(([c, l]) => `<button type="button" class="sw" style="background:${c}" data-act="look-bg" data-v="${c}" aria-pressed="${sel.bg === c}" title="${l}" aria-label="Hintergrund ${l}"></button>`).join('')}<input type="button" data-ctype="color" class="cpick lookpick" value="${/^#[0-9a-f]{6}$/i.test(sel.bg || '') ? sel.bg : '#26262b'}" title="Eigene Farbe" aria-label="Eigene Hintergrundfarbe"></div></fieldset>
       <div class="row"><button type="button" class="btn" data-act="look-wear">Diesen Look anziehen</button><button type="button" class="btn ghost" data-act="look-del">Aus dem Album löschen</button></div></div>` : ''}
