@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='dd23c45098f2';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='6aca1c6bfc37';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4935,10 +4935,12 @@ form.vhold>.vrhold{position:relative;z-index:1}
 /* v1110: Avatar v2 (neue Grundfiguren) */
 svg.av2{display:block}
 .obwear .wardrobe > .card:not(.mirror-card){width:100%;justify-self:stretch;box-sizing:border-box}
-.av2ton{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-.av2t{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;min-width:0}
+.av2tw{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;margin-top:10px}
+.av2ton{display:grid;grid-template-columns:repeat(4,minmax(0,72px));gap:8px;max-width:100%}
+.av2ton.av2aug{grid-template-columns:repeat(4,minmax(0,96px))} /* v1117: Hautfarben und Augenfarben nebeneinander, wenn Platz ist, sonst untereinander */
+.av2t{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;min-width:0}
 .av2t[aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 1px currentColor}
-.av2tp{display:block;width:100%;aspect-ratio:470/600}.av2tp svg{width:100%;height:100%}
+.av2tp{display:block;width:100%;aspect-ratio:1}.av2tp svg{width:100%;height:100%}
 .av2aug .av2tp{aspect-ratio:210/100}
 </style>
 
@@ -8193,7 +8195,7 @@ const av2Fig = (g, ton) => ton && ton !== 'blass' && AV2_TONE.some(([k]) => k ==
 const AV2_AUGE = [['grau', 'Grau'], ['blau', 'Blau'], ['gruen', 'Grün'], ['braun', 'Braun']];
 const av2Auge = (g, a) => a && a !== 'grau' && AV2_AUGE.some(([k]) => k === a) ? (av2Pub(`_auge_${g === 'm' ? 'mann' : 'frau'}_${a}`) || `/pwa/av2/auge-${g === 'm' ? 'mann' : 'frau'}-${a}.webp?v=1`) : '';
 const av2AugeHTML = (o, act) => `<div class="av2ton av2aug">${AV2_AUGE.map(([v, l]) => `<button type="button" class="av2t" data-act="${act}" data-k="auge" data-v="${v}" aria-pressed="${(o.auge || 'grau') === v}" aria-label="${l}"><span class="av2tp">${av2SVG({body:o.body, ton:o.ton, auge:v}, 'augen')}</span></button>`).join('')}</div>`;
-const av2TonHTML = (o, act) => `<div class="av2ton">${AV2_TONE.map(([v, l]) => `<button type="button" class="av2t" data-act="${act}" data-k="ton" data-v="${v}" aria-pressed="${(o.ton || 'blass') === v}" aria-label="${l}"><span class="av2tp">${av2SVG({body:o.body, ton:v}, 'bust')}</span></button>`).join('')}</div>`; /* v1114 (Inaya): nur die Bilder, kein Text */
+const av2TonHTML = (o, act) => `<div class="av2ton">${AV2_TONE.map(([v, l]) => `<button type="button" class="av2t" data-act="${act}" data-k="ton" data-v="${v}" aria-pressed="${(o.ton || 'blass') === v}" aria-label="${l}"><span class="av2tp">${av2SVG({body:o.body, ton:v, auge:o.auge}, 'head')}</span></button>`).join('')}</div>`; /* v1114 (Inaya): nur die Bilder, kein Text */
 const AV2_TINT = false; /* v1113 (Inaya): Klamotten lassen sich nicht mehr umfärben, sie veröffentlicht Farbvarianten als eigene Teile. Code bleibt. */
 /* Umfärben der Studio-Teile (v1112, Inaya: „Farbe der Artikel weiterhin im Shop ändern“): o.v2c = {<artikel>:'#farbe'}. SVG-Filter wie beim Begleiter:
    Helligkeit → Farbe, die mittlere Helligkeit des Teils (SV2.med) wird genau die gewählte Farbe, dunkler bleibt dunkler, heller wird heller (Licht und Schatten bleiben). */
@@ -9442,8 +9444,8 @@ function curColor(cat, o){ // aktuelle Farbe für den kleinen Punkt am Knopf
 }
 function colorPanel(cat, o, act){
   if (cat === 'body') return `<fieldset class="opt"><legend class="lbl">Körper</legend><div class="chips">${[['w','Mädchen'],['m','Junge']].map(([v,l]) =>
-      `<button type="button" data-act="${act}" data-k="body" data-v="${v}" aria-pressed="${(o.body === 'm' ? 'm' : 'w') === v}">${l}</button>`).join('')}</div><p class="note" style="margin:6px 0 0">Danach richtet sich die Figur.</p></fieldset>`
-    + (AV2 ? av2TonHTML(o, act) + av2AugeHTML(o, act) : withPick(swatches('skin','Hautfarbe',SKINS,o.skin || SKINS[0][0],act), 'skin', o.skin, act) + withPick(swatches('eyes','Augen',EYES,o.eyes || 'hohl',act), 'eyes', o.eyes, act)); /* v1110: die neuen Figuren haben feste Haut und Augen */ /* v735: eigene Augenfarbe wie bei der Haut (Inaya) */
+      `<button type="button" data-act="${act}" data-k="body" data-v="${v}" aria-pressed="${(o.body === 'm' ? 'm' : 'w') === v}">${l}</button>`).join('')}</div>${AV2 ? '' : '<p class="note" style="margin:6px 0 0">Danach richtet sich die Figur.</p>'}</fieldset>`
+    + (AV2 ? '<div class="av2tw">' + av2TonHTML(o, act) + av2AugeHTML(o, act) + '</div>' : withPick(swatches('skin','Hautfarbe',SKINS,o.skin || SKINS[0][0],act), 'skin', o.skin, act) + withPick(swatches('eyes','Augen',EYES,o.eyes || 'hohl',act), 'eyes', o.eyes, act)); /* v1110: die neuen Figuren haben feste Haut und Augen */ /* v735: eigene Augenfarbe wie bei der Haut (Inaya) */
   if (MULTI.includes(cat)) {
     const on = Object.keys(asObj(o[cat])).filter(k => cat !== 'jewel' || inSub(item(k) || {cat})), pal = cat === 'jewel' ? JEWELC : cat === 'legw' || cat === 'acc' ? CLOTHC.slice(1) : HAIRC;
     return on.length ? on.map(k => withPick(swatches(cat + '.' + k, 'Farbe: ' + (item(k)?.name || k), pal, o[cat][k], act), cat + '.' + k, o[cat][k], act) + sideChips(item(k), o, act)).join('') : cat === 'jewel' ? '<p class="note" style="margin:0">Zieh hier ein Teil an, dann erscheint oben die Farbauswahl dafür. Tipp Schmuck an, du kannst mehrere Teile gleichzeitig tragen. Jedes bekommt seine eigene Farbe.</p>' : cat === 'acc' ? '<p class="note" style="margin:0">Tipp Accessoires an, du kannst so viele tragen, wie du willst. Jedes bekommt seine eigene Farbe.</p>' : cat === 'legw' ? '<p class="note" style="margin:0">Tipp Strumpfhosen, Socken oder Stulpen an, du kannst sie auch kombinieren. Jedes Teil bekommt seine eigene Farbe.</p>' : '<p class="note" style="margin:0">Tipp Haarschmuck, Mützen oder Hüte an, du kannst mehrere gleichzeitig tragen. Jedes bekommt seine eigene Farbe.</p>';
@@ -23663,7 +23665,7 @@ const FIXSH = {}; { const fixTop = () => { if (!document.documentElement.classLi
 function fixFit(){ const de = document.documentElement, k = V.name + (V.name === 'room' ? roomMode : ''); if (!FIXPG()) { if (de.style.getPropertyValue('--fixsh')) de.style.removeProperty('--fixsh'); return; }
   const cur = FIXSH[k] || 0; if (de.style.getPropertyValue('--fixsh') !== cur + 'px') de.style.setProperty('--fixsh', cur + 'px');
   const nav = document.querySelector('.mobnav'); if (!nav || !nav.getClientRects().length) return; const top = nav.getBoundingClientRect().top;
-  const els = [...document.querySelectorAll('.main .shopgrid, .main .shopgrid + .hslbar')].filter(x => x.getClientRects().length && !x.hidden); if (!els.length) return;
+  const els = [...document.querySelectorAll('.main .shopgrid, .main .shopgrid + .hslbar, .main .av2tw')].filter(x => x.getClientRects().length && !x.hidden); if (!els.length) return;
   const over = Math.ceil(Math.max(...els.map(x => x.getBoundingClientRect().bottom)) + 8 - top);
   let nx = cur; if (over > 0) nx = cur + over; else if (over < -24 && cur > 0) nx = Math.max(0, cur + over + 12);
   if (nx !== cur) { FIXSH[k] = Math.min(nx, 400); de.style.setProperty('--fixsh', FIXSH[k] + 'px'); } }
