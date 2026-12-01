@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='2ae203f4d992';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='7a7f6df16e8a';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5189,7 +5189,7 @@ function mobWear(id){ // Handy wie Momio: Spiegel und Häkchen sofort, Vorschaub
    Ein Reiter = Abteilung c + Unter-Auswahl ts (topSub), bs (bottomSub), js (jewelSub); gezeigt wird nur, was Teile hat (has). Name nur als aria-label/title. */
 const TABI = {
   body:'<circle cx="12" cy="4.6" r="2.4"/><path d="M12 8.2c-3 0-4.6 1.6-4.6 4.2v3h2.1l.6 6h3.8l.6-6h2.1v-3c0-2.6-1.6-4.2-4.6-4.2z"/>',
-  kleid:'<path d="M9.2 2.5v3Q8 7.6 8.6 10L5 20.8Q12 22.6 19 20.8L15.4 10q.6-2.4-.6-4.5v-3"/><path d="M8.6 10q3.4 1.2 6.8 0"/><path d="M12 11v9.5" opacity=".45"/>',
+  kleid:'<path d="M9.2 2.4 8.6 6Q12 8.4 15.4 6l-.6-3.6"/><path d="M8.6 6v4.4L3.8 19.6q2 2 4.2.8 2 1.4 4 .2 2 1.2 4-.2 2.2 1.2 4.2-.8L15.4 10.4V6"/><path d="M8.6 10.4h6.8"/><path d="M12 10.4l-1.5-1v2zM12 10.4l1.5-1v2z" fill="currentColor"/><path d="M10.4 12.4 9 19.4M13.6 12.4l1.4 7" opacity=".5"/>',
   ober:'<path d="M8.6 3.5 4 6l-1.6 4 3.1 1.3 1-1.6v10.8h11v-10.8l1 1.6 3.1-1.3L20 6l-4.6-2.5Q12 6.2 8.6 3.5z"/>',
   jacke:'<path d="M8.3 3 4 5.6 2.6 20H6l.6-9.5V21h10.8V10.5L18 20h3.4L20 5.6 15.7 3"/><path d="M8.3 3 12 11.2 15.7 3"/><path d="M12 11.2V21"/><circle cx="13.4" cy="14" r=".7" fill="currentColor"/><circle cx="13.4" cy="17.5" r=".7" fill="currentColor"/>',
   hose:'<path d="M6.2 3h11.6l1.2 18h-5l-2-11-2 11H5z"/><path d="M6.1 6h11.8"/><path d="M12 6v4"/>',
@@ -5197,10 +5197,10 @@ const TABI = {
   strumpf:'<path d="M7 3h10v4.5l-1.4 11.2q.3 1.6 2.4 2.3H13l-.6-10.5-.8 0-.6 10.5H6q2.1-.7 2.4-2.3L7 7.5z"/><path d="M7 5.5h10"/><path d="M8.2 10.5l3 3M8.8 15l2.4 2.4M15.8 10.5l-3 3M15.2 15l-2.4 2.4" opacity=".5"/>',
   socke:'<path d="M8.6 3h6v9.2l3.6 3.4a2.6 2.6 0 0 1-3.6 3.8l-5.4-5Q8.6 13.8 8.6 13z"/><path d="M8.6 6.2h6"/><path d="M15.6 16.4l1.5-1.4" opacity=".55"/>',
   ok:'<path d="M8.8 2h5.4v12.6l3.9 3.4a2.4 2.4 0 0 1-3.3 3.5l-5.3-4.7q-.7-.6-.7-1.5z"/><path d="M8.8 4.6h5.4M8.8 7.6h5.4M8.8 10.6h5.4"/>',
-  bstulpe:'<path d="M7.6 3.5Q12 5 16.4 3.5l-1 17Q12 22 8.6 20.5z"/><path d="M8 7.2q4 1.2 8 0M8.2 10.8q3.8 1.2 7.6 0M8.4 14.4q3.6 1.2 7.2 0M8.5 17.8q3.5 1.1 7 0" opacity=".6"/>',
+  bstulpe:'<path d="M10.2 2v5M13.8 2v5"/><path d="M8.4 7q1.8 1 3.6 0 1.8 1 3.6 0v11.6q-1.8 1-3.6 0-1.8 1-3.6 0z"/><path d="M8.4 10.6q1.8.9 3.6 0 1.8.9 3.6 0M8.4 14.4q1.8.9 3.6 0 1.8.9 3.6 0" opacity=".6"/><path d="M10.2 19.2v.9q0 1-1.5 1.2-1.3.2-1.3 1.1h8.4v-1.6l-.2-1.6"/>',
   shoes:'<path d="M6.5 2.5h6.6v10.6l5.4 3.1q2.6 1.4 2.6 3.8H4.5V14z"/><path d="M4.5 17.6h16.4"/><path d="M13.1 5.6h-3M13.1 8.6h-3M13.1 11.6h-3" opacity=".65"/>',
   hacc:'<path d="M2.8 16.6q9.2 3.8 18.4 0"/><path d="M7.4 16.9V5.6q4.6-1.8 9.2 0v11.3"/><path d="M7.4 12.8q4.6 1.4 9.2 0"/>',
-  back:'<path fill="currentColor" fill-rule="evenodd" stroke-width="1" d="M3.4 21.2Q5.6 17 5.3 11 5.2 2.8 12 2.8t6.7 8.2q-.3 6 1.9 10.2h-4.4q-1-2.2-1.2-4.6Q13.6 17.8 12 17.8t-3 -1.2q-.2 2.4-1.2 4.6zM12 6.6c-2.4 0-3.9 2.2-3.9 4.9s1.5 4.9 3.9 4.9 3.9-2.2 3.9-4.9-1.5-4.9-3.9-4.9z"/>',
+  back:'<path d="M12 2.6C7 2.6 4.8 6 4.8 10.6q0 6.2-1.8 10.6h5.4V17M12 2.6c5 0 7.2 3.4 7.2 8q0 6.2 1.8 10.6h-5.4V17"/><ellipse cx="12" cy="11.6" rx="4" ry="5.2"/><path d="M7.9 9.4l1.3-1.8 1 1.6 1.2-1.9 1.2 1.9 1.2-1.9 1 1.6 1.3-1.6"/>',
   front:'<circle cx="12" cy="12.4" r="8.2"/><path d="M4 11q.8-6.8 8-6.8t8 6.8q-1.9-1.4-3.5-.9l-1.1-2.2-1.1 2.6-2.3-2.6-2.3 2.6-1.1-2.6-1.1 2.2Q5.9 9.6 4 11z" fill="currentColor"/>',
   eyeform:'<path d="M2.4 12q9.6-9.8 19.2 0-9.6 9.8-19.2 0z"/><circle cx="12" cy="12" r="3.3"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
   brows:'<path d="M2.8 11.6q4.2-4.6 8.4-2.2M12.8 9.4q4.2-2.4 8.4 2.2" stroke-width="2.6"/><path d="M5 16.4q2.6-1.6 5.2 0M13.8 16.4q2.6-1.6 5.2 0" opacity=".55"/>',
@@ -5220,7 +5220,7 @@ const TABI = {
 const AV2_TABS = [{c:'top', ts:'kleid', l:'Kleider', i:'kleid'}, {c:'top', ts:'ober', l:'Oberteile', i:'ober'}, {c:'jacket', l:'Jacken', i:'jacke'},
   {c:'bottom', bs:'rock', l:'Röcke', i:'rock'}, {c:'bottom', bs:'hose', l:'Hosen', i:'hose'}, {c:'legw', bs:'strumpf', l:'Strumpfhosen', i:'strumpf'}, {c:'legw', bs:'socke', l:'Socken', i:'socke'},
   {c:'legw', bs:'ok', l:'Overknees', i:'ok'}, {c:'legw', bs:'bstulpe', l:'Beinstulpen', i:'bstulpe'}, {c:'shoes', l:'Schuhe', i:'shoes'}, {c:'hacc', l:'Kopfbedeckung', i:'hacc'},
-  {c:'back', l:'Haare', i:'back'}, {c:'front', l:'Pony', i:'front'}, {c:'eyeform', l:'Augen', i:'eyeform'}, {c:'brows', l:'Augenbrauen', i:'brows'}, {c:'lips', l:'Lippen', i:'lips'},
+  {c:'back', l:'Haare', i:'back'}, /* v1125: kein Pony-Reiter mehr, Frisur samt Pony steckt in Haare */ {c:'eyeform', l:'Augen', i:'eyeform'}, {c:'brows', l:'Augenbrauen', i:'brows'}, {c:'lips', l:'Lippen', i:'lips'},
   {c:'face', l:'Make-up', i:'face'}, {c:'beard', l:'Bart', i:'beard'}, {c:'acc', ts:'zub', l:'Accessoires', i:'zub'}, {c:'acc', ts:'tasche', l:'Taschen', i:'tasche'},
   ...JEWEL_SUB.map(([k, l]) => ({c:'jewel', js:k, l, i:k}))];
 const tabIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${TABI[k] || ''}</svg>`;
