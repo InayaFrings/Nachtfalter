@@ -106,7 +106,7 @@ async function draw() {
  if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
  if (TEb && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
- if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone && (typeof rahmenAn !== 'function' || rahmenAn())) cx.drawImage(selBild(), 0, 0);   /* beim Anordnen nur beim Berühren getönt */
+ if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone && (typeof rahmenAn !== 'function' || rahmenAn()) && WZ.stroke !== 'rot2') cx.drawImage(selBild(), 0, 0);   /* beim Anordnen nur beim Berühren getönt */
  if (typeof lassoMalen === 'function' && ST.vor && !ST.zone) lassoMalen(cx);              /* Lasso beim Ziehen */
  if (typeof anordnenMalen === 'function' && !ST.zone) anordnenMalen(cx);                /* Rahmen mit Ecken der Auswahl (Baukasten) */
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
@@ -601,7 +601,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a233f567ba';
+const STUDIO_BUILD = 'a2340bb20c';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

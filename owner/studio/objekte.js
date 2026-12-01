@@ -43,7 +43,7 @@ async function galEinfuegen(id) {
  WZ.sel = selAusBild(x => { x.imageSmoothingQuality = 'high'; x.drawImage(o, x0, y0, w, h); }); WZ.selMode = null; WZ.tool = 'anordnen'; rahmenKurz();
  if (typeof zoneMitwachsen === 'function') zoneMitwachsen();
  ST.vor.checks = pruefe(ST.fig[ST.g], ST.vor.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k); nachBearbeiten(); paintTools(); draw(); await paintPanel();
- toast(`„${p.name || 'Objekt'}“ eingefügt: ziehen = verschieben; kurz antippen zeigt die Ecken zum Größer- und Kleinerziehen`);
+ toast(`„${p.name || 'Objekt'}“ eingefügt: ziehen = verschieben; kurz antippen zeigt die Ecken (größer/kleiner) und oben den Griff zum Drehen`);
 }
 document.addEventListener('click', e => {
  const t = e.target.closest('[data-gal],[data-galx],[data-galid]'); if (!t) { if (e.target.id === 'galov') galZu(); return; }
