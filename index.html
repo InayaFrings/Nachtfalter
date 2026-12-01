@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='9eb4b561b3bc';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='5327965f36ae';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4952,6 +4952,9 @@ svg.av2{display:block}
 .item .idel{position:absolute;left:5px;bottom:4px;z-index:3;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#0a0a0bcc;color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer}
 .item .idel svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .item .idel:hover,.item .idel:focus-visible{background:#3a1218;border-color:#ff8a98;color:#ff8a98}
+.item .igft{position:absolute;right:5px;bottom:4px;z-index:3;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#0a0a0bcc;color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer}
+.item .igft svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.item .igft:hover,.item .igft:focus-visible{background:var(--fg);color:var(--ink)}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -5144,7 +5147,7 @@ const MULTI = ['hacc','jewel','legw','acc'];
 const JEWELC = [['#d8d8de','Silber'],['#d4af37','Gold'],['#e0a090','Roségold'],['#141218','Schwarz'],['#f2f0eb','Weiß'],['#8a1020','Blutrot'],['#e05aa0','Pink'],['#7a3aa0','Lila'],['#3a6ad0','Blau'],['#2aa0a0','Türkis'],['#3a9a4a','Grün'],['#e8d23a','Gelb']];
 const JEWEL_SUB = [['pierc','Piercings'],['kette','Ketten'],['arm','Armbänder'],['stulpe','Handstulpen'],['ohr','Ohrringe'],['ring','Ringe'],['guertel','Gürtel']]; /* Armbänder und Stulpen getrennt (Inaya, 2026-10-16) */
 let jewelSub = 'pierc';
-const inSub = i => i.cat === 'acc' ? !!i.bag === (topSub === 'tasche') : i.cat === 'top' ? (i.id === 't_kein' || isDress(i) === (topSub === 'kleid')) : i.cat === 'bottom' ? (i.id === 'u_kein' || isSkirt(i) === (bottomSub === 'rock')) : i.cat === 'legw' ? (!!i.none || legSub(i) === (['strumpf', 'socke', 'ok', 'bstulpe'].includes(bottomSub) ? bottomSub : 'strumpf')) : i.cat !== 'jewel' || (i.sub || 'kette') === jewelSub;
+const inSub = i => i.cat === 'acc' ? !!i.bag === (topSub === 'tasche') : i.cat === 'top' ? (i.id === 't_kein' || isDress(i) === (topSub === 'kleid')) : i.cat === 'bottom' ? (i.id === 'u_kein' || isSkirt(i) === (bottomSub === 'rock')) : i.cat === 'legw' ? (!!i.none || bottomSub === 'beine' || legSub(i) === (['strumpf', 'socke', 'ok', 'bstulpe'].includes(bottomSub) ? bottomSub : 'strumpf')) : i.cat !== 'jewel' || (jewelSub === 'alle' ? i.sub !== 'ring' : (i.sub || 'kette') === jewelSub);
 const inFace = c => FACE_SUB.some(([k]) => k === c);
 // Unterteile getrennt in Hosen und Röcke (Inaya, 2026-10-10)
 const BOTTOM_SUB = [['bottom','Hosen','hose'],['bottom','Röcke','rock'],['legw','Strumpfhosen','strumpf'],['legw','Socken','socke'],['legw','Overknees','ok'],['legw','Beinstulpen','bstulpe']]; /* Beinkleidung in vier Reitern (Inaya, 2026-10-16) */
@@ -5197,6 +5200,8 @@ const TABI = {
   strumpf:'<path d="M7 3h10v4.5l-1.4 11.2q.3 1.6 2.4 2.3H13l-.6-10.5-.8 0-.6 10.5H6q2.1-.7 2.4-2.3L7 7.5z"/><path d="M7 5.5h10"/><path d="M8.2 10.5l3 3M8.8 15l2.4 2.4M15.8 10.5l-3 3M15.2 15l-2.4 2.4" opacity=".5"/>',
   socke:'<path d="M8.6 3h6v9.2l3.6 3.4a2.6 2.6 0 0 1-3.6 3.8l-5.4-5Q8.6 13.8 8.6 13z"/><path d="M8.6 6.2h6"/><path d="M15.6 16.4l1.5-1.4" opacity=".55"/>',
   ok:'<path d="M8.8 2h5.4v12.6l3.9 3.4a2.4 2.4 0 0 1-3.3 3.5l-5.3-4.7q-.7-.6-.7-1.5z"/><path d="M8.8 4.6h5.4M8.8 7.6h5.4M8.8 10.6h5.4"/>',
+  beine:'<path d="M7 2.5h10v3.8l-1.2 12.4q1.6.6 2.4 2.8h-5.4l-.6-11.4h-.4l-.6 11.4H5.8q.8-2.2 2.4-2.8L7 6.3z"/><path d="M7 4.6h10"/><path d="M8.2 14.2q1.3.6 2.6 0M13.2 14.2q1.3.6 2.6 0M8.4 16.2q1.2.6 2.4 0M13.2 16.2q1.2.6 2.4 0" opacity=".6"/>',
+  mascara:'<g transform="rotate(35 12 12)"><path d="M12 1.6v7.2"/><path d="M10.5 2.6h3M10.2 4h3.6M10.2 5.4h3.6M10.2 6.8h3.6M10.6 8.2h2.8" stroke-width="1.2"/><path d="M10.2 9.4h3.6v1.8h-3.6z"/><rect x="9.2" y="11.2" width="5.6" height="11" rx="1.4"/><path d="M9.2 14.4h5.6" opacity=".6"/></g>',
   bstulpe:'<path d="M10.2 2v5M13.8 2v5"/><path d="M8.4 7q1.8 1 3.6 0 1.8 1 3.6 0v11.6q-1.8 1-3.6 0-1.8 1-3.6 0z"/><path d="M8.4 10.6q1.8.9 3.6 0 1.8.9 3.6 0M8.4 14.4q1.8.9 3.6 0 1.8.9 3.6 0" opacity=".6"/><path d="M10.2 19.2v.9q0 1-1.5 1.2-1.3.2-1.3 1.1h8.4v-1.6l-.2-1.6"/>',
   shoes:'<path d="M6.5 2.5h6.6v10.6l5.4 3.1q2.6 1.4 2.6 3.8H4.5V14z"/><path d="M4.5 17.6h16.4"/><path d="M13.1 5.6h-3M13.1 8.6h-3M13.1 11.6h-3" opacity=".65"/>',
   hacc:'<path d="M2.8 16.6q9.2 3.8 18.4 0"/><path d="M7.4 16.9V5.6q4.6-1.8 9.2 0v11.3"/><path d="M7.4 12.8q4.6 1.4 9.2 0"/>',
@@ -5218,11 +5223,13 @@ const TABI = {
   guertel:'<path d="M2 9.2h20v5.6H2z"/><rect x="9" y="7.6" width="6" height="8.8" rx="1.2"/><path d="M11 12h3.2"/>'
 };
 const AV2_TABS = [{c:'top', ts:'kleid', l:'Kleider', i:'kleid'}, {c:'top', ts:'ober', l:'Oberteile', i:'ober'}, {c:'jacket', l:'Jacken', i:'jacke'},
-  {c:'bottom', bs:'rock', l:'Röcke', i:'rock'}, {c:'bottom', bs:'hose', l:'Hosen', i:'hose'}, {c:'legw', bs:'strumpf', l:'Strumpfhosen', i:'strumpf'}, {c:'legw', bs:'socke', l:'Socken', i:'socke'},
-  {c:'legw', bs:'ok', l:'Overknees', i:'ok'}, {c:'legw', bs:'bstulpe', l:'Beinstulpen', i:'bstulpe'}, {c:'shoes', l:'Schuhe', i:'shoes'}, {c:'hacc', l:'Kopfbedeckung', i:'hacc'},
-  {c:'back', l:'Haare', i:'back'}, /* v1125: kein Pony-Reiter mehr, Frisur samt Pony steckt in Haare */ {c:'eyeform', l:'Augen', i:'eyeform'}, {c:'brows', l:'Augenbrauen', i:'brows'}, {c:'lips', l:'Lippen', i:'lips'},
-  {c:'face', l:'Make-up', i:'face'}, {c:'beard', l:'Bart', i:'beard'}, {c:'acc', ts:'zub', l:'Accessoires', i:'zub'}, {c:'acc', ts:'tasche', l:'Taschen', i:'tasche'},
-  ...JEWEL_SUB.map(([k, l]) => ({c:'jewel', js:k, l, i:k}))];
+  {c:'bottom', bs:'rock', l:'Röcke', i:'rock'}, {c:'bottom', bs:'hose', l:'Hosen', i:'hose'}, {c:'legw', bs:'beine', l:'Strumpfhosen, Socken und Stulpen', i:'beine'},
+  {c:'shoes', l:'Schuhe', i:'shoes'}, {c:'hacc', l:'Kopfbedeckung', i:'hacc'}, {c:'back', l:'Haare', i:'back'}, /* v1125: kein Pony-Reiter mehr, Frisur samt Pony steckt in Haare */
+  {c:'eyeform', l:'Augen', i:'eyeform'}, {c:'brows', l:'Augenbrauen', i:'brows'}, {c:'face', l:'Augen-Make-up', i:'mascara'}, {c:'lips', l:'Lippen', i:'face'}, {c:'beard', l:'Bart', i:'beard'},
+  {c:'acc', ts:'zub', l:'Accessoires', i:'zub'}, {c:'acc', ts:'tasche', l:'Taschen', i:'tasche'}, {c:'jewel', js:'alle', l:'Schmuck', i:'kette'}];
+/* v1127 (Inaya): Münder unter dem Lippenstift, Augen-Make-up mit Mascara-Symbol, EIN Schmuck-Reiter (Ketten, Armbänder, Ohrringe, Handstulpen, Piercings; keine Ringe),
+   Strumpfhosen, Socken, Overknees und Beinstulpen in EINEM Reiter (bottomSub 'beine', jewelSub 'alle', siehe inSub). */
+const av2Norm = c => { if (!AV2) return; if (c === 'legw') bottomSub = 'beine'; else if (c === 'bottom' && !['hose', 'rock'].includes(bottomSub)) bottomSub = 'hose'; if (c === 'jewel') jewelSub = 'alle'; }; /* v1127: zusammengelegte Reiter */
 const tabIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${TABI[k] || ''}</svg>`;
 function av2CatTabs(cur, act, withBody, o, has, nw){
   const L = (withBody ? [{c:'body', l:'Körper', i:'body'}, ...AV2_TABS] : AV2_TABS).filter(t => (t.c !== 'beard' || o?.body === 'm') && (!has || has(t.c, t.ts || null, t.bs, t.js)));
@@ -10667,6 +10674,7 @@ Object.assign(I18N_EN, {'Hier liegt später die Leiste':'The bar will sit here l
 Object.assign(I18N_EN, {'Farbe des Musters':'Pattern color'}); /* v1068 */
 Object.assign(I18N_EN, {'Nach unten zu den neuesten Nachrichten':'Scroll down to the latest messages'}); /* v1076 */
 Object.assign(I18N_EN, {"Nur für Freunde":"Friends only","Nimm die Anfrage an, dann kannst du hier schreiben.":"Accept the request to write here.","Sobald ihr befreundet seid, kannst du hier schreiben.":"Once you're friends, you can write here.","Werdet Freunde, dann kannst du hier schreiben.":"Become friends to write here.","Anfrage senden":"Send request"}); /* v1083 */
+Object.assign(I18N_EN,{'Strumpfhosen, Socken und Stulpen':'Tights, socks and leg warmers','Augen-Make-up':'Eye make-up','Verschenken':'Gift','Das Teil verlässt dein Inventar, sobald du es schickst.':'The item leaves your inventory as soon as you send it.','Du trägst es gerade, es wird ausgezogen.':'You are wearing it, it will be taken off.'}); /* v1127 */
 Object.assign(I18N_EN,{'Willst du „{0}“ wirklich löschen? Die Coins bekommst du nicht zurück.':'Do you really want to delete “{0}”? You won’t get the coins back.','dieses Teil':'this item','Ja':'Yes','Löschen':'Delete'}); /* v1124 */
 Object.assign(I18N_EN,{'Zum Admin machen':'Make admin','Adminstatus entfernen':'Dismiss as admin','Aus Gruppe entfernen':'Remove from group','{0} entfernen?':'Remove {0}?','Entfernen':'Remove','Nein':'No','Info':'Info','Nachricht':'Message','Anrufen':'Call','Video':'Video','Schließen':'Close'}); /* v1089 */
 Object.assign(I18N_EN, {'Level-Aufstieg':'Level up','Du bist ein Level aufgestiegen.':'You went up a level.','Du bist {0} Level aufgestiegen.':'You went up {0} levels.','Das hast du bekommen':'Here is what you got','Schon in deinem Wallet':'Already in your wallet','Neues Teil freigeschaltet':'New item unlocked','{0} neue Teile freigeschaltet':'{0} new items unlocked','Liegt jetzt in deinem Inventar':'Now in your inventory','Nächstes Ziel: Level {0} · +{1} Nocti-Coins':'Next goal: level {0} · +{1} Nocti-Coins','Höchstes Level erreicht.':'Highest level reached.','Weiter':'Continue','+{0} Nocti-Coins':'+{0} Nocti-Coins'});
@@ -14928,8 +14936,9 @@ function shopView(isShop){
   const has = i => ncOwns(i.id) && !ncHidden(i.id); /* alles Bisherige gratis; Shop-Teile erst nach Kauf, Geschenk oder Level; v1124: gelöschte nicht */
   const cats = isShop ? CATS.filter(([k]) => k !== 'body') : [...BODY_CAT, ...CATS];
   if (!cats.some(([k]) => k === shopCat)) shopCat = 'back';
+  av2Norm(shopCat);
   if (AV2 && !isShop && !(sc => { const h = av2TabHas(u.outfit); return sc === 'bottom' || sc === 'legw' ? h(sc, null, bottomSub) : sc === 'jewel' ? h('jewel', null, null, jewelSub) : inFace(sc) ? h(sc, null) : h(sc); })(shopCat)) { const h = av2TabHas(u.outfit), b = (shopCat === 'bottom' || shopCat === 'legw') && BOTTOM_SUB.find(([c, , x]) => h(c, null, x)), j = shopCat === 'jewel' && JEWEL_SUB.find(([c]) => h('jewel', null, null, c)), f = inFace(shopCat) && FACE_SUB.find(([c]) => h(c, null));
-    if (b) { shopCat = b[0]; bottomSub = b[2]; } else if (j) jewelSub = j[0]; else if (f) shopCat = f[0]; else shopCat = 'body'; } /* v1110: Reiter ohne Studio-Teile gibt es nicht; v1119: erst passenden Unter-Reiter nehmen */
+    if (b) { shopCat = b[0]; bottomSub = b[2]; } else if (j) jewelSub = j[0]; else if (f) shopCat = f[0]; else shopCat = 'body'; } av2Norm(shopCat); /* v1110: Reiter ohne Studio-Teile gibt es nicht; v1119: erst passenden Unter-Reiter nehmen */
   const list = ITEMS.filter(i => i.cat === shopCat && inSub(i) && !i.gone && (isShop ? !has(i) && !i.abo : has(i) && !i.none && WEAR_OFF[i.cat] !== i.id) && fitsW(i, u.outfit)).sort((a, b) => isShop ? noneFirst(a, b) : (ncRank(b.id) - ncRank(a.id)) || noneFirst(a, b)); if (!isShop) { const fr = list.filter(i => NCNEW.has(i.id)).map(i => i.id); if (fr.length) setTimeout(() => ncSeenMany(fr), 300); } /* v975: Neuestes zuerst, Reiter-Punkt weg beim Öffnen */ /* v768 (Inaya): in der eigenen Garderobe keine „Keine …“/„Normal“-Karten, man zieht einfach aus */
   const items = list.map(i => {
     const on = isOn(u.outfit, i);
@@ -14939,7 +14948,8 @@ function shopView(isShop){
       : `<button class="btn" disabled>Noch ${i.price - u.points} Punkte</button>`;
     const tb = ncThumbBase(ncBare(), u.outfit), t = previewOutfit(MULTI.includes(i.cat) && isOn(u.outfit, i) ? {...tb, [i.cat]:{[i.id]:asObj(u.outfit[i.cat])[i.id]}} : tb, i) /* v677: nur das Teil selbst; v717: in den eigenen Farben (Inaya) */, [dot, pan] = isShop ? ['', ''] : itemColUI(i, u.outfit, 'color');
     const del = !isShop && ncDelOk(i) ? `<button type="button" class="idel" data-act="inv-del" data-id="${i.id}" title="Löschen" aria-label="Löschen">${DEL_ICO}</button>` : '';
-    return `<div class="item ${on?'on':''}">${dot}${del}${!isShop && ncIsNew(i.id) ? NEWB : ''}
+    const gft = !isShop && giftable(i.id) ? `<button type="button" class="igft" data-act="inv-gift" data-id="${i.id}" title="Verschenken" aria-label="Verschenken">${NC_GIFT}</button>` : ''; /* v1127: aus der Garderobe an Freunde verschenken */
+    return `<div class="item ${on?'on':''}">${dot}${del}${gft}${!isShop && ncIsNew(i.id) ? NEWB : ''}
       <button class="thumb" data-act="try" data-id="${i.id}" aria-label="${esc(i.name)} anprobieren">${avatar(t, thumbView(i), '', true)}</button>
       ${i.none || NONE_ITEM[i.cat] === i.id ? `<span class="iname">${esc(i.none || NONE_ITEM[i.cat] === i.id ? tr(i.name) : i.name)}</span>` : ''}
       ${btn}</div>${pan}`;
@@ -20539,6 +20549,11 @@ const ncWho = id => nmOf(id) || 'deine Freundin oder deinen Freund';
 const giftNew = (to, i) => social.uid + '_' + to + '_' + i + '_' + Date.now().toString(36);
 async function giftCanTo(to, id){ try { const d = await social.db.doc('wallet/' + to).get(); return !(d.exists && d.data().inv?.[id]); } catch { return true; } }
 /* Shop: für jemanden kaufen */
+/* v1127 (Inaya: Geschenk-Symbol in der Garderobe wie im Shop): ein Teil aus dem eigenen Bestand an Freunde schicken. Fenster mit Freundesliste (step 'fr'),
+   „Schenken“ läuft über giftInv (op 'give', Geschenk-Nachricht im privaten Chat), wie das Verschenken aus dem Chat. */
+async function giftWard(id){ if (!social || !giftable(id)) return; NCGIFT = {mode:'inv', id, step:'fr', st:{}, busy:true, has:{}}; giftPaint();
+  await Promise.all(FR.mine.filter(isFriend).map(async f => { if (!(await giftCanTo(f, id))) NCGIFT.st[f] = 'has'; }));
+  if (NCGIFT?.id === id && NCGIFT.step === 'fr') { NCGIFT.busy = false; giftPaint(); } }
 async function giftOpen(id){ const i = ncItem(id); if (!NCPRICE?.[id] || !social) return; NCGIFT = {mode:'buy', id, st:{}, busy:true}; giftPaint();
   await Promise.all(FR.mine.filter(isFriend).map(async f => { if (!(await giftCanTo(f, id))) NCGIFT.st[f] = 'has'; }));
   if (NCGIFT?.id === id) { NCGIFT.busy = false; giftPaint(); } }
@@ -20572,6 +20587,11 @@ function giftPaint(){ document.getElementById('giftov')?.remove(); if (!NCGIFT) 
       ${G.busy ? '<p class="empty muted mload" aria-busy="true">Lädt …</p>' : fr.length ? `<ul class="giftfr">${fr.map(u => { const st = G.st[u.id];
         return `<li class="${st === 'has' ? 'has' : ''}"><span class="cameo">${headPic(u)}</span><span class="gfn" data-raw>${esc(u.name || '')}</span>${st === 'has' ? '<small class="muted">hat es schon</small>' : st === 'ok' ? '<small>✓ Geschenkt</small>' : `<button type="button" class="btn ghost" data-act="gift-send" data-to="${esc(u.id)}" ${WAL.d && WAL.d.c >= p ? '' : 'disabled'}>Schenken</button>`}</li>`; }).join('')}</ul>` : '<p class="note">Du hast noch keine Freunde, denen du etwas schenken kannst.</p>'}
       ${WAL.d && WAL.d.c < p ? `<p class="note">Dafür fehlen dir noch ${p - WAL.d.c} Nocti-Coins.</p>` : ''}`; }
+  else if (G.step === 'fr') { const fr = FR.mine.filter(isFriend).map(id => profUser(id) || S.users[id]).filter(Boolean), it = ncItem(G.id);
+    body = `<span class="pshk">Verschenken</span><div class="giftit">${ncThumb(G.id)}</div>${isOn(me().outfit, it) ? '<p class="note">Du trägst es gerade, es wird ausgezogen.</p>' : ''}
+      ${G.busy ? '<p class="empty muted mload" aria-busy="true">Lädt …</p>' : fr.length ? `<ul class="giftfr">${fr.map(u => { const st = G.st[u.id];
+        return `<li class="${st === 'has' ? 'has' : ''}"><span class="cameo">${headPic(u)}</span><span class="gfn" data-raw>${esc(u.name || '')}</span>${st === 'has' ? '<small class="muted">hat es schon</small>' : `<button type="button" class="btn ghost" data-act="gift-invto" data-to="${esc(u.id)}">Schenken</button>`}</li>`; }).join('')}</ul>` : '<p class="note">Du hast noch keine Freunde, denen du etwas schenken kannst.</p>'}
+      <p class="note">Das Teil verlässt dein Inventar, sobald du es schickst.</p>`; }
   else if (G.step === 'cat') body = `<span class="pshk">Geschenk schicken</span><p class="gfto">an <b data-raw>${esc(ncWho(G.to))}</b></p><div class="gfcats"><button type="button" class="gfcat" data-act="gift-step" data-v="list" data-c="w"><span class="gfico">${GF_WARD}</span><b>Garderobe</b></button><button type="button" class="gfcat" data-act="gift-step" data-v="list" data-c="z"><span class="gfico">${GF_ROOM}</span><b>Zimmer</b></button></div>`;
   else if (G.step === 'list') { const hs = G.has || {}, ids = Object.keys(WAL.d?.inv || {}).filter(id => giftable(id) && (G.c === 'z') === !!ncItem(id).furn).sort((a, b) => !!hs[a] - !!hs[b]);
     body = `<span class="pshk">${G.c === 'z' ? 'Zimmer' : 'Garderobe'}</span>${ids.length ? `<div class="gfgrid">${ids.map(id => hs[id] ? `<button type="button" class="gfpick has" disabled aria-label="${esc(ncName(id))}: ${esc(tr('hat es schon'))}">${ncThumb(id)}<small>${tr('Hat es schon')}</small></button>` : `<button type="button" class="gfpick" data-act="gift-step" data-v="prev" data-id="${esc(id)}" aria-label="${esc(ncName(id))}">${ncThumb(id)}</button>`).join('')}</div>` : `<p class="note">${G.c === 'z' ? 'Hier ist nichts zum Verschenken.' : 'Hier ist nichts zum Verschenken.'}</p>`}`; }
@@ -20658,7 +20678,7 @@ function ncThumbBase(bare, shown){ if (shown === bare) return bare; const b = JS
 function mallView(){ if (!social || !ncShopOk()) return `<section class="ncpage">${ncHead('Mall', true)}${ncWait()}</section>`;
   const bare = ncBare(), shown = MTRY || bare; if (mallCat === 'body') mallCat = 'back'; evSweep();
   const shopOk = i => !i.gone && !i.abo && ncPaid(i) && !evOut(i) && i.cat !== 'body' && sv2Fits(i, me().outfit), /* v1110: nur Teile, die es für die eigene Figur gibt */ /* v825 (Inaya): kein Schalter „Klamotten für alle Körper“ mehr, die Mall zeigt immer alles */ evs = evBar('mall', ITEMS.filter(shopOk)), ef = MEV.mall; /* ef: Event-Filter, zeigt alle Abteilungen */
-  const evHas = ef ? evTabHas(ITEMS.filter(i => shopOk(i) && i.ev === ef)) : AV2 ? evTabHas(ITEMS.filter(shopOk)) : null; if (evHas) evTabPick(evHas); /* v1110: nur Reiter mit Teilen */ /* v702 (Inaya): Filter bleibt beim Reiterwechsel an, Reiter ohne Event-Teile sind ausgeblendet */
+  const evHas = ef ? evTabHas(ITEMS.filter(i => shopOk(i) && i.ev === ef)) : AV2 ? evTabHas(ITEMS.filter(shopOk)) : null; av2Norm(mallCat); if (evHas) evTabPick(evHas); av2Norm(mallCat); /* v1110: nur Reiter mit Teilen */ /* v702 (Inaya): Filter bleibt beim Reiterwechsel an, Reiter ohne Event-Teile sind ausgeblendet */
   const list = ITEMS.filter(i => shopOk(i) && i.cat === mallCat && inSub(i) && (!ef || i.ev === ef)).sort((a, b) => (a.v2 && b.v2) ? sv2Cmp(a, b) : ((ncHas(b.id) ? me()?.invT?.[b.id] || 0 : 0) - (ncHas(a.id) ? me()?.invT?.[a.id] || 0 : 0)) || (evOn(b) - evOn(a)) || (ncHas(a.id) - ncHas(b.id)) || (a.ex ? -1 : 0) - (b.ex ? -1 : 0) || (a.lv || 0) - (b.lv || 0));
   const tb = ncThumbBase(bare, shown), cards = list.map(i => { const [dot, pan] = itemColUI(i, shown, 'nc-color'), o = MULTI.includes(i.cat) && isOn(shown, i) ? {...tb, [i.cat]:{[i.id]:asObj(shown[i.cat])[i.id]}} : i.cat === 'face' ? {...tb, eyeform:'e_rund'} : tb; return ncCard(i.id, avatar(previewOutfit(i.sub === 'pierc' ? {...o, lips:'l_neutral'} : o, i), thumbView(i), '', true), 'nc-try', dot, isOn(shown, i)) + pan; }).join('');
   return `<section class="ncpage mallpg">${ncHead('Mall', true, true)}<div class="wardrobe mall">
@@ -20702,6 +20722,8 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ac
   else if (a === 'nc-gift') giftOpen(id);
   else if (a === 'gift-x') { NCGIFT = null; document.getElementById('giftov')?.remove(); }
   else if (a === 'gift-send') giftSend(b.dataset.to, b);
+  else if (a === 'gift-invto') { const G = NCGIFT; if (G && G.step === 'fr') { G.to = b.dataset.to; G.cid = ncDm(b.dataset.to); giftInv(b); } }
+  else if (a === 'inv-gift') giftWard(b.dataset.id);
   else if (a === 'gift-step') { if (!NCGIFT) return; NCGIFT.step = b.dataset.v; if (b.dataset.c) NCGIFT.c = b.dataset.c; if (id) NCGIFT.id = id; giftPaint(); }
   else if (a === 'gift-inv') giftInv(b);
   else if (a === 'gift-chat') giftChat(CH.open);
