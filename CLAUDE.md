@@ -882,6 +882,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1149 (Inaya): Haarfarben im Shop immer in derselben Reihenfolge: Schwarz, Braun, Dunkelblond, Platinblond, danach andere Farben (`sv2HairRank` aus dem Namen, Feld `it.hr`, in `sv2Cmp` innerhalb der Familie vor „neueste zuerst“). Ohne Farbwort im Namen zählt als Schwarz, Tippfehler wie „Duneklblond“/„Platinum“ werden erkannt. `SV2_COL` nimmt jetzt auch Wörter mit „blond“ und „platin…“ heraus, damit alle Farben einer Frisur eine Familie sind.
 
+- Seit v1150 (Inaya, mit Bildern aus der Mall): Andy und Juliet tragen Teile aus dem Studio-Shop (`HELPERS.*.outfit`, `v2_<wurzel>`): Juliet Lange glatte Haare mit Pony Platinumblond, Totenkopf-Augen, Emo skull Shirt, Scene Skirt grey, Overknees Streifen, Fell stulpen; Andy Dreadlock Braun und das schwarze Sternen-Shirt (Nutte1kg). Wird ein solches Teil aus dem Shop genommen, ist es an ihnen unsichtbar.
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.
