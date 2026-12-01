@@ -68,7 +68,7 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber'];
+const WZ_EDIT = ['verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso'];
 /* Musterstift (ohne KI): malt den Stoff im selben Muster weiter. Quelle = Stelle, an der der Strich beginnt (liegt sie im Stoff),
    sonst der nächste Stoff daneben. Das Studio misst, nach wie vielen Punkten sich das Muster waagerecht und senkrecht wiederholt
    (Netz, Streifen, Karos), und setzt es lückenlos und im richtigen Takt fort. Ohne erkennbare Wiederholung kachelt es ein Stück von 32 px. */
@@ -585,12 +585,58 @@ function scaleEnde() {
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Größe ${Math.round(s * 100)} %`);
 }
 
+/* Lasso, Duplizieren, Spiegeln (Inaya 01.12.2026: „Artikel auswählen, duplizieren und spiegeln, damit ich z. B. nur ein Auge ausschneiden muss
+   und es dann auf das andere Auge anpassen kann“).
+   Lasso: Umriss ziehen, das Eingekreiste (nur, wo das Teil etwas hat) wird ausgewählt; weiteres Lasso bzw. Zauberstab fügt hinzu.
+   Alles auswählen: das ganze Teil. Duplizieren: Kopie der Auswahl daneben, die Kopie ist danach ausgewählt (mit Verschieben/Größe anpassen).
+   Spiegeln: Auswahl (ohne Auswahl das ganze Teil) an Ort und Stelle waagerecht spiegeln.
+   Auf die andere Seite: gespiegelte Kopie auf die andere Körper- bzw. Gesichtshälfte (Mitte aus BODY), ideal für Augen, Ohrringe, Ärmel-Details. */
+const SEITE_GESICHT = ['gesicht', 'haare', 'kopf', 'schmuck'];
+function selBox(m) { const W = FIG.W; let x0 = W, y0 = FIG.H, x1 = -1, y1 = -1; for (let i = 0; i < m.length; i++) if (m[i]) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return x1 < 0 ? null : [x0, y0, x1, y1]; }
+function lassoEnde() {
+ const P = WZ.lasP; WZ.lasP = null; if (!P || P.length < 3 || !ST.vor) { draw(); return; }
+ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.beginPath(); x.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(p => x.lineTo(p[0], p[1])); x.closePath(); x.fill();
+ const L = x.getImageData(0, 0, FIG.W, FIG.H).data, e = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data, m = WZ.sel || new Uint8Array(FIG.W * FIG.H); let n = 0;
+ for (let i = 0; i < m.length; i++) if (L[i * 4 + 3] > 127 && e[i * 4 + 3] > 10) { m[i] = 1; n++; }
+ if (!n && !WZ.sel) { toast('Im eingekreisten Bereich ist nichts vom Teil.'); draw(); return; }
+ WZ.sel = m; WZ.selV = (WZ.selV || 0) + 1; draw(); paintTools(); toast('Ausgewählt. Jetzt duplizieren, spiegeln, verschieben oder auf die andere Seite.');
+}
+function selAlles() { const V = ST.vor; if (!V) return; const e = V.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data, m = new Uint8Array(FIG.W * FIG.H); let n = 0;
+ for (let i = 0; i < m.length; i++) if (e[i * 4 + 3] > 10) { m[i] = 1; n++; } if (!n) return toast('Das Teil ist leer.'); WZ.sel = m; WZ.selV = (WZ.selV || 0) + 1; draw(); paintTools(); }
+/* Pixel der Maske m aus dem Bild d holen, mit f(x, y) → [x', y'] an die neue Stelle setzen; weg = an der alten Stelle löschen */
+function selUmsetzen(m, f, weg) {
+ const W = FIG.W, H = FIG.H, x = ST.vor.ebene.getContext('2d'), img = x.getImageData(0, 0, W, H), d = img.data, src = new Uint8ClampedArray(d), n2 = new Uint8Array(W * H);
+ if (weg) for (let i = 0; i < m.length; i++) if (m[i]) d[i * 4 + 3] = 0;
+ for (let i = 0; i < m.length; i++) { if (!m[i]) continue; const [X, Y] = f(i % W, (i / W) | 0); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X, a = src[i * 4 + 3] / 255, b = 1 - a, k = j * 4, s = i * 4;
+  const ao = a + d[k + 3] / 255 * b; if (ao > 0) for (let c = 0; c < 3; c++) d[k + c] = (src[s + c] * a + d[k + c] * (d[k + 3] / 255) * b) / ao; d[k + 3] = ao * 255; n2[j] = 1; }
+ x.putImageData(img, 0, 0); WZ.sel = n2; WZ.selV = (WZ.selV || 0) + 1; ST.vor.quelle = null;
+}
+function selDuplizieren() {
+ const V = ST.vor; if (!V || !WZ.sel) return toast('Erst etwas auswählen: Lasso, Zauberstab oder „Alles auswählen“.'); const b = selBox(WZ.sel); if (!b) return;
+ adjFest(); snapshot(); const w = b[2] - b[0] + 1; let dx = w + 12; if (b[2] + dx >= FIG.W) dx = -dx; if (b[0] + dx < 0) dx = 24;
+ selUmsetzen(WZ.sel, (x, y) => [x + dx, y], false); zoneMitwachsen(); WZ.tool = 'verschieben'; nachBearbeiten(); paintTools(); toast('Dupliziert. Die Kopie ist ausgewählt und lässt sich verschieben.');
+}
+function selSpiegeln() {
+ const V = ST.vor; if (!V) return; const ganz = !WZ.sel; if (ganz) { selAlles(); if (!WZ.sel) return; }
+ const b = selBox(WZ.sel); if (!b) return; adjFest(); snapshot(); const s = b[0] + b[2];
+ selUmsetzen(WZ.sel, (x, y) => [s - x, y], true); if (ganz) { WZ.sel = null; WZ.selMode = null; } zoneMitwachsen(); nachBearbeiten(); paintTools(); toast('Gespiegelt');
+}
+function selAndereSeite() {
+ const V = ST.vor; if (!V || !WZ.sel) return toast('Erst etwas auswählen, z. B. ein Auge mit dem Lasso einkreisen.');
+ const B = BODY[ST.g], mitte = SEITE_GESICHT.includes(ST.k) ? B.gesicht.cx : B.cx, s = Math.round(mitte * 2);
+ adjFest(); snapshot(); selUmsetzen(WZ.sel, (x, y) => [s - x, y], false); zoneMitwachsen(); WZ.tool = 'verschieben'; nachBearbeiten(); paintTools();
+ toast('Gespiegelte Kopie auf der anderen Seite. Sie ist ausgewählt: mit Verschieben und Größe genau anpassen.');
+}
+function lassoMalen(cx) { const P = WZ.lasP; if (!P || P.length < 2) return; const k = viewMatrix().a || 1; cx.save(); cx.lineWidth = 2.2 / k; cx.setLineDash([7 / k, 5 / k]);
+ cx.beginPath(); cx.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(p => cx.lineTo(p[0], p[1])); cx.strokeStyle = '#ffffff'; cx.stroke(); cx.lineDashOffset = 6 / k; cx.strokeStyle = '#141218'; cx.stroke(); cx.restore(); }
+
 /* ---------- Zeiger ---------- */
 const stage = $('stage');
 stage.addEventListener('pointerdown', ev => {
  if (ev.target.closest('.tools,.stagebar,.raum')) return;          /* Knöpfe im Bild nicht als Malstrich werten */
  WZ.ptr.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); stage.setPointerCapture(ev.pointerId);
  if (WZ.ptr.size === 2) {                                         /* zwei Finger: zoomen und verschieben */
+  if (WZ.stroke === 'lasso') { WZ.stroke = false; WZ.lasP = null; }
   if (WZ.stroke && WZ.undo.length) { standSetzen(WZ.undo.pop()); WZ.stroke = false; WZ.moveBase = WZ.moveRest = WZ.moveSel = null; draw(); }
   const [a, b] = [...WZ.ptr.values()], m = viewMatrix(); WZ.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, k: m.a, ox: m.e, oy: m.f}; return;
  }
@@ -605,6 +651,7 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'skalieren') { adjFest(); snapshot(); if (!scaleStart(ev)) { WZ.undo.pop(); WZ.moveBase = WZ.moveRest = WZ.moveSel = null; return toast('Hier ist nichts zum Vergrößern.'); } WZ.stroke = 'scale'; return; }
  if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; moveStart(); return; }
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
+ if (edit && WZ.tool === 'lasso') { WZ.stroke = 'lasso'; WZ.lasP = [toFig(ev)]; draw(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? WZ.undo[WZ.undo.length - 1] : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
@@ -622,6 +669,7 @@ stage.addEventListener('pointermove', ev => {
  if (WZ.stroke === 'punkt') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); const s0 = WZ.start, R = WZ.zR * .6; let dx = WZ.last[0] - s0[0], dy = WZ.last[1] - s0[1]; const m = Math.hypot(dx, dy); if (m > R) { dx *= R / m; dy *= R / m; } WZ.pts[WZ.pIdx] = [s0[0] + dx, s0[1] + dy]; draw(); }); return; }
  if (WZ.pan && WZ.panPunkte && !WZ.nachPinch) { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); return; }
  if (WZ.stroke === 'scale') { WZ.scS = Math.max(.25, Math.min(4, Math.exp(((ev.clientX - WZ.sc0[0]) - (ev.clientY - WZ.sc0[1])) / 260))); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; scaleMalen(); draw(); $('zinfo').textContent = `Größe ${Math.round(WZ.scS * 100)} % (nach rechts/oben größer, nach links/unten kleiner)`; }); return; }
+ if (WZ.stroke === 'lasso') { const p = toFig(ev), q = WZ.lasP[WZ.lasP.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 2) WZ.lasP.push(p); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'move') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; moveMalen(); draw(); }); return; }
  if (WZ.stroke === 'skizze') { const p = toFig(ev); skDab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'zone' || WZ.stroke === 'mark') { const p = toFig(ev); dab(WZ.last[0], WZ.last[1], p[0], p[1]); WZ.last = p; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
@@ -634,6 +682,7 @@ const ende = ev => {
  WZ.pan = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
+ if (WZ.stroke === 'lasso') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } WZ.stroke = false; lassoEnde(); return; }
  if (WZ.stroke === 'scale') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } scaleEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
   if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } moveEnde(); WZ.stroke = false; nachBearbeiten(); return; }
@@ -690,6 +739,11 @@ const ICO = {
  schleier: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M3 3l18 18"/>',
  abtragen: '<path d="M5 19c-1.5-5 1-11 7-13 5-1.6 8 1 8 4"/><path d="M8.5 19c-.8-3.6 1-7.6 5-8.8 3-.9 4.8.6 4.8 2.3" stroke-dasharray="2 2.2"/><path d="M3 21h18"/>',
  umriss: '<path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" stroke-dasharray="2.6 2.2"/><path d="M9 15.5c-1-2.5.4-6 3-6.5 2.6.5 4 4 3 6.5z"/>',
+ lasso: '<path d="M12 4c5 0 8.5 2.3 8.5 5.5S17 15 12 15 3.5 12.7 3.5 9.5 7 4 12 4z" stroke-dasharray="3 2.4"/><path d="M6 13.5c-1.6 1.5-1.4 4 .8 4.6 1.6.4 2.2-1.4 1-2.2-1.3-.9-3 .6-2.4 3.1"/>',
+ alle: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M8 12l3 3 5-6"/>',
+ dup: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/><path d="M14 11v6M11 14h6"/>',
+ spiegeln: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z" fill="currentColor"/>',
+ seite: '<circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3" stroke-dasharray="2 1.6"/><path d="M12 4v16" stroke-dasharray="2 2"/><path d="M8 5.5c2-2 6-2 8 0M14.5 3.8L16 5.5l-2 .8"/>',
  ki: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
 };
 /* Pinselgröße 1 bis 80 px, der Regler ist unten fein abgestuft (für enge Spalten), oben grob */
@@ -701,6 +755,7 @@ const TOOLINFO = {
  original: ['KI-Bild-Pinsel', 'malt das KI-Bild genau so zurück, wie es ist (blass lila im Hintergrund zu sehen)'], formen: ['Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich'], kante: ['Kante', 'radiert nur, was über die Linie der Figur hinausragt'],
  fuellen: ['Füllen', 'Lücken am Körper schließen: Stoff aus dem KI-Bild, sonst von nebenan'], muster: ['Musterstift', 'im Stoff anfangen und weiterziehen: malt das Muster weiter (ohne KI)'],
  markieren: ['Markieren', 'Stelle markieren, dann zeichnet die KI nur dort neu'], zauber: ['Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe'],
+ lasso: ['Lasso', 'einen Teil einkreisen (z. B. ein Auge): wird ausgewählt, dann duplizieren, spiegeln oder auf die andere Seite'],
  skizze: ['Skizze', 'groben Umriss ziehen (nicht ausmalen): dort malt die KI'], zplus: ['Fläche dazu', 'Passform dazumalen'], zminus: ['Fläche weg', 'Passform wegnehmen'],
  splus: ['Schutz dazu', 'rote Schutzfläche dazumalen: dort kommt nie etwas vom Teil hin'], sminus: ['Schutz weg', 'rote Schutzfläche wegradieren: dort darf das Teil dann auch hin'],
 };
@@ -733,12 +788,13 @@ function paintTools() {
  if (WZ_ZONE.includes(WZ.tool)) WZ.tool = 'hand';
  const kleid = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k);
  const fk = !!freiOf(ST.k);
- el.innerHTML = `${(fk ? ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber'] : ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber']).map(btn).join('')}${gr}
+ el.innerHTML = `${(fk ? ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber', 'lasso'] : ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso']).map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
   ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
+  ${ib('alle', 'data-sel="alle"', 'Alles auswählen: das ganze Teil')}${WZ.sel ? ib('dup', 'data-sel="dup"', 'Duplizieren: Kopie der Auswahl daneben') + ib('seite', 'data-sel="seite"', 'Auf die andere Seite: gespiegelte Kopie auf der anderen Körper- bzw. Gesichtshälfte') : ''}${ib('spiegeln', 'data-sel="flip"', WZ.sel ? 'Auswahl spiegeln' : 'Ganzes Teil spiegeln')}
   ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
@@ -754,7 +810,9 @@ document.addEventListener('click', ev => {
  if (t.dataset.sel) { const a = t.dataset.sel;
   if (a === 'zu' || a === 'in') { WZ.selMode = WZ.selMode === a ? null : a; if (WZ.selMode && WZ.tool === 'zauber') WZ.tool = 'radier';
    toast(!WZ.selMode ? 'Auswahl nicht mehr gesperrt' : a === 'zu' ? 'Auswahl gesperrt: jetzt drum herum radieren oder malen, die Auswahl bleibt' : 'Nur in der Auswahl: jetzt radieren oder malen, drum herum bleibt'); draw(); return paintTools(); }
-  if (a === 'auf') { WZ.sel = null; WZ.selMode = null; draw(); return paintTools(); } return selAnwenden(a === 'nur'); }
+  if (a === 'auf') { WZ.sel = null; WZ.selMode = null; draw(); return paintTools(); }
+  if (a === 'alle') { selAlles(); return toast('Ganzes Teil ausgewählt'); } if (a === 'dup') return selDuplizieren(); if (a === 'flip') return selSpiegeln(); if (a === 'seite') return selAndereSeite();
+  return selAnwenden(a === 'nur'); }
  if (t.dataset.toolRedo) return wzRedo();
  if (t.dataset.zredo) return zRedo();
  if (t.dataset.toolBody) return anKoerper();

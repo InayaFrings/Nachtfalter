@@ -78,7 +78,7 @@ async function draw() {
   if (kat.pet && !ST.roh && !ST.figAus) { cx.globalAlpha = .92; petMalen(cx, ST.sub); cx.globalAlpha = 1; }   /* Begleiter darunter (Auge-Knopf blendet ihn aus) */
   if (ST.roh) cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H);
   else { if (ST.vor && ST.vor.genImg && typeof geistSichtbar === 'function' && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }
-   if (ST.show) cx.drawImage(ST.show, 0, 0); if (typeof WZ !== 'undefined' && WZ.sel && ST.vor) cx.drawImage(selBild(), 0, 0); }
+   if (ST.show) cx.drawImage(ST.show, 0, 0); if (typeof WZ !== 'undefined' && WZ.sel && ST.vor) cx.drawImage(selBild(), 0, 0); if (typeof lassoMalen === 'function' && ST.vor) lassoMalen(cx); }
   { const o = ST.fit; ST.fit = 'zone'; fit(kat.pet ? {x0: f.x, y0: f.y - 60, x1: f.x + f.w, y1: f.y + f.h} : z.box); ST.fit = o; }
   $('zinfo').textContent = ST.roh ? 'So hat die KI das Bild gemalt.' : kat.pet ? (ST.show ? 'Auf den Begleiter gesetzt. Mit Verschieben, Größe und Formen genau anpassen, dann behalten und speichern.' : (kat.pet === 'hat' ? 'Hier entwirfst du Kopfbedeckungen für den Begleiter. Die KI malt nur das Teil, das Studio setzt es auf den Kopf.' : 'Hier entwirfst du Halsbänder für den Begleiter. Die KI malt nur das Teil, das Studio setzt es an den Hals.')) : ST.show ? (kat.k === 'avatar' ? 'Dein Avatar-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.' : 'Dein Begleiter-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.')
    : (kat.k === 'avatar' ? 'Hier entwirfst du ganze Avatare (Grundfiguren). Deine echte Grundfigur bleibt dabei unverändert.' : 'Hier entwirfst du Begleiter. Die Begleiter in Noctibat bleiben dabei unverändert.');
@@ -102,6 +102,7 @@ async function draw() {
  if (ST.show) cx.drawImage(ST.show, 0, 0);
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
+ if (typeof lassoMalen === 'function' && ST.vor && !ST.zone) lassoMalen(cx);              /* Lasso beim Ziehen */
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
  if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); if (typeof WZ !== 'undefined' && WZ.skN) cx.drawImage(WZ.skCv, 0, 0); }
  if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Lila = hier darf das Teil liegen. Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab.'; return; }
@@ -474,7 +475,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2311cc334';
+const STUDIO_BUILD = 'a231209869';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
