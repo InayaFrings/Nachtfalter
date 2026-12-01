@@ -74,10 +74,12 @@ function paintLay() {
  const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Unter den Avatar schieben'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '', 'teil');
  const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`, 'fig');
  const unterRow = row('unter', 'Unterlage', 'unter dem Avatar: Lücken zumalen', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter');
- el.innerHTML = `<div class="lbar"><span class="lhd">Ebenen</span>${document.body.classList.contains('vollbild') ? `<button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button>` : `<button class="pill ico" data-voll="1" title="Arbeitsbereich groß: ganzer Bildschirm" aria-label="Arbeitsbereich groß">${svgI('voll')}</button>`}</div>
+ const H = `<div class="lbar"><span class="lhd">Ebenen</span>${document.body.classList.contains('vollbild') ? `<button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button>` : `<button class="pill ico" data-voll="1" title="Arbeitsbereich groß: ganzer Bildschirm" aria-label="Arbeitsbereich groß">${svgI('voll')}</button>`}</div>
   ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) : teilRow}
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}`;
+ if (LAYDRAG) { LAYPEND = 1; return; }   /* während ein Regler gezogen wird, nichts austauschen (sonst reißt der Finger ab) */
+ if (el._h === H) return; el._h = H; const sc = el.scrollTop; el.innerHTML = H; el.scrollTop = sc;
 }
 document.addEventListener('click', e => {
  if (e.target.closest('.lop')) return;   /* Deckkraft-Regler wählt die Ebene nicht */
@@ -102,4 +104,12 @@ addEventListener('resize', () => { ST.view = null; draw(); });
   if (L) { L.innerHTML = ''; if (!el.hidden) el.querySelectorAll('[data-tool-undo],[data-tool-redo],[data-zundo],[data-zredo]').forEach(b => L.append(b)); L.hidden = !L.children.length; }
   const M = $('stageM'); if (M) { M.innerHTML = ''; const g = !el.hidden && $('wz-size'); if (g) M.append(g.closest('label')); }   /* Pinselgröße oben mittig im Bild */
   paintLay(); }; }
-document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.lop; if (!k) return; LAYO[k] = +e.target.value; document.querySelectorAll(`[data-lopn="${k}"]`).forEach(n => n.textContent = LAYO[k] + ' %'); draw(); });
+/* Regler in der Ebenen-Leiste flüssig (Inaya 01.12.2026: „Deckkraftregler spinnt“): jedes Zeichnen baute die Leiste neu und nahm dem Finger den Regler weg.
+   Jetzt: solange ein Regler gezogen wird, bleibt die Leiste stehen (LAYDRAG), neu gezeichnet wird höchstens einmal je Bild. */
+var LAYDRAG = false, LAYPEND = 0, LAYRAF = 0;
+document.addEventListener('pointerdown', e => { if (e.target.matches && e.target.matches('#lay input[type=range], #stageM input[type=range]')) LAYDRAG = true; }, true);
+const layLos = () => { if (!LAYDRAG) return; LAYDRAG = false; if (LAYPEND) { LAYPEND = 0; paintLay(); } };
+['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(t => document.addEventListener(t, layLos, true));
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#lay input[type=range]')) layLos(); }, true);
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.lop; if (!k) return; LAYO[k] = +e.target.value; document.querySelectorAll(`[data-lopn="${k}"]`).forEach(n => n.textContent = LAYO[k] + ' %');
+ if (!LAYRAF) LAYRAF = requestAnimationFrame(() => { LAYRAF = 0; draw(); }); });
