@@ -237,7 +237,7 @@ function haarFarbeWerkzeug(k) { const V = ST.vor, f = HAARFARBEN[k]; if (!V || !
   const u = haarFaerben(V.unterBasis, f.p, V.haarLut), ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(u, 0, 0); }
  toast((ST.k === 'haare' ? 'Haarfarbe: ' : 'Farbe: ') + f.n + (sel ? ' (nur die Auswahl)' : '')); draw(); paintTools(); sicherungBald(); }
 /* Alle Grundfarben als eigene Entwürfe (Varianten) speichern */
-async function haarVarianten() { const p = ST.cur, V = ST.vor; if (!p || !V) return; p.name = ($('e-name') || {}).value ?? p.name; adjFest();
+async function haarVarianten() { if (typeof layNormal === 'function') layNormal(); const p = ST.cur, V = ST.vor; if (!p || !V) return; p.name = ($('e-name') || {}).value ?? p.name; adjFest();
  const basis = (p.name || 'Frisur').trim().replace(/\s+(Schwarz|Platinblond|Dunkelblond|Braun|Hellbraun|Rot|Weiß|Pink|Lila|Blau|Grün|Gelb)$/i, '') || 'Frisur', keys = ['schwarz', 'platinblond', 'dunkelblond', 'braun'];
  if (!confirm(`Vier Entwürfe speichern: „${basis}“ in ${keys.map(k => HAARFARBEN[k].n).join(', ')}?`)) return;
  const grund = V.haarBasis || V.ebene; let ki = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = FIG.W; kc.height = FIG.H; kc.getContext('2d').drawImage(kiBild() || V.genImg, 0, 0); ki = await STORE.saveImg(kc.toDataURL('image/jpeg', .9)); }
@@ -257,6 +257,7 @@ async function haarVarianten() { const p = ST.cur, V = ST.vor; if (!p || !V) ret
    (liegt hinten). Die Unterlage liegt hinter der Figur: man sieht es nur, wo kein Körper ist (zwischen den Beinen, neben dem Hals), in Noctibat liegt
    Kleidung davor. Wo nur noch eine Seite Haar hat (Spitzen ungleich lang), nimmt es diese Seite und die letzte Lücke. Schon Gemaltes auf der Unterlage bleibt. */
 function hinterhaarWerkzeug() {
+ if (typeof layNormal === 'function') layNormal();
  const V = ST.vor; if (!V || V.raum) return; adjFest();
  const W = FIG.W, H = FIG.H, src = V.ebene.getContext('2d').getImageData(0, 0, W, H).data, U = unterCv(), ux = U.getContext('2d'), uD = ux.getImageData(0, 0, W, H), u = uD.data;
  const runs = y => { const R = []; let s = -1, gap = 0; for (let x = 0; x <= W; x++) { const on = x < W && src[(y * W + x) * 4 + 3] > 110;

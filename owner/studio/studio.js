@@ -98,11 +98,12 @@ async function draw() {
  }
  if (ST.roh) { cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H); fit(z.box); $('zinfo').textContent = 'So hat die KI das ganze Bild gemalt. Übernommen wird davon nur das Teil.'; return; }
  const LV = typeof LAYV !== 'undefined' ? LAYV : {teil: true, unter: true}, LO = typeof LAYO !== 'undefined' ? LAYO : {teil: 100, fig: 100, unter: 100}, V0 = ST.vor, ga = k => { cx.globalAlpha = LO[k] / 100; };
- if (V0 && V0.unter && LV.unter && !ST.zone) { ga('unter'); cx.drawImage(V0.unter, 0, 0); cx.globalAlpha = 1; }           /* Ebene „Unterlage“ unter dem Avatar (ebenen.js) */
- if (V0 && V0.teilUnten && ST.show && LV.teil) { ga('teil'); cx.drawImage(ST.show, 0, 0); cx.globalAlpha = 1; }          /* Teil unter den Avatar geschoben */
+ const UNb = V0 ? (V0.tausch ? V0.ebene : V0.unter) : null, TEb = V0 && V0.tausch && V0.unter ? V0.unter : ST.show;   /* bei gewählter Unterlage sind die Canvas getauscht (ebenen.js) */
+ if (UNb && LV.unter && !ST.zone) { ga('unter'); cx.drawImage(UNb, 0, 0); cx.globalAlpha = 1; }           /* Ebene „Unterlage“ unter dem Avatar (ebenen.js) */
+ if (V0 && V0.teilUnten && TEb && LV.teil) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }          /* Teil unter den Avatar geschoben */
  if (!ST.figAus) { ga('fig'); cx.drawImage(img, 0, 0); cx.globalAlpha = 1; }
  if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
- if (ST.show && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(ST.show, 0, 0); cx.globalAlpha = 1; }
+ if (TEb && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof lassoMalen === 'function' && ST.vor && !ST.zone) lassoMalen(cx);              /* Lasso beim Ziehen */
@@ -269,6 +270,7 @@ async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop neh
    Hosenbund, Füße). Danach mit Verschieben, Größe, Formen anpassen. Knopf „Von der KI neu zeichnen lassen“ macht das alte Nachzeichnen. */
 const XFER_Y = {gesicht: 'augen', haare: 'augen', kopf: 'augen', schmuck: 'augen', oberteil: 'schulter', jacke: 'schulter', kleid: 'schulter', acc: 'schulter', tasche: 'schulter', unterteil: 'huefte', schuhe: 'sohle'};
 async function xferCur() {
+ if (typeof layNormal === 'function') layNormal();
  const p = ST.cur; let src = ST.vor ? ST.vor.ebene : ST.show, hinten = null, tu = false; if (!src) return;
  /* Ebenen mitnehmen (Inaya 01.12.2026): Vorderteil bleibt Vorderteil, Hinterhaare/Unterlage bleibt Unterlage, „unter dem Avatar“ bleibt unter dem Avatar */
  if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; tu = !!ST.vor.teilUnten; }
@@ -387,6 +389,7 @@ async function versionBearbeiten() {
 /* Entwurf aus dem Claude-Ordner, den Inaya bearbeitet und speichert, wandert in ihren Ordner (Inaya 01.12.2026: „damit ich weiß, das habe ich schon gemacht“) */
 function meinOrdner(p) { if (!p || p.von !== 'claude') return false; delete p.von; p.inaya = true; return true; }
 async function keepVersion(still, mo) {
+ if (typeof layNormal === 'function') layNormal();   /* gespeichert wird in der echten Reihenfolge */
  const p = ST.cur, V = ST.vor; if (!V) return; mo = meinOrdner(p) || mo; toast('Wird gespeichert …');
  const EB = typeof ebenenBild === 'function' && !V.raum && !freiOf(ST.k) ? ebenenBild(V, ST.g) : V.ebene, mehr = EB !== V.ebene;   /* Unterlage/Teil unter dem Avatar: zu einer Ebene zusammengesetzt */
  const id = await STORE.saveImg(EB.toDataURL('image/png')), tid = mehr ? await STORE.saveImg(V.ebene.toDataURL('image/png')) : null, uid2 = mehr && V.unter && !cvLeer(V.unter) ? await STORE.saveImg(V.unter.toDataURL('image/png')) : null;
@@ -479,7 +482,8 @@ function sicherungBald() { clearTimeout(SICH_T); SICH_T = setTimeout(sicherungSc
 async function sicherungSchreiben() {
  const p = ST.cur, V = ST.vor; if (!p || !V || V.raum) return;
  try { const g = V.kiId ? null : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })();
-  await kvPut('arbeit:' + p.id, {ts: Date.now(), layer: V.ebene.toDataURL('image/png'), kiId: V.kiId || null, ki: g, off: V.off || null, unter: V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter) ? V.unter.toDataURL('image/png') : null, tu: V.teilUnten ? 1 : 0}); } catch (e) { /* Speicher voll o. ä. */ }
+  const TE = typeof teilEb === 'function' ? teilEb(V) : V.ebene, UN = typeof unterEb === 'function' ? unterEb(V) : V.unter;
+  await kvPut('arbeit:' + p.id, {ts: Date.now(), layer: TE.toDataURL('image/png'), kiId: V.kiId || null, ki: g, off: V.off || null, unter: UN && typeof cvLeer === 'function' && !cvLeer(UN) ? UN.toDataURL('image/png') : null, tu: V.teilUnten ? 1 : 0}); } catch (e) { /* Speicher voll o. ä. */ }
 }
 function sicherungWeg(pid) { kvPut('arbeit:' + pid, undefined).catch(() => {}); }
 async function sicherungLaden(still) {
@@ -526,6 +530,7 @@ async function ordnerAuf() {
    mit dem jetzigen Stand (offenes Teil) bzw. der gezeigten Version als erster Version. Das Original bleibt, wie es zuletzt gespeichert war.
    Die Variante ist nicht im Shop und nicht mit Frau/Mann gekoppelt; sie bekommt eigene Kopien der Referenzbilder (die löscht „Löschen“ mit). */
 async function varianteSpeichern() {
+ if (typeof layNormal === 'function') layNormal();
  const p = ST.cur, V = ST.vor; if (!p) return; p.name = ($('e-name') || {}).value ?? p.name; p.prompt = ($('e-prompt') || {}).value ?? p.prompt;
  const basis = (p.name || 'Teil').trim().replace(/\s*\(Variante \d+\)$/, '') || 'Teil', schon = ST.projects.filter(x => (x.name || '').startsWith(basis + ' (Variante ')).length;
  const name = prompt('Name der neuen Variante', `${basis} (Variante ${schon + 2})`); if (name === null) return;
@@ -558,7 +563,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2330d58d0';
+const STUDIO_BUILD = 'a233145553';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

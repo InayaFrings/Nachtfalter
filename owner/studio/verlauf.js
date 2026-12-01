@@ -13,7 +13,8 @@ const vlCv = () => { const c = document.createElement('canvas'); c.width = FIG.W
 const vlPid = () => (ST.cur && !ST.figEdit) ? ST.cur.id : null;
 function vlE(lay) { const V = ST.vor, c = layCv(lay); return {lay, img: c.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null, off: kiOff().slice(), gi: lay === 'teil' ? V.genImg : undefined, gid: null}; }
 stand = function (lay = 'teil') { if (lay === 'zwei') return {lay, a: vlE('teil'), b: vlE('unter')}; if (lay === 'voll') return vollStand(ST.vor); return vlE(lay); };
-function vollStand(V) { if (!V || !V.ebene || V.raum) return null; const t = {lay: 'teil', img: V.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null, off: (V.off ? [V.off[0] || 0, V.off[1] || 0, V.off[2] || 1] : [0, 0, 1]), gi: V.genImg, gid: null};
+function vollStand(V) { if (!V || !V.ebene || V.raum) return null; if (V.tausch) V = {...V, ebene: V.unter || V.ebene, unter: V.unter ? V.ebene : null, tausch: false};   /* echte Reihenfolge */
+ const t = {lay: 'teil', img: V.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null, off: (V.off ? [V.off[0] || 0, V.off[1] || 0, V.off[2] || 1] : [0, 0, 1]), gi: V.genImg, gid: null};
  const u = V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter) ? {lay: 'unter', img: V.unter.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null} : null;
  return {lay: 'voll', t, u, tu: V.teilUnten ? 1 : 0, kiId: V.kiId || null}; }
 snapshot = function () { if (!ST.vor) return; const lay = ST.figEdit ? 'teil' : (ST.lay || 'teil'); vlPush(stand(lay)); };
@@ -64,8 +65,8 @@ standSetzen = function (s) {
  if (s.lay === 'voll') { const c = vlCv(); c.getContext('2d').putImageData(s.t.img, 0, 0); const alt = ST.vor || {}, o = s.t.off;
   let checks = alt.checks; if (!checks) try { checks = pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k); } catch (e) { checks = []; }
   ST.vor = {seed: 0, prompt: '', ...alt, ebene: c, genImg: s.t.gi !== undefined ? s.t.gi : alt.genImg || null, off: o && (o[0] || o[1] || o[2] !== 1) ? o.slice() : null, teilUnten: !!s.tu, unter: null,
-   kiCv: null, geist: null, quelle: null, hgM: null, haarBasis: null, farbReg: null, kiAdj: null, kiId: s.kiId || null, checks};
-  if (s.u) unterCv().getContext('2d').putImageData(s.u.img, 0, 0); ST.show = c; ST.showV = null; ST.roh = null; return; }
+   kiCv: null, geist: null, quelle: null, hgM: null, haarBasis: null, unterBasis: null, farbReg: null, kiAdj: null, kiId: s.kiId || null, checks, tausch: false};
+  if (s.u) unterCv().getContext('2d').putImageData(s.u.img, 0, 0); ST.show = c; ST.showV = null; ST.roh = null; if (ST.lay === 'unter' && typeof ebTausch === 'function' && typeof layOk === 'function' && layOk()) ebTausch(); return; }
  const V = ST.vor; layCv(s.lay || 'teil').getContext('2d').putImageData(s.img, 0, 0);
  if ((s.lay || 'teil') === 'teil') { if (s.gi !== undefined && s.gi !== V.genImg) { V.genImg = s.gi; V.kiCv = V.geist = V.quelle = null; } kiOffSetzen(s.off); }
 };

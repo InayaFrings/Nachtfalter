@@ -23,12 +23,21 @@ Object.assign(ICO, {
  farbbereich: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M8.5 15a3.5 3.5 0 0 0 3.5 3.5" stroke-dasharray="1.5 1.5"/>',
 });
 const layOk = () => !!(ST.vor && !ST.vor.raum && !freiOf(ST.k) && !ST.figEdit);
+/* Gewählte Ebene = V.ebene (Inaya 01.12.2026: „auf der Hintergrundebene alles machen wie auf der Vordergrundebene“): bei „Unterlage“ werden die Canvas
+   getauscht (V.tausch), dann arbeiten alle Werkzeuge ohne Änderung auf der Unterlage. Gespeichert, gezeichnet und zurückgenommen wird über teilEb/unterEb/layCv,
+   also immer mit der echten Reihenfolge. Vor Speichern, Übertragen, Varianten geht es zurück auf das Teil (layNormal). */
+function ebTausch() { const V = ST.vor; if (!V || V.raum) return; unterCv(); const e = V.ebene; V.ebene = V.unter; V.unter = e; const hb = V.haarBasis || null; V.haarBasis = V.unterBasis || null; V.unterBasis = hb; V.farbReg = null;
+ V.tausch = !V.tausch; if (ST.show === V.unter) ST.show = V.ebene; if (typeof WZ !== 'undefined') { WZ.sel = null; WZ.selMode = null; WZ.pts = null; } }
+function laySync() { const V = ST.vor; if (!V || V.raum) return; const soll = ST.lay === 'unter' && layOk(); if (!!V.tausch !== soll) ebTausch(); if (!soll && ST.lay === 'unter') ST.lay = 'teil'; }
+function layNormal() { const V = ST.vor; if (V && V.tausch) ebTausch(); if (ST.lay === 'unter') { ST.lay = 'teil'; if (typeof paintLay === 'function') paintLay(); } }
+const teilEb = V => V.tausch && V.unter ? V.unter : V.ebene, unterEb = V => V.tausch ? V.ebene : V.unter;
 function unterCv() { const V = ST.vor; if (!V.unter) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; V.unter = c; } return V.unter; }
 function cvLeer(c) { if (!c) return true; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i]) return false; return true; }
 /* Alles, was unter dem Avatar liegt, nur dort, wo der Avatar durchsichtig ist (so sieht man es auch im Studio) */
 function unterMaskiert(src, g) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'destination-out'; x.drawImage(ST.fig[g], 0, 0); return c; }
 /* Eine Ebene für Noctibat: Unterlage + (Teil oben oder unten) */
 function ebenenBild(V, g) {
+ if (V.tausch) V = {...V, ebene: teilEb(V), unter: unterEb(V), tausch: false};
  const u = V.unter && !cvLeer(V.unter); if (!u && !V.teilUnten) return V.ebene;
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d');
  if (u) x.drawImage(unterMaskiert(V.unter, g), 0, 0);
@@ -39,16 +48,17 @@ function stiftSetzen(c, still) { STIFT.farbe = c; try { localStorage.setItem('nf
  if (!still && !['stift'].includes(WZ.tool)) { WZ.tool = 'stift'; paintTools(); paintLay(); } }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.stiftfarbe) stiftSetzen(e.target.value); });
 /* Nach Malen/Radieren auf der Unterlage gilt sie als neue Grundlage zum Umfärben */
-{ const nb = nachBearbeiten; nachBearbeiten = function () { if (ST.vor && ST.lay === 'unter') ST.vor.unterBasis = null; else if (ST.vor && !ST.farbJetzt) { ST.vor.haarBasis = null; ST.vor.farbReg = null; } return nb.apply(this, arguments); }; }
+{ const nb = nachBearbeiten; nachBearbeiten = function () { if (ST.vor && !ST.farbJetzt) { ST.vor.haarBasis = null; ST.vor.farbReg = null; } return nb.apply(this, arguments); }; }   /* bearbeitet wird immer V.ebene (bei Unterlage getauscht) */
 /* Pipette: Farbe an dieser Stelle, wie man sie sieht (Teil, sonst Avatar, sonst Unterlage) */
 function pipette(x, y) {
  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FIG.W || y >= FIG.H) return; const V = ST.vor, hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
  const px = c => c ? c.getContext('2d').getImageData(x, y, 1, 1).data : null, F = ST.figData[ST.g] ? ST.figData[ST.g].data : null, fi = (y * FIG.W + x) * 4;
  const reihe = [];
- if (V && LAYV.teil && !V.teilUnten) reihe.push(px(V.ebene));
+ const TE = V ? teilEb(V) : null, UN = V ? unterEb(V) : null;
+ if (V && LAYV.teil && !V.teilUnten) reihe.push(px(TE));
  if (F && !ST.figAus && !freiOf(ST.k)) reihe.push([F[fi], F[fi + 1], F[fi + 2], F[fi + 3]]);
- if (V && LAYV.teil && V.teilUnten) reihe.push(px(V.ebene));
- if (V && V.unter && LAYV.unter) reihe.push(px(V.unter));
+ if (V && LAYV.teil && V.teilUnten) reihe.push(px(TE));
+ if (V && UN && LAYV.unter) reihe.push(px(UN));
  const d = reihe.find(q => q && q[3] > 40); if (!d) return toast('Hier ist nichts, nur Hintergrund.');
  stiftSetzen(hex(d), true); WZ.tool = 'stift'; toast('Farbe aufgenommen ' + hex(d) + ': jetzt mit dem Stift malen'); paintTools(); paintLay();
 }
@@ -86,10 +96,10 @@ document.addEventListener('click', e => {
  const t = e.target.closest('[data-lsel],[data-lv],[data-lmove],[data-voll],[data-unter-weg],#b-voll'); if (!t) return;
  if (t.id === 'b-voll') return vbSetzen(!document.body.classList.contains('vollbild'));
  if (t.dataset.voll) return vbSetzen(t.dataset.voll === '1');
- if (t.dataset.unterWeg) { if (!ST.vor || !ST.vor.unter) return; snapshot(); unterCv().getContext('2d').clearRect(0, 0, FIG.W, FIG.H); draw(); paintTools(); return toast('Unterlage geleert'); }
+ if (t.dataset.unterWeg) { if (!ST.vor || !layOk()) return; if (!confirm((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' ganz leeren?')) return; snapshot(); layCv('unter').getContext('2d').clearRect(0, 0, FIG.W, FIG.H); nachBearbeiten(); draw(); paintTools(); return toast('Geleert (Zurück holt es wieder)'); }
  if (t.dataset.lv) { e.stopPropagation(); const k = t.dataset.lv; if (k === 'fig') ST.figAus = !ST.figAus; else LAYV[k] = !LAYV[k]; draw(); paintLay(); if (typeof paintKats === 'function') paintKats(); return; }
  if (t.dataset.lmove) { e.stopPropagation(); ST.vor.teilUnten = !ST.vor.teilUnten; toast(ST.vor.teilUnten ? 'Teil liegt jetzt unter dem Avatar' : 'Teil liegt wieder über dem Avatar'); draw(); paintLay(); sicherungBald(); return; }
- if (t.dataset.lsel) { if (!layOk() && t.dataset.lsel === 'unter') return; ST.lay = t.dataset.lsel; if (ST.lay === 'unter') { LAYV.unter = true; if (!['hand', 'stift', 'radier', 'pipette'].includes(WZ.tool)) WZ.tool = 'stift'; toast('Unterlage gewählt: malen, was unter dem Avatar liegen soll'); } paintTools(); paintLay(); draw(); }
+ if (t.dataset.lsel) { if (!layOk() && t.dataset.lsel === 'unter') return; if (typeof adjFest === 'function') adjFest(); ST.lay = t.dataset.lsel; laySync(); if (ST.lay === 'unter') { LAYV.unter = true; toast((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' gewählt: alle Werkzeuge wirken jetzt auf diese Ebene'); } paintTools(); paintLay(); draw(); }
 });
 /* Vollbild: nur Arbeitsbereich, Werkzeuge links, Ebenen rechts */
 function vbSetzen(on) {
@@ -100,7 +110,7 @@ function vbSetzen(on) {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('vollbild')) { /* Esc am PC: Arbeitsbereich bleibt groß, nur ohne Browser-Vollbild */ } setTimeout(() => { ST.view = null; draw(); }, 60); });
 addEventListener('resize', () => { ST.view = null; draw(); });
 /* Leiste nach jedem Zeichnen der Werkzeuge mit aktualisieren */
-{ const pt = paintTools; paintTools = function () { pt.apply(this, arguments); const el = $('tools'), L = $('stageL');   /* Zurück/Vor oben links im Bild (Inaya 01.12.2026), Größe im Vollbild oben mittig */
+{ const pt = paintTools; paintTools = function () { if (typeof laySync === 'function') laySync(); pt.apply(this, arguments); const el = $('tools'), L = $('stageL');   /* Zurück/Vor oben links im Bild (Inaya 01.12.2026), Größe im Vollbild oben mittig */
   if (L) { L.innerHTML = ''; if (!el.hidden) el.querySelectorAll('[data-tool-undo],[data-tool-redo],[data-zundo],[data-zredo]').forEach(b => L.append(b)); L.hidden = !L.children.length; }
   const M = $('stageM'); if (M) { M.innerHTML = ''; const g = !el.hidden && $('wz-size'); if (g) M.append(g.closest('label')); }   /* Pinselgröße oben mittig im Bild */
   paintLay(); }; }
