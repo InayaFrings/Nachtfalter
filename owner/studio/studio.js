@@ -131,11 +131,27 @@ const topH = () => {
 addEventListener('resize', () => { topH(); draw(); }); setTimeout(topH, 0);
 
 /* ---------- Leisten ---------- */
+/* Reiter wie in der Noctibat-Garderobe (Inaya 01.12.2026: „die Symbole für die Garderobe auch ins Fashion-Studio, mit denselben Kategorien“):
+   ein Reiter = Kategorie k + Unterkategorie sub. Strumpfhosen, Socken, Overknees und Beinstulpen sind EIN Reiter (sub 'beine'; alte Entwürfe mit
+   strumpf/socke/ok/bstulpe gehören dazu, LEGW). Unterkategorien als Text gibt es nur noch bei Möbeln und Begleiter-Zubehör. */
+const LEGW = ['beine', 'strumpf', 'socke', 'ok', 'bstulpe'];
+const STABS = [{l: 'Kleider', k: 'kleid', i: 'kleid'}, {l: 'Oberteile', k: 'oberteil', i: 'ober'}, {l: 'Jacken', k: 'jacke', i: 'jacke'},
+ {l: 'Röcke', k: 'unterteil', sub: 'rock', i: 'rock'}, {l: 'Hosen', k: 'unterteil', sub: 'hose', i: 'hose'}, {l: 'Strumpfhosen, Socken und Stulpen', k: 'unterteil', sub: 'beine', i: 'beine'},
+ {l: 'Schuhe', k: 'schuhe', i: 'shoes'}, {l: 'Kopfbedeckung', k: 'kopf', i: 'hacc'}, {l: 'Haare', k: 'haare', i: 'back'}, {l: 'Bart', k: 'gesicht', sub: 'bart', i: 'beard', g: 'mann'},
+ {l: 'Augen', k: 'gesicht', sub: 'augen', i: 'eyeform'}, {l: 'Lippen', k: 'gesicht', sub: 'lippen', i: 'face'}, {l: 'Augen-Make-up', k: 'gesicht', sub: 'makeup', i: 'mascara'},
+ {l: 'Schmuck', k: 'schmuck', sub: 'schmuck', i: 'kette'}, {l: 'Piercings', k: 'schmuck', sub: 'piercing', i: 'pierc'}, {l: 'Gürtel', k: 'schmuck', sub: 'guertel', i: 'guertel'},
+ {l: 'Taschen', k: 'tasche', i: 'tasche'}, {l: 'Accessoires', k: 'acc', i: 'zub'},
+ {l: 'Möbel', k: 'moebel', i: 'm_sofa', sep: 1}, {l: 'Begleiter-Kopfbedeckung', k: 'bhut', i: 'b_hut'}, {l: 'Begleiter-Halsband', k: 'bhals', i: 'b_hals'}];
+const subGleich = (a, b) => (a || null) === (b || null) || (LEGW.includes(a) && LEGW.includes(b));
+const tabOn = t => t.k === ST.k && (!t.sub || subGleich(t.sub, ST.sub));
 function paintKats() {
- $('kats').innerHTML = KATS.map(c => `<button class="chip${c.k === ST.k ? ' on' : ''}${c.frei ? ' frei' : ''}" data-k="${c.k}">${esc(c.n)}</button>`).join('');
- const kat = katOf(ST.k), subs = (kat.subs || []).filter(s => !(s[0] === 'bart' && ST.g === 'frau'));
+ const T = STABS.filter(t => !t.g || t.g === ST.g);
+ if (!T.some(tabOn)) { const f = T.find(t => t.k === ST.k) || T[0]; ST.k = f.k; if (f.sub) ST.sub = f.sub; }
+ $('kats').innerHTML = T.map(t => `<button class="ktab${tabOn(t) ? ' on' : ''}${t.sep ? ' sep' : ''}" data-k="${t.k}"${t.sub ? ` data-sub="${t.sub}"` : ''} title="${esc(t.l)}" aria-label="${esc(t.l)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SYM[t.i] || ''}</svg></button>`).join('');
+ const lbl = T.find(tabOn); if ($('katname')) $('katname').textContent = lbl ? lbl.l : '';
+ const kat = katOf(ST.k), subs = kat.raum || kat.pet ? (kat.subs || []) : [];
  if (subs.length && !subs.find(s => s[0] === ST.sub)) ST.sub = subs[0][0];
- if (!subs.length) ST.sub = null;
+ if (!(kat.subs || []).length) ST.sub = null;
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g)); requestAnimationFrame(() => { const h0 = getComputedStyle(document.documentElement).getPropertyValue('--stageh'); topH(); if (getComputedStyle(document.documentElement).getPropertyValue('--stageh') !== h0) draw(); });
  $('b-bg').hidden = !!kat.raum; $('b-bg').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>${BGW === 'd' ? '<path d="M3.5 3.5h17v17h-17z" fill="currentColor" opacity=".85"/>' : BGW === 'k' ? '<path d="M3.5 3.5h5.7v5.7H3.5zM14.8 3.5h5.7v5.7h-5.7zM9.2 9.2h5.6v5.6H9.2zM3.5 14.8h5.7v5.7H3.5zM14.8 14.8h5.7v5.7h-5.7z" fill="currentColor"/>' : ''}</svg>`;
@@ -150,7 +166,7 @@ function paintKats() {
 
 /* ---------- Entwürfe ---------- */
 const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum || ST.k === 'begleiter' || katOf(ST.k).pet ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
-const mine = () => ST.projects.filter(p => p.k === ST.k && (p.sub || null) === (ST.sub || null) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
+const mine = () => ST.projects.filter(p => p.k === ST.k && subGleich(p.sub, ST.sub) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
 async function refThumb(id) { if (ST.refImgs[id]) return ST.refImgs[id]; const d = await STORE.loadImg(id); return ST.refImgs[id] = d || ''; }
 async function kiListeMalen() {
  const el = $('kib'), p = ST.cur; if (!el || !p || katOf(p.k).raum) return; const l = await kiBilder(p); if (!l.length || !el.isConnected) return;
@@ -496,7 +512,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a231d03d56';
+const STUDIO_BUILD = 'a231d8811d';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

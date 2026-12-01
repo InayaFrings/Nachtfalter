@@ -12,7 +12,7 @@ const BEREICH = {
  oberteil: 'the upper body clothing: replace the black top completely with the new top',
  kleid: 'the clothing: replace the black top and shorts completely with the new dress',
  jacke: 'outerwear: put the jacket over the existing clothes',
- unterteil: {hose: 'the lower body: replace the black shorts completely with the new pants', rock: 'the lower body: replace the black shorts completely with the new skirt',
+ unterteil: {beine: 'the legs: legwear such as tights, socks, over-knee socks or leg warmers (keep the black shorts)', hose: 'the lower body: replace the black shorts completely with the new pants', rock: 'the lower body: replace the black shorts completely with the new skirt',
   strumpf: 'the legs: add tights', socke: 'the feet and lower legs: add socks', ok: 'the legs: add over-knee socks', bstulpe: 'the lower legs: add leg warmers'},
  schuhe: 'the feet: put the new shoes on the bare feet',
  acc: 'an accessory', tasche: 'a bag carried by the character', schmuck: {schmuck: 'jewelry: necklaces, bracelets, earrings or arm warmers', piercing: 'piercings', guertel: 'a belt worn around the waist'},
@@ -58,7 +58,7 @@ function kiPrompt0(p) {
 
 /* Mac (Stable Diffusion 1.5, malt nur in der Maske): kurze englische Stichworte statt Bearbeitungs-Anweisung */
 const KURZ = {gesicht: {augen: 'beautiful detailed eyes', brauen: 'eyebrows', lippen: 'lips', makeup: 'face make-up', bart: 'beard'}, haare: 'hairstyle, detailed hair strands', kopf: 'headwear, hat',
- oberteil: 'top, upper body clothing', kleid: 'dress', jacke: 'jacket', unterteil: {hose: 'pants', rock: 'skirt', strumpf: 'tights', socke: 'socks', ok: 'over-knee socks', bstulpe: 'leg warmers'},
+ oberteil: 'top, upper body clothing', kleid: 'dress', jacke: 'jacket', unterteil: {beine: 'legwear (tights, socks or leg warmers)', hose: 'pants', rock: 'skirt', strumpf: 'tights', socke: 'socks', ok: 'over-knee socks', bstulpe: 'leg warmers'},
  schuhe: 'shoes', acc: 'accessory', tasche: 'bag', schmuck: {schmuck: 'jewelry', piercing: 'piercings', guertel: 'belt'}};
 function kiPromptMac(p) { const b = KURZ[p.k], k = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b; return `${p.prompt.trim()}, ${k}, semi realistic manga illustration, clean lines, detailed, high quality`; }
 function maskeBild(z) { const c = maskToCanvas(z.zone, [255, 255, 255, 255]), o = document.createElement('canvas'); o.width = FIG.W; o.height = FIG.H; const x = o.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, FIG.W, FIG.H); x.drawImage(c, 0, 0); return o.toDataURL('image/png'); }

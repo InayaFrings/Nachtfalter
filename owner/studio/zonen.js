@@ -22,7 +22,7 @@ const KATS = [
  {k: 'oberteil', n: 'Oberteile', z: 50},
  {k: 'kleid', n: 'Kleider', z: 52},
  {k: 'jacke', n: 'Jacken', z: 60},
- {k: 'unterteil', n: 'Unterteile', subs: [['hose', 'Hosen'], ['rock', 'Röcke'], ['strumpf', 'Strumpfhosen'], ['socke', 'Socken'], ['ok', 'Overknees'], ['bstulpe', 'Beinstulpen']], z: 45},
+ {k: 'unterteil', n: 'Unterteile', subs: [['hose', 'Hosen'], ['rock', 'Röcke'], ['beine', 'Strumpfhosen, Socken und Stulpen'], ['strumpf', 'Strumpfhosen'], ['socke', 'Socken'], ['ok', 'Overknees'], ['bstulpe', 'Beinstulpen']], z: 45},
  {k: 'schuhe', n: 'Schuhe', z: 48},
  {k: 'acc', n: 'Accessoires', z: 95},
  {k: 'tasche', n: 'Taschen', z: 96},
@@ -99,6 +99,7 @@ function zoneOf(g, k, sub, fm) {
    const s = sub || 'hose', arme = mAnd(mArme(B, B.achsel, B.finger + 12), dil(2));
    if (s === 'hose') zone = mAnd(mBand(B.taille - 12, B.knoechel + 12), dil(6));
    else if (s === 'rock') zone = mAnd(mBand(B.taille - 12, B.knie + 160), mOr(dil(6), mBox(B.cx - 210, 0, B.cx + 210, FIG.H)));
+   else if (s === 'beine') zone = mAnd(mBand(B.taille - 12, B.sohle + 4), dil(8));   /* v1133: ein Reiter für Strumpfhosen, Socken, Overknees, Stulpen */
    else if (s === 'strumpf') zone = mAnd(mBand(B.taille - 12, B.sohle + 4), dil(2));
    else if (s === 'socke') zone = mAnd(mBand(B.knoechel - 140, B.sohle + 4), dil(3));
    else if (s === 'ok') zone = mAnd(mBand(B.knie - 120, B.sohle + 4), dil(3));
