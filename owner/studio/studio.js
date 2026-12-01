@@ -446,7 +446,7 @@ document.addEventListener('click', async e => {
  if (a === 'variante') return varianteSpeichern();
  if (a === 'save') { const mo = meinOrdner(ST.cur); if (ST.vor && !ST.vor.raum) return keepVersion(true, mo); await saveCur(true); toast(mo ? 'Gespeichert und in deinen Ordner „Owner“ verschoben' : 'Gespeichert'); return paintPanel(); }   /* Speichern sichert auch das aktuelle Teil mit KI-Bild */
  if (a === 'close') { await saveCur(true); ST.cur = null; await zmLoad(null); if (typeof markWeg === 'function') markWeg(); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
- if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); if (typeof verlaufLoeschen === 'function') verlaufLoeschen(ST.cur.id); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
+ if (a === 'del') { if (!confirm('Diesen Entwurf in den Papierkorb legen? Dort bleibt er 30 Tage und lässt sich wiederherstellen.' + (ST.cur.shop && ST.cur.shop.status === 'freigegeben' ? ' Im Shop wird er sofort herausgenommen.' : ''))) return; await inPapierkorb(ST.cur); return; }
  if (a === 'addref') { ST.cur.name = $('e-name').value; ST.cur.prompt = $('e-prompt').value; return $('f-ref').click(); }
 });
 $('f-ref').addEventListener('change', async e => {
@@ -502,6 +502,23 @@ async function oeffnen(id) {
  paintKats(); draw(); await paintPanel();
  const s2 = await kvGet('arbeit:' + id).catch(() => null), lt = lv ? lv.ts : 0; if (s2 && s2.ts > lt) { ST.sicherung = 0; await sicherungLaden(true); toast('Weitergemacht, wo du warst (Stand ' + new Date(s2.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'}) + ').'); } else ST.sicherung = 0;
 }
+/* ---------- Papierkorb (Inaya 01.12.2026: „Mülleimer mit zuletzt gelöschten Sachen, erst nach 30 Tagen richtig gelöscht, gelöschte Sachen auch aus dem Shop“) ----------
+   Löschen setzt nur p.del (Zeit) und nimmt das Teil sofort aus dem Shop (p.ausShop merkt, dass es dort war). Gelöschte stehen in ST.trash, nicht in ST.projects.
+   Nach TRASH_TAGE löscht das Studio beim Öffnen endgültig (Versionen, Ebenen, Referenzbilder, Verlauf). Wiederherstellen legt es zurück in den Ordner (Shop nicht automatisch). */
+const TRASH_TAGE = 30, TAG = 864e5;
+async function inPapierkorb(p) {
+ if (p.shop && p.shop.status === 'freigegeben') { try { await STORE.unpublish(p.id); p.shop = {...p.shop, status: null}; p.status = 'entwurf'; p.ausShop = 1; } catch (e) { toast('Aus dem Shop nehmen hat nicht geklappt: ' + (e.message || e)); } }
+ p.del = Date.now(); try { await STORE.saveProject(p); } catch (e) { return toast('Löschen hat nicht geklappt: ' + (e.message || e)); }
+ ST.projects = ST.projects.filter(x => x.id !== p.id); ST.trash = [p, ...(ST.trash || []).filter(x => x.id !== p.id)];
+ if (ST.cur && ST.cur.id === p.id) { ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; draw(); paintPanel(); }
+ toast(p.ausShop ? 'Im Papierkorb und aus dem Shop genommen (30 Tage wiederherstellbar)' : 'Im Papierkorb (30 Tage wiederherstellbar)');
+}
+async function wiederherstellen(p) { delete p.del; try { await STORE.saveProject(p); } catch (e) { return toast('Wiederherstellen hat nicht geklappt: ' + (e.message || e)); }
+ ST.trash = (ST.trash || []).filter(x => x.id !== p.id); ST.projects.push(p); toast(p.ausShop ? 'Wiederhergestellt. Im Shop ist es erst wieder, wenn du es neu veröffentlichst.' : 'Wiederhergestellt'); }
+async function endgueltigLoeschen(p) { for (const v of p.versions || []) for (const f of ['img', 'teil', 'unter']) if (v[f]) STORE.deleteImg(v[f]).catch(() => {});
+ await STORE.deleteProject(p).catch(() => {}); if (typeof verlaufLoeschen === 'function') verlaufLoeschen(p.id); sicherungWeg(p.id); ST.trash = (ST.trash || []).filter(x => x.id !== p.id); }
+function papierkorbAufraeumen() { const alt = (ST.trash || []).filter(p => Date.now() - p.del > TRASH_TAGE * TAG); alt.forEach(p => endgueltigLoeschen(p)); }
+const restTage = p => Math.max(0, Math.ceil((p.del + TRASH_TAGE * TAG - Date.now()) / TAG));
 /* ---------- Ordner: alle gespeicherten Entwürfe, nach Kategorie, mit Vorschau; öffnen oder löschen ---------- */
 const ORDNER = [['owner', 'Owner', 'deine Entwürfe'], ['claude', 'Claude', 'von Claude angelegt']];
 const ordnerVon = p => p.von === 'claude' ? 'claude' : 'owner';
@@ -513,7 +530,22 @@ async function ordnerAuf() {
   const n = d => alle.filter(p => ordnerVon(p) === d).length;
   el.innerHTML = `<div class="ohead"><h2>Ordner</h2><span class="note">${alle.length} Entwürfe</span>${zu}</div><div class="odirs">${ORDNER.map(([d, name, info]) => `<button class="odir" data-odir="${d}">
    <svg viewBox="0 0 48 40" width="64" height="54" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-   <b>${name}</b><small>${n(d)} ${n(d) === 1 ? 'Entwurf' : 'Entwürfe'} · ${info}</small></button>`).join('')}</div>`;
+   <b>${name}</b><small>${n(d)} ${n(d) === 1 ? 'Entwurf' : 'Entwürfe'} · ${info}</small></button>`).join('')}<button class="odir otrash" data-odir="papierkorb">
+   <svg viewBox="0 0 48 40" width="64" height="54" aria-hidden="true"><path d="M14 10h20M20 10V7h8v3M16 10l2 24h12l2-24" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M21 16v13M27 16v13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+   <b>Zuletzt gelöscht</b><small>${(ST.trash || []).length} · nach ${TRASH_TAGE} Tagen endgültig weg</small></button></div>`;
+  return;
+ }
+ if (ST.oDir === 'papierkorb') {
+  const T = (ST.trash || []).slice().sort((a, b) => b.del - a.del);
+  el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Zuletzt gelöscht</h2><span class="note">${T.length} · nach ${TRASH_TAGE} Tagen endgültig gelöscht</span>${zu}</div>
+   ${T.length ? `<div class="ogrid">${T.map(p => { const k = katOf(p.k) || {}, v = (p.versions || []).length, r = restTage(p);
+    return `<div class="ocard otr"><div class="othumb"><span class="oph" data-oth="${p.id}"></span></div><b>${esc(p.name || 'Ohne Namen')}</b>
+     <small>${esc(k.n || '')}${p.g === 'alle' ? '' : p.g === 'frau' ? ' · Frau' : ' · Mann'} · ${v} ${v === 1 ? 'Version' : 'Versionen'}</small>
+     <small class="otage">Noch ${r} ${r === 1 ? 'Tag' : 'Tage'}${p.ausShop ? ' · war im Shop' : ''}</small>
+     <div class="row"><button class="btn" data-orest="${p.id}">Wiederherstellen</button><button class="btn red" data-ofin="${p.id}">Endgültig löschen</button></div></div>`; }).join('')}</div>`
+    : '<p class="note">Der Papierkorb ist leer. Gelöschte Entwürfe liegen hier 30 Tage, dann werden sie endgültig gelöscht.</p>'}`;
+  for (const p of T) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) continue;
+   try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
   return;
  }
  const list = alle.filter(p => ordnerVon(p) === ST.oDir), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length), dn = (ORDNER.find(o => o[0] === ST.oDir) || [])[1];
@@ -551,14 +583,15 @@ async function varianteSpeichern() {
 }
 function ordnerZu() { $('ordner').hidden = true; document.body.style.overflow = ''; }
 document.addEventListener('click', async ev => {
- const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir]'); if (!t) return;
+ const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir],[data-orest],[data-ofin]'); if (!t) return;
  if (t.id === 'b-ordner') return ordnerAuf();
  if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.ozu) return ordnerZu();
  if (t.dataset.oopen) { ordnerZu(); return oeffnen(t.dataset.oopen); }
- if (t.dataset.odel) { const p = ST.projects.find(x => x.id === t.dataset.odel); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ mit allen Versionen endgültig löschen?`)) return;
-  for (const v of p.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(p); ST.projects = ST.projects.filter(x => x.id !== p.id);
-  if (ST.cur && ST.cur.id === p.id) { ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; draw(); paintPanel(); } toast('Gelöscht'); return ordnerAuf(); }
+ if (t.dataset.odel) { const p = ST.projects.find(x => x.id === t.dataset.odel); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ in den Papierkorb legen? Dort bleibt es 30 Tage und lässt sich wiederherstellen.${p.shop && p.shop.status === 'freigegeben' ? ' Im Shop wird es sofort herausgenommen.' : ''}`)) return;
+  await inPapierkorb(p); return ordnerAuf(); }
+ if (t.dataset.orest) { const p = (ST.trash || []).find(x => x.id === t.dataset.orest); if (p) await wiederherstellen(p); return ordnerAuf(); }
+ if (t.dataset.ofin) { const p = (ST.trash || []).find(x => x.id === t.dataset.ofin); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ jetzt endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return; await endgueltigLoeschen(p); toast('Endgültig gelöscht'); return ordnerAuf(); }
 });
 
 /* ---------- Neue Version laden ----------
@@ -566,7 +599,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2331651f7';
+const STUDIO_BUILD = 'a2331fbba9';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
@@ -589,6 +622,7 @@ async function start() {
  }
  $('app').hidden = false; requestAnimationFrame(() => { topH(); draw(); });
  try { ST.projects = await STORE.listProjects(); } catch (e) { toast('Entwürfe ließen sich nicht laden: ' + (e.message || e)); }
+ { const alle = ST.projects || []; ST.trash = alle.filter(p => p.del); ST.projects = alle.filter(p => !p.del); papierkorbAufraeumen(); }   /* Papierkorb */
  if (ST.projects.some(p => /^fig_/.test(p.id))) { ST.fig = {}; ST.figData = {}; for (const k in ZC) delete ZC[k]; }   /* ausgebesserte Grundfiguren statt der Dateien */
  try { ST.pfs = await STORE.listPf(); } catch (e) { ST.pfs = []; }
  await Promise.all([figur('frau'), figur('mann')]);
