@@ -96,9 +96,9 @@ function haMitte(B, m) { const ls = []; for (let i = 0; i < m.length; i++) if (m
 function haAuge(B, m, T, mm, out, x0, y0, x1, y1) {
  const W = FIG.W, Tn = T.map(v => v / 255);
  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-  const i = y * W + x, k = i * 4; out[k] = out[k + 1] = out[k + 2] = out[k + 3] = 0; if (!m[i] || B.L[i] > 205) continue; const l = B.L[i] / 255;
+  const i = y * W + x, k = i * 4; out[k] = out[k + 1] = out[k + 2] = out[k + 3] = 0; if (!m[i]) continue; const l = B.L[i] / 255;   /* (01.12.2026, Inaya: „manche Stellen sind gesperrt“) überall, wo gemalt ist, keine Sperre für Helles oder Dunkles mehr */
   for (let c = 0; c < 3; c++) out[k + c] = 255 * (l < mm ? Tn[c] * l / mm : Tn[c] + (1 - Tn[c]) * (l - mm) / (1 - mm) * .7);
-  out[k + 3] = m[i] * Math.min(1, Math.max(0, (B.L[i] - 42) / 20));
+  out[k + 3] = m[i];
  }
 }
 /* ---------- Ansicht ---------- */
@@ -128,7 +128,7 @@ function haIco(k) { return `<svg viewBox="0 0 24 24" width="20" height="20" fill
 function haPanel() {
  const P = $('ha-p'); if (!P) return; const F = HA.mode === 'haut' ? HA_TON : HA_AUG, cur = HA.mode === 'haut' ? HA.ton : HA.auge, col = HA.farben[cur], nm = F.find(f => f[0] === cur)[1];
  P.innerHTML = `<div class="row">${[['haut', 'Hautfarbe'], ['auge', 'Augenfarbe']].map(([k, n]) => `<button class="chip${HA.mode === k ? ' on' : ''}" data-ham="${k}">${n}</button>`).join('')}</div>
-  <p class="note">${HA.mode === 'haut' ? 'Lila = hier wirkt der Hautton. Mit dem Radierer Stellen herausnehmen, mit dem Pinsel dazunehmen. Gilt für alle Hauttöne. Linien und Kleidung bleiben auch im Lila dunkel.' : 'Lila = hier wirkt die Augenfarbe (nur die Iris). Mit Pinsel und Radierer genau zuschneiden. Gilt für alle Augenfarben.'}</p>
+  <p class="note">${HA.mode === 'haut' ? 'Lila = hier wirkt der Hautton. Mit dem Radierer Stellen herausnehmen, mit dem Pinsel dazunehmen. Gilt für alle Hauttöne. Linien und Kleidung bleiben auch im Lila dunkel.' : 'Lila = hier wirkt die Augenfarbe. Überall, wo du malst, wird gefärbt (Helles heller, Dunkles dunkler). Den Glanzpunkt am besten mit dem Radierer frei lassen. Gilt für alle Augenfarben.'}</p>
   <label class="halbl">Farbe ansehen</label><div class="row">${F.map(([k, n]) => `<button class="chip${cur === k ? ' on' : ''}" data-hav="${k}">${n}</button>`).join('')}</div>
   <label class="halbl">Farbe für „${nm}“</label><div class="row"><input type="color" id="ha-col" value="${col}"><button class="btn" data-haf="1">Standardfarbe</button></div>
   <label class="halbl">Bereich zuschneiden</label>
