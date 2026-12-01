@@ -716,6 +716,10 @@ stage.addEventListener('wheel', ev => { ev.preventDefault(); const m = viewMatri
 /* Werkzeugleiste im Bild (nur bei einem neuen Entwurf mit KI-Bild) */
 /* Symbole statt Text (Inaya 30.11.2026). Beim Antippen steht kurz unten, was das Werkzeug macht. */
 const ICO = {
+ haar: '<path d="M4 20c0-9 3-16 8-16s8 7 8 16"/><path d="M8 20c0-7 1.5-11 4-11s4 4 4 11M12 4v5"/>',
+ symL: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M10 6H4v12h6z" fill="currentColor" opacity=".35"/><path d="M14 6h6v12h-6"/><path d="M6 12h12M15 9l3 3-3 3"/>',
+ symR: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M14 6h6v12h-6z" fill="currentColor" opacity=".35"/><path d="M10 6H4v12h6"/><path d="M18 12H6M9 9l-3 3 3 3"/>',
+ varianten: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="currentColor" opacity=".65"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="currentColor"/>',
  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v7M14 6a1.5 1.5 0 0 1 3 0v6M8 12.5a1.5 1.5 0 0 0-3 0V14a7 7 0 0 0 7 7h1a6 6 0 0 0 6-6V9a1.5 1.5 0 0 0-3 0"/>',
  punkte: '<path d="M4 18C7 6 17 6 20 18"/><rect x="2.5" y="16.5" width="3" height="3" fill="currentColor"/><rect x="18.5" y="16.5" width="3" height="3" fill="currentColor"/><rect x="10.5" y="7" width="3" height="3" fill="currentColor"/>',
  skalieren: '<rect x="3" y="9" width="12" height="12" rx="1.5"/><path d="M11 13l10-10M14 3h7v7"/>',
@@ -809,7 +813,9 @@ function paintTools() {
  el.innerHTML = `${(fk ? ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber', 'lasso'] : ['hand', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso']).map(btn).join('')}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
+  ${ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, symmetrisch, Glatze ganz bedeckt') : ''}${ib('symL', 'data-tool-sym="l"', 'Symmetrisch: linke Hälfte auf die rechte spiegeln')}${ib('symR', 'data-tool-sym="r"', 'Symmetrisch: rechte Hälfte auf die linke spiegeln')}
   ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
+  ${ST.k === 'haare' && typeof HAARFARBEN !== 'undefined' ? `<span class="hfrow" role="group" aria-label="Haarfarbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Haarfarbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>${ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun')}` : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'radier' ? `<label class="pill sz" title="Stärke: wie stark der Radierer wegnimmt">${svgI('staerke')}<input type="range" min="10" max="100" step="5" value="${RAD.st}" id="wz-rst" aria-label="Stärke"><span class="szn" id="wz-rstn">${RAD.st} %</span></label>` + ib('weich', 'data-rweich="1"', 'Weicher Rand: Mitte radiert ganz, zum Rand hin blasser (wie bei PicsArt)', RAD.weich) : ''}
   ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
@@ -817,10 +823,14 @@ function paintTools() {
   ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-haar],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.rweich) { RAD.weich = !RAD.weich; radSpeichern(); toast(RAD.weich ? 'Weicher Rand an: Mitte radiert ganz, zum Rand hin blasser' : 'Weicher Rand aus'); return paintTools(); }
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
+ if (t.dataset.toolHaar) return haarWerkzeug();
+ if (t.dataset.toolSym) return symWerkzeug(t.dataset.toolSym);
+ if (t.dataset.hfarbe) return haarFarbeWerkzeug(t.dataset.hfarbe);
+ if (t.dataset.toolHvar) return haarVarianten();
  if (t.dataset.toolUmriss) return umrissSchnitt();
  if (t.dataset.toolAbtr) return randAbtragen();
  if (t.dataset.toolSaum) return saumWerkzeug();

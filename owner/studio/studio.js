@@ -295,6 +295,8 @@ async function versThumb(v) {
 function teilAusKi(genImg, fig, opt = {}) {
  if (freiOf(ST.k)) return freiAusKi(genImg);
  const z = zoneFor(ST.g, ST.k, ST.sub);
+ if (ST.k === 'haare' && typeof haarSchnitt === 'function' && !(opt.alt && opt.maske)) {   /* Haare: eigener sauberer Ausschnitt (haare.js), symmetrisch und am Kopf angelegt */
+  try { const r = haarSchnitt(genImg, ST.g); const checks = pruefe(fig, r.ebene, z, ST.k); return {H: {ebene: r.ebene}, checks}; } catch (e) { console.warn('haarSchnitt', e); } }
  const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
  const fremd = nurKategorie(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);   /* Sperre: nur Stücke, die zur Ebene gehören */
  aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
@@ -512,7 +514,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a231d8811d';
+const STUDIO_BUILD = 'a2324576ad';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
