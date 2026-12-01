@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='1fd01ab0bcc2';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='28b6e59e2276';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -10974,7 +10974,9 @@ function locRestore(){ if (locDone) return; locDone = true; if (NAV_DEEP || NAVR
   if (l.name === 'chats' && l.ch) { let n = 0; const t = setInterval(() => { if (CH.list.some(c => c.id === l.ch)) { clearInterval(t); navSkip = true; try { openChat(l.ch); if (l.chm === 'talks') { CH.mode = 'talks'; render(); } } finally { navSkip = false; } } else if (++n > 30) { clearInterval(t); navSkip = true; try { go('chats'); } finally { navSkip = false; } } }, 300); }
   const y = l.y || 0; if (y) setTimeout(() => window.scrollTo(0, y), 900); }
 let peFresh = false; /* v950: „Profil bearbeiten“ neu geöffnet → alle Bereiche zu, oben anfangen */
+let TABKEEP = false;
 function go(name, arg=null){
+  if (name !== V.name && !navSkip && !TABKEEP) { if (name === 'mall') { mallCat = 'top'; topSub = 'kleid'; } else if (name === 'moebel') furnShop = 'poster'; else if (name === 'wardrobe') shopCat = 'body'; else if (name === 'room') furnTab = 'poster'; } TABKEEP = false; /* v1139 (Inaya): beim Betreten von Mall, Möbelhaus, Garderobe, Zimmer ist der erste Reiter gewählt */
   if (name === 'design' && V.name !== 'design') peFresh = true;
   if (typeof NCGIFT !== 'undefined') { NCGIFT = null; document.getElementById('giftov')?.remove(); document.getElementById('bagov')?.remove(); } /* Geschenk- und Taschenfenster schließen beim Seitenwechsel */
   if (V.name === 'design' && name !== 'design') { const l = NAVH[NAVH.length - 1], key = (n, x) => n === 'profile' && (!x || x === S.me) ? 'me' : n + ':' + (x || ''); if (l && key(l.name, l.arg) === key(name, arg)) NAVH.pop(); } /* v574: aus „Profil bearbeiten“ zurück ohne Knopf „← Profil gestalten“ */
@@ -15075,7 +15077,7 @@ function albumHTML(u){
 const SHOPGO_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 7.6h14.8l-1 12.1a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z"/><path d="M8.8 11V6.8a3.2 3.2 0 0 1 6.4 0V11"/><path d="M12 13.2v5M9.5 15.7h5"/></svg>';
 const shopGoTile = (to, c, solo) => `<div class="item shopgo${solo ? ' solo' : ''}"><button type="button" class="thumb shopgob" data-act="shop-go" data-v="${to}" data-c="${esc(c)}">${SHOPGO_ICO}<b>${esc(tr('Zum Shop'))}</b><small>${esc(tr(to === 'mall' ? 'Neues in der Mall holen' : 'Neues im Möbelhaus holen'))}</small></button></div>`;
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="shop-go"]'); if (!b) return; e.preventDefault(); e.stopPropagation();
-  if (b.dataset.v === 'mall') { mallCat = b.dataset.c || 'back'; MTRY = null; go('mall'); } else { furnShop = b.dataset.c || 'poster'; go('moebel'); } window.scrollTo(0, 0); }, true);
+  TABKEEP = true; if (b.dataset.v === 'mall') { mallCat = b.dataset.c || 'back'; MTRY = null; go('mall'); } else { furnShop = b.dataset.c || 'poster'; go('moebel'); } window.scrollTo(0, 0); }, true);
 function shopView(isShop){
   const u = me(), shown = trial || u.outfit;
   const has = i => ncOwns(i.id) && !ncHidden(i.id); /* alles Bisherige gratis; Shop-Teile erst nach Kauf, Geschenk oder Level; v1124: gelöschte nicht */
