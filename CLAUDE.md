@@ -888,6 +888,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1152 (Inaya: „der Hauptteil vom Bildschirm soll der Avatar sein“): Mall und Garderobe (weiter pixelgleich): Kacheln 3,6 je Breite (höchstens 118 px), Reiter-Symbole 42 px, weniger Abstand um den Regler, Spiegel `clamp(110px, 100dvh − 306px − min(118px, (100vw − 40px) / 3,6) − --fixsh, 620px)`. Bei 375×812 ist der Spiegel 396 px hoch (vorher etwa 312). Preis mit Premium-Rabatt steht in den kleinen Kacheln zweizeilig (durchgestrichener Preis klein über dem neuen), Geschenk-Knopf 26 px.
 
+- Seit v1155 (Inaya: „keine Sperre, in welcher Reihenfolge man die Klamotten anzieht“): Jedes Outfit kann eine eigene Ebenen-Reihenfolge haben, `o.ord` = Teil-IDs von unten nach oben (`av2Layers`: Teile aus `ord` in dieser Reihenfolge, neu Angezogenes an seiner üblichen Stelle nach `kz`). Rechts am Spiegel in Garderobe und Mall zwei runde Pfeile mit dem Namen dazwischen (`lyArrHTML`, `.lyarr`, Aktionen `ly-up`/`ly-down`, `lyMove`) für das zuletzt angetippte Teil (`LYSEL`, gesetzt in `mobWear` und `nc-try`); Garderobe speichert sofort in `me().outfit`, Mall nur in der Anprobe `MTRY`. `ord` wandert mit dem Outfit ins Profil (`normOutfit` lässt es stehen). Ebenfalls v1155: „Anmeldung ansehen“ hat einen eigenen Klick-Empfänger (vorher landete `reg-pv` in `introAct`, das nur `intro-…` bekommt, und tat nichts).
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.
