@@ -661,7 +661,7 @@ function lassoMalen(cx) { const P = WZ.lasP; if (!P || P.length < 2) return; con
 /* ---------- Zeiger ---------- */
 const stage = $('stage');
 stage.addEventListener('pointerdown', ev => {
- if (ev.target.closest('.tools,.stagebar,.raum,.lay')) return;          /* Knöpfe im Bild nicht als Malstrich werten */
+ if (ev.target.closest('.tools,.stagebar,.raum,.lay,#stageL,#stageM,input,button,label,select')) return;   /* Knöpfe und Regler im Bild (auch Pinselgröße oben mittig, Zurück/Vor) nicht als Malstrich werten */
  WZ.ptr.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); stage.setPointerCapture(ev.pointerId);
  if (WZ.ptr.size === 2) {                                         /* zwei Finger: zoomen und verschieben */
   if (WZ.stroke === 'lasso') { WZ.stroke = false; WZ.lasP = null; } WZ.rBase = null; WZ.rPts = null;
