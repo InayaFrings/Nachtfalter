@@ -85,6 +85,13 @@ function haarSchnitt(genImg, g, opt = {}) {
  { const zu = haarMorph(haarMorph(keep, 6, 'dil'), 6, 'ero'); for (let i = 0; i < N; i++) if (zu[i] && !keep[i] && EM[i * 4 + 3] < 100 && (DK[i] || S[i] > .15)) keep[i] = 1; }
  /* 5. Symmetrie */
  const out = new Uint8ClampedArray(N * 4); for (let i = 0; i < N; i++) if (keep[i]) { out[i * 4] = K[i * 4]; out[i * 4 + 1] = K[i * 4 + 1]; out[i * 4 + 2] = K[i * 4 + 2]; out[i * 4 + 3] = 255; }
+ /* Hintergrund-Maske (BiRefNet, freistellen.js, seit 01.12.2026): wo das Haar an den KI-Hintergrund grenzt (die Figur ist dort durchsichtig),
+    gilt die weiche Maske des Modells: Lücken zwischen Strähnen werden durchsichtig, Strähnenspitzen bleiben fein, Randfarben ohne Hintergrund.
+    Über der Figur (Gesicht, Hals, Schultern) bleibt der Haar-Schnitt von oben. */
+ if (opt.matte) { const A = opt.matte, C = opt.mfarbe || K, nah = haarMorph(keep, 6, 'dil');
+  for (let i = 0; i < N; i++) { if (!nah[i] || FD[i * 4 + 3] > 90 || EM[i * 4 + 3] > 100) continue; const a = A[i];
+   if (!keep[i] && (a < .04 || !(S[i] > .08 || DK[i]))) continue;   /* außerhalb des Schnitts nur, was nach Haar aussieht */
+   out[i * 4] = C[i * 4]; out[i * 4 + 1] = C[i * 4 + 1]; out[i * 4 + 2] = C[i * 4 + 2]; out[i * 4 + 3] = Math.round(a * 255); } }
  const ebene = document.createElement('canvas'); ebene.width = W; ebene.height = H; const ox = ebene.getContext('2d'); ox.putImageData(new ImageData(out, W, H), 0, 0);
  if (opt.sym !== false) haarSymmetrie(ebene, opt.seite);
  /* 4. Anlegen: die Glatze oberhalb des natürlichen Haaransatzes ist ganz bedeckt; fehlt dort Haar, kommt die Farbe vom nächsten Haar in derselben Zeile
@@ -103,7 +110,7 @@ function haarSchnitt(genImg, g, opt = {}) {
  { const d = ox.getImageData(0, 0, W, H), dd = d.data, seen = new Uint8Array(N); for (let i = 0; i < N; i++) { if (seen[i] || dd[i * 4 + 3] < 20) continue; const st = [i], comp = []; seen[i] = 1;
    while (st.length) { const j = st.pop(); comp.push(j); const x = j % W; for (const n of [j - 1, j + 1, j - W, j + W]) { if (n < 0 || n >= N || seen[n] || dd[n * 4 + 3] < 20) continue; if (Math.abs(n % W - x) > 1) continue; seen[n] = 1; st.push(n); } }
    if (comp.length < 500) comp.forEach(j => dd[j * 4 + 3] = 0); } ox.putImageData(d, 0, 0); }
- haarRand(ebene);
+ haarRand(ebene, opt.matte ? FD : null);
  return {ebene, info: {hue: Math.round(hue), bunt, sMed: +sMed.toFixed(2)}};
 }
 /* runde Morphologie über Weichzeichnen: 'dil' = wachsen, 'ero' = schrumpfen um r px */
@@ -127,7 +134,7 @@ function haarSymmetrie(cv, seite) { const W = cv.width, H = cv.height, x = cv.ge
   for (let c = 0; c < 4; c++) d[i + c] = Math.round(src[j + c] * t + src[i + c] * (1 - t)); }
  x.putImageData(D, 0, 0); return seite; }
 /* Weicher Rand ohne hellen Saum: Randfarben aus dem Haar innen, Kante 1 px weich */
-function haarRand(cv) { const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, a0 = new Uint8Array(W * H);
+function haarRand(cv, FDm) {   /* FDm: Figur; mit Hintergrund-Maske bleibt die weiche Kante dort, wo keine Figur ist, wie sie ist */ const W = cv.width, H = cv.height, x = cv.getContext('2d'), D = x.getImageData(0, 0, W, H), d = D.data, a0 = new Uint8Array(W * H);
  for (let i = 0; i < W * H; i++) a0[i] = d[i * 4 + 3] > 128 ? 1 : 0;
  const inn = mErode(a0, 2);
  for (let y = 2; y < H - 2; y++) for (let xx = 2; xx < W - 2; xx++) { const i = y * W + xx; if (!a0[i] || inn[i]) continue; let r = 0, g = 0, b = 0, n = 0;
@@ -135,7 +142,7 @@ function haarRand(cv) { const W = cv.width, H = cv.height, x = cv.getContext('2d
   if (n) { const L = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2], Ln = (.299 * r + .587 * g + .114 * b) / n; if (L > Ln + 18) { d[i * 4] = r / n; d[i * 4 + 1] = g / n; d[i * 4 + 2] = b / n; } } }
  x.putImageData(D, 0, 0);
  const bl = document.createElement('canvas'); bl.width = W; bl.height = H; const bx = bl.getContext('2d'); bx.filter = 'blur(.9px)'; bx.drawImage(cv, 0, 0); const BA = bx.getImageData(0, 0, W, H).data;
- for (let i = 0; i < W * H; i++) if (d[i * 4 + 3]) d[i * 4 + 3] = Math.min(255, Math.round(BA[i * 4 + 3] * 1.08)); x.putImageData(D, 0, 0); }
+ for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] && !(FDm && FDm[i * 4 + 3] <= 90)) d[i * 4 + 3] = Math.min(255, Math.round(BA[i * 4 + 3] * 1.08)); x.putImageData(D, 0, 0); }
 /* Umfärben über die Helligkeit (Licht und Schatten bleiben): pal = 4 Farben dunkel → hell */
 function haarFaerben(cv, pal) { const W = cv.width, H = cv.height, o = document.createElement('canvas'); o.width = W; o.height = H; const ox = o.getContext('2d'); ox.drawImage(cv, 0, 0); const D = ox.getImageData(0, 0, W, H), d = D.data;
  const Ls = []; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 128) Ls.push(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]); Ls.sort((a, b) => a - b); if (!Ls.length) return o;
@@ -146,8 +153,9 @@ function haarFaerben(cv, pal) { const W = cv.width, H = cv.height, o = document.
 
 /* ---------- Werkzeuge im Studio (Kategorie Haare) ---------- */
 /* Haare sauber ausschneiden: aus dem KI-Bild neu (ersetzt die Ebene), mit Rückgängig */
-function haarWerkzeug() { const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.'); adjFest(); snapshot();
- try { const r = haarSchnitt(kiBild() || V.genImg, ST.g), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(r.ebene, 0, 0); V.haarBasis = null; zoneMitwachsen(); toast('Haare sauber ausgeschnitten, symmetrisch und am Kopf angelegt'); }
+async function haarWerkzeug() { const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.'); adjFest();
+ const src = kiBild() || V.genImg, hm = typeof hgMaske === 'function' ? await hgMaske(src).catch(() => null) : null; snapshot();
+ try { const r = haarSchnitt(src, ST.g, hm || {}), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(r.ebene, 0, 0); V.haarBasis = null; zoneMitwachsen(); toast('Haare sauber ausgeschnitten, symmetrisch und am Kopf angelegt'); }
  catch (e) { WZ.undo.pop(); toast('Ging nicht: ' + (e.message || e)); } draw(); paintTools(); sicherungBald(); }
 /* Symmetrisch: eine Hälfte an der Mitte spiegeln (Kopf-Teile an der Kopfmitte, sonst an der Körpermitte) */
 function symWerkzeug(seite) { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const kopf = ['haare', 'kopf', 'gesicht'].includes(ST.k);
