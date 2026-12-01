@@ -884,6 +884,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1150 (Inaya, mit Bildern aus der Mall): Andy und Juliet tragen Teile aus dem Studio-Shop (`HELPERS.*.outfit`, `v2_<wurzel>`): Juliet Lange glatte Haare mit Pony Platinumblond, Totenkopf-Augen, Emo skull Shirt, Scene Skirt grey, Overknees Streifen, Fell stulpen; Andy Dreadlock Braun und das schwarze Sternen-Shirt (Nutte1kg). Wird ein solches Teil aus dem Shop genommen, ist es an ihnen unsichtbar.
 
+- Seit v1151 (Inaya: „Man soll sein Geschlecht später nicht mehr ändern können“): Neuer Anmeldeschritt `figur` zwischen Name und Avatar (`figurView`, Aktion `ob-figur`): „Bist du ein Mädchen oder ein Junge?“ mit beiden Figuren nebeneinander, Antippen setzt `outfit.body` und geht in die Garderobe der Anmeldung (Zurück von dort führt zur Figur). Danach kein Umschalten mehr: Reiter Körper zeigt mit AV2 nur noch die Hauttöne (`colorPanel`), die Augenfarben (`av2AugeHTML`) stehen im Augen-Reiter (`eyeform`) in Garderobe und Anmeldung (dort ohne Shop-Teile, Reiter Körper + Augen). Owner-Karte „Einführung für neue Konten“ hat zusätzlich „Anmeldung ansehen“ (`regPvStart`/`regPvEnd`, `REGPV`): `S.pending` wird nicht aufzählbar mit `pv:1` angelegt (kommt nie in den Speicher, `obOpen` ignoriert es), Formulare ohne Pflichtfelder (`novalidate`), Absenden legt nichts an, „Weiter zu deiner Seite“/„Fertig“ beenden die Vorschau, Leiste „Vorschau der Anmeldung · Beenden“ (`.regpvbar`).
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.
