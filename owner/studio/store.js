@@ -76,8 +76,13 @@ const STORE = {
   return fbDb.doc('studio/data/pf/' + f.id).delete();
  },
  /* Shop: freigegebene Teile liegen öffentlich lesbar in shopv2/<id> (Ebene in Stücken c/<i>); nur die Owner darf schreiben */
- async publish(item, layerDataUrl) {
-  if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl}); return; }
+ async publish(item, layerDataUrl, backDataUrl) {
+  /* Hinterteil (z. B. Hinterhaare, liegt in Noctibat hinter der Figur) als eigenes Dokument shopv2/_hb_<id>, im Artikel als hb */
+  if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl, back: backDataUrl || null}); return; }
+  { const hid = '_hb_' + item.id, href = fbDb.doc('shopv2/' + hid), old = await href.collection('c').get(), b2 = fbDb.batch(); old.docs.forEach(d => b2.delete(d.ref));
+   if (backDataUrl) { const bp = []; for (let i = 0; i < backDataUrl.length; i += CHUNK) bp.push(backDataUrl.slice(i, i + CHUNK)); bp.forEach((d, i) => b2.set(href.collection('c').doc(String(i)), {d})); b2.set(href, {k: '_hb', n: bp.length, ts: Date.now()}); item = {...item, hb: hid}; }
+   else b2.delete(href);
+   await b2.commit(); }
   const ref = fbDb.doc('shopv2/' + item.id), parts = []; for (let i = 0; i < layerDataUrl.length; i += CHUNK) parts.push(layerDataUrl.slice(i, i + CHUNK));
   const old = await ref.collection('c').get(), b = fbDb.batch(); old.docs.forEach(d => b.delete(d.ref));
   parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {...item, n: parts.length, ts: Date.now()});
@@ -87,6 +92,7 @@ const STORE = {
  },
  async unpublish(id) {
   if (LOCAL) return kvPut('shop:' + id, undefined);
-  const ref = fbDb.doc('shopv2/' + id), c = await ref.collection('c').get(), b = fbDb.batch(); c.docs.forEach(d => b.delete(d.ref)); b.delete(ref); return b.commit();
+  const ref = fbDb.doc('shopv2/' + id), c = await ref.collection('c').get(), b = fbDb.batch(); c.docs.forEach(d => b.delete(d.ref)); b.delete(ref);
+  const href = fbDb.doc('shopv2/_hb_' + id), hc = await href.collection('c').get(); hc.docs.forEach(d => b.delete(d.ref)); b.delete(href); return b.commit();
  },
 };

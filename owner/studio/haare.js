@@ -250,3 +250,41 @@ async function haarVarianten() { const p = ST.cur, V = ST.vor; if (!p || !V) ret
    versions: [{id: uid('v'), img, ki, off: null, ts: now, seed: V.seed || 0, g: ST.g, k: ST.k, sub: ST.sub, ok: true}]};
   try { await STORE.saveProject(q); ST.projects.push(q); n++; } catch (e) { toast('Speichern hat nicht geklappt: ' + (e.message || e)); break; } }
  toast(`${n} Varianten gespeichert (im Ordner unter Haare)`); }
+
+/* Hinterhaare ergänzen (Inaya 01.12.2026: „die Haare müssten zwischen den Beinen weitergehen, aber zeichnen kann ich das nicht“):
+   Zeile für Zeile: liegt links und rechts Haar (äußerste Strähnen-Bänder der Ebene Haare), wird die Lücke dazwischen auf der Ebene Unterlage
+   mit Haar gefüllt: Strähnen aus derselben Zeile, vom inneren Rand des linken bzw. rechten Bands hin und her gespiegelt fortgesetzt, 28 % dunkler
+   (liegt hinten). Die Unterlage liegt hinter der Figur: man sieht es nur, wo kein Körper ist (zwischen den Beinen, neben dem Hals), in Noctibat liegt
+   Kleidung davor. Wo nur noch eine Seite Haar hat (Spitzen ungleich lang), nimmt es diese Seite und die letzte Lücke. Schon Gemaltes auf der Unterlage bleibt. */
+function hinterhaarWerkzeug() {
+ const V = ST.vor; if (!V || V.raum) return; adjFest();
+ const W = FIG.W, H = FIG.H, src = V.ebene.getContext('2d').getImageData(0, 0, W, H).data, U = unterCv(), ux = U.getContext('2d'), uD = ux.getImageData(0, 0, W, H), u = uD.data;
+ const runs = y => { const R = []; let s = -1, gap = 0; for (let x = 0; x <= W; x++) { const on = x < W && src[(y * W + x) * 4 + 3] > 110;
+   if (on) { if (s < 0) s = x; gap = 0; } else if (s >= 0) { gap++; if (gap > 3 || x === W) { R.push([s, x - gap]); s = -1; gap = 0; } } } return R.filter(r => r[1] - r[0] >= 5); };
+ /* 1. je Zeile Lücke [a, b] und die beiden Bänder bestimmen */
+ const Z = new Array(H).fill(null); let last = null;
+ for (let y = 0; y < H; y++) {
+  const R = runs(y); let Lb = null, Rb = null;
+  if (R.length >= 2) { Lb = R[0]; Rb = R[R.length - 1]; if (Rb[0] - Lb[1] < 3) { Lb = Rb = null; } }
+  if (Lb && Rb) last = [Lb[1] + 1, Rb[0] - 1];
+  else if (last && R.length) { Lb = R.find(q => q[1] < last[0] + 4) ? R[0] : null; Rb = R.find(q => q[0] > last[1] - 4) ? R[R.length - 1] : null; if (!Lb && !Rb) { last = null; continue; } }
+  else { last = null; continue; }
+  Z[y] = {a: last[0], b: last[1], L: Lb, R: Rb}; }
+ /* 2. Innenkanten der Bänder stark glätten (±60 Zeilen): so bleibt die Zuordnung Spalte → Quelle über viele Zeilen gleich und die Strähnen laufen gerade statt im Zickzack */
+ const glatt = f => { const v = Z.map(z => z ? f(z) : null), o = new Float32Array(H); for (let y = 0; y < H; y++) { if (!Z[y]) continue; let s2 = 0, m = 0; for (let k = Math.max(0, y - 60); k <= Math.min(H - 1, y + 60); k++) if (v[k] != null) { s2 += v[k]; m++; } o[y] = s2 / m; } return o; };
+ const LI = glatt(z => z.L ? z.L[1] : z.a - 1), RI = glatt(z => z.R ? z.R[0] : z.b + 1), BW = 30;
+ /* 3. Jede Spalte der Lücke bekommt fest eine Quellspalte im Band (in Gruppen von 3–7 px = eine Strähne, zufällig, aber immer gleich): keine Spiegelnaht in der Mitte */
+ const KX = new Int16Array(W); { let x = 0, seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  while (x < W) { const w = 3 + Math.floor(rnd() * 5), o = 2 + Math.floor(rnd() * (BW - w - 2)); for (let k = 0; k < w && x < W; k++, x++) KX[x] = o + k; } }
+ let n = 0;
+ for (let y = 0; y < H; y++) { const z = Z[y]; if (!z) continue; const mid = (z.a + z.b) / 2;
+  for (let x = z.a; x <= z.b; x++) { const i = (y * W + x) * 4; if (u[i + 3] > 0 || src[i + 3] > 200) continue;
+   const vonL = z.L && (!z.R || x <= mid), kante = vonL ? LI[y] : RI[y], k = KX[x];
+   const sx = Math.round(vonL ? kante - k : kante + k); if (sx < 0 || sx >= W) continue; const j = (y * W + sx) * 4; if (src[j + 3] < 20) continue;
+   u[i] = Math.round(src[j] * .72); u[i + 1] = Math.round(src[j + 1] * .72); u[i + 2] = Math.round(src[j + 2] * .72); u[i + 3] = src[j + 3]; n++; } }
+ if (!n) return toast('Hier gibt es keine Lücke zwischen linken und rechten Haaren zum Füllen.');
+ /* Rückgängig für die Unterlage (vorher merken), dann schreiben */
+ const lay0 = ST.lay; ST.lay = 'unter'; snapshot(); ST.lay = lay0;
+ ux.putImageData(uD, 0, 0); V.unterBasis = null; LAYV.unter = true;
+ toast('Hinterhaare ergänzt (Ebene „Hinterhaare“, liegt hinter dem Körper). Zum Kürzen die Ebene „Hinterhaare“ wählen und radieren.'); draw(); paintTools(); if (typeof paintLay === 'function') paintLay(); sicherungBald();
+}

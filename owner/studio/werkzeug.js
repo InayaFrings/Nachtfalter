@@ -738,6 +738,7 @@ stage.addEventListener('wheel', ev => { ev.preventDefault(); const m = viewMatri
 /* Symbole statt Text (Inaya 30.11.2026). Beim Antippen steht kurz unten, was das Werkzeug macht. */
 const ICO = {
  haar: '<path d="M4 20c0-9 3-16 8-16s8 7 8 16"/><path d="M8 20c0-7 1.5-11 4-11s4 4 4 11M12 4v5"/>',
+ hinterhaar: '<path d="M5 21V8c0-3 3-5 7-5s7 2 7 5v13"/><path d="M9 21v-6M12 21v-8M15 21v-6" opacity=".55"/><circle cx="12" cy="9" r="2.6"/>',
  symL: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M10 6H4v12h6z" fill="currentColor" opacity=".35"/><path d="M14 6h6v12h-6"/><path d="M6 12h12M15 9l3 3-3 3"/>',
  symR: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M14 6h6v12h-6z" fill="currentColor" opacity=".35"/><path d="M10 6H4v12h6"/><path d="M18 12H6M9 9l-3 3 3 3"/>',
  varianten: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="currentColor" opacity=".65"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="currentColor"/>',
@@ -859,6 +860,7 @@ function paintTools() {
   + grp('Ausschneiden und Säubern') + ib('hg', 'data-tool-hg="1"', 'Hintergrund entfernen: KI-Freistellung (BiRefNet), das Objekt bleibt Pixel für Pixel wie im Bild, weicher Rand ohne Saum')
   + (ST.vor && ST.vor.hgOrig ? ib('hgorig', 'data-tool-hgo="1"', 'Original wiederherstellen: Stand vor dem Freistellen') : '')
   + (ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, symmetrisch, Glatze ganz bedeckt') : '')
+  + (ST.k === 'haare' && ST.vor ? ib('hinterhaar', 'data-tool-hinter="1"', 'Hinterhaare ergänzen: die Strähnen links und rechts laufen hinter dem Körper durch (z. B. zwischen den Beinen), etwas dunkler, auf der Ebene Hinterhaare') : '')
   + (ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : '')
   + ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')
   + (kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : '')
@@ -868,7 +870,7 @@ function paintTools() {
   + grp('Speichern') + ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen') + (ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : '');
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-hinter],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.rweich) { RAD.weich = !RAD.weich; radSpeichern(); toast(RAD.weich ? 'Weicher Rand an: Mitte radiert ganz, zum Rand hin blasser' : 'Weicher Rand aus'); return paintTools(); }
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
@@ -876,6 +878,7 @@ document.addEventListener('click', ev => {
  if (t.dataset.toolHgo) return hgOriginal();
  if (t.dataset.toolPng) return hgPng();
  if (t.dataset.toolHaar) return haarWerkzeug();
+ if (t.dataset.toolHinter) return hinterhaarWerkzeug();
  if (t.dataset.toolSym) return symWerkzeug(t.dataset.toolSym);
  if (t.dataset.hfarbe) return haarFarbeWerkzeug(t.dataset.hfarbe);
  if (t.dataset.toolHvar) return haarVarianten();

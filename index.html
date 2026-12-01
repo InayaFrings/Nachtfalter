@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='8f69c8e64720';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='c93ef0d7d2fd';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8425,7 +8425,9 @@ function av2SVG(o0, view = 'full', pose = ''){ const o = o0 || {}, g = o.body ==
     return {h, cat:item(id)?.cat, dress:!!item(id)?.dress}; }).filter(Boolean);
   const fig = `<image href="${av2Fig(g, o.ton)}" width="768" height="1600"/>${av2Auge(g, o.auge) ? `<image href="${av2Auge(g, o.auge)}" width="768" height="1600"/>` : ''}`;
   const PZ = pose && pose !== 'gerade' ? POSES.find(x => x[0] === pose) : null;
-  if (!PZ) return `<svg viewBox="${vb}" role="img" aria-label="Avatar" class="av2" preserveAspectRatio="xMidYMid meet">${defs ? `<defs>${defs}</defs>` : ''}${fig}${L.map(x => x.h).join('')}</svg>`;
+  /* v1144 (Inaya: „Hintergrundhaare in den Hintergrund legen, dazwischen liegt dann die Hose“): Teile aus dem Studio können ein Hinterteil haben (shopv2-Feld hb → eigenes Dokument _hb_<id>). Es liegt hinter der Figur, Kleidung und Vorderteil darüber. */
+  const backH = av2Layers(o, g).map(([pid]) => SV2.d[pid]?.hb).filter(Boolean).map(h => sv2Url(h)).filter(Boolean).map(u => `<image href="${u}" width="768" height="1600"/>`).join('');
+  if (!PZ) return `<svg viewBox="${vb}" role="img" aria-label="Avatar" class="av2" preserveAspectRatio="xMidYMid meet">${defs ? `<defs>${defs}</defs>` : ''}${backH}${fig}${L.map(x => x.h).join('')}</svg>`;
   const G = AV2G[g], u = 'ai' + (++avN), W = 768, AB = G.AB, f1 = v => Math.round(v * 10) / 10, iarm = y => irow(G.arm, y), ileg = (k, y) => { const r = irow(G.legs, y); return [r[1 + k * 2], r[2 + k * 2]]; };
   { const BL = L.filter(x => !AV2_HEADC.includes(x.cat)), srcs = [av2Fig(g, o.ton), av2Auge(g, o.auge), ...BL.map(x => /href="([^"]+)"/.exec(x.h)[1])].filter(Boolean), cats = ['fig', ...(av2Auge(g, o.auge) ? ['fig'] : []), ...BL.map(x => x.cat + (x.dress ? '+d' : ''))], wk = pose + '|' + srcs.join('|'), wu = AV2P.c.get(wk);
     if (wu) { const HR0 = PZ[3] ? parseFloat(PZ[3].replace('rotate(', '')) || 0 : 0, F = AV2P.F, hl = L.filter(x => AV2_HEADC.includes(x.cat)).map(x => x.h).join(''), hc0 = G.cy - 30, SIT0 = pose === 'sitzen', LIE0 = pose === 'liegen';
@@ -19877,7 +19879,7 @@ function sv2Fam(m, docs){ const nk = x => { const n = String(x.name || '').toLow
 const sv2Cmp = (a, b) => (b.ft || 0) - (a.ft || 0) || String(a.fk).localeCompare(String(b.fk)) || (b.t0 || 0) - (a.t0 || 0);
 function sv2Start(){ if (!AV2 || !social || SV2.unsub) return;
   SV2.unsub = social.db.collection('shopv2').onSnapshot(q => { const docs = {};
-    q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0}; });
+    q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null}; });
     try { localStorage.setItem('nf-sv2', JSON.stringify(docs)); } catch {}
     if (q.metadata.fromCache && !q.size) return; sv2Apply(docs, !q.metadata.fromCache); }, e => console.warn('shopv2', e?.code)); }
 if (AV2) try { const c = JSON.parse(localStorage.getItem('nf-sv2') || 'null'); if (c) sv2Apply(c, false); } catch {}

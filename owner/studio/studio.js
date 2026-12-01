@@ -249,9 +249,14 @@ async function publishCur() {
  if (!confirm(`„${p.name}“ für ${preis} Nocti-Coins im Shop veröffentlichen?`)) return;
  if (ST.vor) { await keepVersion(true); if (ST.vor) return; } /* offenes Teil zuerst als Version speichern */
  const v = pubVersion(p); if (!v || v.ok === false) return toast('Diese Version hat Prüffehler und kann nicht veröffentlicht werden.');
- const layer = await STORE.loadImg(v.img), thumb = await versThumb({...v, g: p.g, k: p.k, sub: p.sub});
+ let layer = await STORE.loadImg(v.img), back = null; const thumb = await versThumb({...v, g: p.g, k: p.k, sub: p.sub});
+ if (v.unter || v.tu) {   /* Vorderteil und Hinterteil getrennt: Hinterteil (Unterlage bzw. Teil unter dem Avatar) liegt in Noctibat hinter der Figur, Kleidung dazwischen */
+  const T = v.teil ? await loadImg(await STORE.loadImg(v.teil)).catch(() => null) : null, U = v.unter ? await loadImg(await STORE.loadImg(v.unter)).catch(() => null) : null;
+  const cv = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; }, f = cv(), b = cv();
+  if (U) b.getContext('2d').drawImage(U, 0, 0); if (T) (v.tu ? b : f).getContext('2d').drawImage(T, 0, 0);
+  if (T || U) { layer = f.toDataURL('image/png'); back = b.toDataURL('image/png'); } }
  const sh0 = p.shop || {}, t0 = sh0.t0 || (sh0.status === 'freigegeben' && sh0.ts) || Date.now(); /* t0 = erstes Veröffentlichen: Neu veröffentlichen schiebt das Teil im Shop nicht nach vorn */
- try { await STORE.publish({id: p.id, name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: p.paar || null, fam: p.fam || null, t0, preis, thumb}, layer);
+ try { await STORE.publish({id: p.id, name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: p.paar || null, fam: p.fam || null, t0, preis, thumb}, layer, back);
   p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0}; p.status = 'freigegeben'; await saveCur(true); toast('Ist jetzt im Shop'); }
  catch (e) { toast('Veröffentlichen hat nicht geklappt: ' + (e.message || e)); }
  paintPanel();
@@ -547,7 +552,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232e8d179';
+const STUDIO_BUILD = 'a232f4a1c0';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
