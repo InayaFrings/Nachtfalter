@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='8048da690d17';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='d83ed8625f33';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -11001,6 +11001,7 @@ let TABKEEP = false;
 function go(name, arg=null){
   if (name !== V.name && !navSkip && !TABKEEP) { if (name === 'mall') { mallCat = 'top'; topSub = 'kleid'; } else if (name === 'moebel') furnShop = 'poster'; else if (name === 'wardrobe') shopCat = 'body'; else if (name === 'room') furnTab = 'poster'; } TABKEEP = false; /* v1139 (Inaya): beim Betreten von Mall, Möbelhaus, Garderobe, Zimmer ist der erste Reiter gewählt */
   if (name === 'design' && V.name !== 'design') peFresh = true;
+  if (name === 'mall' && V.name !== 'mall') { try { MTRY = null; for (const id of [...NCCART.keys()]) if (!/^m:/.test(id)) NCCART.delete(id); } catch {} } /* v1148 (Inaya): Mall fängt immer frisch an, Avatar nackt, Kleidung aus der Tasche (Möbel bleiben) */
   if (typeof NCGIFT !== 'undefined') { NCGIFT = null; document.getElementById('giftov')?.remove(); document.getElementById('bagov')?.remove(); } /* Geschenk- und Taschenfenster schließen beim Seitenwechsel */
   if (V.name === 'design' && name !== 'design') { const l = NAVH[NAVH.length - 1], key = (n, x) => n === 'profile' && (!x || x === S.me) ? 'me' : n + ':' + (x || ''); if (l && key(l.name, l.arg) === key(name, arg)) NAVH.pop(); } /* v574: aus „Profil bearbeiten“ zurück ohne Knopf „← Profil gestalten“ */
   else if (!navSkip && (name !== V.name || arg !== V.arg) && S.me) { NAVH.push(navSnap()); if (NAVH.length > 30) NAVH.shift(); try { history.pushState({nf:NAVH.length}, ''); } catch {} }
@@ -12362,6 +12363,7 @@ function stNaCheck(st, ve){ if (!st?.vid || st.na != null || st.mu || STNA[st.id
 const stNosBtn = () => `<button class="stx stnos" data-act="st-nos" aria-label="Kein Ton">${VOL_OFF}</button>`;
 function storyPaint(){
   let ov = document.getElementById('storyov');
+  if (STV && !STV.sndI) { STV.sndI = 1; stMute = true; stBlk = false; } /* v1148 (Inaya: Symbol zeigte Ton an, aber es war still): Storys starten stumm, Antippen des Lautsprechers schaltet den Ton ein, er bleibt an, bis die Storys geschlossen werden */
   if (!stNew && !STV && !stCam) { if (ov) ov.remove(); if (document.body.classList.contains('stopen')) { document.body.classList.remove('stopen'); document.body.style.top = ''; window.scrollTo(0, stScrollY); } clearTimeout(stTimer); return; }
   if (!ov) { ov = document.createElement('div'); ov.id = 'storyov'; ov.className = 'storyov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov); }
   if (!document.body.classList.contains('stopen')) { stScrollY = window.scrollY; document.body.style.top = -stScrollY + 'px'; } // Seite dahinter festhalten

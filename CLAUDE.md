@@ -878,6 +878,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Seit v1142 (Inaya): Müdes Auge (Gefühl `tired`, `petEmoSVG(k, m, col)`) sieht aus wie das zugenähte Schlaf-Auge (`petLid`: Stoff in der eingefärbten Fellfarbe, dunkler Rand, helle Naht mit drei Stichen), nur die obere Hälfte; unten schaut der Knopf heraus.
 - Seit v1109 (Inaya: „Obwohl, nimm die“): Begleiter aus ihrem zweiten Blatt (rundlicher, größere Köpfe und Knöpfe), gleiches Verfahren; Augen, Hut, Hals, Mund, Dreck, Denkblase, `PET_LB`, `PET_C2` neu gemessen, Bilder `?v=1109`.
 
+- Seit v1148 (Inaya): Die Mall fängt beim Betreten immer frisch an: `go('mall')` von einer anderen Seite setzt die Anprobe `MTRY` zurück (Avatar nackt) und nimmt Kleidung aus der Tasche `NCCART` (Möbel `m:` bleiben). Storys starten immer stumm (`storyPaint` setzt beim ersten Zeichnen eines neuen `STV` `stMute = true`, Merker `STV.sndI`), der Lautsprecher zeigt das; Antippen schaltet den Ton im Antippen ein (sonst blieb es am iPhone still, obwohl das Symbol „an“ zeigte), er bleibt an, bis die Storys geschlossen werden.
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.
