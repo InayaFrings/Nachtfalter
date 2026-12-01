@@ -20,7 +20,7 @@ const BEREICH = {
 /* Sperre je Ebene: die KI soll wirklich nur das eine Teil malen (Inaya 30.11.2026) */
 const NUR = {                                                       /* kurz halten: lange Verbotslisten mit Körperwörtern lösen den Sicherheitsfilter aus */
  gesicht: 'Only this face detail. No hair, no hat, no jewelry.',
- haare: 'Only the hairstyle. No jewelry, no earrings, no hat, no hair accessories, no new clothing. Face unchanged.',
+ haare: 'Only the hairstyle. No jewelry, no earrings, no hat, no hair accessories, no new clothing. Face unchanged. Hair color: neutral medium ash grey with clear dark shadows and light shine (the color is chosen later).',   /* Inaya 01.12.2026: alle Frisuren in derselben Grundfarbe, damit jede Farbe darüber gleich aussieht */
  kopf: 'Only the headwear. No jewelry, no earrings, no new clothing. Face unchanged.',
  oberteil: 'Only the top. No jewelry, no necklace, no bag, no gloves, no hat.',
  kleid: 'Only the dress. No jewelry, no necklace, no bag, no gloves, no shoes, no hat.',
@@ -57,7 +57,7 @@ function kiPrompt0(p) {
 }
 
 /* Mac (Stable Diffusion 1.5, malt nur in der Maske): kurze englische Stichworte statt Bearbeitungs-Anweisung */
-const KURZ = {gesicht: {augen: 'beautiful detailed eyes', brauen: 'eyebrows', lippen: 'lips', makeup: 'face make-up', bart: 'beard'}, haare: 'hairstyle, detailed hair strands', kopf: 'headwear, hat',
+const KURZ = {gesicht: {augen: 'beautiful detailed eyes', brauen: 'eyebrows', lippen: 'lips', makeup: 'face make-up', bart: 'beard'}, haare: 'hairstyle, detailed hair strands, neutral medium ash grey hair color', kopf: 'headwear, hat',
  oberteil: 'top, upper body clothing', kleid: 'dress', jacke: 'jacket', unterteil: {beine: 'legwear (tights, socks or leg warmers)', hose: 'pants', rock: 'skirt', strumpf: 'tights', socke: 'socks', ok: 'over-knee socks', bstulpe: 'leg warmers'},
  schuhe: 'shoes', acc: 'accessory', tasche: 'bag', schmuck: {schmuck: 'jewelry', piercing: 'piercings', guertel: 'belt'}};
 function kiPromptMac(p) { const b = KURZ[p.k], k = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b; return `${p.prompt.trim()}, ${k}, semi realistic manga illustration, clean lines, detailed, high quality`; }

@@ -72,7 +72,7 @@ function paintLay() {
  const unterRow = row('unter', 'Unterlage', 'unter dem Avatar: Lücken zumalen', ST.lay === 'unter', eyeBtn('unter', LAYV.unter));
  el.innerHTML = `<div class="lbar"><span class="lhd">Ebenen</span><button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button></div>
   ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) : teilRow}
-  ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div>` : ''}
+  ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && ST.k === 'haare' && typeof HAARFARBEN !== 'undefined' ? hfHTML() : ''}`;
 }
 document.addEventListener('click', e => {
@@ -93,4 +93,6 @@ function vbSetzen(on) {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('vollbild')) { /* Esc am PC: Arbeitsbereich bleibt groß, nur ohne Browser-Vollbild */ } setTimeout(() => { ST.view = null; draw(); }, 60); });
 addEventListener('resize', () => { if (document.body.classList.contains('vollbild')) { ST.view = null; draw(); } });
 /* Leiste nach jedem Zeichnen der Werkzeuge mit aktualisieren */
-{ const pt = paintTools; paintTools = function () { pt.apply(this, arguments); if (document.body.classList.contains('vollbild')) paintLay(); }; }
+{ const pt = paintTools; paintTools = function () { pt.apply(this, arguments); const el = $('tools');   /* Zurück/Vor und Größe fürs Vollbild markieren (oben links bzw. oben mittig) */
+  el.querySelectorAll('[data-tool-undo],[data-tool-redo],[data-zundo],[data-zredo]').forEach(b => b.classList.add('ur')); const g = $('wz-size'); if (g) g.closest('label').classList.add('gr');
+  if (document.body.classList.contains('vollbild')) paintLay(); }; }

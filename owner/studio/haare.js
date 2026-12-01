@@ -174,12 +174,19 @@ function haarRand(cv, FDm) {   /* FDm: Figur; mit Hintergrund-Maske bleibt die w
  const bl = document.createElement('canvas'); bl.width = W; bl.height = H; const bx = bl.getContext('2d'); bx.filter = 'blur(.9px)'; bx.drawImage(cv, 0, 0); const BA = bx.getImageData(0, 0, W, H).data;
  for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] && !(FDm && FDm[i * 4 + 3] <= 90)) d[i * 4 + 3] = Math.min(255, Math.round(BA[i * 4 + 3] * 1.08)); x.putImageData(D, 0, 0); }
 /* Umfärben über die Helligkeit (Licht und Schatten bleiben): pal = 4 Farben dunkel → hell */
-function haarFaerben(cv, pal, lohi) {   /* lohi: Helligkeitsbereich einer anderen Ebene (Unterlage färbt sich wie die Haare) */ const W = cv.width, H = cv.height, o = document.createElement('canvas'); o.width = W; o.height = H; const ox = o.getContext('2d'); ox.drawImage(cv, 0, 0); const D = ox.getImageData(0, 0, W, H), d = D.data;
- const Ls = []; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 128) Ls.push(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]); Ls.sort((a, b) => a - b); if (!Ls.length) return o;
- const lo = lohi ? lohi[0] : Ls[Math.floor(Ls.length * .02)], hi = lohi ? lohi[1] : Ls[Math.floor(Ls.length * .985)], P = pal.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))), stops = [0, .38, .72, 1];
- for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; let t = (.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2] - lo) / Math.max(1, hi - lo); t = Math.max(0, Math.min(1, t)); let k = 0; while (k < stops.length - 2 && t > stops[k + 1]) k++;
+/* Umfärben (seit 01.12.2026 unabhängig von der Farbe, in der die KI gemalt hat, Inaya: „Blau auf braunen und auf blonden Haaren muss gleich aussehen“):
+   jede Helligkeit wird nach ihrem Rang in der Frisur eingeordnet (Histogramm-Ausgleich, 80 %, dazu 20 % linear), dann über den Verlauf pal (4 Farben dunkel → hell) gefärbt.
+   So hat jede Frisur in jeder Farbe dieselbe Verteilung aus Schatten, Mitte und Glanz. ref: Zuordnung einer anderen Ebene (die Unterlage färbt sich wie die Haare). */
+function haarFaerben(cv, pal, ref) { const W = cv.width, H = cv.height, o = document.createElement('canvas'); o.width = W; o.height = H; const ox = o.getContext('2d'); ox.drawImage(cv, 0, 0); const D = ox.getImageData(0, 0, W, H), d = D.data;
+ let lut = ref && ref.lut;
+ if (!lut) { const h = new Float64Array(256); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { h[Math.round(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2])]++; n++; } if (!n) return o;
+  const c = new Float64Array(256); let a = 0; for (let v = 0; v < 256; v++) { c[v] = (a + h[v] / 2) / n; a += h[v]; }
+  let lo = 0, hi = 255, q = 0; for (let v = 0; v < 256; v++) { q += h[v]; if (q / n <= .02) lo = v; if (q / n <= .985) hi = v; }
+  lut = new Float32Array(256); for (let v = 0; v < 256; v++) lut[v] = .8 * c[v] + .2 * Math.max(0, Math.min(1, (v - lo) / Math.max(1, hi - lo))); }
+ const P = pal.map(x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16))), stops = [0, .38, .72, 1];
+ for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const t = lut[Math.round(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2])]; let k = 0; while (k < stops.length - 2 && t > stops[k + 1]) k++;
   const u = (t - stops[k]) / (stops[k + 1] - stops[k]); for (let c = 0; c < 3; c++) d[i + c] = Math.round(P[k][c] + (P[k + 1][c] - P[k][c]) * u); }
- ox.putImageData(D, 0, 0); o.lohi = [lo, hi]; return o; }
+ ox.putImageData(D, 0, 0); o.lohi = {lut}; return o; }
 
 /* ---------- Werkzeuge im Studio (Kategorie Haare) ---------- */
 /* Haare sauber ausschneiden: aus dem KI-Bild neu (ersetzt die Ebene), mit Rückgängig */
