@@ -244,10 +244,10 @@ function pxDab(cx, cy, r, ddx, ddy) {
 }
 /* Formen wie bei Vektorgrafiken: Punkt (z. B. an der Kante) greifen und ziehen. Jeder Zug rechnet vom Stand beim Aufsetzen neu (nichts verschmiert),
    die Verformung läuft weich nach außen aus (Radius = 3 × Größe) und ist auf 60 % des Radius begrenzt, damit sich nichts überschlägt. */
-function ziehen(p) {
- const W = FIG.W, H = FIG.H, R = WZ.zR || Math.max(42, WZ.size * 3),   /* Formen: mindestens wie früher (Pinsel 14), auch wenn der Pinsel für den Radierer ganz dünn steht */ s = WZ.start, base = WZ.base.data, mx = R * .6; let dx = p[0] - s[0], dy = p[1] - s[1]; const m = Math.hypot(dx, dy); if (m > mx) { dx *= mx / m; dy *= mx / m; }
+function ziehen(p, base0, ctx0) {   /* base0/ctx0: dieselbe Verformung auf ein anderes Bild (das KI-Bild wird mitverformt) */
+ const W = FIG.W, H = FIG.H, R = WZ.zR || Math.max(42, WZ.size * 3),   /* Formen: mindestens wie früher (Pinsel 14), auch wenn der Pinsel für den Radierer ganz dünn steht */ s = WZ.start, base = (base0 || WZ.base).data, mx = R * .6; let dx = p[0] - s[0], dy = p[1] - s[1]; const m = Math.hypot(dx, dy); if (m > mx) { dx *= mx / m; dy *= mx / m; }
  const pad = Math.ceil(R + mx + 2), x0 = Math.max(0, Math.floor(s[0] - pad)), y0 = Math.max(0, Math.floor(s[1] - pad)), x1 = Math.min(W, Math.ceil(s[0] + pad)), y1 = Math.min(H, Math.ceil(s[1] + pad)), bw = x1 - x0, bh = y1 - y0;
- if (bw <= 0 || bh <= 0) return; const e = ST.vor.ebene.getContext('2d'), img = e.createImageData(bw, bh), d = img.data, {z} = wzCtx(), tx = s[0] + dx, ty = s[1] + dy;
+ if (bw <= 0 || bh <= 0) return; const e = ctx0 || ST.vor.ebene.getContext('2d'), img = e.createImageData(bw, bh), d = img.data, z = ctx0 ? {} : wzCtx().z, tx = s[0] + dx, ty = s[1] + dy;
  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
   const li = ((y - y0) * bw + (x - x0)) * 4, gi = y * W + x, q = Math.hypot(x - tx, y - ty) / R, w = q < 1 ? (1 - q * q) * (1 - q * q) : 0;
   let R0 = 0, G0 = 0, B0 = 0, A0 = 0;
@@ -541,12 +541,15 @@ function hsl2rgb(h, s, l) { if (!s) return [l * 255, l * 255, l * 255]; const q 
 function adjAktiv(a) { return a && Object.keys(ADJ0).some(k => a[k] !== ADJ0[k]); }
 function adjAnwenden() {
  const V = ST.vor; if (!V) return; const A = V.adj = {...ADJ0, ...(V.adj || {})}, x = V.ebene.getContext('2d');
- if (!V.basis) { snapshot(); V.basis = x.getImageData(0, 0, FIG.W, FIG.H); }
+ if (!V.basis) { snapshot(); V.basis = x.getImageData(0, 0, FIG.W, FIG.H); V.kiAdj = V.genImg && !ST.figEdit ? (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(kiBild(), 0, 0); return c; })() : null; }
  const z = zoneFor(ST.g, ST.k, ST.sub), N = FIG.W * FIG.H;
  /* Lage: Basis verschoben und skaliert um die Mitte des Bereichs */
  const bc = document.createElement('canvas'); bc.width = FIG.W; bc.height = FIG.H; bc.getContext('2d').putImageData(V.basis, 0, 0);
  const tc = document.createElement('canvas'); tc.width = FIG.W; tc.height = FIG.H; const t = tc.getContext('2d'), bx = z.box || {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H}, mx = (bx.x0 + bx.x1) / 2, my = (bx.y0 + bx.y1) / 2, k = A.sc / 100;
  t.translate(mx + A.dx, my + A.dy); t.scale(k, k); t.translate(-mx, -my); t.drawImage(bc, 0, 0);
+ if (V.kiAdj) {   /* KI-Bild wandert und wächst mit (Inaya 01.12.2026: „egal was ich bearbeite, der richtige Hintergrund soll da sein“) */
+  let K = V.kiAdj; if (A.dx || A.dy || k !== 1) { K = document.createElement('canvas'); K.width = FIG.W; K.height = FIG.H; const kx = K.getContext('2d'); kx.fillStyle = '#e0e0e0'; kx.fillRect(0, 0, FIG.W, FIG.H); kx.imageSmoothingQuality = 'high'; kx.translate(mx + A.dx, my + A.dy); kx.scale(k, k); kx.translate(-mx, -my); kx.drawImage(V.kiAdj, 0, 0); }
+  V.genImg = K; V.off = null; V.kiCv = K; V.geist = V.quelle = null; V.kiId = null; V.hgM = null; }
  const img = t.getImageData(0, 0, FIG.W, FIG.H), d = img.data;
  /* Farbe */
  const tint = A.tint ? [parseInt(A.tint.slice(1, 3), 16), parseInt(A.tint.slice(3, 5), 16), parseInt(A.tint.slice(5, 7), 16)] : null, th = tint ? rgb2hsl(...tint) : null;
@@ -563,7 +566,7 @@ function adjAnwenden() {
  V.checks = pruefe(ST.fig[ST.g], V.ebene, z, ST.k); ST.show = V.ebene; draw();
 }
 /* Pinselstrich nach dem Anpassen: aktuellen Stand fest übernehmen */
-function adjFest() { const V = ST.vor; if (V && V.basis) { V.basis = null; V.adj = {...ADJ0}; } }
+function adjFest() { const V = ST.vor; if (V && V.basis) { V.basis = null; V.kiAdj = null; V.adj = {...ADJ0}; } }
 function randSetzen(n) { const V = ST.vor; if (!V) return; V.adj = {...ADJ0, ...(V.adj || {}), rand: n}; adjAnwenden(); }
 
 /* Teil verschieben (Inaya 30.11.2026: nach dem Verschieben und Formen verrutschte das Teil bzw. wurde abgeschnitten).
@@ -722,7 +725,7 @@ const ende = ev => {
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
  if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); if (WZ.tool === 'splus' || WZ.tool === 'sminus') zsSave(); else zmSave(); paintTools(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
  if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'formen')) zoneMitwachsen();
- if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); selLock(WZ.start[0], WZ.start[1], WZ.start[0], WZ.start[1], lockPad()); WZ.base = null; } WZ.lockBase = null; WZ.stroke = false; nachBearbeiten(); }
+ if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); selLock(WZ.start[0], WZ.start[1], WZ.start[0], WZ.start[1], lockPad()); WZ.base = null; if (ST.vor.genImg && !ST.figEdit) kiNeu(K => { const kx = K.getContext('2d'); ziehen(WZ.last, kx.getImageData(0, 0, FIG.W, FIG.H), kx); }); } WZ.lockBase = null; WZ.stroke = false; nachBearbeiten(); }   /* KI-Bild genauso verformen */
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
 stage.addEventListener('wheel', ev => { ev.preventDefault(); const m = viewMatrix(), r = stage.getBoundingClientRect();
