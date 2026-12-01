@@ -575,14 +575,19 @@ function randSetzen(n) { const V = ST.vor; if (!V) return; V.adj = {...ADJ0, ...
    Nichts wird auf die alte Passform beschnitten (nur Gesicht/Hände bleiben frei), die Passform wächst stattdessen mit. */
 function moveStart() {
  const e = ST.vor.ebene, mk = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; };
- WZ.moveBase = mk(); WZ.moveRest = null; WZ.moveSel = WZ.sel ? WZ.sel.slice() : null;
- if (!WZ.moveSel) { WZ.moveBase.getContext('2d').drawImage(e, 0, 0); return; }
+ WZ.moveBase = mk(); WZ.moveRest = null; WZ.moveSel = WZ.sel ? WZ.sel.slice() : null; WZ.unterBase = null;
+ if (!WZ.moveSel) { WZ.moveBase.getContext('2d').drawImage(e, 0, 0);
+  /* ganzes Teil: Hinterhaare/Unterlage wandern mit (Inaya 01.12.2026, nach dem Übertragen zurechtrücken); Rückgängig nimmt beide Ebenen zurück */
+  const V = ST.vor; if (ST.lay !== 'unter' && V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) { WZ.unterBase = mk(); WZ.unterBase.getContext('2d').drawImage(V.unter, 0, 0);
+   const t = WZ.undo[WZ.undo.length - 1]; if (t && (t.lay || 'teil') === 'teil') WZ.undo[WZ.undo.length - 1] = {lay: 'zwei', a: t, b: stand('unter')}; }
+  return; }
  const src = e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), a = new ImageData(new Uint8ClampedArray(src.data), FIG.W, FIG.H), b = new ImageData(new Uint8ClampedArray(src.data), FIG.W, FIG.H), m = WZ.moveSel;
  for (let i = 0; i < m.length; i++) if (m[i]) b.data[i * 4 + 3] = 0; else a.data[i * 4 + 3] = 0;
  WZ.moveBase.getContext('2d').putImageData(a, 0, 0); WZ.moveRest = mk(); WZ.moveRest.getContext('2d').putImageData(b, 0, 0);
 }
 function moveD() { return [Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1])]; }
-function moveMalen() { const x = ST.vor.ebene.getContext('2d'), [dx, dy] = moveD(); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0); x.drawImage(WZ.moveBase, dx, dy); }
+function moveMalen() { const x = ST.vor.ebene.getContext('2d'), [dx, dy] = moveD(); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0); x.drawImage(WZ.moveBase, dx, dy);
+ if (WZ.unterBase && ST.vor.unter) { const u = ST.vor.unter.getContext('2d'); u.clearRect(0, 0, FIG.W, FIG.H); u.drawImage(WZ.unterBase, dx, dy); } }
 function moveEnde() {
  moveMalen(); const [dx, dy] = moveD(), x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
  if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }
@@ -601,7 +606,8 @@ function scaleStart(ev) {
  if (x1 < 0) return false; WZ.scC = [(x0 + x1) / 2, (y0 + y1) / 2]; WZ.scBox = [x0, y0, x1, y1]; WZ.sc0 = [ev.clientX, ev.clientY]; WZ.scS = 1; return true;
 }
 function scaleMalen() { const x = ST.vor.ebene.getContext('2d'), s = WZ.scS, [cx, cy] = WZ.scC; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0);
- x.imageSmoothingQuality = 'high'; x.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); x.drawImage(WZ.moveBase, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); }
+ x.imageSmoothingQuality = 'high'; x.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); x.drawImage(WZ.moveBase, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
+ if (WZ.unterBase && ST.vor.unter) { const u = ST.vor.unter.getContext('2d'); u.setTransform(1, 0, 0, 1, 0, 0); u.clearRect(0, 0, FIG.W, FIG.H); u.imageSmoothingQuality = 'high'; u.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); u.drawImage(WZ.unterBase, 0, 0); u.setTransform(1, 0, 0, 1, 0, 0); } }
 function scaleEnde() {
  scaleMalen(); const s = WZ.scS, [cx, cy] = WZ.scC, x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
  if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }

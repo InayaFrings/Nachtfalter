@@ -269,7 +269,12 @@ async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop neh
    Hosenbund, Füße). Danach mit Verschieben, Größe, Formen anpassen. Knopf „Von der KI neu zeichnen lassen“ macht das alte Nachzeichnen. */
 const XFER_Y = {gesicht: 'augen', haare: 'augen', kopf: 'augen', schmuck: 'augen', oberteil: 'schulter', jacke: 'schulter', kleid: 'schulter', acc: 'schulter', tasche: 'schulter', unterteil: 'huefte', schuhe: 'sohle'};
 async function xferCur() {
- const p = ST.cur, src = ST.vor ? ST.vor.ebene : ST.show; if (!src) return;
+ const p = ST.cur; let src = ST.vor ? ST.vor.ebene : ST.show, hinten = null, tu = false; if (!src) return;
+ /* Ebenen mitnehmen (Inaya 01.12.2026): Vorderteil bleibt Vorderteil, Hinterhaare/Unterlage bleibt Unterlage, „unter dem Avatar“ bleibt unter dem Avatar */
+ if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; tu = !!ST.vor.teilUnten; }
+ else { const v = (p.versions || []).find(x => x.id === ST.showV); if (v && (v.teil || v.unter)) {
+  if (v.teil) { const T = await loadImg(await STORE.loadImg(v.teil)).catch(() => null); if (T) src = T; }
+  if (v.unter) hinten = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); tu = !!v.tu; } }
  p.paar = p.paar || p.id; await saveCur(true);
  const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar};
  await figur(zu); const key = XFER_Y[p.k] || 'schulter', dy = Math.round((BODY[zu][key] || 0) - (BODY[p.g][key] || 0)), dx = Math.round(BODY[zu].cx - BODY[p.g].cx);
@@ -281,10 +286,11 @@ async function xferCur() {
   const rd = rc.toDataURL('image/jpeg', 0.9), rid = await STORE.saveImg(rd); ST.refImgs[rid] = rd; q.refs = [rid]; }
  ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; ST.zone = false; if (typeof vlCheck === 'function') vlCheck();
  { const z = zoneFor(zu, p.k, p.sub); if (z.schutz) { const x = c.getContext('2d'), im = x.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i]) im.data[i * 4 + 3] = 0; x.putImageData(im, 0, 0); } }   /* Gesicht/Hände frei */
- ST.vor = {ebene: c, genImg: null, checks: [], seed: 0, prompt: 'übertragen', xfer: 1}; ST.show = c; WZ.tool = 'verschieben';
+ ST.vor = {ebene: c, genImg: null, checks: [], seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; WZ.tool = 'verschieben'; ST.lay = 'teil';
+ if (hinten) unterCv().getContext('2d').drawImage(hinten, dx, dy);   /* Hinterhaare um genauso viel verschoben */
  zoneMitwachsen(); ST.vor.checks = pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k);   /* Passform wächst mit, „Behalten“ bleibt frei */
  await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
- toast(`1:1 auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen. Mit Verschieben, Größe und Formen zurechtrücken.`);
+ toast(`1:1 auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen${hinten ? ', mit Hinterhaaren' : ''}. Mit Verschieben, Größe und Formen zurechtrücken.`);
 }
 /* wie früher: die KI zeichnet das übertragene Teil auf der neuen Figur sauber nach (gleiches Design, Referenzbild dabei) */
 async function xferKi() {
@@ -552,7 +558,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232f68874';
+const STUDIO_BUILD = 'a2330d58d0';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
