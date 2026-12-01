@@ -106,6 +106,7 @@ async function draw() {
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone) cx.drawImage(selBild(), 0, 0);
  if (typeof lassoMalen === 'function' && ST.vor && !ST.zone) lassoMalen(cx);              /* Lasso beim Ziehen */
+ if (typeof anordnenMalen === 'function' && !ST.zone) anordnenMalen(cx);                /* Rahmen mit Ecken der Auswahl (Baukasten) */
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
  if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); if (typeof WZ !== 'undefined' && WZ.skN) cx.drawImage(WZ.skCv, 0, 0); }
  if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Lila = hier darf das Teil liegen. Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab.'; return; }
@@ -528,7 +529,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a232976700';
+const STUDIO_BUILD = 'a2329db594';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

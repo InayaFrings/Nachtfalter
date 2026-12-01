@@ -72,8 +72,8 @@ function zoneMitwachsen() {
 const layCv = lay => lay === 'unter' && typeof layOk === 'function' && layOk() ? unterCv() : ST.vor.ebene;
 const aktivCv = () => layCv(typeof ST.lay === 'string' ? ST.lay : 'teil');
 function snapshot() { const lay = ST.figEdit ? 'teil' : (ST.lay || 'teil'), s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; WZ.undo.push(s); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
-function stand(lay = 'teil') { const s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; return s; }
-function standSetzen(s) { layCv(s.lay || 'teil').getContext('2d').putImageData(s, 0, 0); if ((s.lay || 'teil') === 'teil') kiOffSetzen(s.off); }
+function stand(lay = 'teil') { if (lay === 'zwei') return {lay, a: stand('teil'), b: stand('unter')}; const s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; return s; }
+function standSetzen(s) { if (s.lay === 'zwei') { standSetzen(s.a); standSetzen(s.b); return; } layCv(s.lay || 'teil').getContext('2d').putImageData(s, 0, 0); if ((s.lay || 'teil') === 'teil') kiOffSetzen(s.off); }
 /* Rückgängig / Wiederholen (Wiederholen holt einen versehentlich zurückgenommenen Schritt wieder) */
 function wzUndo() { if (!WZ.undo.length || !ST.vor) return; const u = WZ.undo.pop(); WZ.redo.push(stand(u.lay)); standSetzen(u); nachBearbeiten(); }
 function wzRedo() { if (!WZ.redo.length || !ST.vor) return; const u = WZ.redo.pop(); WZ.undo.push(stand(u.lay)); standSetzen(u); nachBearbeiten(); }
@@ -91,7 +91,7 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso'];
+const WZ_EDIT = ['stift', 'pipette', 'stueck', 'anordnen', 'farbbereich', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso'];
 /* Musterstift (ohne KI): malt den Stoff im selben Muster weiter. Quelle = Stelle, an der der Strich beginnt (liegt sie im Stoff),
    sonst der nächste Stoff daneben. Das Studio misst, nach wie vielen Punkten sich das Muster waagerecht und senkrecht wiederholt
    (Netz, Streifen, Karos), und setzt es lückenlos und im richtigen Takt fort. Ohne erkennbare Wiederholung kachelt es ein Stück von 32 px. */
@@ -584,9 +584,7 @@ function moveEnde() {
  moveMalen(); const [dx, dy] = moveD(), x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
  if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }
  if (WZ.moveSel) {                                                 /* Auswahl wandert mit */
-  const W = FIG.W, H = FIG.H, m = WZ.moveSel, n2 = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) if (m[y * W + xx]) { const X = xx + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) n2[Y * W + X] = 1; }
-  WZ.sel = n2; WZ.selV = (WZ.selV || 0) + 1;
+  WZ.sel = selAusBild(x2 => x2.drawImage(WZ.moveBase, dx, dy)); WZ.selV = (WZ.selV || 0) + 1;   /* genau das verschobene Stück, auch der weiche Rand */
  } else if (dx || dy) { const o = kiOff(); kiOffSetzen([o[0] + dx, o[1] + dy, o[2]]); }
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen();
 }
@@ -604,9 +602,7 @@ function scaleEnde() {
  scaleMalen(); const s = WZ.scS, [cx, cy] = WZ.scC, x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
  if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }
  if (WZ.moveSel) {                                                 /* Auswahl wächst mit */
-  const W = FIG.W, H = FIG.H, m = WZ.moveSel, n2 = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const X = (xx - cx) / s + cx, Y = (y - cy) / s + cy, xi = Math.round(X), yi = Math.round(Y); if (xi >= 0 && yi >= 0 && xi < W && yi < H && m[yi * W + xi]) n2[y * W + xx] = 1; }
-  WZ.sel = n2; WZ.selV = (WZ.selV || 0) + 1;
+  WZ.sel = selAusBild(x2 => { x2.imageSmoothingQuality = 'high'; x2.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); x2.drawImage(WZ.moveBase, 0, 0); }); WZ.selV = (WZ.selV || 0) + 1;
  } else if (s !== 1) { const o = kiOff(); kiOffSetzen([s * o[0] + cx * (1 - s), s * o[1] + cy * (1 - s), s * o[2]]); }
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Größe ${Math.round(s * 100)} %`);
 }
@@ -677,6 +673,11 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'skalieren') { adjFest(); snapshot(); if (!scaleStart(ev)) { WZ.undo.pop(); WZ.moveBase = WZ.moveRest = WZ.moveSel = null; return toast('Hier ist nichts zum Vergrößern.'); } WZ.stroke = 'scale'; return; }
  if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; moveStart(); return; }
  if (edit && WZ.tool === 'pipette') { const p = toFig(ev); pipette(p[0], p[1]); return; }
+ if (edit && WZ.tool === 'stueck') { const p = toFig(ev); if (stueck(p[0], p[1])) { WZ.tool = 'anordnen'; toast('Stück ausgewählt: jetzt ziehen = verschieben, an einer Ecke ziehen = größer/kleiner. Weitere Stücke: nochmal „Stück wählen“.'); } draw(); paintTools(); return; }
+ if (edit && WZ.tool === 'farbbereich') { const p = toFig(ev); if (farbbereich(p[0], p[1])) toast('Alle Stellen in dieser Farbe sind ausgewählt. Jetzt einen Farbpunkt antippen: nur diese Stellen werden umgefärbt.'); draw(); paintTools(); return; }
+ if (edit && WZ.tool === 'anordnen') { const p = toFig(ev); adjFest(); snapshot(); WZ.start = p; WZ.last = p; const ecke = WZ.sel && anordnenEcke(p);
+  if (ecke) { moveStart(); const b = selBox(WZ.sel); WZ.scC = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; WZ.scD0 = Math.max(8, Math.hypot(p[0] - WZ.scC[0], p[1] - WZ.scC[1])); WZ.scS = 1; WZ.stroke = 'scale2'; return; }
+  WZ.stroke = 'move'; moveStart(); return; }
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'lasso') { WZ.stroke = 'lasso'; WZ.lasP = [toFig(ev)]; draw(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
@@ -696,6 +697,7 @@ stage.addEventListener('pointermove', ev => {
  }
  if (WZ.stroke === 'punkt') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); const s0 = WZ.start, R = WZ.zR * .6; let dx = WZ.last[0] - s0[0], dy = WZ.last[1] - s0[1]; const m = Math.hypot(dx, dy); if (m > R) { dx *= R / m; dy *= R / m; } WZ.pts[WZ.pIdx] = [s0[0] + dx, s0[1] + dy]; draw(); }); return; }
  if (WZ.pan && WZ.panPunkte && !WZ.nachPinch) { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); return; }
+ if (WZ.stroke === 'scale2') { const p = toFig(ev); WZ.scS = Math.max(.15, Math.min(6, Math.hypot(p[0] - WZ.scC[0], p[1] - WZ.scC[1]) / WZ.scD0)); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; scaleMalen(); draw(); }); return; }
  if (WZ.stroke === 'scale') { WZ.scS = Math.max(.25, Math.min(4, Math.exp(((ev.clientX - WZ.sc0[0]) - (ev.clientY - WZ.sc0[1])) / 260))); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; scaleMalen(); draw(); $('zinfo').textContent = `Größe ${Math.round(WZ.scS * 100)} % (nach rechts/oben größer, nach links/unten kleiner)`; }); return; }
  if (WZ.stroke === 'lasso') { const p = toFig(ev), q = WZ.lasP[WZ.lasP.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 2) WZ.lasP.push(p); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
  if (WZ.stroke === 'move') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; moveMalen(); draw(); }); return; }
@@ -711,7 +713,7 @@ const ende = ev => {
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
  if (WZ.stroke === 'lasso') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } WZ.stroke = false; lassoEnde(); return; }
- if (WZ.stroke === 'scale') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } scaleEnde(); WZ.stroke = false; nachBearbeiten(); return; }
+ if (WZ.stroke === 'scale' || WZ.stroke === 'scale2') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } scaleEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
   if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } moveEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
@@ -788,7 +790,7 @@ const reglerZuGroesse = v => Math.max(1, Math.round(Math.exp(v / 100 * Math.log(
 const groesseZuRegler = g => Math.round(Math.log(Math.max(1, g)) / Math.log(80) * 100);
 const svgI = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const TOOLINFO = {
- hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], stift: ['Stift', 'in der gewählten Farbe malen (auf der gewählten Ebene, z. B. Lücken in der Unterlage unter dem Avatar zumalen)'], pipette: ['Pipette', 'Farbe im Bild antippen: wird die Farbe des Stifts'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], skalieren: ['Größe', 'im Bild ziehen: nach rechts/oben größer, nach links/unten kleiner (mit Zauberstab-Auswahl nur die Auswahl)'], verschieben: ['Teil verschieben', 'das Teil frei mit dem Finger verschieben (mit Zauberstab-Auswahl nur die ausgewählte Stelle); das KI-Bild wandert mit'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
+ hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], stift: ['Stift', 'in der gewählten Farbe malen (auf der gewählten Ebene, z. B. Lücken in der Unterlage unter dem Avatar zumalen)'], pipette: ['Pipette', 'Farbe im Bild antippen: wird die Farbe des Stifts'], stueck: ['Stück wählen', 'ein loses Stück antippen (z. B. eine Haarsträhne): wird ganz ausgewählt, dann verschieben und an den Ecken größer/kleiner ziehen'], anordnen: ['Anordnen', 'Auswahl ziehen = verschieben, an einer Ecke ziehen = größer/kleiner (wie ein Baukasten)'], farbbereich: ['Farbbereich', 'eine Farbe antippen (z. B. das Grüne im Kleid): alle Stellen in dieser Farbe werden ausgewählt, dann nur diese umfärben'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], skalieren: ['Größe', 'im Bild ziehen: nach rechts/oben größer, nach links/unten kleiner (mit Zauberstab-Auswahl nur die Auswahl)'], verschieben: ['Teil verschieben', 'das Teil frei mit dem Finger verschieben (mit Zauberstab-Auswahl nur die ausgewählte Stelle); das KI-Bild wandert mit'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
  original: ['KI-Bild-Pinsel', 'malt das KI-Bild genau so zurück, wie es ist (blass lila im Hintergrund zu sehen)'], formen: ['Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich'], kante: ['Kante', 'radiert nur, was über die Linie der Figur hinausragt'],
  fuellen: ['Füllen', 'Lücken am Körper schließen: Stoff aus dem KI-Bild, sonst von nebenan'], muster: ['Musterstift', 'im Stoff anfangen und weiterziehen: malt das Muster weiter (ohne KI)'],
  markieren: ['Markieren', 'Stelle markieren, dann zeichnet die KI nur dort neu'], zauber: ['Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe'],
@@ -831,18 +833,18 @@ function paintTools() {
   el.innerHTML = `${['hand', 'stift', 'pipette', 'radier'].map(btn).join('')}${stiftFarbeHTML()}${gr}${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}${ib('weg', 'data-unter-weg="1"', 'Unterlage leeren')}`;
   return;
  }
- el.innerHTML = `${(fk ? ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber', 'lasso'] : ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso']).map(btn).join('')}${WZ.tool === 'stift' || WZ.tool === 'pipette' ? stiftFarbeHTML() : ''}${gr}
+ el.innerHTML = `${(fk ? ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'muster', 'zauber', 'lasso', 'stueck', 'farbbereich', 'anordnen'] : ['hand', 'stift', 'pipette', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso', 'stueck', 'farbbereich', 'anordnen']).map(btn).join('')}${WZ.tool === 'stift' || WZ.tool === 'pipette' ? stiftFarbeHTML() : ''}${gr}
   ${ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length)}${ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)}
   ${ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : ''}
   ${ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, symmetrisch, Glatze ganz bedeckt') : ''}${ib('symL', 'data-tool-sym="l"', 'Symmetrisch: linke Hälfte auf die rechte spiegeln')}${ib('symR', 'data-tool-sym="r"', 'Symmetrisch: rechte Hälfte auf die linke spiegeln')}
   ${kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : ''}${ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')}${ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten')}${ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')}${ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')}${ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : ''}
   ${ib('hg', 'data-tool-hg="1"', 'Hintergrund entfernen: KI-Freistellung (BiRefNet), das Objekt bleibt Pixel für Pixel wie im Bild, weicher Rand ohne Saum')}${ST.vor && ST.vor.hgOrig ? ib('hgorig', 'data-tool-hgo="1"', 'Original wiederherstellen: Stand vor dem Freistellen') : ''}${ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen')}
-  ${ST.k === 'haare' && typeof HAARFARBEN !== 'undefined' ? `<span class="hfrow" role="group" aria-label="Haarfarbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Haarfarbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>${ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun')}` : ''}
+  ${typeof HAARFARBEN !== 'undefined' ? `<span class="hfrow" role="group" aria-label="Haarfarbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Haarfarbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>${ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : ''}` : ''}
   ${WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : ''}
   ${WZ.tool === 'radier' || WZ.tool === 'stift' ? pinselRegler() : ''}
-  ${WZ.tool === 'zauber' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
+  ${WZ.tool === 'zauber' || WZ.tool === 'farbbereich' ? `<label class="pill sz" title="Toleranz: wie ähnlich die Farbe sein muss">${svgI('toleranz')}<input type="range" min="5" max="120" value="${WZ.tol}" id="wz-tol" aria-label="Toleranz"></label>` : ''}
   ${ib('alle', 'data-sel="alle"', 'Alles auswählen: das ganze Teil')}${WZ.sel ? ib('dup', 'data-sel="dup"', 'Duplizieren: Kopie der Auswahl daneben') + ib('seite', 'data-sel="seite"', 'Auf die andere Seite: gespiegelte Kopie auf der anderen Körper- bzw. Gesichtshälfte') : ''}${ib('spiegeln', 'data-sel="flip"', WZ.sel ? 'Auswahl spiegeln' : 'Ganzes Teil spiegeln')}
-  ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
+  ${WZ.sel ? ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in') + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten') + (typeof layOk === 'function' && layOk() ? ib('runter', 'data-sel="hinten"', 'Hinter den Avatar: Auswahl auf die Unterlage legen (z. B. Haare zwischen Arm und Körper)') : '') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : ''}`;
 }
 document.addEventListener('click', ev => {
  const t = ev.target.closest('[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
@@ -866,7 +868,7 @@ document.addEventListener('click', ev => {
   if (a === 'zu' || a === 'in') { WZ.selMode = WZ.selMode === a ? null : a; if (WZ.selMode && WZ.tool === 'zauber') WZ.tool = 'radier';
    toast(!WZ.selMode ? 'Auswahl nicht mehr gesperrt' : a === 'zu' ? 'Auswahl gesperrt: jetzt drum herum radieren oder malen, die Auswahl bleibt' : 'Nur in der Auswahl: jetzt radieren oder malen, drum herum bleibt'); draw(); return paintTools(); }
   if (a === 'auf') { WZ.sel = null; WZ.selMode = null; draw(); return paintTools(); }
-  if (a === 'alle') { selAlles(); return toast('Ganzes Teil ausgewählt'); } if (a === 'dup') return selDuplizieren(); if (a === 'flip') return selSpiegeln(); if (a === 'seite') return selAndereSeite();
+  if (a === 'alle') { selAlles(); return toast('Ganzes Teil ausgewählt'); } if (a === 'dup') return selDuplizieren(); if (a === 'flip') return selSpiegeln(); if (a === 'seite') return selAndereSeite(); if (a === 'hinten') return selHinten();
   return selAnwenden(a === 'nur'); }
  if (t.dataset.toolRedo) return wzRedo();
  if (t.dataset.zredo) return zRedo();
@@ -900,3 +902,48 @@ document.addEventListener('change', ev => { const t = ev.target; if (t.dataset &
 /* Safari: langes Drücken im Bild startet keine Textauswahl und kein Kontextmenü */
 ['selectstart', 'contextmenu'].forEach(t => stage.addEventListener(t, ev => ev.preventDefault()));
 document.addEventListener('selectstart', ev => { if (!ev.target.closest || !ev.target.closest('input,textarea')) { const el = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement; if (el && !el.closest('input,textarea')) ev.preventDefault(); } });
+
+/* Baukasten (Inaya 01.12.2026: „lose Teile der Haare auswählen, verschieben, größer/kleiner machen, grob ansetzen, wo was liegt“):
+   „Stück wählen“ = alles, was mit der angetippten Stelle zusammenhängt (8 Nachbarn, Deckkraft > 20; daneben getippt: nächstes Stück bis 14 px);
+   „Anordnen“ = Auswahl ziehen bzw. an einer Ecke größer/kleiner ziehen (um die Mitte); „Hinter den Avatar“ = Auswahl wandert auf die Unterlage.
+   „Farbbereich“ = alle Stellen in ähnlicher Farbe (nicht nur zusammenhängende), z. B. nur das Grüne im Kleid, dann nur diese umfärben. */
+function stueck(px, py) {
+ const W = FIG.W, H = FIG.H, x0 = Math.round(px), y0 = Math.round(py); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return false;
+ const e = ST.vor.ebene.getContext('2d').getImageData(0, 0, W, H).data; let i0 = y0 * W + x0;
+ if (e[i0 * 4 + 3] <= 20) { let best = -1, bd = 1e9; for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) { const X = x0 + dx, Y = y0 + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (e[j * 4 + 3] > 20 && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = j; } } if (best < 0) { toast('Hier ist kein Stück: genau auf das Teil tippen.'); return false; } i0 = best; }
+ const m = WZ.sel || new Uint8Array(W * H), st = [i0]; m[i0] = 1;
+ while (st.length) { const i = st.pop(), x = i % W; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = x + dx, j = i + dy * W + dx; if (X < 0 || X >= W || j < 0 || j >= W * H || m[j] || e[j * 4 + 3] <= 20) continue; m[j] = 1; st.push(j); } }
+ for (let pass = 0; pass < 2; pass++) { const a = m.slice(); for (let i = W; i < W * H - W; i++) if (!a[i] && e[i * 4 + 3] && (a[i - 1] || a[i + 1] || a[i - W] || a[i + W])) m[i] = 1; }   /* weicher Rand gehört dazu */
+ WZ.sel = m; WZ.selV = (WZ.selV || 0) + 1; return true;
+}
+function farbbereich(px, py) {
+ const W = FIG.W, H = FIG.H, x0 = Math.round(px), y0 = Math.round(py); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return false;
+ const e = (ST.vor.haarBasis || ST.vor.ebene).getContext('2d').getImageData(0, 0, W, H).data, i0 = (y0 * W + x0) * 4; if (e[i0 + 3] < 30) { toast('Hier ist nichts vom Teil.'); return false; }   /* nach dem Umfärben nach den ursprünglichen Farben (dunkle Töne jeder Farbe sind sonst fast schwarz) */
+ /* Vergleich im Lab-Farbraum, Helligkeit zählt nur ein Drittel: Licht und Schatten derselben Farbe gehören dazu, Schwarz und Dunkelblau nicht */
+ const [L0, A0, B0] = lab(e[i0], e[i0 + 1], e[i0 + 2]), t2 = (WZ.tol * .38) ** 2, m = WZ.sel || new Uint8Array(W * H), C = new Map(); let n = 0;
+ for (let i = 0; i < W * H; i++) { const k = i * 4; if (e[k + 3] < 30) continue; const key = e[k] << 16 | e[k + 1] << 8 | e[k + 2]; let ok = C.get(key);
+  if (ok === undefined) { const [l, a2, b2] = lab(e[k], e[k + 1], e[k + 2]), dl = (l - L0) * .35; ok = dl * dl + (a2 - A0) ** 2 + (b2 - B0) ** 2 <= t2; C.set(key, ok); }
+  if (ok) { m[i] = 1; n++; } }
+ WZ.sel = m; WZ.selV = (WZ.selV || 0) + 1; return n > 0;
+}
+function anordnenEcke(p) { const b = selBox(WZ.sel); if (!b) return false; const k = viewMatrix().a || 1, r = 30 / k; return [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < r); }
+function anordnenMalen(cx) {
+ if (!ST.vor || !WZ.sel || !['anordnen', 'stueck'].includes(WZ.tool) || WZ.stroke === 'move' || WZ.stroke === 'scale2') return; const b = selBox(WZ.sel); if (!b) return; const k = viewMatrix().a || 1;
+ cx.save(); cx.lineWidth = 2 / k; cx.setLineDash([8 / k, 6 / k]); cx.strokeStyle = '#ffffff'; cx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); cx.setLineDash([]);
+ for (const [x, y] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) { cx.beginPath(); cx.arc(x, y, 11 / k, 0, Math.PI * 2); cx.fillStyle = '#ffffff'; cx.fill(); cx.lineWidth = 2.5 / k; cx.strokeStyle = '#141218'; cx.stroke(); }
+ cx.restore();
+}
+function selHinten() {
+ const V = ST.vor; if (!V || !WZ.sel || typeof layOk !== 'function' || !layOk()) return; adjFest();
+ WZ.undo.push(stand('zwei')); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = [];
+ const W = FIG.W, H = FIG.H, m = WZ.sel, ex = V.ebene.getContext('2d'), img = ex.getImageData(0, 0, W, H), d = img.data, c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'), sd = cx.createImageData(W, H);
+ for (let i = 0; i < m.length; i++) if (m[i]) { for (let q = 0; q < 4; q++) sd.data[i * 4 + q] = d[i * 4 + q]; d[i * 4 + 3] = 0; }
+ cx.putImageData(sd, 0, 0); ex.putImageData(img, 0, 0); unterCv().getContext('2d').drawImage(c, 0, 0); LAYV.unter = true; WZ.sel = null; WZ.selMode = null;
+ toast('Liegt jetzt hinter dem Avatar (Ebene „Unterlage“).'); nachBearbeiten(); paintTools(); if (typeof paintLay === 'function') paintLay();
+}
+
+/* Auswahl = alles, was ein gezeichnetes Stück im Bild bedeckt (auch halbdurchsichtiger Rand), damit nichts davon an der alten Stelle bleibt */
+function selAusBild(malen) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); malen(x); const d = x.getImageData(0, 0, FIG.W, FIG.H).data, m = new Uint8Array(FIG.W * FIG.H); for (let i = 0; i < m.length; i++) if (d[i * 4 + 3]) m[i] = 1; return m; }
+function lab(r, g, b) { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, R = f(r), G = f(g), B = f(b);
+ const X = (R * .4124 + G * .3576 + B * .1805) / .95047, Y = R * .2126 + G * .7152 + B * .0722, Z = (R * .0193 + G * .1192 + B * .9505) / 1.08883, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+ const fx = h(X), fy = h(Y), fz = h(Z); return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]; }

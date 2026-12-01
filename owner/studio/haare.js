@@ -203,12 +203,24 @@ function haarSymmetrieAchse(cv, seite, cx) { const W = cv.width, H = cv.height, 
   for (let c = 0; c < 4; c++) d[i + c] = Math.round(src[j + c] * t + src[i + c] * (1 - t)); }
  x.putImageData(D, 0, 0); }
 /* Haarfarbe: immer von derselben Grundlage aus (wiederholtes Umfärben verschlechtert nichts) */
+/* Umfärben für alle Teile (seit 01.12.2026): mit Auswahl nur die Auswahl (z. B. nur das Grüne im Kleid, nur der Aufdruck), sonst das ganze Teil.
+   Jede Stelle merkt sich ihre Farbe (V.farbReg) und wird immer aus derselben Grundlage (V.haarBasis = Stand vor dem ersten Umfärben) berechnet,
+   der Helligkeitsverlauf jeweils nur aus dieser Stelle: Schwarz bleibt ohne blauen Schimmer, wenn nur das Grüne blau wird. Malen/Radieren danach
+   macht den neuen Stand zur Grundlage. Die gemalte Unterlage färbt sich nur beim Umfärben des ganzen Teils mit. */
 function haarFarbeWerkzeug(k) { const V = ST.vor, f = HAARFARBEN[k]; if (!V || !f) return; adjFest(); snapshot();
- if (!V.haarBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.ebene, 0, 0); V.haarBasis = b; }
- const n = haarFaerben(V.haarBasis, f.p), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(n, 0, 0); V.haarFarbe = k;
- if (V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) {   /* gemalte Unterlage färbt sich mit (gleicher Helligkeitsbereich wie die Haare) */
+ if (!V.haarBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.ebene, 0, 0); V.haarBasis = b; V.farbReg = []; }
+ const sel = WZ.sel || null; V.farbReg = sel ? (V.farbReg || []).filter(r => r.sel !== sel).concat([{sel, k}]) : [{sel: null, k}];
+ const W = FIG.W, H = FIG.H, out = V.haarBasis.getContext('2d').getImageData(0, 0, W, H), od = out.data, bd = new Uint8ClampedArray(od);
+ for (const r of V.farbReg) { let src = V.haarBasis;
+  if (r.sel) { const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'), im = new ImageData(new Uint8ClampedArray(bd), W, H); for (let i = 0; i < r.sel.length; i++) if (!r.sel[i]) im.data[i * 4 + 3] = 0; cx.putImageData(im, 0, 0); src = c; }
+  const n = haarFaerben(src, HAARFARBEN[r.k].p), nd = n.getContext('2d').getImageData(0, 0, W, H).data;
+  for (let i = 0; i < W * H; i++) { if (r.sel && !r.sel[i]) continue; if (!bd[i * 4 + 3]) continue; od[i * 4] = nd[i * 4]; od[i * 4 + 1] = nd[i * 4 + 1]; od[i * 4 + 2] = nd[i * 4 + 2]; }
+  if (!r.sel) V.haarLut = n.lohi; }
+ V.ebene.getContext('2d').putImageData(out, 0, 0); if (!sel) V.haarFarbe = k;
+ if (!sel && V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) {   /* gemalte Unterlage färbt sich mit (gleiche Zuordnung wie das Teil) */
   if (!V.unterBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.unter, 0, 0); V.unterBasis = b; }
-  const u = haarFaerben(V.unterBasis, f.p, n.lohi), ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(u, 0, 0); } toast('Haarfarbe: ' + f.n); draw(); paintTools(); sicherungBald(); }
+  const u = haarFaerben(V.unterBasis, f.p, V.haarLut), ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(u, 0, 0); }
+ toast((ST.k === 'haare' ? 'Haarfarbe: ' : 'Farbe: ') + f.n + (sel ? ' (nur die Auswahl)' : '')); draw(); paintTools(); sicherungBald(); }
 /* Alle Grundfarben als eigene Entwürfe (Varianten) speichern */
 async function haarVarianten() { const p = ST.cur, V = ST.vor; if (!p || !V) return; p.name = ($('e-name') || {}).value ?? p.name; adjFest();
  const basis = (p.name || 'Frisur').trim().replace(/\s+(Schwarz|Platinblond|Dunkelblond|Braun|Hellbraun|Rot|Weiß|Pink|Lila|Blau|Grün|Gelb)$/i, '') || 'Frisur', keys = ['schwarz', 'platinblond', 'dunkelblond', 'braun'];

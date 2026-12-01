@@ -17,6 +17,9 @@ Object.assign(ICO, {
  augeZu: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" opacity=".45"/><path d="M4 4l16 16"/>',
  schloss: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  runter: '<path d="M12 5v14M6 13l6 6 6-6"/>', hoch: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+ stueck: '<path d="M5 5h6v6H5z" stroke-dasharray="2 2"/><path d="M13 13l7 3-3 1-1 3z" fill="currentColor"/>',
+ anordnen: '<rect x="5" y="5" width="14" height="14" stroke-dasharray="2.5 2"/><circle cx="5" cy="5" r="1.8" fill="currentColor"/><circle cx="19" cy="5" r="1.8" fill="currentColor"/><circle cx="5" cy="19" r="1.8" fill="currentColor"/><circle cx="19" cy="19" r="1.8" fill="currentColor"/><path d="M12 9v6M9 12h6"/>',
+ farbbereich: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M8.5 15a3.5 3.5 0 0 0 3.5 3.5" stroke-dasharray="1.5 1.5"/>',
 });
 const layOk = () => !!(ST.vor && !ST.vor.raum && !freiOf(ST.k) && !ST.figEdit);
 function unterCv() { const V = ST.vor; if (!V.unter) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; V.unter = c; } return V.unter; }
@@ -35,7 +38,7 @@ function stiftSetzen(c, still) { STIFT.farbe = c; try { localStorage.setItem('nf
  if (!still && !['stift'].includes(WZ.tool)) { WZ.tool = 'stift'; paintTools(); paintLay(); } }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.stiftfarbe) stiftSetzen(e.target.value); });
 /* Nach Malen/Radieren auf der Unterlage gilt sie als neue Grundlage zum Umfärben */
-{ const nb = nachBearbeiten; nachBearbeiten = function () { if (ST.vor && ST.lay === 'unter') ST.vor.unterBasis = null; return nb.apply(this, arguments); }; }
+{ const nb = nachBearbeiten; nachBearbeiten = function () { if (ST.vor && ST.lay === 'unter') ST.vor.unterBasis = null; else if (ST.vor && !ST.farbJetzt) { ST.vor.haarBasis = null; ST.vor.farbReg = null; } return nb.apply(this, arguments); }; }
 /* Pipette: Farbe an dieser Stelle, wie man sie sieht (Teil, sonst Avatar, sonst Unterlage) */
 function pipette(x, y) {
  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FIG.W || y >= FIG.H) return; const V = ST.vor, hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -56,7 +59,7 @@ HF_EIGEN.forEach(h => { HAARFARBEN['x' + h.slice(1)] = {n: h, p: hfPalette(h), e
 function hfNeu(hex) { const k = 'x' + hex.slice(1); if (!HAARFARBEN[k]) { HAARFARBEN[k] = {n: hex, p: hfPalette(hex), eigen: 1}; HF_EIGEN.unshift(hex); HF_EIGEN.splice(12); try { localStorage.setItem('nf-studio-hf', JSON.stringify(HF_EIGEN)); } catch (e) {} }
  haarFarbeWerkzeug(k); paintLay(); }
 function hfHTML() {
- return `<div class="lhd">Haarfarbe</div><div class="lhf">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${esc(f.n)}" aria-label="Haarfarbe ${esc(f.n)}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}
+ return `<div class="lhd">${ST.k === 'haare' ? 'Haarfarbe' : 'Farbe'}${WZ.sel ? ' · nur Auswahl' : ''}</div><div class="lhf">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${esc(f.n)}" aria-label="Haarfarbe ${esc(f.n)}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}
   <label class="hfdot hfplus" title="Weitere Farbe wählen" aria-label="Weitere Haarfarbe">+<input type="color" data-hfneu="1" value="#3c8a4a"></label></div>`;
 }
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.hfneu) hfNeu(e.target.value); });
@@ -73,7 +76,7 @@ function paintLay() {
  el.innerHTML = `<div class="lbar"><span class="lhd">Ebenen</span><button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button></div>
   ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) : teilRow}
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
-  ${V && ST.k === 'haare' && typeof HAARFARBEN !== 'undefined' ? hfHTML() : ''}`;
+  ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}`;
 }
 document.addEventListener('click', e => {
  const t = e.target.closest('[data-lsel],[data-lv],[data-lmove],[data-voll],[data-unter-weg],#b-voll'); if (!t) return;
