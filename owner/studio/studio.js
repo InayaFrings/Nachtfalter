@@ -193,7 +193,7 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
   ${(V || ST.showV) && katOf(p.k) && !katOf(p.k).raum && !fk ? `<button class="btn" data-act="xfer">Auf ${p.g === 'frau' ? 'Mann' : 'Frau'} übertragen</button>` : ''}
   ${ST.showV && !V ? '<button class="btn" data-act="editv">Diese Version bearbeiten</button>' : ''}
   ${shopOk(p) && (V || (p.versions || []).length) ? shopHTML(p) : ''}
-  <div class="row"><button class="btn" data-act="save">Speichern</button><button class="btn" data-act="close">Zurück</button><button class="btn red" data-act="del">Löschen</button></div>`;
+  <div class="row"><button class="btn" data-act="save">Speichern</button>${V || (p.versions || []).length ? '<button class="btn" data-act="variante">Als neue Variante speichern</button>' : ''}<button class="btn" data-act="close">Zurück</button><button class="btn red" data-act="del">Löschen</button></div>`;
 }
 /* ---------- Shop-Übergabe ---------- */
 const PREIS = {gesicht: 120, haare: 300, kopf: 200, oberteil: 250, kleid: 350, jacke: 350, unterteil: 250, schuhe: 220, acc: 150, tasche: 200, schmuck: 120, moebel: 300};
@@ -379,6 +379,7 @@ document.addEventListener('click', async e => {
  if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }
  if (a === 'new') { ST.cur = newProject(); if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); draw(); return paintPanel(); }
  if (a === 'png') { const c = ST.vor ? ST.vor.ebene : ST.show; if (!c) return; let cv2 = c; if (!(c instanceof HTMLCanvasElement)) { cv2 = document.createElement('canvas'); cv2.width = FIG.W; cv2.height = FIG.H; cv2.getContext('2d').drawImage(c, 0, 0); } return freiPng(cv2, ST.cur.name || ST.cur.k); }
+ if (a === 'variante') return varianteSpeichern();
  if (a === 'save') { if (ST.vor && !ST.vor.raum) return keepVersion(true); await saveCur(); return paintPanel(); }   /* Speichern sichert auch das aktuelle Teil mit KI-Bild */
  if (a === 'close') { await saveCur(true); ST.cur = null; await zmLoad(null); if (typeof markWeg === 'function') markWeg(); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); return paintPanel(); }
  if (a === 'del') { if (!confirm('Diesen Entwurf mit seinen Referenzbildern und Versionen löschen?')) return; for (const v of ST.cur.versions || []) STORE.deleteImg(v.img).catch(() => {}); await STORE.deleteProject(ST.cur); ST.vor = ST.show = ST.roh = ST.showV = null; draw(); ST.projects = ST.projects.filter(x => x.id !== ST.cur.id); ST.cur = null; toast('Gelöscht'); return paintPanel(); }
@@ -452,11 +453,30 @@ async function ordnerAuf() {
  el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(dn)}</h2><span class="note">${list.length} ${list.length === 1 ? 'Entwurf' : 'Entwürfe'}</span>${zu}</div>
   ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => { const sub = (k.subs || []).find(s2 => s2[0] === p.sub), v = (p.versions || []).length;
    return `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
-    <b>${esc(p.name || 'Ohne Namen')}</b><small>${sub ? esc(sub[1]) + ' · ' : ''}${p.g === 'alle' ? '' : p.g === 'frau' ? 'Frau · ' : 'Mann · '}${v} ${v === 1 ? 'Version' : 'Versionen'}${p.shop && p.shop.status === 'frei' ? ' · im Shop' : ''}</small>
+    <b>${esc(p.name || 'Ohne Namen')}</b><small>${sub ? esc(sub[1]) + ' · ' : ''}${p.g === 'alle' ? '' : p.g === 'frau' ? 'Frau · ' : 'Mann · '}${v} ${v === 1 ? 'Version' : 'Versionen'}</small>${p.shop && p.shop.status === 'freigegeben' ? `<span class="oshop">Im Shop · ${p.shop.preis} Coins</span>` : ''}
     <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`; }).join('')}</div>`).join('')
    : `<p class="note">${ST.oDir === 'claude' ? 'Hier liegen Entwürfe, die Claude angelegt hat.' : 'Noch nichts gespeichert. Mit „Behalten“ und „Speichern“ landen Entwürfe hier.'}</p>`}`;
  for (const p of list) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) continue;
   try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
+}
+/* Als neue Variante speichern (Inaya 01.12.2026: „ein Kleid in mehreren Varianten speichern, wenn ich daran was ändere“): legt einen eigenen Entwurf an,
+   mit dem jetzigen Stand (offenes Teil) bzw. der gezeigten Version als erster Version. Das Original bleibt, wie es zuletzt gespeichert war.
+   Die Variante ist nicht im Shop und nicht mit Frau/Mann gekoppelt; sie bekommt eigene Kopien der Referenzbilder (die löscht „Löschen“ mit). */
+async function varianteSpeichern() {
+ const p = ST.cur, V = ST.vor; if (!p) return; p.name = ($('e-name') || {}).value ?? p.name; p.prompt = ($('e-prompt') || {}).value ?? p.prompt;
+ const basis = (p.name || 'Teil').trim().replace(/\s*\(Variante \d+\)$/, '') || 'Teil', schon = ST.projects.filter(x => (x.name || '').startsWith(basis + ' (Variante ')).length;
+ const name = prompt('Name der neuen Variante', `${basis} (Variante ${schon + 2})`); if (name === null) return;
+ toast('Variante wird gespeichert …'); let v;
+ if (V && !V.raum) {
+  const img = await STORE.saveImg(V.ebene.toDataURL('image/png')); let ki = null;
+  if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); ki = await STORE.saveImg(kc.toDataURL('image/jpeg', 0.9)); }
+  v = {id: uid('v'), img, ki, off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok)};
+ } else { const sv = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; if (!sv) return toast('Erst etwas entwerfen und behalten.'); v = {...sv, id: uid('v'), ts: Date.now()}; }
+ const refs = []; for (const r of p.refs || []) { try { const d = await STORE.loadImg(r); if (d) refs.push(await STORE.saveImg(d)); } catch (e) {} }
+ const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, ts: Date.now()};
+ try { await STORE.saveProject(q); ST.projects.push(q); } catch (e) { return toast('Speichern hat nicht geklappt: ' + (e.message || e)); }
+ if (V) { ST.vor = null; ST.roh = null; }                                     /* der geänderte Stand gehört jetzt der Variante */
+ await oeffnen(q.id); toast(`Als „${q.name}“ gespeichert. Das Original bleibt, wie es war.`);
 }
 function ordnerZu() { $('ordner').hidden = true; document.body.style.overflow = ''; }
 document.addEventListener('click', async ev => {
@@ -475,7 +495,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23129a7cb';
+const STUDIO_BUILD = 'a2312f950b';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
