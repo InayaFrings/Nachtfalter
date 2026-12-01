@@ -58,12 +58,39 @@ function haHaut(B, m, T, out, x0, y0, x1, y1) {
  const d = B.d, W = FIG.W;
  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
   const i = y * W + x, k = i * 4; out[k] = d[k]; out[k + 1] = d[k + 1]; out[k + 2] = d[k + 2]; out[k + 3] = d[k + 3]; if (!m[i] || !d[k + 3]) continue;
-  const l = B.L[i], r = d[k], b = d[k + 2]; let w = Math.min(1, Math.max(0, (l - 22) / 40)); w = w * w * (3 - 2 * w);
-  if (l < 150) { let wm = Math.min(1, Math.max(0, (r - b - 9) / 7)); wm = Math.max(wm, Math.min(1, Math.max(0, (l - 120) / 30))); w *= wm; }
+  const l = B.L[i]; let w = Math.min(1, Math.max(0, (l - 15) / 45)); w = w * w * (3 - 2 * w);   /* (01.12.2026) im Bereich zählt nur die Helligkeit: Kanten zwischen Haut und Linie werden mitgefärbt, sonst blieben helle Ränder */
   w *= m[i] / 255; const s = l / 212, hl = Math.max(0, l - 232) * .6;
   for (let c = 0; c < 3; c++) out[k + c] = d[k + c] * (1 - w) + Math.min(255, T[c] * s + hl) * w;
  }
 }
+/* Wirksame Haut-Maske: der Bereich plus 3 px Rand (Kantenpixel an Linien und am Umriss), nie in die Augenöffnungen und nie außerhalb der Figur */
+const HA_EYEM = {};
+function haEyeMask(g) { if (HA_EYEM[g]) return HA_EYEM[g]; const c = haCanvas(), x = c.getContext('2d'); x.fillStyle = '#000';
+ for (const P of HA_EYE[g]) { x.beginPath(); P.forEach(([px, py], k) => k ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath(); x.fill(); }
+ const e = x.getImageData(0, 0, FIG.W, FIG.H).data, m = new Uint8Array(FIG.W * FIG.H); for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 127 ? 1 : 0; return (HA_EYEM[g] = m); }
+/* Kleidung der Grundfigur (Top, Shorts): große dunkle, fast graue Flächen; bleibt immer ungefärbt. Öffnen mit 3 px nimmt dünne Linien und Kanten heraus. */
+const HA_STOFF = {};
+function haStoff(g, B) { if (HA_STOFF[g]) return HA_STOFF[g]; const W = FIG.W, H = FIG.H, N = W * H, d = B.d; let a = new Uint8Array(N);
+ for (let i = 0; i < N; i++) a[i] = d[i * 4 + 3] && B.L[i] < 130 && d[i * 4] - d[i * 4 + 2] < 12 ? 1 : 0;
+ const pass = (src, r, op) => { const t = new Uint8Array(N), o = new Uint8Array(N);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = op ? 0 : 1; for (let k = -r; k <= r; k++) { const xx = x + k; const q = xx < 0 || xx >= W ? 0 : src[y * W + xx]; v = op ? (v | q) : (v & q); } t[y * W + x] = v; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = op ? 0 : 1; for (let k = -r; k <= r; k++) { const yy = y + k; const q = yy < 0 || yy >= H ? 0 : t[yy * W + x]; v = op ? (v | q) : (v & q); } o[y * W + x] = v; } return o; };
+ a = pass(pass(a, 3, 0), 3, 1);
+ const seen = new Uint8Array(N), keep = new Uint8Array(N);                        /* nur große Flächen (Top, Shorts), keine Stücke von Umriss oder Wimpern */
+ for (let s0 = 0; s0 < N; s0++) { if (!a[s0] || seen[s0]) continue; const st = [s0], comp = []; seen[s0] = 1;
+  while (st.length) { const j = st.pop(); comp.push(j); const x = j % W; for (const k of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) if (k >= 0 && k < N && a[k] && !seen[k]) { seen[k] = 1; st.push(k); } }
+  if (comp.length > 3000) for (const j of comp) keep[j] = 1; }
+ return (HA_STOFF[g] = keep); }
+function haEff(g, m, B, rect) {
+ const W = FIG.W, H = FIG.H, E = haEyeMask(g), full = !m._eff || !rect; if (!full && m._effV === m._v) return m._eff;
+ const eff = full ? (m._eff = new Uint8Array(W * H)) : m._eff, R = full ? [0, 0, W, H] : rect.map(Math.round);
+ const x0 = Math.max(1, R[0] - 4), y0 = Math.max(1, R[1] - 4), x1 = Math.min(W - 1, R[2] + 4), y1 = Math.min(H - 1, R[3] + 4);
+ const tmp = new Uint8Array((x1 - x0 + 4) * (y1 - y0 + 4)), tw = x1 - x0 + 4, at = (x, y) => (y - y0 + 2) * tw + (x - x0 + 2);
+ for (let y = y0 - 2; y < y1 + 2; y++) for (let x = x0 - 2; x < x1 + 2; x++) if (x >= 0 && y >= 0 && x < W && y < H) tmp[at(x, y)] = m[y * W + x];
+ for (let pass = 0; pass < 3; pass++) { const src = tmp.slice(); for (let y = y0 - 1; y < y1 + 1; y++) for (let x = x0 - 1; x < x1 + 1; x++) { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue; const i = y * W + x, t = at(x, y); if (src[t] === 255 || !B.d[i * 4 + 3] || E[i]) continue;
+   const v = Math.max(src[t - 1], src[t + 1], src[t - tw], src[t + tw]); if (v > tmp[t]) tmp[t] = v; } }
+ const S = haStoff(g, B); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * W + x; eff[i] = S[i] ? 0 : tmp[at(x, y)]; }
+ m._effV = m._v; return eff; }
 /* Augenfarbe: nur in der Augen-Maske; Glanzpunkt bleibt, Dunkles (Pupille, Lidlinie) bleibt; Ergebnis = durchsichtige Ebene */
 function haMitte(B, m) { const ls = []; for (let i = 0; i < m.length; i++) if (m[i] > 127 && B.L[i] > 25 && B.L[i] < 205) ls.push(B.L[i]); ls.sort((a, b) => a - b); return (ls[ls.length >> 1] || 80) / 255; }
 function haAuge(B, m, T, mm, out, x0, y0, x1, y1) {
@@ -80,7 +107,7 @@ async function haMalen(rect) {
  const g = HA.g, B = await haBase(g), mh = await haMaske(g, 'haut'), ma = await haMaske(g, 'auge'), c = $('ha-cv'); if (!c) return; const x = c.getContext('2d');
  if (!HAIMG) { HAIMG = x.createImageData(FIG.W, FIG.H); HATMP = new Uint8ClampedArray(FIG.W * FIG.H * 4); }
  const o = HAIMG.data, R = rect ? rect.map(Math.round) : [0, 0, FIG.W, FIG.H], X0 = Math.max(0, R[0]), Y0 = Math.max(0, R[1]), X1 = Math.min(FIG.W, R[2]), Y1 = Math.min(FIG.H, R[3]); if (X1 <= X0 || Y1 <= Y0) return;
- if (HA.mode === 'haut') haHaut(B, mh, haHex(HA.farben[HA.ton]), o, X0, Y0, X1, Y1);
+ if (HA.mode === 'haut') haHaut(B, haEff(g, mh, B, rect), haHex(HA.farben[HA.ton]), o, X0, Y0, X1, Y1);
  else {
   for (let y = Y0; y < Y1; y++) for (let xx = X0; xx < X1; xx++) { const k = (y * FIG.W + xx) * 4; o[k] = B.d[k]; o[k + 1] = B.d[k + 1]; o[k + 2] = B.d[k + 2]; o[k + 3] = B.d[k + 3]; }
   if (HA.mm == null) HA.mm = haMitte(B, ma); haAuge(B, ma, haHex(HA.farben[HA.auge]), HA.mm, HATMP, X0, Y0, X1, Y1);
@@ -127,7 +154,7 @@ async function haVeroeffentlichen() {
  const webp = (() => { const c = document.createElement('canvas'); c.width = c.height = 2; return c.toDataURL('image/webp').startsWith('data:image/webp'); })(); let n = 0;
  for (const g of ['frau', 'mann']) {
   const B = await haBase(g), mh = await haMaske(g, 'haut'), ma = await haMaske(g, 'auge'), mm = haMitte(B, ma), c = haCanvas(), x = c.getContext('2d'), im = x.createImageData(FIG.W, FIG.H);
-  for (const [ton] of HA_TON) { toast(`Wird gerechnet und hochgeladen … ${++n} von 12`); haHaut(B, mh, haHex(HA.farben[ton]), im.data, 0, 0, FIG.W, FIG.H); x.putImageData(im, 0, 0);
+  for (const [ton] of HA_TON) { toast(`Wird gerechnet und hochgeladen … ${++n} von 12`); haHaut(B, haEff(g, mh, B), haHex(HA.farben[ton]), im.data, 0, 0, FIG.W, FIG.H); x.putImageData(im, 0, 0);
    await STORE.publish({id: `_haut_${g}_${ton}`, name: 'Hautton ' + ton, k: '_ha', g}, webp ? c.toDataURL('image/webp', .9) : c.toDataURL('image/png')); }
   for (const [au] of HA_AUG) { toast(`Wird gerechnet und hochgeladen … ${++n} von 12`); haAuge(B, ma, haHex(HA.farben[au]), mm, im.data, 0, 0, FIG.W, FIG.H); x.putImageData(im, 0, 0);
    await STORE.publish({id: `_auge_${g}_${au}`, name: 'Augenfarbe ' + au, k: '_ha', g}, c.toDataURL('image/png')); }
@@ -161,7 +188,7 @@ function haDab(a, b) {
  for (let s = 0; s <= n; s++) { const px = a[0] + (b[0] - a[0]) * s / n, py = a[1] + (b[1] - a[1]) * s / n;
   for (let y = Math.floor(py - r); y <= Math.ceil(py + r); y++) for (let x = Math.floor(px - r); x <= Math.ceil(px + r); x++) {
    if (x < 0 || y < 0 || x >= W || y >= FIG.H || (x + .5 - px) ** 2 + (y + .5 - py) ** 2 > Math.max(.25, r * r)) continue; const i = y * W + x; if (v && !B.d[i * 4 + 3]) continue; m[i] = v; } }
- m._neu = true; HA.geaendert = true; if (HA.mode === 'auge') HA.mm = null; const pad = r + 2;
+ m._neu = true; m._v = (m._v || 0) + 1; HA.geaendert = true; if (HA.mode === 'auge') HA.mm = null; const pad = r + 4;
  haMalen([Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad]);
 }
 document.addEventListener('pointerdown', ev => {
