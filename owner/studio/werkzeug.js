@@ -349,6 +349,30 @@ function randVerlauf(img, sigma = 1.2) {
 }
 function randVerlaufWerkzeug() { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H);
  x.putImageData(randVerlauf(img), 0, 0); nachBearbeiten(); toast('Rand weich ausgeblendet (nur außen). Nochmal tippen = noch weicher.'); }
+/* Schärfer stellen (Inaya 02.12.2026: „mit einem Knopfdruck hochskalieren, nur ein bisschen schärfer, nicht übertrieben pixelig“).
+   Die Ebene bleibt 768 × FIG.H (so groß zeigt Noctibat sie). Sanftes Nachschärfen nur der Helligkeit (keine Farbsäume), Unschärfe mit Deckkraft
+   gewichtet (durchsichtige Nachbarn machen den Rand nicht dunkel), feines Rauschen unter einer Schwelle bleibt, jeder Punkt höchstens ±40 heller/dunkler.
+   Zwei Stufen (fein und mittel) wie bei guten Hochskalierern. Mit Auswahl nur dort. Öfter tippen = schärfer, Zurück nimmt es weg. */
+function schaerfen(img, sel) {
+ const W = img.width, H = img.height, N = W * H, d = img.data, pr = new Float32Array(N * 3), al = new Float32Array(N);
+ for (let i = 0; i < N; i++) { const a = d[i * 4 + 3] / 255; al[i] = a; pr[i * 3] = d[i * 4] * a; pr[i * 3 + 1] = d[i * 4 + 1] * a; pr[i * 3 + 2] = d[i * 4 + 2] * a; }
+ const blur = sig => { const R = Math.ceil(sig * 3), k = []; let ks = 0; for (let j = -R; j <= R; j++) { const v = Math.exp(-j * j / (2 * sig * sig)); k.push(v); ks += v; } for (let j = 0; j < k.length; j++) k[j] /= ks;
+  const L = new Float32Array(N), A = new Float32Array(N), t = new Float32Array(N), ta = new Float32Array(N);
+  for (let i = 0; i < N; i++) L[i] = .299 * pr[i * 3] + .587 * pr[i * 3 + 1] + .114 * pr[i * 3 + 2];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = 0, va = 0; for (let j = -R; j <= R; j++) { const xx = Math.min(W - 1, Math.max(0, x + j)), q = y * W + xx; v += L[q] * k[j + R]; va += al[q] * k[j + R]; } t[y * W + x] = v; ta[y * W + x] = va; }
+  const o = new Float32Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = 0, va = 0; for (let j = -R; j <= R; j++) { const q = Math.min(H - 1, Math.max(0, y + j)) * W + x; v += t[q] * k[j + R]; va += ta[q] * k[j + R]; } o[y * W + x] = va > .001 ? v / va : 0; }
+  return o; };
+ const b1 = blur(1), b2 = blur(2.2);
+ for (let i = 0; i < N; i++) { if (d[i * 4 + 3] < 8 || (sel && !sel[i])) continue;
+  const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], l = .299 * r + .587 * g + .114 * b, t1 = l - b1[i], t2 = l - b2[i];
+  const f = x => Math.abs(x) < 1.5 ? 0 : x - Math.sign(x) * 1.5;   /* Schwelle: feines Rauschen nicht verstärken */
+  let dl = .9 * f(t1) + .6 * f(t2); dl = Math.max(-40, Math.min(40, dl)); if (!dl) continue;
+  d[i * 4] = Math.max(0, Math.min(255, r + dl)); d[i * 4 + 1] = Math.max(0, Math.min(255, g + dl)); d[i * 4 + 2] = Math.max(0, Math.min(255, b + dl)); }
+ return img;
+}
+function schaerfenWerkzeug() { const V = ST.vor; if (!V) return toast('Erst ein Teil öffnen oder entwerfen.'); adjFest(); snapshot();
+ const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H); x.putImageData(schaerfen(img, WZ.sel), 0, 0); nachBearbeiten(); draw();
+ toast(WZ.sel ? 'Auswahl etwas schärfer gestellt. Nochmal tippen = noch schärfer.' : 'Etwas schärfer gestellt. Nochmal tippen = noch schärfer, Zurück nimmt es weg.'); }
 function randAbtragen() {
  if (!ST.figEdit) return randVerlaufWerkzeug();   /* beim Teil: weicher Verlauf statt Abtragen; bei der Grundfigur bleibt das Abtragen */
  const V = ST.vor; if (!V) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data, W = FIG.W, N = W * FIG.H, src = new Uint8ClampedArray(d);
@@ -858,6 +882,7 @@ const ICO = {
  sperren: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  innen: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M9 15l6-6M10.5 9H15v4.5"/>',
  schleier: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M3 3l18 18"/>',
+ scharf: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M6.5 9v6M6.5 12h3.6M10.1 9v6M13.6 9v6h1.6a2.6 3 0 0 0 0-6z"/>',
  abtragen: '<path d="M5 19c-1.5-5 1-11 7-13 5-1.6 8 1 8 4"/><path d="M8.5 19c-.8-3.6 1-7.6 5-8.8 3-.9 4.8.6 4.8 2.3" stroke-dasharray="2 2.2"/><path d="M3 21h18"/>',
  hg: '<path d="M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM4 12h4v4H4z" fill="currentColor" stroke="none" opacity=".45"/><path d="M14.5 21c-2.6 0-3.5-1.6-3.5-3.4 0-2.3 1.4-3.6 1.4-5.6a2.6 2.6 0 0 1 5.2 0c0 2 1.4 3.3 1.4 5.6 0 1.8-.9 3.4-3.5 3.4z" fill="currentColor"/>',
  hgorig: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><path d="M9 15.5c0-2.5 1.5-4.5 3-4.5s3 2 3 4.5" stroke-width="1.6"/>',
@@ -942,13 +967,13 @@ function paintTools() {
   + ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')
   + (kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : '')
   + ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten') + ib('abtragen', 'data-tool-abtr="1"', 'Rand weich ausblenden: weicher Verlauf an den Außenkanten, wie mit dem weichen Radierer (öfter tippen = weicher)')
-  + ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')
+  + ib('scharf', 'data-tool-scharf="1"', 'Schärfer stellen: das Teil wird etwas schärfer (Details klarer, nicht pixelig), öfter tippen = schärfer, mit Auswahl nur dort') + ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')
   + (false && typeof HAARFARBEN !== 'undefined' ? grp(ST.k === 'haare' ? 'Haarfarbe' : 'Farbe') + `<span class="hfrow" role="group" aria-label="Farbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Farbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>` : '')
   + (ST.lay === 'unter' ? ib('weg', 'data-unter-weg="1"', (ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' ganz leeren') : '')
   + grp('Speichern') + ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen') + (ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : '');
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-schnitt],[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-hinter],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-schnitt],[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-hinter],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-scharf],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.rweich) { RAD.weich = !RAD.weich; radSpeichern(); toast(RAD.weich ? 'Weicher Rand an: Mitte radiert ganz, zum Rand hin blasser' : 'Weicher Rand aus'); return paintTools(); }
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
@@ -963,6 +988,7 @@ document.addEventListener('click', ev => {
  if (t.dataset.toolHvar) return haarVarianten();
  if (t.dataset.toolUmriss) return umrissSchnitt();
  if (t.dataset.toolAbtr) return randAbtragen();
+ if (t.dataset.toolScharf) return schaerfenWerkzeug();
  if (t.dataset.toolSaum) return saumWerkzeug();
  if (t.dataset.toolClean) return kantenSaeubern();
  if (t.dataset.toolCut) return objektAusschneiden();
