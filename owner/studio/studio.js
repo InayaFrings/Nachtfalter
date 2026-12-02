@@ -280,13 +280,15 @@ async function publishCur() {
   const cv = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; }, f = cv(), b = cv();
   if (U) b.getContext('2d').drawImage(U, 0, 0); if (T) (v.tu ? b : f).getContext('2d').drawImage(T, 0, 0);
   if (T || U) { layer = f.toDataURL('image/png'); back = b.toDataURL('image/png'); } }
+ /* Ist der eigene Shop-Platz inzwischen von einem anderen Teil übernommen (nach „Ersetzen“), bekommt dieses Teil einen neuen Platz, statt das andere zu überschreiben */
+ if (!istFrei(p) && ST.projects.some(q => q.id !== p.id && istFrei(q) && shopId(q) === shopId(p))) p.shop = {...(p.shop || {}), sid: 's' + uid('p').slice(1), paar: null, t0: null};
  const sh0 = p.shop || {}, t0 = sh0.t0 || (sh0.status === 'freigegeben' && sh0.ts) || Date.now(); /* t0 = erstes Veröffentlichen: Neu veröffentlichen schiebt das Teil im Shop nicht nach vorn */
  try { await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh0.sid ? (sh0.paar || null) : (p.paar || null), fam: p.fam || null, t0, preis, thumb}, layer, back);
-  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, ...(sh0.sid ? {sid: sh0.sid, paar: sh0.paar || null} : {})}; p.status = 'freigegeben'; const mo = meinOrdner(p, true); await saveCur(true); toast(mo ? 'Ist jetzt im Shop und in deinem Ordner „Owner“' : 'Ist jetzt im Shop'); }   /* Veröffentlichtes landet immer im Ordner der Owner (Inaya 02.12.2026) */
+  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, ...(sh0.sid ? {sid: sh0.sid, paar: sh0.paar || null} : {})}; p.status = 'freigegeben'; p.shopTs = Date.now(); const mo = meinOrdner(p, true); await saveCur(true); toast(mo ? 'Ist jetzt im Shop und in deinem Ordner „Owner“' : 'Ist jetzt im Shop'); }   /* Veröffentlichtes landet immer im Ordner der Owner (Inaya 02.12.2026) */
  catch (e) { toast('Veröffentlichen hat nicht geklappt: ' + (e.message || e)); }
  paintPanel();
 }
-async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop nehmen? Wer es schon gekauft hat, behält es im Inventar, sieht es aber nicht mehr.')) return; await STORE.unpublish(shopId(p)); p.shop = {...(p.shop || {}), status: null, sid: null}; p.status = 'entwurf'; await saveCur(true); toast('Aus dem Shop genommen'); paintPanel(); }
+async function unpublishCur() { const p = ST.cur; if (!confirm('Aus dem Shop nehmen? Wer es schon gekauft hat, behält es im Inventar, sieht es aber nicht mehr.')) return; await STORE.unpublish(shopId(p)); p.shop = {...(p.shop || {}), status: null, sid: null}; p.status = 'entwurf'; p.shopTs = Date.now(); await saveCur(true); toast('Aus dem Shop genommen'); paintPanel(); }
 
 /* Frau ↔ Mann: aktuelle Ebene auf die andere Figur übertragen, als eigener Entwurf (gekoppelt über paar) */
 /* Auf Mann/Frau übertragen (Inaya 30.11.2026: „1:1 übertragen, dann rücke ich es zurecht; neu generieren nur, wenn es nicht klappt“):
@@ -412,7 +414,7 @@ async function versionBearbeiten() {
   paintKats(); draw(); return paintPanel();
 }
 /* Entwurf aus dem Claude-Ordner, den Inaya bearbeitet und speichert, wandert in ihren Ordner (Inaya 01.12.2026: „damit ich weiß, das habe ich schon gemacht“) */
-function meinOrdner(p, auchHelfer) { if (istHelfer() || !p || !(p.von === 'claude' || (auchHelfer && p.von === 'helfer'))) return false; delete p.von; p.inaya = true; return true; }   /* Helfer-Entwürfe nur beim Veröffentlichen und bei eigener Variante (Inaya 02.12.2026) */
+function meinOrdner(p, auchHelfer) { if (istHelfer() || !p || !(p.von === 'claude' || (auchHelfer && p.von === 'helfer'))) return false; delete p.von; p.inaya = true; p.shopTs = Date.now(); return true; }   /* Helfer-Entwürfe nur beim Veröffentlichen und bei eigener Variante (Inaya 02.12.2026) */
 async function keepVersion(still, mo) {
  if (typeof layNormal === 'function') layNormal();   /* gespeichert wird in der echten Reihenfolge */
  const p = ST.cur, V = ST.vor; if (!V) return; mo = meinOrdner(p) || mo; toast('Wird gespeichert …');
@@ -534,7 +536,7 @@ async function oeffnen(id) {
    Nach TRASH_TAGE löscht das Studio beim Öffnen endgültig (Versionen, Ebenen, Referenzbilder, Verlauf). Wiederherstellen legt es zurück in den Ordner (Shop nicht automatisch). */
 const TRASH_TAGE = 30, TAG = 864e5;
 async function inPapierkorb(p) {
- if (p.shop && p.shop.status === 'freigegeben') { try { await STORE.unpublish(shopId(p)); p.shop = {...p.shop, status: null, sid: null}; p.status = 'entwurf'; p.ausShop = 1; } catch (e) { toast('Aus dem Shop nehmen hat nicht geklappt: ' + (e.message || e)); } }
+ if (p.shop && p.shop.status === 'freigegeben') { try { await STORE.unpublish(shopId(p)); p.shop = {...p.shop, status: null, sid: null}; p.status = 'entwurf'; p.shopTs = Date.now(); p.ausShop = 1; } catch (e) { toast('Aus dem Shop nehmen hat nicht geklappt: ' + (e.message || e)); } }
  p.del = Date.now(); try { await STORE.saveProject(p); } catch (e) { return toast('Löschen hat nicht geklappt: ' + (e.message || e)); }
  ST.projects = ST.projects.filter(x => x.id !== p.id); ST.trash = [p, ...(ST.trash || []).filter(x => x.id !== p.id)];
  if (ST.cur && ST.cur.id === p.id) { ST.cur = null; ST.vor = ST.show = ST.roh = ST.showV = null; draw(); paintPanel(); }
@@ -645,14 +647,14 @@ async function veroeffAbgleich(alle) {
   gew.add(p);
   if (!istFrei(p) || shopId(p) !== s0.id) { const v = (p.shop && p.versions.some(x => x.id === p.shop.version)) ? p.shop.version : (p.versions.at(-1) || {}).id;
    p.shop = {preis: s0.preis || (p.shop && p.shop.preis) || PREIS[p.k] || 200, version: v, status: 'freigegeben', ts: s0.ts || Date.now(), t0: s0.t0 || s0.ts || Date.now(), ...(p.id !== s0.id ? {sid: s0.id, paar: s0.paar || null} : {})};
-   p.status = 'freigegeben'; await sp(p); } }
- for (const p of alle) if (istFrei(p) && !gew.has(p)) { p.shop = {...p.shop, status: null, sid: null}; p.status = 'entwurf'; if (p.von) delete p.von; p.inaya = true; await sp(p); }
+   p.status = 'freigegeben'; p.shopTs = Date.now(); await sp(p); } }
+ for (const p of alle) if (istFrei(p) && !gew.has(p)) { p.shop = {...p.shop, status: null, sid: null}; p.status = 'entwurf'; if (p.von) delete p.von; p.inaya = true; p.shopTs = Date.now(); await sp(p); }
 }
 /* Shop-Teil ohne Entwurf: aus dem Shop-Bild (und Hinterteil) einen Entwurf im Ordner „Owner“ anlegen */
 async function ausShopHolen(s0) { try { const layer = await STORE.shopLayer(s0.id); if (!layer) return null; const img = await STORE.saveImg(layer), ts = Date.now();
   let back = null; if (s0.hb) { const b = await STORE.shopLayer(s0.hb).catch(() => null); if (b) back = await STORE.saveImg(b); }
   const v = {id: uid('v'), img, ki: null, off: null, ts, g: s0.g, k: s0.k, sub: s0.sub || null, ok: true, seed: 0, ...(back ? {teil: img, unter: back, tu: 0} : {})};
-  const p = {id: uid('p'), name: s0.name || 'Aus dem Shop', k: s0.k, sub: s0.sub || null, g: s0.g, prompt: '', refs: [], status: 'freigegeben', ts, inaya: true, versions: [v],
+  const p = {id: uid('p'), name: s0.name || 'Aus dem Shop', k: s0.k, sub: s0.sub || null, g: s0.g, prompt: '', refs: [], status: 'freigegeben', ts, shopTs: ts, inaya: true, versions: [v],
    shop: {preis: s0.preis || 0, version: v.id, status: 'freigegeben', ts: s0.ts || ts, t0: s0.t0 || s0.ts || ts, sid: s0.id, paar: s0.paar || null}};
   await STORE.saveProject(p); ST.projects.push(p); return p; } catch (e) { return null; } }
 async function ersetzen(alt, neu) {
@@ -662,8 +664,8 @@ async function ersetzen(alt, neu) {
  toast('Wird ersetzt …');
  try { const {layer, back, thumb} = await pubLayer(neu, v);
   await STORE.publish({id: sid, name: neu.name, k: alt.k, sub: alt.sub || null, g: alt.g, paar, fam: alt.fam || null, t0, preis, thumb}, layer, back);
-  neu.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, sid, paar}; neu.status = 'freigegeben'; await STORE.saveProject(neu);
-  alt.shop = {...sh, status: null, sid: null}; alt.status = 'entwurf'; if (alt.von) delete alt.von; alt.inaya = true; await STORE.saveProject(alt);
+  neu.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, sid, paar}; neu.status = 'freigegeben'; neu.shopTs = Date.now(); await STORE.saveProject(neu);
+  alt.shop = {...sh, status: null, sid: null}; alt.status = 'entwurf'; if (alt.von) delete alt.von; alt.inaya = true; alt.shopTs = Date.now() + 1; await STORE.saveProject(alt);
   for (const p of [alt, neu]) if (ST.cur && ST.cur.id === p.id) ST.cur = JSON.parse(JSON.stringify(p));   /* offener Entwurf ist eine Kopie: sonst speichert der Editor später den alten Stand zurück */
   toast(`Ersetzt: „${neu.name}“ ist im Shop, „${alt.name}“ liegt in deinem Ordner „Owner“.`); return true; }
  catch (e) { toast('Ersetzen hat nicht geklappt: ' + (e.message || e)); return false; }
@@ -737,7 +739,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2381d1831';
+const STUDIO_BUILD = 'a2381fb298';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

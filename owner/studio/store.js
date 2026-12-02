@@ -61,6 +61,10 @@ const STORE = {
  async saveProject(p) {
   if (istHelfer()) { if (/^fig_/.test(p.id)) throw new Error('Die Grundfigur kann nur die Owner ändern.'); p.von = 'helfer'; if (!p.hu) { p.hu = HELFER.uid; p.hn = HELFER.h || HELFER.n || ''; } delete p.inaya; }   /* alles von Helfern landet im Ordner „Helfer“ */
   if (LOCAL) { const l = (await kvGet('p:list')) || [], i = l.findIndex(x => x.id === p.id); if (i >= 0) l[i] = p; else l.push(p); return kvPut('p:list', l); }
+  /* Shop-Angaben ändern nur bewusste Aktionen (Veröffentlichen, Ersetzen, Abgleich …), die shopTs setzen. Ist der Stand auf dem Server neuer
+     (z. B. anderes Gerät oder offener Editor mit alter Kopie), werden diese Felder nicht zurückgedreht (Inaya 02.12.2026: Ersetztes sprang zurück) */
+  try { const s0 = await fbDb.doc('studio/data/p/' + p.id).get(), d = s0.exists ? s0.data() : null;
+   if (d && (d.shopTs || 0) > (p.shopTs || 0)) for (const f of ['shop', 'status', 'von', 'inaya', 'shopTs']) { if (f in d) p[f] = d[f]; else delete p[f]; } } catch (e) { /* ohne Prüfung speichern */ }
   const {id, ...rest} = p; return fbDb.doc('studio/data/p/' + id).set(rest);
  },
  async deleteProject(p) {
