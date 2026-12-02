@@ -66,6 +66,14 @@ function avatarSchnitt() { const V = ST.vor, fd = ST.figData && ST.figData[ST.g]
  for (let i = 3; i < d.length; i += 4) if (d[i] && F[i]) { const a = Math.round(d[i] * (1 - F[i] / 255)); if (a !== d[i]) { d[i] = a; n++; } }
  x.putImageData(D, 0, 0); WZ.sel = null; WZ.selMode = null; WZ.tool = 'holen'; nachBearbeiten(); paintTools(); draw();
  toast(n ? 'Wo der Avatar liegt, ist es weg. Mit „Zurückholen“ malst du Stellen wie den Pony wieder hervor.' : 'Hier lag nichts über dem Avatar.'); }
+/* Zurückholen malt immer auf die Ebene vor dem Avatar (Inaya 02.12.2026: Haare nach der Schnittmaske in den Hintergrund gelegt, Pony muss trotzdem nach vorn):
+   Ist „Hinterhaare/Unterlage“ gewählt, geht es aufs Teil; liegt das ganze Teil unter dem Avatar, wandert es auf die Unterlage (sieht gleich aus) und das Teil ist wieder vorn. */
+function holenVorn() { const V = ST.vor; if (!V) return; let msg = '';
+ if (ST.lay === 'unter' && typeof layNormal === 'function') { layNormal(); msg = 'Zurückholen malt auf die vordere Ebene (vor dem Avatar).'; }
+ if (V.teilUnten && typeof layOk === 'function' && layOk()) { if (typeof verlaufWechsel === 'function') verlaufWechsel(V);
+  const u = unterCv(); u.getContext('2d').drawImage(V.ebene, 0, 0); V.ebene.getContext('2d').clearRect(0, 0, FIG.W, FIG.H); V.teilUnten = false; LAYV.unter = true; V.unterBasis = null;
+  msg = 'Die Haare hinter dem Avatar liegen jetzt auf der hinteren Ebene, was du zurückholst, kommt nach vorn.'; }
+ if (msg) { toast(msg); if (typeof paintLay === 'function') paintLay(); } }
 function geistCut() { const V = ST.vor; if (!V || !V.cutSrc) return null; if (V.cutGeist) return V.cutGeist; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(V.cutSrc, 0, 0);
  x.globalCompositeOperation = 'color'; x.fillStyle = '#b99cff'; x.fillRect(0, 0, FIG.W, FIG.H); x.globalCompositeOperation = 'destination-in'; x.drawImage(V.cutSrc, 0, 0); return V.cutGeist = c; }
 /* KI-Bild im Hintergrund beim Radieren & Co. ein- und ausblenden (Inaya: bei Feinheiten stört es). Gemerkt auf dem Gerät. */
@@ -709,6 +717,7 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'zauber') { const p = toFig(ev); zauber(p[0], p[1]); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'lasso') { WZ.stroke = 'lasso'; WZ.lasP = [toFig(ev)]; draw(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
+ if (edit && WZ.tool === 'holen') holenVorn();
  if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? (WZ.undo[WZ.undo.length - 1] || {}).img : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   WZ.rBase = null; WZ.rPts = null; if ((WZ.tool === 'radier' || WZ.tool === 'stift') && radSanft()) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(aktivCv(), 0, 0); WZ.rBase = c; WZ.rPts = []; }
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
