@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='113aa7c8824c';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='e7955414b732';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8420,20 +8420,30 @@ function sv2Med(pid, url){ const im = new Image(); im.onload = () => { try { sv2
   const d = x.getImageData(0, 0, 96, CH).data, L = []; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 128) L.push((.299 * d[k] + .587 * d[k + 1] + .114 * d[k + 2]) / 255);
   if (L.length) { L.sort((a, b) => a - b); SV2.med[pid] = L[L.length >> 1]; av2Soon(); } } catch {} }; im.src = url; }
 /* v1172 (Inaya: „bei den Emo-Scene-Haaren liegen die Seitenhaare je nach Oberteil so komisch drüber“): Haare (Studio-Ebene, Abteilung back) werden geteilt.
-   Was über dem Körper liegt (bis 4 px daneben, weich bis 14 px), bleibt oben; Strähnen daneben (hängen eigentlich hinter dem Körper) liegen unter der Kleidung.
+   Was über dem Rumpf liegt (vordere Strähnen), bleibt oben; alles andere (neben dem Körper, über Schultern und Armen) liegt unter der Kleidung.
    Ohne Kleidung sieht es genau gleich aus (Deckkraft so geteilt, dass beide zusammen wieder das Original ergeben). Gerechnet einmal je Frisur und Figur, Ergebnis als Blob-URLs. */
 const HSPL = {}, HFIG = {};
 const av2ImgLoad = u => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
 const av2Draw = (x, im) => { const sc = Math.min(768 / (im.naturalWidth || 768), 1664 / (im.naturalHeight || 1664)); x.drawImage(im, 0, 0, (im.naturalWidth || 768) * sc, (im.naturalHeight || 1664) * sc); };
-async function av2FigDist(g){ if (HFIG[g]) return HFIG[g]; const W = 768, H = 1664, im = await av2ImgLoad(AV2_FIG[g]), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', {willReadFrequently:true}); av2Draw(x, im);
-  const a = x.getImageData(0, 0, W, H).data, D = new Float32Array(W * H), r2 = Math.SQRT2; for (let i = 0; i < W * H; i++) D[i] = a[i * 4 + 3] > 128 ? 0 : 1e9;
-  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const i = y * W + xx; let d = D[i]; if (xx > 0) d = Math.min(d, D[i - 1] + 1); if (y > 0) { d = Math.min(d, D[i - W] + 1); if (xx > 0) d = Math.min(d, D[i - W - 1] + r2); if (xx < W - 1) d = Math.min(d, D[i - W + 1] + r2); } D[i] = d; }
-  for (let y = H - 1; y >= 0; y--) for (let xx = W - 1; xx >= 0; xx--) { const i = y * W + xx; let d = D[i]; if (xx < W - 1) d = Math.min(d, D[i + 1] + 1); if (y < H - 1) { d = Math.min(d, D[i + W] + 1); if (xx < W - 1) d = Math.min(d, D[i + W + 1] + r2); if (xx > 0) d = Math.min(d, D[i + W - 1] + r2); } D[i] = d; }
-  return HFIG[g] = D; }
+async function av2FigDist(g){ if (HFIG[g]) return HFIG[g]; const W = 768, H = 1664, N = W * H, im = await av2ImgLoad(AV2_FIG[g]), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', {willReadFrequently:true}); av2Draw(x, im);
+  const a = x.getImageData(0, 0, W, H).data, r2 = Math.SQRT2, F = new Uint8Array(N); for (let i = 0; i < N; i++) F[i] = a[i * 4 + 3] > 128 ? 1 : 0;
+  const dist = M => { const D = new Float32Array(N); for (let i = 0; i < N; i++) D[i] = M[i] ? 0 : 1e9;
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const i = y * W + xx; let d = D[i]; if (xx > 0) d = Math.min(d, D[i - 1] + 1); if (y > 0) { d = Math.min(d, D[i - W] + 1); if (xx > 0) d = Math.min(d, D[i - W - 1] + r2); if (xx < W - 1) d = Math.min(d, D[i - W + 1] + r2); } D[i] = d; }
+    for (let y = H - 1; y >= 0; y--) for (let xx = W - 1; xx >= 0; xx--) { const i = y * W + xx; let d = D[i]; if (xx < W - 1) d = Math.min(d, D[i + 1] + 1); if (y < H - 1) { d = Math.min(d, D[i + W] + 1); if (xx < W - 1) d = Math.min(d, D[i + W + 1] + r2); if (xx > 0) d = Math.min(d, D[i + W - 1] + r2); } D[i] = d; }
+    return D; }, inv = M => M.map(v => 1 - v);
+  /* v1173 (Inaya: „entlang dem T-Shirt, außer den vorderen Strähnen, alles in den Hintergrund, da hängen noch Fizzel rum“): vorn bleibt nur, was über dem Rumpf liegt.
+     Rumpf = Figur ohne Arme (Öffnung mit Radius 30), davon das Stück mit der Brustmitte; in seinen Spalten zählt alles darüber (Hals, Gesicht) als vorn. */
+  const Di = dist(inv(F)), E = new Uint8Array(N); for (let i = 0; i < N; i++) E[i] = Di[i] > 30 ? 1 : 0;
+  const De = dist(E), O = new Uint8Array(N); for (let i = 0; i < N; i++) O[i] = De[i] <= 30 && F[i] ? 1 : 0;
+  const yc = Math.round(H * .34); let xs = -1, xe = -1; for (let xx = 0; xx < W; xx++) if (F[yc * W + xx]) { if (xs < 0) xs = xx; xe = xx; }
+  const T = new Uint8Array(N), st = [yc * W + ((xs + xe) >> 1)]; T[st[0]] = 1; while (st.length) { const i = st.pop(), xx = i % W; for (const j of [xx > 0 ? i - 1 : -1, xx < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < N && !T[j] && O[j]) { T[j] = 1; st.push(j); } }
+  for (let xx = 0; xx < W; xx++) { let top = -1; for (let y = 0; y < H; y++) if (T[y * W + xx]) { top = y; break; } for (let y = 0; y < top; y++) O[y * W + xx] = 1; }
+  const Din = dist(inv(O)), Dob = dist(O), K = new Float32Array(N); for (let i = 0; i < N; i++) { const sd = O[i] ? -Din[i] : Dob[i]; K[i] = sd <= -6 ? 1 : sd >= 2 ? 0 : (2 - sd) / 8; }
+  return HFIG[g] = K; }
 function av2HairSplit(url, g){ const k = g + '|' + url, v = HSPL[k]; if (v) return typeof v === 'object' ? v : null; HSPL[k] = 1;
   (async () => { try { const D = await av2FigDist(g), im = await av2ImgLoad(url), W = 768, H = 1664, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
     const c0 = mk(), x0 = c0.getContext('2d', {willReadFrequently:true}); av2Draw(x0, im); const src = x0.getImageData(0, 0, W, H), u = new ImageData(new Uint8ClampedArray(src.data), W, H), o = new ImageData(new Uint8ClampedArray(src.data), W, H);
-    for (let i = 0; i < W * H; i++) { const A = src.data[i * 4 + 3] / 255; if (!A) continue; const d = D[i], kk = d <= 4 ? 1 : d >= 14 ? 0 : 1 - (d - 4) / 10, t = A * kk;
+    for (let i = 0; i < W * H; i++) { const A = src.data[i * 4 + 3] / 255; if (!A) continue; const kk = D[i], t = A * kk;
       o.data[i * 4 + 3] = Math.round(255 * t); u.data[i * 4 + 3] = Math.round(255 * (t >= 1 ? 0 : (A - t) / (1 - t))); }
     const blob = id => new Promise(ok => { const c = mk(); c.getContext('2d').putImageData(id, 0, 0); c.toBlob(b => ok(b ? URL.createObjectURL(b) : ''), 'image/png'); });
     const [bu, bo] = await Promise.all([blob(u), blob(o)]); if (bu && bo) { HSPL[k] = {u:bu, o:bo}; av2Soon(); } } catch (e) { /* bleibt ungeteilt */ } })();
