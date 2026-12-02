@@ -673,7 +673,7 @@ async function kiOrdnerMalen(el, alle, zu) {
  const list = alle.filter(p => p.von === 'claudeki'), prod = kiProdukte(list), fig = g => g === 'frau' ? 'Frau' : g === 'mann' ? 'Mann' : '';
  if (ST.oFam) {   /* ein Produkt: alle Farben */
   const l = (prod.find(([f]) => f === ST.oFam) || [null, []])[1], p0 = l[0] || {};
-  el.innerHTML = `<div class="ohead"><button class="pill ico" data-ofam="" aria-label="Zurück zu Claude KI" title="Zurück">${ZURUECK}</button><h2>${esc(p0.kprod || p0.name || '')}</h2><span class="note">${fig(p0.g)} · ${l.length} ${l.length === 1 ? 'Farbe' : 'Farben'} · mit KI umgefärbt</span>${zu}</div>
+  el.innerHTML = `<div class="ohead"><button class="pill ico" data-ofam="" aria-label="Zurück zu Claude KI" title="Zurück">${ZURUECK}</button><h2>${esc(p0.kprod || p0.name || '')}</h2><span class="note">${fig(p0.g)} · ${l.length} ${l.length === 1 ? 'Farbe' : 'Farben'} · ${p0.kohne ? 'ohne KI umgefärbt' : 'mit KI umgefärbt'}</span>${zu}</div>
    <div class="ogrid">${l.map(p => `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
     <b>${esc(p.kname || p.name || '')}</b><small>${esc(p.name || '')}</small>${p.shop && p.shop.status === 'freigegeben' ? `<span class="oshop">Im Shop · ${p.shop.preis} Coins</span>` : ''}
     <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`).join('')}</div>`;
@@ -684,7 +684,7 @@ async function kiOrdnerMalen(el, alle, zu) {
  el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück">${ZURUECK}</button><h2>Claude KI</h2><span class="note">${prod.length} Produkte · ${list.length} Farben</span>${zu}</div>
   ${prod.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(([f, ps]) => { const p = ps.find(x => x.kfarbe === 'schwarz') || ps[0];
    return `<div class="ocard"><button class="othumb" data-ofam="${esc(f)}" aria-label="Farben ansehen"><span class="oph" data-oth="${p.id}"></span></button>
-    <b>${esc(p.kprod || p.name || '')}</b><small>${fig(p.g)} · ${ps.length} ${ps.length === 1 ? 'Farbe' : 'Farben'}</small>
+    <b>${esc(p.kprod || p.name || '')}</b><small>${fig(p.g)} · ${ps.length} ${ps.length === 1 ? 'Farbe' : 'Farben'}${p.kohne ? ' · ohne KI' : ''}</small>
     <div class="row"><button class="btn" data-ofam="${esc(f)}">Alle Farben</button></div></div>`; }).join('')}</div>`).join('')
    : '<p class="note">Hier erscheinen die Produkte, die Claude mit KI in allen Farben umgefärbt hat.</p>'}`;
  for (const [, ps] of prod) await kiThumb(el, ps.find(x => x.kfarbe === 'schwarz') || ps[0]);
@@ -737,7 +737,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23811a868';
+const STUDIO_BUILD = 'a2381d1831';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
