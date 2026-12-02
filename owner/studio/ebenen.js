@@ -67,15 +67,36 @@ function pipette(x, y) {
 /* Haarfarben: feste Grundfarben (HAARFARBEN) + eigene über das Plus, als Verlauf dunkel → hell aus der gewählten Farbe */
 function hfPalette(hex) { const n = parseInt(hex.slice(1), 16), [h, s, l] = rgb2hsl(n >> 16, n >> 8 & 255, n & 255), H = v => '#' + v.map(c => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('');
  return [H(hsl2rgb(h, Math.min(1, s * .9), Math.max(.04, l * .2))), H(hsl2rgb(h, s, Math.max(.1, l * .55))), hex, H(hsl2rgb(h, s * .65, Math.min(.96, l + (1 - l) * .6)))]; }
-const HF_EIGEN = (() => { try { return JSON.parse(localStorage.getItem('nf-studio-hf') || '[]'); } catch (e) { return []; } })();
-HF_EIGEN.forEach(h => { HAARFARBEN['x' + h.slice(1)] = {n: h, p: hfPalette(h), eigen: 1}; });
-function hfNeu(hex) { const k = 'x' + hex.slice(1); if (!HAARFARBEN[k]) { HAARFARBEN[k] = {n: hex, p: hfPalette(hex), eigen: 1}; HF_EIGEN.unshift(hex); HF_EIGEN.splice(12); try { localStorage.setItem('nf-studio-hf', JSON.stringify(HF_EIGEN)); } catch (e) {} }
- haarFarbeWerkzeug(k); paintLay(); }
+/* Farbfeld (Inaya 02.12.2026: „Haarfarbe soll nur Farbfeld heißen, Spektrum und Regler sollen sich erst schließen, wenn man daneben klickt, eigene Farben nicht
+   als extra Farbe daneben, sondern in einem kleinen Ordner mit Paletten-Symbol“). Das Plus färbt schon beim Ziehen im Farbfenster live um (ein Schritt fürs Zurück),
+   die Leiste wird währenddessen nicht neu gebaut (FARBPICK), sonst schließt das iPad das Farbfenster. Die gewählte Farbe landet erst danach im Ordner (HF_EIGEN). */
+const HF_EIGEN = (() => { try { return JSON.parse(localStorage.getItem('nf-studio-hf') || '[]').map(h => String(h).toLowerCase()); } catch (e) { return []; } })();
+const hfKey = hex => 'x' + hex.slice(1).toLowerCase();
+const hfReg = hex => { const k = hfKey(hex); if (!HAARFARBEN[k]) HAARFARBEN[k] = {n: hex, p: hfPalette(hex), eigen: 1}; return k; };
+HF_EIGEN.forEach(hfReg);
+const hfMerk = () => { try { localStorage.setItem('nf-studio-hf', JSON.stringify(HF_EIGEN)); } catch (e) {} };
+function hfNeu(hex) { hex = hex.toLowerCase(); hfReg(hex); const i = HF_EIGEN.indexOf(hex); if (i >= 0) HF_EIGEN.splice(i, 1); HF_EIGEN.unshift(hex); HF_EIGEN.splice(24); hfMerk(); }
+let HFOPEN = false, FARBPICK = null, HFPICK = null;
+const HF_PAL_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 2-.8 2-1.8 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8h2.1A4.7 4.7 0 0 0 20.5 9.5C20.5 6 16.7 3.5 12 3.5z"/><circle cx="7.6" cy="11.2" r="1.2" fill="currentColor"/><circle cx="10" cy="7.4" r="1.2" fill="currentColor"/><circle cx="14.6" cy="7.4" r="1.2" fill="currentColor"/></svg>';
+const hfDot = (k, f, x) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${esc(f.n)}" aria-label="Farbe ${esc(f.n)}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})">${x ? `<span class="hfx" data-hfdel="${esc(f.n)}" role="button" aria-label="Aus dem Ordner entfernen">×</span>` : ''}</button>`;
 function hfHTML() {
- return `<div class="lhd">${ST.k === 'haare' ? 'Haarfarbe' : 'Farbe'}${WZ.sel ? ' · nur Auswahl' : ''}</div><div class="lhf">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${esc(f.n)}" aria-label="Haarfarbe ${esc(f.n)}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}
-  <label class="hfdot hfplus" title="Weitere Farbe wählen" aria-label="Weitere Haarfarbe">+<input type="color" data-hfneu="1" value="#3c8a4a"></label></div>`;
+ const fest = Object.entries(HAARFARBEN).filter(([, f]) => !f.eigen), eig = HF_EIGEN.map(h => [hfKey(h), HAARFARBEN[hfKey(h)]]).filter(([, f]) => f);
+ return `<div class="lhd">Farbfeld${WZ.sel ? ' · nur Auswahl' : ''}</div><div class="lhf">${fest.map(([k, f]) => hfDot(k, f)).join('')}
+  <label class="hfdot hfplus" title="Weitere Farbe wählen (landet danach im Ordner)" aria-label="Weitere Farbe">+<input type="color" data-hfneu="1" value="#3c8a4a"></label>
+  <button class="hfdot hfpal${HFOPEN ? ' on' : ''}" data-hfpal="1" title="Deine eigenen Farben" aria-label="Deine eigenen Farben">${HF_PAL_SVG}${eig.length ? `<span class="hfn">${eig.length}</span>` : ''}</button></div>
+  ${HFOPEN ? `<div class="hfown"><div class="hfownh">Deine Farben</div>${eig.length ? `<div class="lhf">${eig.map(([k, f]) => hfDot(k, f, 1)).join('')}</div>` : '<p class="lnote">Noch keine. Mit dem Plus eine Farbe wählen, sie landet dann hier.</p>'}</div>` : ''}`;
 }
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.hfneu) hfNeu(e.target.value); });
+/* Plus: live umfärben, solange das Farbfenster offen ist */
+document.addEventListener('input', e => { if (!e.target.dataset || !e.target.dataset.hfneu || !ST.vor) return; const k = hfReg(e.target.value);
+ HFPICK = HFPICK || {n: 0}; HFPICK.k = k; clearTimeout(HFPICK.t); HFPICK.t = setTimeout(() => { haarFarbeWerkzeug(k, HFPICK && HFPICK.n++ > 0); }, 80); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.hfneu && ST.vor) { const k = hfReg(e.target.value); HFPICK = HFPICK || {n: 0}; if (HFPICK.k !== k) { HFPICK.k = k; haarFarbeWerkzeug(k, HFPICK.n++ > 0); } } });
+/* Farbfenster offen: Leiste nicht neu bauen; erst Tippen daneben (bzw. Verlassen des Felds) beendet die Wahl */
+document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('#lay input[type=color], #lay label:has(> input[type=color]), #tools input[type=color], #tools label:has(> input[type=color])');
+ if (c) { FARBPICK = c.matches('input') ? c : c.querySelector('input'); return; } if (FARBPICK) farbPickEnde(); }, true);
+document.addEventListener('focusout', e => { if (FARBPICK && e.target === FARBPICK) setTimeout(() => { if (FARBPICK && document.activeElement !== FARBPICK) farbPickEnde(); }, 300); }, true);
+function farbPickEnde() { FARBPICK = null; if (HFPICK && HFPICK.k) { hfNeu(HAARFARBEN[HFPICK.k].n); toast('Farbe ' + HAARFARBEN[HFPICK.k].n + ' liegt jetzt in deinem Ordner (Paletten-Symbol)'); } HFPICK = null; setTimeout(() => { LAYPEND = 0; paintLay(); }, 350); }
+document.addEventListener('click', e => { const d = e.target.closest('[data-hfdel]'); if (d) { e.preventDefault(); e.stopPropagation(); const h = d.dataset.hfdel, i = HF_EIGEN.indexOf(h); if (i >= 0) { HF_EIGEN.splice(i, 1); hfMerk(); } return paintLay(); }
+ const t = e.target.closest('[data-hfpal]'); if (t) { HFOPEN = !HFOPEN; paintLay(); } }, true);
 
 /* Ebenen-Leiste (rechts im Vollbild) */
 /* Pfeil „nach hinten“ (Inaya 02.12.2026): das Teil wird am Umriss des Avatars geteilt. Was neben dem Avatar liegt (z. B. Haare neben Armen und Schultern), kommt auf die hintere
@@ -103,7 +124,7 @@ function paintLay() {
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}
   ${V && !V.raum ? farbAnpHTML() : ''}`;
- if (LAYDRAG) { LAYPEND = 1; return; }   /* während ein Regler gezogen wird, nichts austauschen (sonst reißt der Finger ab) */
+ if (LAYDRAG || FARBPICK) { LAYPEND = 1; return; }   /* Regler wird gezogen bzw. Farbfenster offen: nichts austauschen */   /* während ein Regler gezogen wird, nichts austauschen (sonst reißt der Finger ab) */
  if (el._h === H) return; el._h = H; const sc = el.scrollTop; el.innerHTML = H; el.scrollTop = sc;
  const tn = V && V.adj && V.adj.tint; el.querySelectorAll('input[data-adj="tint"]').forEach(i => { i.value = tn || '#7a3fd1'; });   /* Farbe nicht im HTML: sonst baut jede Wahl die Leiste neu und das Farbfenster geht zu */
 }

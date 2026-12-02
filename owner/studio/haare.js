@@ -222,7 +222,7 @@ function haarSymmetrieAchse(cv, seite, cx0) { const W = cv.width, H = cv.height,
    Jede Stelle merkt sich ihre Farbe (V.farbReg) und wird immer aus derselben Grundlage (V.haarBasis = Stand vor dem ersten Umfärben) berechnet,
    der Helligkeitsverlauf jeweils nur aus dieser Stelle: Schwarz bleibt ohne blauen Schimmer, wenn nur das Grüne blau wird. Malen/Radieren danach
    macht den neuen Stand zur Grundlage. Die gemalte Unterlage färbt sich nur beim Umfärben des ganzen Teils mit. */
-function haarFarbeWerkzeug(k) { const V = ST.vor, f = HAARFARBEN[k]; if (!V || !f) return; adjFest(); snapshot();
+function haarFarbeWerkzeug(k, weiter) { const V = ST.vor, f = HAARFARBEN[k]; if (!V || !f) return; adjFest(); if (!weiter) snapshot();   /* weiter = gleiche Farbwahl im offenen Farbfenster: kein neuer Schritt fürs Zurück */
  if (!V.haarBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.ebene, 0, 0); V.haarBasis = b; V.farbReg = []; }
  const sel = WZ.sel || null; V.farbReg = sel ? (V.farbReg || []).filter(r => r.sel !== sel).concat([{sel, k}]) : [{sel: null, k}];
  const W = FIG.W, H = FIG.H, out = V.haarBasis.getContext('2d').getImageData(0, 0, W, H), od = out.data, bd = new Uint8ClampedArray(od);
@@ -235,7 +235,7 @@ function haarFarbeWerkzeug(k) { const V = ST.vor, f = HAARFARBEN[k]; if (!V || !
  if (!sel && V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) {   /* gemalte Unterlage färbt sich mit (gleiche Zuordnung wie das Teil) */
   if (!V.unterBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.unter, 0, 0); V.unterBasis = b; }
   const u = haarFaerben(V.unterBasis, f.p, V.haarLut), ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(u, 0, 0); }
- toast((ST.k === 'haare' ? 'Haarfarbe: ' : 'Farbe: ') + f.n + (sel ? ' (nur die Auswahl)' : '')); draw(); paintTools(); sicherungBald(); }
+ if (!weiter) toast((ST.k === 'haare' ? 'Haarfarbe: ' : 'Farbe: ') + f.n + (sel ? ' (nur die Auswahl)' : '')); draw(); paintTools(); sicherungBald(); }
 /* Alle Grundfarben als eigene Entwürfe (Varianten) speichern */
 async function haarVarianten() { if (typeof layNormal === 'function') layNormal(); const p = ST.cur, V = ST.vor; if (!p || !V) return; p.name = ($('e-name') || {}).value ?? p.name; adjFest();
  const basis = (p.name || 'Frisur').trim().replace(/\s+(Schwarz|Platinblond|Dunkelblond|Braun|Hellbraun|Rot|Weiß|Pink|Lila|Blau|Grün|Gelb)$/i, '') || 'Frisur', keys = ['schwarz', 'platinblond', 'dunkelblond', 'braun'];
