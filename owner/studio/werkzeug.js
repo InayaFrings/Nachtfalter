@@ -869,7 +869,7 @@ function paintTools() {
   + ib('symL', 'data-tool-sym="l"', 'Symmetrisch: linke Hälfte auf die rechte spiegeln') + ib('symR', 'data-tool-sym="r"', 'Symmetrisch: rechte Hälfte auf die linke spiegeln')
   + grp('Ausschneiden und Säubern') + ib('hg', 'data-tool-hg="1"', 'Hintergrund entfernen: KI-Freistellung (BiRefNet), das Objekt bleibt Pixel für Pixel wie im Bild, weicher Rand ohne Saum')
   + (ST.vor && ST.vor.hgOrig ? ib('hgorig', 'data-tool-hgo="1"', 'Original wiederherstellen: Stand vor dem Freistellen') : '')
-  + (ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, symmetrisch, Glatze ganz bedeckt') : '')
+  + (ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, Glatze ganz bedeckt (spiegeln nur über „Symmetrisch“)') : '')
   + (ST.k === 'haare' && ST.vor ? ib('hinterhaar', 'data-tool-hinter="1"', 'Hinterhaare ergänzen: die Strähnen links und rechts laufen hinter dem Körper durch (z. B. zwischen den Beinen), etwas dunkler, auf der Ebene Hinterhaare') : '')
   + (ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : '')
   + ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')

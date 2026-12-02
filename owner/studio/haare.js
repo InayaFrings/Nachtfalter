@@ -95,7 +95,7 @@ function haarSchnitt(genImg, g, opt = {}) {
    if (!keep[i] && (a < .04 || !(S[i] > .08 || DK[i]))) continue;   /* außerhalb des Schnitts nur, was nach Haar aussieht */
    out[i * 4] = C[i * 4]; out[i * 4 + 1] = C[i * 4 + 1]; out[i * 4 + 2] = C[i * 4 + 2]; out[i * 4 + 3] = Math.round(a * 255); } }
  const ebene = document.createElement('canvas'); ebene.width = W; ebene.height = H; const ox = ebene.getContext('2d'); ox.putImageData(new ImageData(out, W, H), 0, 0);
- const symSeite = opt.sym !== false ? haarSymmetrie(ebene, opt.seite, g) : null;
+ const symSeite = opt.sym === true ? haarSymmetrie(ebene, opt.seite, g) : null;   /* nur noch auf ausdrücklichen Wunsch (Inaya 02.12.2026: „nicht automatisch spiegeln, nur wenn ich es anklicke“), sonst über die Knöpfe „Symmetrisch“ */
  /* 4. Anlegen: die Glatze oberhalb des natürlichen Haaransatzes ist ganz bedeckt; fehlt dort Haar, kommt die Farbe vom nächsten Haar in derselben Zeile
     (nie Haut aus dem KI-Bild, sonst stünden auf dunkler Haut helle Flecken) */
  { const d = ox.getImageData(0, 0, W, H), dd = d.data, scalp = opt.ansatz || Math.round(B.kopfOben + (B.brauen - B.kopfOben) * .5);
@@ -189,7 +189,7 @@ function haarFaerben(cv, pal, ref) { const W = cv.width, H = cv.height, o = docu
 /* Haare sauber ausschneiden: aus dem KI-Bild neu (ersetzt die Ebene), mit Rückgängig */
 async function haarWerkzeug() { const V = ST.vor; if (!V || !V.genImg) return toast('Dafür braucht es ein KI-Bild.'); adjFest();
  const src = kiBild() || V.genImg, hm = typeof hgMaske === 'function' ? await hgMaske(src).catch(() => null) : null; snapshot();
- try { const r = haarSchnitt(src, ST.g, hm || {}), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(r.ebene, 0, 0); V.haarBasis = null; if (r.seite) kiNeu(K => haarSymmetrieAchse(K, r.seite, symAchse(ST.g) || HAAR_CX)); zoneMitwachsen(); toast('Haare sauber ausgeschnitten, symmetrisch und am Kopf angelegt'); }
+ try { const r = haarSchnitt(src, ST.g, hm || {}), x = V.ebene.getContext('2d'); x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(r.ebene, 0, 0); V.haarBasis = null; if (r.seite) kiNeu(K => haarSymmetrieAchse(K, r.seite, symAchse(ST.g) || HAAR_CX)); zoneMitwachsen(); toast('Haare sauber ausgeschnitten und am Kopf angelegt'); }
  catch (e) { WZ.undo.pop(); toast('Ging nicht: ' + (e.message || e)); } draw(); paintTools(); sicherungBald(); }
 /* Symmetrisch: eine Hälfte an der Mitte spiegeln (Kopf-Teile an der Kopfmitte, sonst an der Körpermitte) */
 function symWerkzeug(seite) { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const kopf = ['haare', 'kopf', 'gesicht'].includes(ST.k);
