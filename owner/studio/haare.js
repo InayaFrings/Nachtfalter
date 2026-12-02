@@ -11,7 +11,7 @@
    6. Weicher Rand ohne hellen Saum (Randfarben aus dem Haar innen). */
 const HAAR_CX = 373.5;   /* Kopfmitte beider Grundfiguren (gemessen) */
 const HAARFARBEN = {
- schwarz: {n: 'Schwarz', p: ['#09080b', '#1f1d24', '#4a4756', '#8e8aa0']},
+ schwarz: {n: 'Schwarz', p: ['#040305', '#0f0e12', '#25232c', '#4f4c5e']},   /* dunkler seit 02.12.2026 (Inaya), Shop-Haare damit umgefärbt */
  platinblond: {n: 'Platinblond', p: ['#8d8779', '#cdc6b4', '#ece7da', '#fffdf7']},
  dunkelblond: {n: 'Dunkelblond', p: ['#3c2a12', '#7a5a30', '#b38f5c', '#e0c592']},
  braun: {n: 'Braun', p: ['#110904', '#2b170b', '#4d2f1b', '#76543a']},   /* seit 02.12.2026 dunkler (Inaya), wie die braunen Haare im Shop */
