@@ -119,6 +119,13 @@ const STORE = {
   if (item.preis > 0) b.set(fbDb.doc('site/prices'), {p: {['v2_' + (item.paar && item.paar !== item.id ? item.paar : item.id)]: item.preis}}, {merge: true});
   await b.commit();
  },
+ /* Alle Teile im Shop mit ihren Angaben (ohne Haut/Augen/Hinterteile) */
+ async shopList() {
+  if (LOCAL) { const out = [], seen = new Set(); for (const p of (await kvGet('p:list')) || []) { const id = (p.shop && p.shop.sid) || p.id; if (seen.has(id)) continue; seen.add(id); const e = await kvGet('shop:' + id); if (e && e.item) out.push({...e.item, id}); } return out; }
+  return (await fbDb.collection('shopv2').get()).docs.filter(d => d.id[0] !== '_' && !(d.data().k || '').startsWith('_')).map(d => ({...d.data(), id: d.id})); },
+ /* Ebene eines Shop-Teils (Data-URL) */
+ async shopLayer(id) { if (LOCAL) { const e = await kvGet('shop:' + id); return e ? e.layer : null; }
+  const q = await fbDb.collection(`shopv2/${id}/c`).get(); return q.docs.sort((a, b) => +a.id - +b.id).map(d => d.data().d).join('') || null; },
  /* IDs aller Teile, die wirklich im Shop liegen (für den Ordner „Veröffentlichen“), 2 Minuten gemerkt */
  async shopIds() { if (STORE._sid && Date.now() - STORE._sidT < 120000) return STORE._sid;
   let ids; if (LOCAL) { ids = new Set(); for (const p of (await kvGet('p:list')) || []) if (await kvGet('shop:' + ((p.shop && p.shop.sid) || p.id))) ids.add((p.shop && p.shop.sid) || p.id); }

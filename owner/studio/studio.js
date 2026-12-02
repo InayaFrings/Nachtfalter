@@ -554,6 +554,15 @@ const ordnerVon = p => p.von === 'claude' ? 'claude' : p.von === 'claudeki' ? 'c
    Jede Farbe ist ein eigener Entwurf mit von:'claudeki', kfam = Produkt (Name|Figur), kfarbe/kname = Farbe, kord = Reihenfolge */
 const KI_FARBE = ['schwarz', 'weiss', 'grau', 'pink', 'rot', 'orange', 'gelb', 'gruen', 'blau', 'lila', 'braun', 'beige', 'platinblond', 'dunkelblond', 'ginger'];
 const kiOrd = p => { const i = KI_FARBE.indexOf(p.kfarbe); return i < 0 ? 99 : i; };
+/* Gruppen nach Kategorie und Unterkategorie (Inaya: alle Röcke zusammen, alle Hosen zusammen …), darin nach Name und Figur */
+function kGruppen(list, get = p => p) {
+ const out = [], nm = x => (get(x).kprod || get(x).name || '').toLocaleLowerCase('de');
+ for (const k of KATS) { const l = list.filter(x => get(x).k === k.k); if (!l.length) continue;
+  const subs = k.subs || [], si = s0 => { const i = subs.findIndex(([a]) => a === s0); return i < 0 ? 99 : i; }, by = new Map();
+  for (const x of l) { const s0 = get(x).sub || ''; if (!by.has(s0)) by.set(s0, []); by.get(s0).push(x); }
+  [...by.entries()].sort((a, b) => si(a[0]) - si(b[0])).forEach(([s0, xs]) => { const sn = (subs.find(([a]) => a === s0) || [])[1];
+   xs.sort((a, b) => nm(a).localeCompare(nm(b), 'de') || (get(a).g || '').localeCompare(get(b).g || '')); out.push([sn ? `${k.n} · ${sn}` : k.n, xs]); }); }
+ return out; }
 function kiProdukte(list) { const m = new Map(); for (const p of list) { const f = p.kfam || p.id; if (!m.has(f)) m.set(f, []); m.get(f).push(p); } for (const l of m.values()) l.sort((a, b) => kiOrd(a) - kiOrd(b)); return [...m.entries()]; }
 const ordnerListe = () => istHelfer() ? ORDNER.filter(o => o[0] === 'helfer') : ORDNER;   /* Helfer sehen nur ihren Ordner (und den Papierkorb) */
 async function ordnerAuf() {
@@ -584,7 +593,7 @@ async function ordnerAuf() {
  }
  if (ST.oDir === 'claudeki') return kiOrdnerMalen(el, alle, zu);
  if (ST.oDir === 'veroeff') return veroeffMalen(el, alle, zu);
- const list = alle.filter(p => ordnerVon(p) === ST.oDir), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length), dn = (ORDNER.find(o => o[0] === ST.oDir) || [])[1];
+ const list = alle.filter(p => ordnerVon(p) === ST.oDir), gruppen = kGruppen(list).map(([t, l]) => [{n: t, subs: (katOf(l[0].k) || {}).subs}, l]), dn = (ORDNER.find(o => o[0] === ST.oDir) || [])[1];
  el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(dn)}</h2><span class="note">${list.length} ${list.length === 1 ? 'Entwurf' : 'Entwürfe'}</span>${zu}</div>
   ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => { const sub = (k.subs || []).find(s2 => s2[0] === p.sub), v = (p.versions || []).length;
    return `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
@@ -602,7 +611,7 @@ async function veroeffMalen(el, alle, zu) {
  if (ST.oErs) {   /* Auswahl, womit ersetzt wird */
   const alt = ST.projects.find(p => p.id === ST.oErs); if (!alt) { ST.oErs = null; return veroeffMalen(el, alle, zu); }
   const kand = alle.filter(p => p.id !== alt.id && !istFrei(p) && p.k === alt.k && (p.g === alt.g || p.g === 'alle') && (p.versions || []).length && !p.del);
-  const neu = kand.find(p => p.id === ST.oNeu), grp = ORDNER.filter(o => o[0] !== 'veroeff').map(([d, name]) => [name, kand.filter(p => ordnerVon(p) === d)]).filter(([, l]) => l.length);
+  const neu = kand.find(p => p.id === ST.oNeu), grp = ORDNER.filter(o => o[0] !== 'veroeff').map(([d, name]) => [name, kGruppen(kand.filter(p => ordnerVon(p) === d)).flatMap(([, l]) => l)]).filter(([, l]) => l.length);
   el.innerHTML = `<div class="ohead"><button class="pill ico" data-oers="" aria-label="Zurück" title="Zurück">${ZURUECK}</button><h2>„${esc(alt.name || 'Ohne Namen')}“ ersetzen</h2><span class="note">${esc((katOf(alt.k) || {}).n || '')} · ${fig2(alt.g)} · wähle das neue Teil</span>${zu}</div>
    <div class="oersbar"><div class="oersalt"><span class="oph" data-oth="${alt.id}"></span><small>Jetzt im Shop</small><b>${esc(alt.name || '')}</b></div><span class="oerspf">→</span>
     <div class="oersalt">${neu ? `<span class="oph" data-oth="${neu.id}"></span><small>Neu</small><b>${esc(neu.name || '')}</b>` : '<span class="oph"></span><small>Neu</small><b>noch nichts gewählt</b>'}</div>
@@ -613,12 +622,8 @@ async function veroeffMalen(el, alle, zu) {
   await kiThumb(el, alt); if (neu) await kiThumb(el, neu); for (const [, l] of grp) for (const p of l) await kiThumb(el, p);
   return;
  }
- /* nur, was wirklich im Shop liegt; zeigen zwei Entwürfe auf denselben Shop-Platz, gilt der zuletzt veröffentlichte, die anderen gehen in den Ordner „Owner“ */
- let ids = null; try { ids = await STORE.shopIds(); } catch (e) { /* ohne Liste: nach Markierung */ }
- const best = new Map(); for (const p of alle.filter(istFrei)) { const s0 = shopId(p), b = best.get(s0); if (!b || (p.shop.ts || 0) > (b.shop.ts || 0)) best.set(s0, p); }
- const weg = alle.filter(p => istFrei(p) && (best.get(shopId(p)) !== p || (ids && !ids.has(shopId(p)))));
- for (const p of weg) { p.shop = {...p.shop, status: null, sid: null}; p.status = 'entwurf'; if (p.von) delete p.von; p.inaya = true; try { await STORE.saveProject(p); } catch (e) { /* beim nächsten Öffnen nochmal */ } if (ST.cur && ST.cur.id === p.id) ST.cur = JSON.parse(JSON.stringify(p)); }
- const list = alle.filter(istFrei), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length);
+ if (!istHelfer()) { el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">Abgleich mit dem Shop …</span>${zu}</div>`; await veroeffAbgleich(alle); }
+ const list = alle.filter(istFrei), gruppen = kGruppen(list).map(([t, l]) => [{n: t}, l]);
  el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">${list.length} im Shop</span>${zu}</div>
   ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => `<div class="ocard"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
    <b>${esc(p.name || 'Ohne Namen')}</b><small>${fig2(p.g)} · ${p.shop.preis} Coins</small>
@@ -626,6 +631,30 @@ async function veroeffMalen(el, alle, zu) {
    : '<p class="note">Noch nichts im Shop. Was du veröffentlichst, erscheint automatisch hier.</p>'}`;
  for (const p of list) await kiThumb(el, p, (p.versions || []).find(x => x.id === p.shop.version));
 }
+/* Abgleich mit dem Shop (Inaya 02.12.2026: „im Ordner liegen Sachen, die gar nicht online sind“, „manche Sachen werden nicht angezeigt“):
+   Der Shop ist die Wahrheit. Je Shop-Teil gilt der Entwurf, der den Platz übernommen hat (shop.sid), sonst der mit gleichem Namen, Figur und Kategorie,
+   sonst der mit derselben ID; gibt es keinen, wird er aus dem Shop-Bild neu angelegt (Ordner „Owner“). Alles andere, was als veröffentlicht markiert ist, kommt in den Ordner „Owner“. */
+async function veroeffAbgleich(alle) {
+ let S; try { S = await STORE.shopList(); } catch (e) { return; }
+ const sp = async p => { try { await STORE.saveProject(p); } catch (e) { /* nächstes Mal */ } if (ST.cur && ST.cur.id === p.id) ST.cur = JSON.parse(JSON.stringify(p)); }, gew = new Set();
+ for (const s0 of S) { const c = alle.filter(p => !p.del && (p.versions || []).length);
+  let p = c.filter(p => p.shop && p.shop.sid === s0.id).sort((a, b) => (b.shop.ts || 0) - (a.shop.ts || 0))[0]
+   || c.filter(p => p.name === s0.name && p.g === s0.g && p.k === s0.k && !gew.has(p) && (p.id === s0.id || !istFrei(p) || shopId(p) === s0.id)).sort((a, b) => (b.id === s0.id) - (a.id === s0.id) || (b.ts || 0) - (a.ts || 0))[0]
+   || c.find(p => p.id === s0.id);
+  if (!p) { p = await ausShopHolen(s0); if (!p) continue; alle.push(p); }
+  gew.add(p);
+  if (!istFrei(p) || shopId(p) !== s0.id) { const v = (p.shop && p.versions.some(x => x.id === p.shop.version)) ? p.shop.version : (p.versions.at(-1) || {}).id;
+   p.shop = {preis: s0.preis || (p.shop && p.shop.preis) || PREIS[p.k] || 200, version: v, status: 'freigegeben', ts: s0.ts || Date.now(), t0: s0.t0 || s0.ts || Date.now(), ...(p.id !== s0.id ? {sid: s0.id, paar: s0.paar || null} : {})};
+   p.status = 'freigegeben'; await sp(p); } }
+ for (const p of alle) if (istFrei(p) && !gew.has(p)) { p.shop = {...p.shop, status: null, sid: null}; p.status = 'entwurf'; if (p.von) delete p.von; p.inaya = true; await sp(p); }
+}
+/* Shop-Teil ohne Entwurf: aus dem Shop-Bild (und Hinterteil) einen Entwurf im Ordner „Owner“ anlegen */
+async function ausShopHolen(s0) { try { const layer = await STORE.shopLayer(s0.id); if (!layer) return null; const img = await STORE.saveImg(layer), ts = Date.now();
+  let back = null; if (s0.hb) { const b = await STORE.shopLayer(s0.hb).catch(() => null); if (b) back = await STORE.saveImg(b); }
+  const v = {id: uid('v'), img, ki: null, off: null, ts, g: s0.g, k: s0.k, sub: s0.sub || null, ok: true, seed: 0, ...(back ? {teil: img, unter: back, tu: 0} : {})};
+  const p = {id: uid('p'), name: s0.name || 'Aus dem Shop', k: s0.k, sub: s0.sub || null, g: s0.g, prompt: '', refs: [], status: 'freigegeben', ts, inaya: true, versions: [v],
+   shop: {preis: s0.preis || 0, version: v.id, status: 'freigegeben', ts: s0.ts || ts, t0: s0.t0 || s0.ts || ts, sid: s0.id, paar: s0.paar || null}};
+  await STORE.saveProject(p); ST.projects.push(p); return p; } catch (e) { return null; } }
 async function ersetzen(alt, neu) {
  const v = (neu.versions || []).at(-1); if (!v || v.ok === false) return toast('Das neue Teil hat Prüffehler und kann nicht veröffentlicht werden.');
  const sh = alt.shop || {}, sid = shopId(alt), preis = sh.preis || PREIS[alt.k] || 200, t0 = sh.t0 || sh.ts || Date.now(), paar = sh.sid ? (sh.paar || null) : (alt.paar || null);
@@ -651,7 +680,7 @@ async function kiOrdnerMalen(el, alle, zu) {
   for (const p of l) await kiThumb(el, p);
   return;
  }
- const gruppen = KATS.map(k => [k, prod.filter(([, l]) => l[0].k === k.k)]).filter(([, l]) => l.length);
+ const gruppen = kGruppen(prod, ([, l]) => l[0]).map(([t, l]) => [{n: t}, l]);
  el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück">${ZURUECK}</button><h2>Claude KI</h2><span class="note">${prod.length} Produkte · ${list.length} Farben</span>${zu}</div>
   ${prod.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(([f, ps]) => { const p = ps.find(x => x.kfarbe === 'schwarz') || ps[0];
    return `<div class="ocard"><button class="othumb" data-ofam="${esc(f)}" aria-label="Farben ansehen"><span class="oph" data-oth="${p.id}"></span></button>
@@ -708,7 +737,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2380bc4e8';
+const STUDIO_BUILD = 'a23811a868';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
