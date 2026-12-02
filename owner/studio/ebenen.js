@@ -50,7 +50,7 @@ function stiftSetzen(c, still) { STIFT.farbe = c; try { localStorage.setItem('nf
  if (!still && !['stift'].includes(WZ.tool)) { WZ.tool = 'stift'; paintTools(); paintLay(); } }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.stiftfarbe) stiftSetzen(e.target.value); });
 /* Nach Malen/Radieren auf der Unterlage gilt sie als neue Grundlage zum Umfärben */
-{ const nb = nachBearbeiten; nachBearbeiten = function () { if (ST.vor && !ST.farbJetzt) { ST.vor.haarBasis = null; ST.vor.farbReg = null; } return nb.apply(this, arguments); }; }   /* bearbeitet wird immer V.ebene (bei Unterlage getauscht) */
+{ const nb = nachBearbeiten; nachBearbeiten = function () { if (ST.vor && !ST.farbJetzt && !['farbstift', 'farbradier'].includes(WZ.tool)) { ST.vor.haarBasis = null; ST.vor.farbReg = null; ST.vor.farbBasisAdj = null; } return nb.apply(this, arguments); }; }   /* bearbeitet wird immer V.ebene (bei Unterlage getauscht) */
 /* Pipette: Farbe an dieser Stelle, wie man sie sieht (Teil, sonst Avatar, sonst Unterlage) */
 function pipette(x, y) {
  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FIG.W || y >= FIG.H) return; const V = ST.vor, hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -121,7 +121,7 @@ function paintLay() {
  const kiRow = V && V.genImg && !V.raum ? row('', 'KI-Bild', 'so hat die KI es gemalt, nur zum Ansehen', false, eyeBtn('ki', LAYV.ki), `<span class="lk lock">${svgI('schloss')}</span>`, 'ki') : '';
  const H = `<div class="lbar"><span class="lhd">Ebenen</span>${document.body.classList.contains('vollbild') ? `<button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button>` : `<button class="pill ico" data-voll="1" title="Arbeitsbereich groß: ganzer Bildschirm" aria-label="Arbeitsbereich groß">${svgI('voll')}</button>`}</div>
   ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) + kiRow : teilRow + kiRow}
-  ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
+  ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button>${typeof farbPinselHTML === 'function' ? farbPinselHTML() : ''}</div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}
   ${V && !V.raum ? farbAnpHTML() : ''}`;
  if (LAYDRAG || FARBPICK) { LAYPEND = 1; return; }   /* Regler wird gezogen bzw. Farbfenster offen: nichts austauschen */   /* während ein Regler gezogen wird, nichts austauschen (sonst reißt der Finger ab) */

@@ -228,10 +228,10 @@ function haarFarbeWerkzeug(k, weiter) { const V = ST.vor, f = HAARFARBEN[k]; if 
  const W = FIG.W, H = FIG.H, out = V.haarBasis.getContext('2d').getImageData(0, 0, W, H), od = out.data, bd = new Uint8ClampedArray(od);
  for (const r of V.farbReg) { let src = V.haarBasis;
   if (r.sel) { const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'), im = new ImageData(new Uint8ClampedArray(bd), W, H); for (let i = 0; i < r.sel.length; i++) if (!r.sel[i]) im.data[i * 4 + 3] = 0; cx.putImageData(im, 0, 0); src = c; }
-  const n = haarFaerben(src, HAARFARBEN[r.k].p), nd = n.getContext('2d').getImageData(0, 0, W, H).data;
+  const n = haarFaerben(src, HAARFARBEN[r.k].p), nd = n.getContext('2d').getImageData(0, 0, W, H).data; r.lohi = n.lohi;
   for (let i = 0; i < W * H; i++) { if (r.sel && !r.sel[i]) continue; if (!bd[i * 4 + 3]) continue; od[i * 4] = nd[i * 4]; od[i * 4 + 1] = nd[i * 4 + 1]; od[i * 4 + 2] = nd[i * 4 + 2]; }
   if (!r.sel) V.haarLut = n.lohi; }
- V.ebene.getContext('2d').putImageData(out, 0, 0); if (!sel) V.haarFarbe = k;
+ V.ebene.getContext('2d').putImageData(out, 0, 0); if (!sel) V.haarFarbe = k; { const r = V.farbReg[V.farbReg.length - 1]; V.farbLetzt = {art: 'hf', k, lohi: r.lohi, reg: r}; }   /* für Farbstift/Farbradierer */
  if (!sel && V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) {   /* gemalte Unterlage färbt sich mit (gleiche Zuordnung wie das Teil) */
   if (!V.unterBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.unter, 0, 0); V.unterBasis = b; }
   const u = haarFaerben(V.unterBasis, f.p, V.haarLut), ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(u, 0, 0); }

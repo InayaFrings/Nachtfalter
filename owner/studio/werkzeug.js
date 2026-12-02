@@ -526,6 +526,7 @@ function anKoerper() {
  x.putImageData(img, 0, 0); nachBearbeiten(); paintTools();
 }
 function dab(x0, y0, x1, y1) {
+ if (WZ.tool === 'farbstift' || WZ.tool === 'farbradier') return farbDab(x0, y0, x1, y1);
  if (WZ.tool === 'markieren') return markDab(x0, y0, x1, y1);
  if (WZ.tool === 'muster') { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / Math.max(1, WZ.size * .2))); for (let i = 0; i <= n; i++) musterDab(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); return; }
  if (WZ_ZONE.includes(WZ.tool)) return zoneDab(x0, y0, x1, y1);
@@ -559,6 +560,10 @@ const ADJ0 = {h: 0, s: 100, b: 100, tint: '', dx: 0, dy: 0, sc: 100, rand: 0, op
 function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
 function hsl2rgb(h, s, l) { if (!s) return [l * 255, l * 255, l * 255]; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255]; }
+/* Farbe eines Bildpunkts nach „Anpassen“ (auch für den Farbstift) */
+function adjPx(r0, g0, b0, A, th) { let [h, s2, l] = rgb2hsl(r0, g0, b0);
+ if (th) { h = th[0]; s2 = th[1] * Math.min(1, 0.35 + s2); l = Math.min(1, l * (0.55 + th[2])); }      /* Umfärben: Licht und Schatten bleiben, Farbe neu */
+ h = (h + A.h / 360 + 1) % 1; s2 = Math.min(1, s2 * A.s / 100); l = Math.min(1, l * A.b / 100); return hsl2rgb(h, s2, l); }
 function adjAktiv(a) { return a && Object.keys(ADJ0).some(k => a[k] !== ADJ0[k]); }
 function adjAnwenden() {
  const V = ST.vor; if (!V) return; const A = V.adj = {...ADJ0, ...(V.adj || {})}, x = V.ebene.getContext('2d');
@@ -569,10 +574,7 @@ function adjAnwenden() {
  const bd = new ImageData(new Uint8ClampedArray(V.basis.data), FIG.W, FIG.H), d0 = bd.data, M = V.adjSel;
  const tint = A.tint ? [parseInt(A.tint.slice(1, 3), 16), parseInt(A.tint.slice(3, 5), 16), parseInt(A.tint.slice(5, 7), 16)] : null, th = tint ? rgb2hsl(...tint) : null;
  if (tint || A.h || A.s !== 100 || A.b !== 100) for (let i = 0; i < N; i++) { if (!d0[i * 4 + 3] || (M && !M[i])) continue;
-  let [h, s2, l] = rgb2hsl(d0[i * 4], d0[i * 4 + 1], d0[i * 4 + 2]);
-  if (th) { h = th[0]; s2 = th[1] * Math.min(1, 0.35 + s2); l = Math.min(1, l * (0.55 + th[2])); }      /* Umfärben: Licht und Schatten bleiben, Farbe neu */
-  h = (h + A.h / 360 + 1) % 1; s2 = Math.min(1, s2 * A.s / 100); l = Math.min(1, l * A.b / 100);
-  const [r, g, b] = hsl2rgb(h, s2, l); d0[i * 4] = r; d0[i * 4 + 1] = g; d0[i * 4 + 2] = b; }
+  const [r, g, b] = adjPx(d0[i * 4], d0[i * 4 + 1], d0[i * 4 + 2], A, th); d0[i * 4] = r; d0[i * 4 + 1] = g; d0[i * 4 + 2] = b; }
  const bc = document.createElement('canvas'); bc.width = FIG.W; bc.height = FIG.H; bc.getContext('2d').putImageData(bd, 0, 0);
  const tc = document.createElement('canvas'); tc.width = FIG.W; tc.height = FIG.H; const t = tc.getContext('2d'), bx = z.box || {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H}, mx = (bx.x0 + bx.x1) / 2, my = (bx.y0 + bx.y1) / 2, k = A.sc / 100;
  t.translate(mx + A.dx, my + A.dy); t.scale(k, k); t.translate(-mx, -my); t.drawImage(bc, 0, 0);
@@ -588,7 +590,9 @@ function adjAnwenden() {
  V.checks = pruefe(ST.fig[ST.g], V.ebene, z, ST.k); ST.show = V.ebene; draw();
 }
 /* Pinselstrich nach dem Anpassen: aktuellen Stand fest übernehmen */
-function adjFest() { const V = ST.vor; if (V && V.basis) { V.basis = null; V.kiAdj = null; V.adjSel = null; V.adj = {...ADJ0}; adjSync(); } }
+function adjFest() { const V = ST.vor; if (V && V.basis) { const A = V.adj || {};
+  if (A.tint || A.h || (A.s ?? 100) !== 100 || (A.b ?? 100) !== 100) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').putImageData(V.basis, 0, 0); V.farbBasisAdj = c; V.farbLetzt = {art: 'adj', A: {h: A.h || 0, s: A.s ?? 100, b: A.b ?? 100, tint: A.tint || ''}, sel: V.adjSel || null}; }   /* für Farbstift/Farbradierer */
+  V.basis = null; V.kiAdj = null; V.adjSel = null; V.adj = {...ADJ0}; adjSync(); } }
 /* Kennung der Auswahl: ändert sie sich während des Anpassens, wird der bisherige Stand übernommen und neu angefangen */
 function adjSig() { return WZ.sel ? 'v' + (WZ.selV || 0) : '-'; }
 /* alle Regler „Anpassen“ (rechts im Entwurf und in der Ebenen-Leiste) auf den jetzigen Stand */
@@ -728,7 +732,8 @@ stage.addEventListener('pointerdown', ev => {
  if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? (WZ.undo[WZ.undo.length - 1] || {}).img : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   WZ.rBase = null; WZ.rPts = null; if ((WZ.tool === 'radier' || WZ.tool === 'stift') && radSanft()) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(aktivCv(), 0, 0); WZ.rBase = c; WZ.rPts = []; }
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
-  else { if (WZ.tool === 'muster') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.mu = musterStart(p); if (!WZ.mu) toast('Kein Stoff in der Nähe: beginne den Strich im Teil.'); }
+  else { if ((WZ.tool === 'farbstift' || WZ.tool === 'farbradier') && !farbStart()) { WZ.stroke = false; WZ.undo.pop(); draw(); return; }
+   if (WZ.tool === 'muster') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.mu = musterStart(p); if (!WZ.mu) toast('Kein Stoff in der Nähe: beginne den Strich im Teil.'); }
    if (WZ.tool === 'fuellen') { WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); WZ.off = fuellAbstand(p); const q = quelle(); WZ.qd = q ? q.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : null; } dab(p[0], p[1], p[0], p[1]); selLock(p[0], p[1], p[0], p[1], lockPad()); } draw(); }
  else { const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; WZ.tap = WZ.tool === 'hand' ? {x: ev.clientX, y: ev.clientY, t: Date.now(), p: toFig(ev)} : null; }
 });

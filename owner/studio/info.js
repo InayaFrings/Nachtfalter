@@ -50,6 +50,8 @@ const INFO_SECT = () => {
    ['<b class="itxt">≡</b>', 'Ebenen', 'Teil (vorn), Avatar (gesperrt), Unterlage bzw. Hinterhaare (hinter dem Avatar) und KI-Bild (nur ansehen). Antippen wählt, worauf die Werkzeuge wirken.'],
    [svgI('vorlage'), 'Auge und Deckkraft', 'Auge blendet eine Ebene aus, der Regler macht sie zum Ansehen durchsichtiger (gespeichert wird immer voll).'],
    ['<b class="itxt">↓</b>', 'Pfeil am Teil', 'Teilt das Teil am Umriss des Avatars: was daneben liegt, kommt nach hinten.'],
+   ['farbstift', 'Farbstift', 'Malt die zuletzt gewählte Umfärbung (Farbfeld oder „Farbe anpassen“) auf Stellen, die die Auswahl nicht getroffen hat. Licht und Schatten bleiben.'],
+   ['farbradier', 'Farbradierer', 'Holt unter dem Pinsel die Farben von vor dem Umfärben zurück. Die Form bleibt, nur die Farbe geht weg.'],
    ['stift', 'Stift-Farbe', 'Farbe für den Stift, mit der Pipette aus dem Bild nehmen.'],
    ['<span class="idot"></span>', 'Farbfeld', 'Färben das Teil um (bei Haaren als Haarfarbe). Mit Auswahl nur die Auswahl. Plus = eigene Farbe (färbt schon beim Wählen um, das Farbfenster bleibt offen, bis du daneben tippst), danach liegt sie im Ordner mit dem Paletten-Symbol.'],
    ['<b class="itxt">H S L</b>', 'Farbe anpassen', 'Farbton, Sättigung, Helligkeit und Umfärben auf eine Farbe. Ohne Auswahl das ganze Teil, mit Tropfen/Zauberstab/Lasso-Auswahl nur dort.'],
