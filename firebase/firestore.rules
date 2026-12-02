@@ -211,6 +211,45 @@ service cloud.firestore {
     match /site/{rest=**} { allow read: if invited(); allow write: if isOwner(); }
     // Fashion-Studio der Owner (/owner/studio/, Inaya 2026-11-30): Entwürfe, Bilder, Aufträge nur für die Owner
     match /studio/{rest=**} { allow read, write: if isOwner(); }
+    // Helfer im Fashion-Studio (Inaya 2026-12-02): studio/data/h/<uid> = {h, n, ts, ok}. Die Anfrage legt das Konto selbst an (ok:false), freischalten (ok:true)
+    // oder ablehnen (x:true) nur die Owner. Helfer lesen und schreiben nur Entwürfe mit von:'helfer' (Ordner „Helfer“), nie etwas im Shop; die ausgebesserten
+    // Grundfiguren (fig_frau/fig_mann) und Objekte der Owner (Galerie) nur lesen. Bilder und Passformen mit by = eigene uid, Aufträge nur eigene.
+    function stHelfer() { return signedIn() && exists(/databases/$(database)/documents/studio/data/h/$(request.auth.uid))
+      && get(/databases/$(database)/documents/studio/data/h/$(request.auth.uid)).data.get('ok', false) == true; }
+    match /studio/data/h/{u} {
+      allow read: if signedIn() && request.auth.uid == u;
+      allow create: if signedIn() && request.auth.uid == u && request.resource.data.ok == false && request.resource.data.keys().hasOnly(['h', 'n', 'ts', 'ok'])
+        && (!('h' in request.resource.data) || (request.resource.data.h is string && request.resource.data.h.size() <= 40))
+        && (!('n' in request.resource.data) || (request.resource.data.n is string && request.resource.data.n.size() <= 60));
+    }
+    match /studio/data/p/{id} {
+      allow read: if stHelfer() && (id in ['fig_frau', 'fig_mann'] || resource.data.von == 'helfer' || resource.data.k == 'objekt');
+      allow create: if stHelfer() && request.resource.data.von == 'helfer' && request.resource.data.get('shop', null) == null;
+      allow update: if stHelfer() && resource.data.von == 'helfer' && request.resource.data.von == 'helfer'
+        && request.resource.data.get('shop', null) == resource.data.get('shop', null);
+      allow delete: if stHelfer() && resource.data.von == 'helfer' && resource.data.get('shop', null) == null;
+    }
+    match /studio/data/i/{id} {
+      allow read: if stHelfer();
+      allow create: if stHelfer() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if stHelfer() && resource.data.get('by', '') == request.auth.uid;
+      match /c/{n} {
+        allow read: if stHelfer();
+        allow create, update: if stHelfer() && getAfter(/databases/$(database)/documents/studio/data/i/$(id)).data.get('by', '') == request.auth.uid;
+        allow delete: if stHelfer() && (!exists(/databases/$(database)/documents/studio/data/i/$(id))
+          || get(/databases/$(database)/documents/studio/data/i/$(id)).data.get('by', '') == request.auth.uid);
+      }
+    }
+    match /studio/data/j/{id} {
+      allow read, delete: if stHelfer() && resource.data.get('by', '') == request.auth.uid;
+      allow create: if stHelfer() && request.resource.data.by == request.auth.uid && request.resource.data.status == 'wartet';
+    }
+    match /studio/data/pf/{id} {
+      allow read: if stHelfer();
+      allow create: if stHelfer() && request.resource.data.by == request.auth.uid;
+      allow update: if stHelfer() && resource.data.get('by', '') == request.auth.uid && request.resource.data.by == request.auth.uid;
+      allow delete: if stHelfer() && resource.data.get('by', '') == request.auth.uid;
+    }
     // Freigegebene Teile aus dem Fashion-Studio (für die neuen Avatare): lesen alle Mitglieder, schreiben nur die Owner
     match /shopv2/{rest=**} { allow read: if invited(); allow write: if isOwner(); }
 

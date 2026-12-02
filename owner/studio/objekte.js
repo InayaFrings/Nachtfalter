@@ -4,7 +4,7 @@
    „Objekt aus der Galerie einfügen“ ein Objekt auf die gewählte Ebene: mittig in der Ansicht, ausgewählt mit dem Werkzeug „Anordnen“
    (ziehen = verschieben, Ecke = größer/kleiner). Danach gehen Duplizieren, „Auf die andere Seite“, Spiegeln usw. wie gewohnt. */
 const GAL = {thumbs: {}};
-const galListe = () => ST.projects.filter(p => p.k === 'objekt' && (p.versions || []).length).sort((a, b) => b.ts - a.ts);
+const galListe = () => [...ST.projects, ...(ST.galExtra || [])].filter(p => p.k === 'objekt' && (p.versions || []).length).sort((a, b) => b.ts - a.ts);
 /* Objekt einer Version: nur der Inhalt, ohne leeren Rand */
 async function galObjekt(p) {
  const v = p.versions[p.versions.length - 1], L = await versLayer(v); if (!L) return null;
@@ -32,7 +32,7 @@ function galSicht() { const r = $('stage').getBoundingClientRect(), iL = !$('too
 function galMitte() { const r = $('stage').getBoundingClientRect(), iL = !$('tools').hidden ? $('tools').offsetWidth + 8 : 0, iR = ($('lay') || {}).offsetWidth || 0;
  const p = toFig({clientX: r.left + iL + (r.width - iL - iR) / 2, clientY: r.top + r.height / 2}); return [Math.max(20, Math.min(FIG.W - 20, p[0])), Math.max(20, Math.min(FIG.H - 20, p[1]))]; }
 async function galEinfuegen(id) {
- const p = ST.projects.find(x => x.id === id); if (!p || !ST.cur) return; galZu(); toast('Objekt wird eingefügt …');
+ const p = [...ST.projects, ...(ST.galExtra || [])].find(x => x.id === id); if (!p || !ST.cur) return; galZu(); toast('Objekt wird eingefügt …');
  const o = await galObjekt(p); if (!o) return toast('Dieses Objekt ist leer.');
  if (!ST.vor) {                                                    /* noch kein Teil: leere Ebene anlegen */
   const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H;

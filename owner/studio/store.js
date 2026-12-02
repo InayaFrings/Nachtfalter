@@ -3,7 +3,8 @@
    localhost: IndexedDB im Browser, damit sich das Studio ohne Konto testen lässt (es geht nichts ins echte Projekt). */
 const FB = {config: {apiKey: 'AIzaSyBAN0OV756ln_ELGwTgcS6yvHYL3m_VeRQ', authDomain: 'nachtfalter-fe3d1.firebaseapp.com', projectId: 'nachtfalter-fe3d1',
  storageBucket: 'nachtfalter-fe3d1.firebasestorage.app', messagingSenderId: '276441792597', appId: '1:276441792597:web:aa561493db5fbfcd33d4dc'}};
-const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('fb');
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('fb') && !new URLSearchParams(location.search).has('emu');
+const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');   /* nur zum Testen: Firebase-Emulator (Projekt demo-noctibat) */
 let fbAuth = null, fbDb = null, fbUser = null;
 
 /* ---------- IndexedDB (nur lokal) ---------- */
@@ -12,32 +13,58 @@ function kvOpen() { return idb || (idb = new Promise((res, rej) => { const r = i
 async function kvGet(k) { const d = await kvOpen(); return new Promise(res => { const t = d.transaction('kv').objectStore('kv').get(k); t.onsuccess = () => res(t.result); t.onerror = () => res(undefined); }); }
 async function kvPut(k, v) { const d = await kvOpen(); return new Promise(res => { const t = d.transaction('kv', 'readwrite'); v === undefined ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => res(); }); }
 
-/* Anmeldung abwarten; true = Owner */
+/* Rollen (Inaya 02.12.2026): 'owner' = Inaya (alles), 'helfer' = von ihr freigeschaltete Konten: entwerfen und speichern nur in den Ordner „Helfer“
+   (Entwürfe mit von:'helfer'), nicht veröffentlichen, kein Haut & Augen, keine Grundfigur bearbeiten. Anfrage: studio/data/h/<uid> = {h, n, ts, ok:false},
+   Inaya schaltet frei (ok:true) oder lehnt ab (x:true). Durchgesetzt in den Firestore-Regeln. Lokal: ?helfer zeigt die Helfer-Ansicht. */
+let ROLLE = 'owner', HELFER = null;
+const istHelfer = () => ROLLE === 'helfer';
+async function meinName() { try { const d = (await fbDb.doc('handles/' + fbUser.uid).get()).data() || {}; return {h: d.h || '', n: d.n || ''}; } catch (e) { return {h: '', n: ''}; } }
+/* Anmeldung abwarten; ok = Owner oder freigeschalteter Helfer */
 async function stLogin() {
- if (LOCAL) return {ok: true, local: true};
- const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB.config); fbAuth = app.auth(); fbDb = app.firestore();
+ if (LOCAL) { if (new URLSearchParams(location.search).has('helfer')) { ROLLE = 'helfer'; HELFER = {uid: 'lokal', h: 'testhelfer', n: 'Test-Helfer'}; } return {ok: true, local: true}; }
+ const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(EMU ? {...FB.config, projectId: 'demo-noctibat'} : FB.config); fbAuth = app.auth(); fbDb = app.firestore();
+ if (EMU && !fbDb._emu) { fbAuth.useEmulator('http://127.0.0.1:9098'); fbDb.useEmulator('127.0.0.1', 8085); fbDb._emu = 1; }
  fbUser = await new Promise(r => { const off = fbAuth.onAuthStateChanged(u => { off(); r(u); }); });
  if (!fbUser) return {ok: false, why: 'login'};
  /* Owner oder nicht entscheiden die Firestore-Regeln (studio/… nur isOwner()), die Adresse steht nicht im Code */
- try { await fbDb.collection('studio/data/p').limit(1).get(); return {ok: true}; }
- catch (e) { return {ok: false, why: e && e.code === 'permission-denied' ? 'owner' : 'netz'}; }
+ try { await fbDb.collection('studio/data/p').limit(1).get(); ROLLE = 'owner'; return {ok: true}; }
+ catch (e) { if (!e || e.code !== 'permission-denied') return {ok: false, why: 'netz'}; }
+ /* kein Owner: Helfer? Sonst Anfrage stellen (einmal), dann warten, bis Inaya freischaltet */
+ const ref = fbDb.doc('studio/data/h/' + fbUser.uid); let d = null;
+ try { const s = await ref.get(); d = s.exists ? s.data() : null; } catch (e) { return {ok: false, why: e && e.code === 'permission-denied' ? 'regeln' : 'netz'}; }
+ if (!d) { const nm = await meinName(); d = {h: nm.h, n: nm.n, ts: Date.now(), ok: false}; try { await ref.set(d); } catch (e) { return {ok: false, why: e && e.code === 'permission-denied' ? 'regeln' : 'netz'}; } }
+ if (d.ok === true) { ROLLE = 'helfer'; HELFER = {uid: fbUser.uid, h: d.h || '', n: d.n || ''}; return {ok: true}; }
+ return {ok: false, why: d.x ? 'abgelehnt' : 'warten', h: d.h || '', ref};
 }
 async function stEmailLogin(email, pw) { await fbAuth.signInWithEmailAndPassword(email, pw); return stLogin(); }
 
+/* Kennung für Aufträge: wer ihn gestellt hat (Regeln: Helfer sehen nur ihre eigenen) */
+const jobBy = () => fbUser ? {by: fbUser.uid} : {};
 /* ---------- Speicher: Projekte (Entwürfe) und Bilder ---------- */
 const CHUNK = 700000;                                                   /* Firestore-Dokumente höchstens 1 MB */
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const STORE = {
  async listProjects() {
-  if (LOCAL) return (await kvGet('p:list')) || [];
+  if (LOCAL) { const l = (await kvGet('p:list')) || []; return istHelfer() ? l.filter(p => p.von === 'helfer' || /^fig_/.test(p.id)) : l; }
+  if (istHelfer()) {   /* Helfer lesen nur den Ordner „Helfer“ und die ausgebesserten Grundfiguren */
+   const [q, f] = await Promise.all([fbDb.collection('studio/data/p').where('von', '==', 'helfer').get(), Promise.all(['fig_frau', 'fig_mann'].map(id => fbDb.doc('studio/data/p/' + id).get().catch(() => null)))]);
+   return [...q.docs, ...f.filter(x => x && x.exists)].map(d => ({...d.data(), id: d.id}));
+  }
   const q = await fbDb.collection('studio/data/p').get(); return q.docs.map(d => ({...d.data(), id: d.id}));
  },
+ /* Objekte der Owner für die Galerie der Helfer (nur lesen) */
+ async listObjekte() {
+  if (!istHelfer()) return [];
+  if (LOCAL) return ((await kvGet('p:list')) || []).filter(p => p.k === 'objekt' && p.von !== 'helfer' && !p.del);
+  const q = await fbDb.collection('studio/data/p').where('k', '==', 'objekt').get(); return q.docs.map(d => ({...d.data(), id: d.id})).filter(p => p.von !== 'helfer' && !p.del);
+ },
  async saveProject(p) {
+  if (istHelfer()) { if (/^fig_/.test(p.id)) throw new Error('Die Grundfigur kann nur die Owner ändern.'); p.von = 'helfer'; if (!p.hu) { p.hu = HELFER.uid; p.hn = HELFER.h || HELFER.n || ''; } delete p.inaya; }   /* alles von Helfern landet im Ordner „Helfer“ */
   if (LOCAL) { const l = (await kvGet('p:list')) || [], i = l.findIndex(x => x.id === p.id); if (i >= 0) l[i] = p; else l.push(p); return kvPut('p:list', l); }
   const {id, ...rest} = p; return fbDb.doc('studio/data/p/' + id).set(rest);
  },
  async deleteProject(p) {
-  for (const r of p.refs || []) await STORE.deleteImg(r);
+  for (const r of p.refs || []) await STORE.deleteImg(r).catch(() => {});
   if (LOCAL) { const l = ((await kvGet('p:list')) || []).filter(x => x.id !== p.id); return kvPut('p:list', l); }
   return fbDb.doc('studio/data/p/' + p.id).delete();
  },
@@ -46,7 +73,7 @@ const STORE = {
   if (LOCAL) { await kvPut('i:' + id, dataUrl); return id; }
   const ref = fbDb.doc('studio/data/i/' + id), parts = [];
   for (let i = 0; i < dataUrl.length; i += CHUNK) parts.push(dataUrl.slice(i, i + CHUNK));
-  const b = fbDb.batch(); parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {n: parts.length, ts: Date.now()}); await b.commit(); return id;
+  const b = fbDb.batch(); parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {n: parts.length, ts: Date.now(), by: fbUser ? fbUser.uid : ''}); await b.commit(); return id;
  },
  async loadImg(id) {
   if (LOCAL) return kvGet('i:' + id);
@@ -59,7 +86,7 @@ const STORE = {
  /* KI-Bilder aus den Aufträgen eines Entwurfs (online); lokal gibt es keine Aufträge */
  async jobsVon(pid) {
   if (LOCAL) return [];
-  const q = await fbDb.collection('studio/data/j').where('p', '==', pid).get();
+  let r = fbDb.collection('studio/data/j').where('p', '==', pid); if (istHelfer()) r = r.where('by', '==', fbUser.uid); const q = await r.get();
   return q.docs.map(d => d.data()).filter(j => j.status === 'fertig' && j.result).map(j => ({result: j.result, ts: j.ts || 0}));
  },
  /* Eigene Passformen: {id, n: Name, g: Figur, img: Bild-ID der Maske, ts} */
@@ -69,7 +96,7 @@ const STORE = {
  },
  async savePf(f) {
   if (LOCAL) { const l = (await kvGet('pf:list')) || [], i = l.findIndex(x => x.id === f.id); if (i >= 0) l[i] = f; else l.push(f); return kvPut('pf:list', l); }
-  const {id, ...rest} = f; return fbDb.doc('studio/data/pf/' + id).set(rest);
+  const {id, ...rest} = f; return fbDb.doc('studio/data/pf/' + id).set({...rest, by: rest.by || (fbUser ? fbUser.uid : '')});
  },
  async deletePf(f) {
   if (LOCAL) { const l = ((await kvGet('pf:list')) || []).filter(x => x.id !== f.id); return kvPut('pf:list', l); }
@@ -78,6 +105,7 @@ const STORE = {
  /* Shop: freigegebene Teile liegen öffentlich lesbar in shopv2/<id> (Ebene in Stücken c/<i>); nur die Owner darf schreiben */
  async publish(item, layerDataUrl, backDataUrl) {
   /* Hinterteil (z. B. Hinterhaare, liegt in Noctibat hinter der Figur) als eigenes Dokument shopv2/_hb_<id>, im Artikel als hb */
+  if (istHelfer()) throw new Error('Veröffentlichen kann nur die Owner.');
   if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl, back: backDataUrl || null}); return; }
   { const hid = '_hb_' + item.id, href = fbDb.doc('shopv2/' + hid), old = await href.collection('c').get(), b2 = fbDb.batch(); old.docs.forEach(d => b2.delete(d.ref));
    if (backDataUrl) { const bp = []; for (let i = 0; i < backDataUrl.length; i += CHUNK) bp.push(backDataUrl.slice(i, i + CHUNK)); bp.forEach((d, i) => b2.set(href.collection('c').doc(String(i)), {d})); b2.set(href, {k: '_hb', n: bp.length, ts: Date.now()}); item = {...item, hb: hid}; }
@@ -91,6 +119,7 @@ const STORE = {
   await b.commit();
  },
  async unpublish(id) {
+  if (istHelfer()) throw new Error('Aus dem Shop nehmen kann nur die Owner.');
   if (LOCAL) return kvPut('shop:' + id, undefined);
   const ref = fbDb.doc('shopv2/' + id), c = await ref.collection('c').get(), b = fbDb.batch(); c.docs.forEach(d => b.delete(d.ref)); b.delete(ref);
   const href = fbDb.doc('shopv2/_hb_' + id), hc = await href.collection('c').get(); hc.docs.forEach(d => b.delete(d.ref)); b.delete(href); return b.commit();

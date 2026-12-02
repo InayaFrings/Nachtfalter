@@ -22,7 +22,7 @@ async function bildRun(p, refUrls, onStatus, prompt, RAUM) {
  onStatus('Auftrag wartet …');
  const ids = []; for (const d of refUrls) ids.push(await STORE.saveImg(d));
  const jid = uid('j'), ref = fbDb.doc('studio/data/j/' + jid);
- await ref.set({p: p.id, provider: KI.provider, model: KI.model, prompt, inputs: ids, w: RAUM.W, h: RAUM.H, seed, status: 'wartet', ts: Date.now(), raum: 1});
+ await ref.set({...jobBy(), p: p.id, provider: KI.provider, model: KI.model, prompt, inputs: ids, w: RAUM.W, h: RAUM.H, seed, status: 'wartet', ts: Date.now(), raum: 1});
  const res = await new Promise((resolve, reject) => { const stop = ref.onSnapshot(s => { const d = s.data() || {}; if (d.status === 'laeuft') onStatus('KI zeichnet …'); if (d.status === 'fertig') { stop(); resolve(d); } if (d.status === 'fehler') { stop(); reject(new Error(d.err || 'Fehler')); } }, reject);
   setTimeout(() => { stop(); reject(new Error('Keine Antwort in der Zeit. Der Auftrag bleibt gespeichert.')); }, mac ? 1200000 : 360000); });
  const img = await STORE.loadImg(res.result); ids.forEach(id => STORE.deleteImg(id).catch(() => {})); return {img, seed, prompt};

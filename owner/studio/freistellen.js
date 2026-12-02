@@ -25,7 +25,7 @@ async function macMaske(src, W, H) {
   const j = await r.json().catch(() => ({})); if (!j.maske) throw new Error(j.msg || 'Keine Maske vom Mac'); url = j.maske;
  } else {
   melde('Auftrag an den Mac …'); const id = await STORE.saveImg(png), jid = uid('j'), ref = fbDb.doc('studio/data/j/' + jid);
-  await ref.set({provider: 'mac', art: 'frei', inputs: [id], status: 'wartet', ts: Date.now()});
+  await ref.set({...jobBy(), provider: 'mac', art: 'frei', inputs: [id], status: 'wartet', ts: Date.now()});
   const res = await new Promise((ok, no) => { let lief = false;
    const stop = ref.onSnapshot(s => { const d = s.data() || {};
     if (d.status === 'laeuft') { lief = true; melde('Mac stellt frei (BiRefNet) …'); }

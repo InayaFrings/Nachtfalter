@@ -16,7 +16,7 @@ async function figur(g) {
  if (ST.fig[g]) return ST.fig[g];
  /* Grundfigur bearbeiten (Inaya 30.11.2026): eine selbst ausgebesserte Fassung liegt als Entwurf fig_<g> (k '_fig'), sonst die Datei */
  const ov = (ST.projects || []).find(p => p.id === 'fig_' + g && p.img), od = ov ? await STORE.loadImg(ov.img).catch(() => null) : null;
- const img = await loadImg(od || `figuren/${g}.png?v=4`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
+ const img = (od ? await loadImg(od).catch(() => null) : null) || await loadImg(`figuren/${g}.png?v=4`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
  ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
 }
@@ -163,7 +163,7 @@ function paintKats() {
  $('subs').innerHTML = subs.map(s => `<button class="chip${s[0] === ST.sub ? ' on' : ''}" data-sub="${s[0]}">${esc(s[1])}</button>`).join('');
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g)); requestAnimationFrame(() => { const h0 = getComputedStyle(document.documentElement).getPropertyValue('--stageh'); topH(); if (getComputedStyle(document.documentElement).getPropertyValue('--stageh') !== h0) draw(); });
  $('b-bg').hidden = !!kat.raum; $('b-bg').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>${BGW === 'd' ? '<path d="M3.5 3.5h17v17h-17z" fill="currentColor" opacity=".85"/>' : BGW === 'k' ? '<path d="M3.5 3.5h5.7v5.7H3.5zM14.8 3.5h5.7v5.7h-5.7zM9.2 9.2h5.6v5.6H9.2zM3.5 14.8h5.7v5.7H3.5zM14.8 14.8h5.7v5.7h-5.7z" fill="currentColor"/>' : ''}</svg>`;
- $('b-figed').hidden = !!(kat.frei || kat.raum); $('b-figed').classList.toggle('on', !!ST.figEdit);
+ $('b-figed').hidden = !!(kat.frei || kat.raum) || istHelfer(); $('b-figed').classList.toggle('on', !!ST.figEdit);
  if (kat.frei) ST.zone = false; $('b-zone').hidden = !!(kat.frei || kat.raum); $('b-fig').hidden = !!((kat.frei && !kat.pet && ST.k !== 'objekt') || kat.raum);
  $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus);
  const sv = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -192,13 +192,31 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
   return;
  }
  const thumbs = await Promise.all(p.refs.map(refThumb));
- const V = ST.vor, vthumbs = await Promise.all((p.versions || []).map(versThumb));
- /* Logisch geordnet (Inaya 01.12.2026): Kopf (Kategorie, Zurück) · Name · 1 Entwerfen · 2 Aktuelles Teil · 3 Versionen · KI-Bilder · Shop · Speichern.
+ const V = ST.vor, vthumbs = await Promise.all((p.versions || []).map(versThumb)), nv = (p.versions || []).length, arbeit = !!(V || nv);
+ /* Neu geordnet (Inaya 02.12.2026: „Seitenkasten neu anordnen und gestalten, weiter bearbeiten soll weiter oben stehen“):
+    Kopf · Name · Bearbeiten (Weiter bearbeiten bzw. aktuelles Teil, Speichern, Versionen) · Shop (nur Owner) · Neu entwerfen (zugeklappt, sobald es etwas gibt) · Löschen.
     Name und Beschreibung werden bei jeder Eingabe übernommen (eingabeMerken), damit ein KI-Wechsel oder Neuzeichnen nichts verliert. */
- const hart = V && V.checks.some(c => c.hart && !c.ok), nOk = V ? V.checks.filter(c => c.ok).length : 0;
- $('panel').innerHTML = `<div class="phd"><h2>${esc(where)}</h2><button class="btn" data-act="close">Zurück</button></div>
-  <label>Name<input type="text" id="e-name" maxlength="60" placeholder="${fk ? (p.k === 'objekt' ? 'z. B. Piercing-Kugel silbern' : p.k === 'avatar' ? 'z. B. Avatar mit großen Augen' : kat.pet === 'hat' ? 'z. B. Mini-Hexenhut mit Mond' : kat.pet === 'neck' ? 'z. B. Nietenhalsband mit Herz' : 'z. B. Plüsch-Fledermaus mit Flicken') : 'z. B. Band-Shirt mit Fledermaus'}" value="${esc(p.name)}"></label>
-  <section class="pb"><h3>1 · Entwerfen</h3>
+ const hart = V && V.checks.some(c => c.hart && !c.ok), nOk = V ? V.checks.filter(c => c.ok).length : 0, helferVon = p.von === 'helfer' && !istHelfer() ? (p.hn ? '@' + p.hn : 'einem Helfer') : '';
+ const ico = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+ const I = {stift: '<path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M14 7l3 3"/>', save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>', var: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', ki: '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'};
+ const versRow = nv ? `<div class="pvers">${(p.versions || []).map((v, i) => `<button class="ref vt${ST.showV === v.id && !V ? ' sel' : ''}" data-vers="${v.id}" title="Version ${i + 1}"><img alt="" src="${vthumbs[i]}"><span>${i + 1}</span></button>`).join('')}</div>` : '';
+ const extra = (V || ST.showV) ? `<div class="row pmini">${!kat.raum ? '<button class="btn" data-act="png">Als PNG</button>' : ''}${katOf(p.k) && !katOf(p.k).raum && !fk ? `<button class="btn" data-act="xfer">Auf ${p.g === 'frau' ? 'Mann' : 'Frau'} übertragen</button>` : ''}</div>` : '';
+ const work = !arbeit ? '' : V ? `<section class="pb pwork"><h3>Aktuelles Teil · ungespeichert</h3>
+   <div class="row prim"><button class="go" data-act="save">${ico(I.save)} Speichern</button><button class="btn" data-act="variante" title="Als eigenen Entwurf speichern, das Original bleibt">${ico(I.var)} Als neue Variante</button></div>
+   <details class="checks"${hart ? ' open' : ''}><summary>${hart ? '✕ Prüfung: noch nicht fertig' : `✓ Prüfung: alles in Ordnung (${nOk})`}</summary>${V.checks.map(c => `<div class="ck ${c.ok ? 'ok' : c.hart ? 'bad' : 'warn'}">${c.ok ? '✓' : c.hart ? '✕' : '!'} ${esc(c.text)}</div>`).join('')}</details>
+   <div class="row pmini">${V.genImg ? `<button class="btn" data-act="roh">${ST.roh ? 'Teil ansehen' : 'KI-Bild ansehen'}</button>` : ''}<button class="btn" data-act="again">Nochmal entwerfen</button>${V.xfer ? '<button class="btn" data-act="xferki">Von der KI neu zeichnen lassen</button>' : ''}<button class="btn red" data-act="drop">Verwerfen</button></div>
+   ${V.raum ? '' : `<details class="adj"${ST.adjOffen ? ' open' : ''}><summary>Anpassen: Farbe, Lage, Rand, Deckkraft</summary>
+    ${[['h', 'Farbton', -180, 180, '°'], ['s', 'Sättigung', 0, 200, ' %'], ['b', 'Helligkeit', 40, 160, ' %'], ['dx', 'Links/rechts', -40, 40, ' px'], ['dy', 'Hoch/runter', -40, 40, ' px'], ['sc', 'Größe', 50, 150, ' %'], ['rand', 'Rand', 0, 3, ' px'], ['op', 'Deckkraft', 5, 100, ' %']].map(([k, n, mn, mx, u]) => { const v = (V.adj || {})[k] ?? ADJ0[k]; return `<label class="f2">${n} <span data-adjv="${k}">${v}${u}</span><input type="range" min="${mn}" max="${mx}" value="${v}" data-adj="${k}"></label>`; }).join('')}
+    <label class="f2">Umfärben <span></span><span class="row"><input type="color" data-adj="tint" value="${(V.adj || {}).tint || '#7a3fd1'}">${(V.adj || {}).tint ? '<button class="btn" data-tint-aus="1">Original</button>' : ''}</span></label>
+    <button class="btn" data-adj-reset="1">Alles zurücksetzen</button>
+   </details>`}
+   ${nv ? `<h3>Gespeicherte Versionen</h3>${versRow}` : ''}${extra}
+  </section>` : `<section class="pb pwork"><h3>${nv === 1 ? '1 Version' : nv + ' Versionen'} gespeichert</h3>
+   <div class="row prim"><button class="go" data-act="editv">${ico(I.stift)} Weiter bearbeiten${nv > 1 ? ` <small>(Version ${(p.versions || []).findIndex(v => v.id === ST.showV) + 1 || nv})</small>` : ''}</button></div>
+   ${versRow}<p class="note">Antippen zeigt eine Version, „Weiter bearbeiten“ öffnet sie mit allen Werkzeugen.</p>
+   <div class="row pmini"><button class="btn" data-act="variante">${ico(I.var)} Als neue Variante</button></div>${extra}
+  </section>`;
+ const entw = `<section class="pb pentw"><details class="entw"${!arbeit || ST.entwOffen ? ' open' : ''}${arbeit ? '' : ' data-fest="1"'}><summary><h3>${ico(I.ki)} ${arbeit ? 'Neu entwerfen' : 'Entwerfen'}</h3>${arbeit ? '<small>KI, eigenes Bild oder Galerie</small>' : ''}</summary><div class="entwin">
    <label>Was soll die KI gestalten?<textarea id="e-prompt" maxlength="1500" placeholder="${fk ? (kat.pet === 'hat' ? 'z. B. kleiner schwarzer Hexenhut mit lila Band und einem Mond' : kat.pet === 'neck' ? 'z. B. schwarzes Lederhalsband mit silbernen Nieten und Herzanhänger' : p.k === 'objekt' ? 'z. B. kleine glänzende Silberkugel, wie bei einem Piercing' : p.k === 'avatar' ? 'z. B. schlanke Figur, große dunkle Manga-Augen, blasse Haut, weichere Gesichtszüge, kürzere Beine' : 'z. B. kleine lila Fledermaus aus Stoff mit Flicken und einem Knopfauge') : 'z. B. schwarzes Scene-Shirt mit Netzärmeln und kleinem Totenkopf-Print'}">${esc(p.prompt)}</textarea></label>
    <label>Referenzbilder (höchstens 3${fk ? '' : ', die Grundfigur geht immer mit'})</label>
    <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
@@ -207,25 +225,17 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
    <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
    ${kat.raum ? '' : '<button class="btn" data-act="upl">oder eigenes Bild hochladen und freistellen</button>'}
    ${kat.raum || fk ? '' : '<button class="btn" data-gal="1">Objekt aus der Galerie einfügen</button>'}
-   ${ST.sicherung ? `<button class="btn" data-act="sicherung">Ungespeicherte Arbeit von ${new Date(ST.sicherung).toLocaleString('de-DE')} wiederherstellen</button>` : ''}
-   <div class="kib" id="kib"></div>
-  </section>
-  ${V ? `<section class="pb"><h3>2 · Aktuelles Teil</h3>
-   <details class="checks"${hart ? ' open' : ''}><summary>${hart ? '✕ Prüfung: noch nicht fertig' : `✓ Prüfung: alles in Ordnung (${nOk})`}</summary>${V.checks.map(c => `<div class="ck ${c.ok ? 'ok' : c.hart ? 'bad' : 'warn'}">${c.ok ? '✓' : c.hart ? '✕' : '!'} ${esc(c.text)}</div>`).join('')}</details>
-   <div class="row"><button class="go" data-act="keep"${hart ? ' disabled' : ''}>Als Version behalten</button>${V.genImg ? `<button class="btn" data-act="roh">${ST.roh ? 'Teil ansehen' : 'KI-Bild ansehen'}</button>` : ''}</div>
-   <div class="row"><button class="btn" data-act="again">Nochmal entwerfen</button>${V.xfer ? '<button class="btn" data-act="xferki">Von der KI neu zeichnen lassen</button>' : ''}<button class="btn red" data-act="drop">Verwerfen</button></div>
-   ${V.raum ? '' : `<details class="adj"${ST.adjOffen ? ' open' : ''}><summary>Anpassen: Farbe, Lage, Rand, Deckkraft</summary>
-    ${[['h', 'Farbton', -180, 180, '°'], ['s', 'Sättigung', 0, 200, ' %'], ['b', 'Helligkeit', 40, 160, ' %'], ['dx', 'Links/rechts', -40, 40, ' px'], ['dy', 'Hoch/runter', -40, 40, ' px'], ['sc', 'Größe', 50, 150, ' %'], ['rand', 'Rand', 0, 3, ' px'], ['op', 'Deckkraft', 5, 100, ' %']].map(([k, n, mn, mx, u]) => { const v = (V.adj || {})[k] ?? ADJ0[k]; return `<label class="f2">${n} <span data-adjv="${k}">${v}${u}</span><input type="range" min="${mn}" max="${mx}" value="${v}" data-adj="${k}"></label>`; }).join('')}
-    <label class="f2">Umfärben <span></span><span class="row"><input type="color" data-adj="tint" value="${(V.adj || {}).tint || '#7a3fd1'}">${(V.adj || {}).tint ? '<button class="btn" data-tint-aus="1">Original</button>' : ''}</span></label>
-    <button class="btn" data-adj-reset="1">Alles zurücksetzen</button>
-   </details>`}
-  </section>` : ''}
-  ${vthumbs.length || V ? `<section class="pb"><h3>3 · Versionen</h3>
-   ${vthumbs.length ? `<div class="refs">${(p.versions || []).map((v, i) => `<div class="ref${ST.showV === v.id ? ' sel' : ''}" data-vers="${v.id}"><img alt="" src="${vthumbs[i]}"></div>`).join('')}</div>` : '<p class="note">Noch keine Version. „Als Version behalten“ oder „Speichern“ legt eine an.</p>'}
-   <div class="row">${ST.showV && !V ? '<button class="btn" data-act="editv">Diese Version bearbeiten</button>' : ''}${(V || ST.showV) && !kat.raum ? '<button class="btn" data-act="png">Als PNG</button>' : ''}${(V || ST.showV) && katOf(p.k) && !katOf(p.k).raum && !fk ? `<button class="btn" data-act="xfer">Auf ${p.g === 'frau' ? 'Mann' : 'Frau'} übertragen</button>` : ''}</div>
-  </section>` : ''}
-  ${shopOk(p) && (V || (p.versions || []).length) ? shopHTML(p) : ''}
-  <div class="row pfoot"><button class="go" data-act="save">Speichern</button>${V || (p.versions || []).length ? '<button class="btn" data-act="variante">Als neue Variante</button>' : ''}<button class="btn red" data-act="del">Entwurf löschen</button></div>`;
+   <div class="kib" id="kib"></div></div></details></section>`;
+ $('panel').innerHTML = `<div class="phd"><h2>${esc(where)}</h2><button class="btn" data-act="close">Zurück</button></div>
+  ${helferVon ? `<p class="phelf">Von ${esc(helferVon)} · liegt im Ordner „Helfer“</p>` : ''}
+  <label>Name<input type="text" id="e-name" maxlength="60" placeholder="${fk ? (p.k === 'objekt' ? 'z. B. Piercing-Kugel silbern' : p.k === 'avatar' ? 'z. B. Avatar mit großen Augen' : kat.pet === 'hat' ? 'z. B. Mini-Hexenhut mit Mond' : kat.pet === 'neck' ? 'z. B. Nietenhalsband mit Herz' : 'z. B. Plüsch-Fledermaus mit Flicken') : 'z. B. Band-Shirt mit Fledermaus'}" value="${esc(p.name)}"></label>
+  ${ST.sicherung ? `<button class="btn psich" data-act="sicherung">Ungespeicherte Arbeit von ${new Date(ST.sicherung).toLocaleString('de-DE')} wiederherstellen</button>` : ''}
+  ${work}
+  ${!arbeit ? entw : ''}
+  ${istHelfer() ? (arbeit ? '<p class="note phint">Veröffentlichen macht Inaya. Gespeichertes liegt im Ordner „Helfer“, dort kann sie es ansehen, bearbeiten und in den Shop stellen.</p>' : '') : shopOk(p) && arbeit ? shopHTML(p) : ''}
+  ${arbeit ? entw : ''}
+  ${!arbeit ? '<div class="row prim"><button class="go" data-act="save">Entwurf speichern</button></div>' : ''}
+  <div class="pfoot"><button class="lnk red" data-act="del">Entwurf löschen</button></div>`;
 }
 /* Name und Beschreibung sofort übernehmen (Inaya 01.12.2026: beim Wechsel der KI war das Geschriebene weg) und kurz danach speichern */
 let EINT = null;
@@ -262,7 +272,7 @@ async function publishCur() {
   if (T || U) { layer = f.toDataURL('image/png'); back = b.toDataURL('image/png'); } }
  const sh0 = p.shop || {}, t0 = sh0.t0 || (sh0.status === 'freigegeben' && sh0.ts) || Date.now(); /* t0 = erstes Veröffentlichen: Neu veröffentlichen schiebt das Teil im Shop nicht nach vorn */
  try { await STORE.publish({id: p.id, name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: p.paar || null, fam: p.fam || null, t0, preis, thumb}, layer, back);
-  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0}; p.status = 'freigegeben'; const mo = meinOrdner(p); await saveCur(true); toast(mo ? 'Ist jetzt im Shop und in deinem Ordner „Owner“' : 'Ist jetzt im Shop'); }   /* Veröffentlichtes landet immer im Ordner der Owner (Inaya 02.12.2026) */
+  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0}; p.status = 'freigegeben'; const mo = meinOrdner(p, true); await saveCur(true); toast(mo ? 'Ist jetzt im Shop und in deinem Ordner „Owner“' : 'Ist jetzt im Shop'); }   /* Veröffentlichtes landet immer im Ordner der Owner (Inaya 02.12.2026) */
  catch (e) { toast('Veröffentlichen hat nicht geklappt: ' + (e.message || e)); }
  paintPanel();
 }
@@ -392,7 +402,7 @@ async function versionBearbeiten() {
   paintKats(); draw(); return paintPanel();
 }
 /* Entwurf aus dem Claude-Ordner, den Inaya bearbeitet und speichert, wandert in ihren Ordner (Inaya 01.12.2026: „damit ich weiß, das habe ich schon gemacht“) */
-function meinOrdner(p) { if (!p || p.von !== 'claude') return false; delete p.von; p.inaya = true; return true; }
+function meinOrdner(p, auchHelfer) { if (istHelfer() || !p || !(p.von === 'claude' || (auchHelfer && p.von === 'helfer'))) return false; delete p.von; p.inaya = true; return true; }   /* Helfer-Entwürfe nur beim Veröffentlichen und bei eigener Variante (Inaya 02.12.2026) */
 async function keepVersion(still, mo) {
  if (typeof layNormal === 'function') layNormal();   /* gespeichert wird in der echten Reihenfolge */
  const p = ST.cur, V = ST.vor; if (!V) return; mo = meinOrdner(p) || mo; toast('Wird gespeichert …');
@@ -443,7 +453,8 @@ document.addEventListener('click', async e => {
  if (a === 'unpublish') return unpublishCur();
  if (a === 'xfer') return xferCur();
  if (a === 'xferki') return xferKi();
- if (a === 'editv') return versionBearbeiten();
+ if (a === 'editv') { if (!ST.showV && ST.cur && (ST.cur.versions || []).length) ST.showV = ST.cur.versions.slice(-1)[0].id; return versionBearbeiten(); }
+ if (a === 'publish' && istHelfer()) return toast('Veröffentlichen macht Inaya.');
  if (a === 'drop') { if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = null; ST.show = null; ST.roh = null; draw(); return paintPanel(); }
  if (a === 'roh') { ST.roh = ST.roh ? null : ST.vor.genImg; draw(); return paintPanel(); }
  if (a === 'new') { ST.cur = newProject(); if (typeof markWeg === 'function') markWeg(); await zmLoad(ST.cur); draw(); return paintPanel(); }
@@ -526,15 +537,16 @@ async function endgueltigLoeschen(p) { for (const v of p.versions || []) for (co
 function papierkorbAufraeumen() { const alt = (ST.trash || []).filter(p => Date.now() - p.del > TRASH_TAGE * TAG); alt.forEach(p => endgueltigLoeschen(p)); }
 const restTage = p => Math.max(0, Math.ceil((p.del + TRASH_TAGE * TAG - Date.now()) / TAG));
 /* ---------- Ordner: alle gespeicherten Entwürfe, nach Kategorie, mit Vorschau; öffnen oder löschen ---------- */
-const ORDNER = [['owner', 'Owner', 'deine Entwürfe'], ['claude', 'Claude', 'von Claude angelegt']];
-const ordnerVon = p => p.von === 'claude' ? 'claude' : 'owner';
+const ORDNER = [['owner', 'Owner', 'deine Entwürfe'], ['claude', 'Claude', 'von Claude angelegt'], ['helfer', 'Helfer', 'von Helfern gespeichert']];
+const ordnerVon = p => p.von === 'claude' ? 'claude' : p.von === 'helfer' ? 'helfer' : 'owner';
+const ordnerListe = () => istHelfer() ? ORDNER.filter(o => o[0] === 'helfer') : ORDNER;   /* Helfer sehen nur ihren Ordner (und den Papierkorb) */
 async function ordnerAuf() {
  const el = $('ordner'); el.hidden = false; document.body.style.overflow = 'hidden';
  /* Unterordner (Inaya 30.11.2026): „Owner“ = ihre Entwürfe, „Claude“ = Entwürfe, die Claude angelegt hat (Feld von:'claude'); beide bearbeitbar, aber getrennt */
  const alle = ST.projects.slice().sort((a, b) => b.ts - a.ts), zu = '<button class="pill ico" data-ozu="1" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
  if (!ST.oDir) {
   const n = d => alle.filter(p => ordnerVon(p) === d).length;
-  el.innerHTML = `<div class="ohead"><h2>Ordner</h2><span class="note">${alle.length} Entwürfe</span>${zu}</div><div class="odirs">${ORDNER.map(([d, name, info]) => `<button class="odir" data-odir="${d}">
+  el.innerHTML = `<div class="ohead"><h2>Ordner</h2><span class="note">${alle.length} Entwürfe</span>${zu}</div><div class="odirs">${ordnerListe().map(([d, name, info]) => `<button class="odir" data-odir="${d}">
    <svg viewBox="0 0 48 40" width="64" height="54" aria-hidden="true"><path d="M3 8a4 4 0 0 1 4-4h11l5 5h18a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
    <b>${name}</b><small>${n(d)} ${n(d) === 1 ? 'Entwurf' : 'Entwürfe'} · ${info}</small></button>`).join('')}<button class="odir otrash" data-odir="papierkorb">
    <svg viewBox="0 0 48 40" width="64" height="54" aria-hidden="true"><path d="M14 10h20M20 10V7h8v3M16 10l2 24h12l2-24" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M21 16v13M27 16v13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -558,9 +570,9 @@ async function ordnerAuf() {
  el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(dn)}</h2><span class="note">${list.length} ${list.length === 1 ? 'Entwurf' : 'Entwürfe'}</span>${zu}</div>
   ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => { const sub = (k.subs || []).find(s2 => s2[0] === p.sub), v = (p.versions || []).length;
    return `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
-    <b>${esc(p.name || 'Ohne Namen')}</b><small>${sub ? esc(sub[1]) + ' · ' : ''}${p.g === 'alle' ? '' : p.g === 'frau' ? 'Frau · ' : 'Mann · '}${v} ${v === 1 ? 'Version' : 'Versionen'}</small>${p.shop && p.shop.status === 'freigegeben' ? `<span class="oshop">Im Shop · ${p.shop.preis} Coins</span>` : ''}
+    <b>${esc(p.name || 'Ohne Namen')}</b>${p.hn && ST.oDir === 'helfer' ? `<small class="ohelf">von @${esc(p.hn)}</small>` : ''}<small>${sub ? esc(sub[1]) + ' · ' : ''}${p.g === 'alle' ? '' : p.g === 'frau' ? 'Frau · ' : 'Mann · '}${v} ${v === 1 ? 'Version' : 'Versionen'}</small>${p.shop && p.shop.status === 'freigegeben' ? `<span class="oshop">Im Shop · ${p.shop.preis} Coins</span>` : ''}
     <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`; }).join('')}</div>`).join('')
-   : `<p class="note">${ST.oDir === 'claude' ? 'Hier liegen Entwürfe, die Claude angelegt hat.' : 'Noch nichts gespeichert. Mit „Behalten“ und „Speichern“ landen Entwürfe hier.'}</p>`}`;
+   : `<p class="note">${ST.oDir === 'claude' ? 'Hier liegen Entwürfe, die Claude angelegt hat.' : ST.oDir === 'helfer' ? 'Hier liegen Entwürfe von Helfern. Inaya kann sie bearbeiten und veröffentlichen.' : 'Noch nichts gespeichert. Mit „Behalten“ und „Speichern“ landen Entwürfe hier.'}</p>`}`;
  for (const p of list) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) continue;
   try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
 }
@@ -582,7 +594,7 @@ async function varianteSpeichern() {
  } else { const sv = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; if (!sv) return toast('Erst etwas entwerfen und behalten.'); v = {...sv, id: uid('v'), ts: Date.now()};
   for (const f of ['img', 'ki', 'teil', 'unter', 'cut']) if (sv[f]) { try { const d = await STORE.loadImg(sv[f]); if (d) v[f] = await STORE.saveImg(d); } catch (e) { /* dann geteilt */ } } }   /* eigene Kopien aller Ebenen, auch der Hinterhaare */
  const refs = []; for (const r of p.refs || []) { try { const d = await STORE.loadImg(r); if (d) refs.push(await STORE.saveImg(d)); } catch (e) {} }
- const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: Date.now()}; meinOrdner(q);   /* eigene Variante gehört in ihren Ordner */ /* fam: Varianten stehen im Shop nebeneinander */
+ const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: Date.now()}; meinOrdner(q, true);   /* eigene Variante gehört in ihren Ordner */ /* fam: Varianten stehen im Shop nebeneinander */
  try { await STORE.saveProject(q); ST.projects.push(q); } catch (e) { return toast('Speichern hat nicht geklappt: ' + (e.message || e)); }
  if (V) { ST.vor = null; ST.roh = null; }                                     /* der geänderte Stand gehört jetzt der Variante */
  await oeffnen(q.id); toast(`Als „${q.name}“ gespeichert. Das Original bleibt, wie es war.`);
@@ -605,7 +617,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2362654d3';
+const STUDIO_BUILD = 'a23632057f';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
@@ -617,20 +629,29 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) buil
 async function start() {
  const r = await stLogin().catch(e => ({ok: false, why: 'error', msg: e.message}));
  if (!r.ok) {
-  $('gate').hidden = false;
-  if (r.why === 'owner') { $('gate').innerHTML = '<h2>Nur für die Owner</h2><p class="note">Dieses Studio ist nur für Inaya. Falls du Inaya bist: Die neuen Firestore-Regeln (Abschnitt studio/ und shopv2/) sind noch nicht in der Firebase-Konsole eingespielt.</p>'; return; }
-  if (r.why === 'netz') { $('gate').innerHTML = '<h2>Fashion-Studio</h2><p class="note">Keine Verbindung zu Firebase. Bitte später nochmal öffnen.</p>'; return; }
-  $('gate').innerHTML = `<h2>Fashion-Studio</h2><p class="note">Bitte mit deinem Noctibat-Owner-Konto anmelden.</p>
+  const G = $('gate'), aus = '<button class="btn" id="g-out">Abmelden</button>'; G.hidden = false;
+  const outWire = () => { const b = $('g-out'); if (b) b.onclick = async () => { try { await fbAuth.signOut(); } catch (e) {} location.reload(); }; };
+  if (r.why === 'warten') {   /* Helfer-Anfrage liegt bei Inaya: hier warten, die Seite geht von selbst auf, sobald sie freischaltet */
+   G.innerHTML = `<h2>Anfrage gesendet</h2><p class="note">Du hast dich als Helfer${r.h ? ` (@${esc(r.h)})` : ''} für das Fashion-Studio angemeldet. Inaya muss dich erst freischalten. Sobald sie das tut, geht das Studio hier von selbst auf.</p>${aus}`;
+   outWire(); if (r.ref) r.ref.onSnapshot(s2 => { const d = s2.data() || {}; if (d.ok === true || d.x) location.reload(); }, () => {}); return;
+  }
+  if (r.why === 'abgelehnt') { G.innerHTML = `<h2>Keine Freigabe</h2><p class="note">Inaya hat dich nicht als Helfer freigeschaltet.</p>${aus}`; outWire(); return; }
+  if (r.why === 'regeln') { G.innerHTML = `<h2>Fashion-Studio</h2><p class="note">Die Anmeldung als Helfer ist noch nicht freigeschaltet (Firestore-Regeln fehlen). Bitte Inaya Bescheid geben.</p>${aus}`; outWire(); return; }
+  if (r.why === 'netz') { G.innerHTML = '<h2>Fashion-Studio</h2><p class="note">Keine Verbindung zu Firebase. Bitte später nochmal öffnen.</p>'; return; }
+  G.innerHTML = `<h2>Fashion-Studio</h2><p class="note">Mit deinem Noctibat-Konto anmelden (E-Mail und Passwort). Wer nicht Inaya ist, meldet sich damit als Helfer an: Inaya bekommt eine Anfrage und muss dich erst freischalten.</p>
    <input type="email" id="g-mail" placeholder="E-Mail" autocomplete="username"><input type="password" id="g-pw" placeholder="Passwort" autocomplete="current-password">
    <button class="go" id="g-go">Anmelden</button><p class="note" id="g-err"></p>`;
-  $('g-go').onclick = async () => { try { const x = await stEmailLogin($('g-mail').value.trim(), $('g-pw').value); if (x.ok) location.reload(); else $('g-err').textContent = 'Dieses Konto ist nicht die Owner.'; } catch (e) { $('g-err').textContent = 'Anmeldung hat nicht geklappt.'; } };
+  $('g-go').onclick = async () => { $('g-err').textContent = ''; try { await stEmailLogin($('g-mail').value.trim(), $('g-pw').value); location.reload(); } catch (e) { $('g-err').textContent = /wrong-password|invalid-credential|user-not-found|invalid-login/.test(e && e.code || '') ? 'E-Mail oder Passwort stimmt nicht.' : 'Anmeldung hat nicht geklappt.'; } };
   return;
  }
+ rolleZeigen();
  $('app').hidden = false; requestAnimationFrame(() => { topH(); draw(); });
  try { ST.projects = await STORE.listProjects(); } catch (e) { toast('Entwürfe ließen sich nicht laden: ' + (e.message || e)); }
  { const alle = ST.projects || []; ST.trash = alle.filter(p => p.del); ST.projects = alle.filter(p => !p.del); papierkorbAufraeumen(); }   /* Papierkorb */
  if (ST.projects.some(p => /^fig_/.test(p.id))) { ST.fig = {}; ST.figData = {}; for (const k in ZC) delete ZC[k]; }   /* ausgebesserte Grundfiguren statt der Dateien */
  try { ST.pfs = await STORE.listPf(); } catch (e) { ST.pfs = []; }
+ STORE.listObjekte().then(l => { ST.galExtra = l; }).catch(() => {});   /* Helfer: Objekte der Owner für die Galerie */
+ if (!istHelfer()) helferWatch();
  await Promise.all([figur('frau'), figur('mann')]);
  paintKats(); await draw(); paintPanel();
  /* Weitermachen, wo du warst (Inaya 01.12.2026: nach Neuladen oder Absturz soll der Zwischenstand da sein) */
@@ -641,7 +662,7 @@ const AUF0 = (() => { try { return JSON.parse(localStorage.getItem('nf-studio-au
 start(); buildCheck();
 /* Merken, welcher Entwurf offen ist (und ob groß), damit nach dem Neuladen genau dort weitergeht */
 function aufMerken() { try { if (ST.cur && !ST.figEdit) localStorage.setItem('nf-studio-auf', JSON.stringify({id: ST.cur.id, voll: document.body.classList.contains('vollbild'), ts: Date.now()})); else if (!ST.cur) localStorage.removeItem('nf-studio-auf'); } catch (e) {} }
-document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('adj')) ST.adjOffen = e.target.open; }, true);
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('adj')) ST.adjOffen = e.target.open; if (e.target.classList && e.target.classList.contains('entw') && !e.target.dataset.fest) ST.entwOffen = e.target.open; }, true);
 
 /* ---------- Grundfigur bearbeiten (Inaya 30.11.2026: „nicht so ordentlich ausgeschnitten, zwischen den Händen ist noch weiß“) ----------
    Eigener Modus über den Knopf mit Figur + Stift im Bild. Radierer, Original-Pinsel (holt die Figur aus der Datei zurück), Zauberstab
@@ -697,3 +718,49 @@ async function figOriginal() {
 document.addEventListener('click', e => { const t = e.target.closest('[data-fe]'); if (!t || !ST.figEdit) return; const a = t.dataset.fe;
  if (a.startsWith('bg-')) { ST.figEdit.bg = BGW = a.slice(3); try { localStorage.setItem('nf-studio-bg', BGW); } catch (err) {} paintKats(); draw(); return paintPanel(); }
  if (a === 'weiss') return figWeissWeg(); if (a === 'save') return figSpeichern(); if (a === 'cancel') return figEditEnde(false); if (a === 'reset') return figOriginal(); });
+
+/* ---------- Helfer (Inaya 02.12.2026) ----------
+   Wer sich mit einem anderen Noctibat-Konto anmeldet, stellt eine Anfrage (store.js stLogin). Inaya sieht sie oben über das Personen-Symbol (Zahl = offene
+   Anfragen, neue melden sich mit einem Hinweis) und schaltet frei oder lehnt ab. Helfer: Kopfzeile ohne Haut & Augen und ohne Grundfigur bearbeiten,
+   Ordner nur „Helfer“, kein Shop. */
+function rolleZeigen() {
+ const h = istHelfer(); document.body.classList.toggle('helfer', h);
+ const tag = document.querySelector('.top .tag'); if (tag) tag.textContent = h ? 'Helfer' + (HELFER && HELFER.h ? ' · @' + HELFER.h : '') : 'Owner';
+ if ($('b-ha')) $('b-ha').hidden = h; if ($('b-helfer')) $('b-helfer').hidden = h;
+}
+const HW = {l: [], seen: (() => { try { return JSON.parse(localStorage.getItem('nf-studio-hseen') || '[]'); } catch (e) { return []; } })(), first: true};
+function helferWatch() {
+ const an = l => { HW.l = l; const offen = l.filter(x => !x.ok && !x.x), neu = offen.filter(x => !HW.seen.includes(x.id));
+  const b = $('b-helfer'); if (b) { b.dataset.n = offen.length || ''; b.classList.toggle('neu', !!offen.length); }
+  if (neu.length) { toast(neu.length === 1 ? `Neue Helfer-Anfrage von ${neu[0].h ? '@' + neu[0].h : 'einem Konto'}` : `${neu.length} neue Helfer-Anfragen`); HW.seen.push(...neu.map(x => x.id)); try { localStorage.setItem('nf-studio-hseen', JSON.stringify(HW.seen.slice(-200))); } catch (e) {} }
+  if (!$('helferov').hidden) helferMalen(); };
+ if (LOCAL) { kvGet('h:list').then(l => an(l || [])); return; }
+ fbDb.collection('studio/data/h').onSnapshot(q => an(q.docs.map(d => ({...d.data(), id: d.id}))), () => {});
+}
+async function helferSetzen(id, d) {
+ if (LOCAL) { const l = (await kvGet('h:list')) || [], x = l.find(y => y.id === id); if (d === null) await kvPut('h:list', l.filter(y => y.id !== id)); else { Object.assign(x, d); await kvPut('h:list', l); } return helferWatch(); }
+ const ref = fbDb.doc('studio/data/h/' + id); return d === null ? ref.delete() : ref.set(d, {merge: true});
+}
+function helferMalen() {
+ const el = $('helferov'), L = HW.l.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)), offen = L.filter(x => !x.ok && !x.x), frei = L.filter(x => x.ok), nein = L.filter(x => !x.ok && x.x);
+ const nm = x => `<b>${x.h ? '@' + esc(x.h) : 'Ohne Nutzernamen'}</b><small>${x.n ? esc(x.n) + ' · ' : ''}${x.ts ? new Date(x.ts).toLocaleDateString('de-DE') : ''}</small>`;
+ const zahl = p => ST.projects.filter(q => q.von === 'helfer' && q.hu === p).length;
+ const karte = (x, knoepfe) => `<div class="hcard"><span class="hav">${esc((x.h || '?').slice(0, 1).toUpperCase())}</span><span class="hnm">${nm(x)}</span><div class="row">${knoepfe}</div></div>`;
+ el.innerHTML = `<div class="ohead"><h2>Helfer</h2><span class="note">${frei.length} freigeschaltet</span><button class="pill ico" data-hzu="1" aria-label="Schließen" title="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="note">Helfer melden sich unter noctibat.com/owner/studio mit ihrem Noctibat-Konto an. Sie können entwerfen und speichern (Ordner „Helfer“), aber nichts veröffentlichen, keine Haut- und Augenfarben und nicht die Grundfigur ändern.</p>
+  <h3>Anfragen</h3>${offen.length ? offen.map(x => karte(x, `<button class="go" data-hok="${x.id}">Freischalten</button><button class="btn red" data-hno="${x.id}">Ablehnen</button>`)).join('') : '<p class="note">Keine offenen Anfragen.</p>'}
+  <h3>Freigeschaltet</h3>${frei.length ? frei.map(x => karte(x, `<span class="note">${zahl(x.id)} Entwürfe</span><button class="btn red" data-hno="${x.id}">Entfernen</button>`)).join('') : '<p class="note">Noch niemand.</p>'}
+  ${nein.length ? `<h3>Abgelehnt</h3>${nein.map(x => karte(x, `<button class="btn" data-hok="${x.id}">Doch freischalten</button><button class="btn" data-hdel="${x.id}" title="Danach kann die Person erneut anfragen">Anfrage löschen</button>`)).join('')}` : ''}`;
+}
+document.addEventListener('click', async e => {
+ const t = e.target.closest('#b-helfer,[data-hzu],[data-hok],[data-hno],[data-hdel]'); if (!t || istHelfer()) return;
+ const el = $('helferov');
+ if (t.id === 'b-helfer') { el.hidden = false; document.body.style.overflow = 'hidden'; return helferMalen(); }
+ if (t.dataset.hzu) { el.hidden = true; document.body.style.overflow = ''; return; }
+ const x = HW.l.find(y => y.id === (t.dataset.hok || t.dataset.hno || t.dataset.hdel)); if (!x) return; const wer = x.h ? '@' + x.h : 'dieses Konto';
+ try {
+  if (t.dataset.hok) { await helferSetzen(x.id, {ok: true, x: false, okTs: Date.now()}); toast(`${wer} ist jetzt Helfer`); }
+  if (t.dataset.hno) { if (x.ok && !confirm(`${wer} als Helfer entfernen? Die gespeicherten Entwürfe bleiben im Ordner „Helfer“.`)) return; await helferSetzen(x.id, {ok: false, x: true}); toast(x.ok ? `${wer} ist kein Helfer mehr` : 'Abgelehnt'); }
+  if (t.dataset.hdel) { await helferSetzen(x.id, null); toast('Anfrage gelöscht'); }
+ } catch (err) { toast('Hat nicht geklappt: ' + (err.message || err)); }
+});

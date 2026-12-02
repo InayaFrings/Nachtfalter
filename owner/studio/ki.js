@@ -90,7 +90,7 @@ async function kiRun(p, figImg, refUrls, onStatus) {
  const ids = []; for (const d of inputs) ids.push(await STORE.saveImg(d));
  const mid = mac ? await STORE.saveImg(maske) : null;
  const jid = uid('j'), ref = fbDb.doc('studio/data/j/' + jid);
- await ref.set({p: p.id, provider: KI.provider, model: KI.model, prompt, ...(mac ? {neg: kiNeg(p)} : {}), inputs: ids, w: FIG.W, h: FIG.H, seed, status: 'wartet', ts: Date.now(), ...(mac ? {maske: mid, box} : {})});
+ await ref.set({...jobBy(), p: p.id, provider: KI.provider, model: KI.model, prompt, ...(mac ? {neg: kiNeg(p)} : {}), inputs: ids, w: FIG.W, h: FIG.H, seed, status: 'wartet', ts: Date.now(), ...(mac ? {maske: mid, box} : {})});
  onStatus('Auftrag wartet …');
  const res = await new Promise((resolve, reject) => {
   const stop = ref.onSnapshot(s => { const d = s.data() || {};
