@@ -908,6 +908,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1166 (Inaya): Zuletzt angezogenes Studio-Teil liegt automatisch ganz oben (`wearItem` setzt `o.ord` mit dem Teil am Ende; eigentliches Anziehen in `wearItem0`). Gesichtsteile (`AV2_FACEC`: Augen, Brauen, Lippen, Make-up, Bart) bleiben an ihrer Stelle unter der Kleidung. Die Pfeile am Spiegel verschieben danach wie gewohnt.
 
+- Seit v1167 (Inaya): In der Mall haben auch gekaufte Teile neben „Gekauft“ den Geschenk-Knopf (`ncCard`), man kann sie also weiter für Freunde kaufen (Wallet op `gift`, die Regeln verlangen keinen Nicht-Besitz). Nicht bei Level- und Abo-Teilen.
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.
