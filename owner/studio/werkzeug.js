@@ -331,7 +331,26 @@ function weichRand(img, stufen = [.55, .85]) {
  for (let i = 0; i < N; i++) { const v = dist[i]; if (v && v < B) d[i * 4 + 3] = Math.min(d[i * 4 + 3], Math.round(255 * stufen[v - 1])); }
  return img;
 }
+/* Rand weich ausblenden (Inaya 02.12.2026: „nicht die oberste Pixelschicht abtragen, sondern ein Verlauf am Ende, wie wenn man mit dem weichen Radiergummi
+   an den Kanten drüberfährt, automatisch am ganzen Teil, nur an den Außenseiten, nicht im Innenbereich“): die Form wird weichgezeichnet (Gauß, sigma) und die
+   Deckkraft damit multipliziert. Außen = Durchsichtiges, das mit dem Bildrand verbunden ist; Löcher innen (z. B. Lücke unter dem Arm) zählen als gefüllt und
+   bekommen keinen Verlauf. Am geraden Rand: äußerster Pixel etwa 30 %, dann 80 %, 95 %, voll. Mehrmals anwenden = weicher. */
+function randVerlauf(img, sigma = 1.2) {
+ if (ST.figEdit) return img; const d = img.data, W = img.width, H = img.height, N = W * H, aus = new Uint8Array(N), q = new Int32Array(N); let h = 0, t = 0;
+ const leer = i => d[i * 4 + 3] < 16, rein = i => { if (!aus[i] && leer(i)) { aus[i] = 1; q[t++] = i; } };
+ for (let x = 0; x < W; x++) { rein(x); rein((H - 1) * W + x); } for (let y = 0; y < H; y++) { rein(y * W); rein(y * W + W - 1); }
+ while (h < t) { const i = q[h++], x = i % W; if (x > 0) rein(i - 1); if (x < W - 1) rein(i + 1); if (i >= W) rein(i - W); if (i < N - W) rein(i + W); }
+ const R = Math.ceil(sigma * 3), k = []; let ks = 0; for (let j = -R; j <= R; j++) { const v = Math.exp(-j * j / (2 * sigma * sigma)); k.push(v); ks += v; } for (let j = 0; j < k.length; j++) k[j] /= ks;
+ const m = new Float32Array(N), m2 = new Float32Array(N); for (let i = 0; i < N; i++) m[i] = aus[i] ? 0 : 1;
+ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = 0; for (let j = -R; j <= R; j++) { const xx = Math.min(W - 1, Math.max(0, x + j)); v += m[y * W + xx] * k[j + R]; } m2[y * W + x] = v; }
+ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (aus[i] || !d[i * 4 + 3]) continue; let v = 0; for (let j = -R; j <= R; j++) { const yy = Math.min(H - 1, Math.max(0, y + j)); v += m2[yy * W + x] * k[j + R]; }
+  const f = Math.max(0, Math.min(1, 2 * v - 1)); if (f < 1) d[i * 4 + 3] = Math.round(d[i * 4 + 3] * f); }
+ return img;
+}
+function randVerlaufWerkzeug() { const V = ST.vor; if (!V) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H);
+ x.putImageData(randVerlauf(img), 0, 0); nachBearbeiten(); toast('Rand weich ausgeblendet (nur außen). Nochmal tippen = noch weicher.'); }
 function randAbtragen() {
+ if (!ST.figEdit) return randVerlaufWerkzeug();   /* beim Teil: weicher Verlauf statt Abtragen; bei der Grundfigur bleibt das Abtragen */
  const V = ST.vor; if (!V) return; adjFest(); snapshot(); const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), d = img.data, W = FIG.W, N = W * FIG.H, src = new Uint8ClampedArray(d);
  let m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = d[i * 4 + 3] >= 60 ? 1 : 0; const m0 = m.slice();
  const ero = a => { const o = a.slice(); for (let i = 0; i < N; i++) { if (!a[i]) continue; const xx = i % W; if ((xx > 0 && !a[i - 1]) || (xx < W - 1 && !a[i + 1]) || (i >= W && !a[i - W]) || (i < N - W && !a[i + W])) o[i] = 0; } return o; };
@@ -339,7 +358,7 @@ function randAbtragen() {
  m = ero(m); let n = 0;   /* genau eine Pixelschicht weg (Inaya); schmale Träger werden nur dünner, nicht gelöscht */
  for (let i = 0; i < N; i++) { if (m[i] && m0[i]) continue; if (m0[i] || d[i * 4 + 3]) { if (!m[i]) { d[i * 4 + 3] = 0; n++; } } }
  const mm = mNew(); for (let i = 0; i < N; i++) mm[i] = d[i * 4 + 3] > 40 ? 1 : 0; const {lab, sizes} = stuecke(mm); for (let i = 0; i < N; i++) if (mm[i] && sizes[lab[i]] < 20) d[i * 4 + 3] = 0;
- x.putImageData(weichRand(glattKante(img, 1, -.2), [.6]), 0, 0); nachBearbeiten(); toast(n ? `Rand abgetragen und weich ausgeblendet (${n} Bildpunkte). Nochmal tippen nimmt mehr weg.` : 'Nichts mehr abzutragen');
+ x.putImageData(glattKante(img, 1, -.2), 0, 0); nachBearbeiten(); toast(n ? `Rand abgetragen (${n} Bildpunkte). Nochmal tippen nimmt mehr weg.` : 'Nichts mehr abzutragen');
 }
 /* Umriss sauber ausschneiden (Inaya 30.11.2026: „schön um den Gegenstand herumfahren, nichts innen drin, wie bei Adobe“):
    wie „Motiv auswählen“ bei Adobe: es zählt nur der äußere Umriss des Teils. Kerben und Zacken am Rand werden geschlossen (Schließen mit 3 px),
@@ -410,7 +429,7 @@ function umrissSchnitt() {
   if (src[i * 4 + 3] > 200 && !(nie && nie[i])) { d[i * 4 + 3] = 255; continue; }
   const px = i % W, py = (i / W) | 0; let best = -1; for (let r = 1; r < 12 && best < 0; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) { const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (m[k] && !(nie && nie[k]) && (kd ? kd[k * 4 + 3] > 200 : src[k * 4 + 3] > 200)) { best = k; break; } }
   if (best >= 0) { const S = kd || src; d[i * 4] = S[best * 4]; d[i * 4 + 1] = S[best * 4 + 1]; d[i * 4 + 2] = S[best * 4 + 2]; d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; }
- glattKante(img, 1.4, 0); saumWeg(img); weichRand(img); x.putImageData(img, 0, 0);
+ glattKante(img, 1.4, 0); saumWeg(img); randVerlauf(img); x.putImageData(img, 0, 0);
  V.quelle = null; zoneMitwachsen(); nachBearbeiten(); toast('Umriss sauber ausgeschnitten (so, wie die KI das Teil gemalt hat)');
 }
 function saumCanvas(c) { const x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height), n = saumWeg(img); if (n) x.putImageData(img, 0, 0); return n; }
@@ -422,7 +441,7 @@ function kantenSaeubern() {
  const x = V.ebene.getContext('2d'), img = x.getImageData(0, 0, FIG.W, FIG.H), e = img.data, m = mNew();
  for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 40 ? 1 : 0;
  const {lab, sizes} = stuecke(m); for (let i = 0; i < m.length; i++) if (m[i] && sizes[lab[i]] < 25) e[i * 4 + 3] = 0;   /* nur winzige Krümel */
- x.putImageData(weichRand(glattKante(img, 2.4, -.4)), 0, 0);                    /* deutlich glätten (keine Pixelstufen), kaum schmaler, Rand weich ausgeblendet */
+ x.putImageData(randVerlauf(glattKante(img, 2.4, -.4), .9), 0, 0);                    /* deutlich glätten (keine Pixelstufen), kaum schmaler, Rand weich ausgeblendet */
  nachBearbeiten(); toast('Kanten gesäubert');
 }
 /* Objekt ausschneiden (ein Tipp): das, was die KI gemalt hat, als Ganzes sauber aus dem KI-Bild freistellen, wie das automatische
@@ -922,7 +941,7 @@ function paintTools() {
   + (fk ? '' : ib('schnitt', 'data-tool-schnitt="1"', 'Avatar als Schnittmaske: wo der Avatar liegt, fällt das Teil weg (z. B. Haare-Objekt auflegen), danach mit „Zurückholen“ Pony & Co. wieder hervormalen'))
   + ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')
   + (kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : '')
-  + ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten') + ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')
+  + ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten') + ib('abtragen', 'data-tool-abtr="1"', 'Rand weich ausblenden: weicher Verlauf an den Außenkanten, wie mit dem weichen Radierer (öfter tippen = weicher)')
   + ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')
   + (false && typeof HAARFARBEN !== 'undefined' ? grp(ST.k === 'haare' ? 'Haarfarbe' : 'Farbe') + `<span class="hfrow" role="group" aria-label="Farbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Farbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>` : '')
   + (ST.lay === 'unter' ? ib('weg', 'data-unter-weg="1"', (ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' ganz leeren') : '')

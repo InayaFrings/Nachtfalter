@@ -43,7 +43,7 @@ const INFO_SECT = () => {
    ['ausschneiden', 'Objekt ausschneiden', 'Das Gemalte sauber aus dem KI-Bild freistellen.'],
    ['schnitt', 'Avatar als Schnittmaske', 'Wo der Avatar liegt, fällt das Teil weg; danach mit „Zurückholen“ z. B. den Pony wieder hervormalen.'],
    ['umriss', 'Umriss sauber ausschneiden', 'Nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt.'], ['koerper', 'An den Körper', 'Alles weg, was über die Figur hinausragt.'],
-   ['saeubern', 'Kanten säubern', 'Nur die Ränder glätten, nichts wird abgeschnitten.'], ['abtragen', 'Rand abtragen', 'Äußerste Pixelschicht weg und glätten (öfter tippen = mehr).'],
+   ['saeubern', 'Kanten säubern', 'Nur die Ränder glätten, nichts wird abgeschnitten.'], ['abtragen', 'Rand weich ausblenden', 'Weicher Verlauf an den Außenkanten, wie wenn du mit dem weichen Radierer am Rand entlangfährst. Innen bleibt alles. Öfter tippen = weicher.'],
    ['schleier', 'Weißen Schleier entfernen', 'Helle Reste vom KI-Hintergrund am Rand weg, weiße Teile bleiben weiß.']]],
   ['Speichern (Werkzeugleiste)', [['png', 'Als PNG', 'Mit durchsichtigem Hintergrund herunterladen.'], ['varianten', 'Vier Haarfarben', 'Nur bei Haaren: als vier Entwürfe speichern (Schwarz, Platinblond, Dunkelblond, Braun).']]],
   ['Ebenen und Farben (rechts im Bild)', [
