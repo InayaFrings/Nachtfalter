@@ -2,7 +2,9 @@
    Jede Kategorie hat je Grundfigur (v2, 768 × 1600) einen festen Bereich, in dem ein Teil liegen darf. Die KI darf nur dort malen,
    übernommen wird nur, was dort liegt. Alles außerhalb bleibt die Originalfigur (Prüfung in pruefen.js).
    Maße in Bildpunkten der Grundfiguren, gemessen am 30.11.2026 (Raster-Bild, Kopfmaße wie bei den Frisuren). */
-const FIG = {W: 768, H: 1600};
+/* Arbeitsfläche seit 02.12.2026 (Inaya: unter den Füßen war zu wenig Platz, Schuhsohlen wurden abgeschnitten) 1664 hoch.
+   Die Grundfigur bleibt 768 × 1600 und liegt oben (FIG.FH); ältere Bilder mit 1600 Höhe werden beim Laden unten mit leerem Platz ergänzt (loadImg). */
+const FIG = {W: 768, H: 1664, FH: 1600};
 
 /* Körpermaße je Figur (y-Werte, x-Mitte, halbe Rumpfbreite, Gesicht als Ellipse) */
 const BODY = {   /* v3 (30.11.2026, Inayas „Zwillingsfiguren“): neu gemessen; die alten Figuren liegen in figuren/v2/ */
@@ -37,7 +39,7 @@ KATS.unshift(
  {k: 'bhut', n: 'Begleiter-Kopfbedeckung', z: 3, pet: 'hat', frei: {x: 0, y: 416, w: 768, h: 768}, subs: [['fled', 'Fledermaus'], ['katze', 'Katze'], ['hase', 'Hase'], ['rabe', 'Rabe']]},
  {k: 'bhals', n: 'Begleiter-Halsband', z: 4, pet: 'neck', frei: {x: 0, y: 416, w: 768, h: 768}, subs: [['fled', 'Fledermaus'], ['katze', 'Katze'], ['hase', 'Hase'], ['rabe', 'Rabe']]});
 /* Objekt gestalten (Inaya 01.12.2026): kleine Einzelteile (z. B. Piercing-Kugeln) einmal entwerfen, in der Galerie speichern und in jedem Entwurf einsetzen (objekte.js) */
-KATS.push({k: 'objekt', n: 'Objekt', z: 99, frei: {x: 0, y: 0, w: 768, h: 1600}});   /* seit 02.12.2026 ganze Figurfläche: mit dem Avatar blass im Hintergrund in genau der Größe gestalten, die man braucht */
+KATS.push({k: 'objekt', n: 'Objekt', z: 99, frei: {x: 0, y: 0, w: 768, h: FIG.H}});   /* seit 02.12.2026 ganze Figurfläche: mit dem Avatar blass im Hintergrund in genau der Größe gestalten, die man braucht */
 const katOf = k => KATS.find(c => c.k === k);
 const freiOf = k => (katOf(k) || {}).frei || null;
 
@@ -107,7 +109,11 @@ function zoneOf(g, k, sub, fm) {
    else if (s === 'ok') zone = mAnd(mBand(B.knie - 120, B.sohle + 4), dil(3));
    else zone = mAnd(mBand(B.knie + 40, B.knoechel + 40), dil(8));                /* Beinstulpen */
    zone = mAndNot(zone, arme); schutz = mOr(gesicht, arme); break; }
-  case 'schuhe': zone = mAnd(mBand(B.knoechel - 220, FIG.H), dil(16)); schutz = gesicht; break;
+  case 'schuhe': {   /* unter den Füßen bis zum unteren Rand der Arbeitsfläche Platz für Sohlen und Absätze (02.12.2026) */
+   const fuss = mAnd(mBand(B.sohle - 90, B.sohle + 1), fm), sp = new Uint8Array(FIG.W);
+   for (let y = B.sohle - 90; y <= B.sohle; y++) for (let x = 0; x < FIG.W; x++) if (fuss[y * FIG.W + x]) for (let d = -36; d <= 36; d++) if (x + d >= 0 && x + d < FIG.W) sp[x + d] = 1;
+   const unten = mNew(); for (let y = B.sohle - 90; y < FIG.H; y++) for (let x = 0; x < FIG.W; x++) if (sp[x]) unten[y * FIG.W + x] = 1;
+   zone = mOr(mAnd(mBand(B.knoechel - 220, FIG.H), dil(16)), unten); schutz = gesicht; break; }
   case 'acc': zone = mBox(0, 0, FIG.W, FIG.H); break;                         /* überall, die Prüfung hält den Rest unverändert */
   case 'tasche': zone = mAnd(mBand(B.schulter, B.knie), dil(70)); schutz = gesicht; break;
   case 'schmuck': {

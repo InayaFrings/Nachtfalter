@@ -69,7 +69,7 @@ async function kiRun(p, figImg, refUrls, onStatus) {
  const prompt = mac ? kiPromptMac(p) : kiPrompt(p), z = zoneFor(p.g, p.k, p.sub), maske = mac ? maskeBild(z) : null, box = z.box;
  if (LOCAL && mac) {
   onStatus('Mac malt nur im Bereich … (1–3 Minuten)');
-  const r = await fetch(MACHELFER + '/gen', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({prompt, neg: kiNeg(p), images: inputs, maske, box, seed})}).catch(() => null);
+  const r = await fetch(MACHELFER + '/gen', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({prompt, neg: kiNeg(p), images: inputs, maske, box, seed, w: FIG.W, h: FIG.H})}).catch(() => null);
   if (!r) throw new Error('Mac-Helfer läuft nicht.');
   const j = await r.json().catch(() => ({})); if (!j.image) throw new Error(j.msg || 'Keine Antwort vom Mac-Helfer');
   return {img: j.image, seed, prompt};

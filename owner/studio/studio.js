@@ -9,14 +9,15 @@ const ST = {g: 'frau', k: 'oberteil', sub: null, zone: true, fit: 'zone', projec
 const cv = $('cv'), cx = cv.getContext('2d');
 let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); }
-const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+/* Bilder in alter Figurgröße (768 × 1600) kommen als Canvas in der neuen Arbeitsfläche (768 × FIG.H) zurück, oben bündig, unten leer (seit 02.12.2026) */
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => { if (i.naturalWidth === FIG.W && i.naturalHeight === FIG.FH && FIG.H !== FIG.FH) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(i, 0, 0); c.src = src; return res(c); } res(i); }; i.onerror = rej; i.src = src; });
 
 /* ---------- Figuren ---------- */
 async function figur(g) {
  if (ST.fig[g]) return ST.fig[g];
  /* Grundfigur bearbeiten (Inaya 30.11.2026): eine selbst ausgebesserte Fassung liegt als Entwurf fig_<g> (k '_fig'), sonst die Datei */
  const ov = (ST.projects || []).find(p => p.id === 'fig_' + g && p.img), od = ov ? await STORE.loadImg(ov.img).catch(() => null) : null;
- const img = (od ? await loadImg(od).catch(() => null) : null) || await loadImg(`figuren/${g}.png?v=4`); if (img.width !== FIG.W || img.height !== FIG.H) throw new Error('Grundfigur hat eine falsche Größe');
+ const img = (od ? await loadImg(od).catch(() => null) : null) || await loadImg(`figuren/${g}.png?v=4`); if (img.width !== FIG.W || (img.height !== FIG.H && img.height !== FIG.FH)) throw new Error('Grundfigur hat eine falsche Größe');
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
  ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
 }
@@ -476,7 +477,7 @@ $('f-ref').addEventListener('change', async e => {
    Online liegt jedes KI-Bild schon als Ergebnis des Auftrags in studio/data/i; lokal wird es dafür gespeichert. Der Entwurf merkt
    die letzten 30 (p.kis), ältere Entwürfe finden ihre KI-Bilder über die Aufträge (Feld p). */
 async function kiMerken(p, V, dataUrl) {
- try { const id = V.kiId || await STORE.saveImg(dataUrl.startsWith('data:') ? dataUrl : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })());
+ try { const id = V.kiId || await STORE.saveImg(String(dataUrl || '').startsWith('data:') ? dataUrl : (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', .9); })());
   if (!V.ausr && !V.kiSym) V.kiId = id; p.kis = [{id, ts: Date.now()}, ...(p.kis || []).filter(k => k.id !== id)].slice(0, 30); await saveCur(true); } catch (e) { /* nicht schlimm */ }
 }
 async function kiBilder(p) {
@@ -617,7 +618,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23680dc4d';
+const STUDIO_BUILD = 'a2375da453';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
