@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='0e8d3f37d70d';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='74f0f690ca9c';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5682,7 +5682,7 @@ function previewOutfit(o, i){
   if (MULTI.includes(i.cat)) return {...o, ...(i.cat === 'legw' ? {bottom:'shorts'} : i.id === 'p_nabel' ? {top:'t_kein', jacket:'j_kein'} : {}), [i.cat]:{[i.id]:(o[i.cat] || {})[i.id] || HACC_C[i.id] || '#141218'}};
   const t = {...o, hacc:{...(o.hacc || {})}, jewel:{...(o.jewel || {})}, legw:{...(o.legw || {})}}; if (!isOn(o, i)) wearItem(t, i); return t;
 }
-const thumbView = i => AV2 && i.v2 && i.cat === 'jewel' ? (av2BoxView(i, (S.pending?.outfit || me()?.outfit)?.body) || 'face') : i.cat === 'brows' ? 'face' : i.cat === 'top' && isDress(i) ? 'dress' : i.cat === 'legw' ? 'legs' : i.cat === 'beard' ? 'face' : i.id === 'schleier' ? 'bust' : i.cat === 'eyeform' ? 'face' : i.cat === 'lips' ? 'mouth' : i.cat === 'jewel' ? (i.id === 'p_nabel' ? 'navel' : i.sub === 'ohr' || ['ohrringe','p_helix','p_industrial','p_tragus','p_daith','p_conch','p_tunnel'].includes(i.id) ? 'ear' : i.sub === 'pierc' ? (['p_bridge','p_braue','p_augenbraue','p_dermal'].includes(i.id) ? 'face' : 'mouth') : i.sub === 'stulpe' ? 'arms' /* v718: beide Unterarme mit Händen (Inaya) */ : i.sub === 'arm' || i.sub === 'ring' ? 'hand' : i.sub === 'guertel' ? (/^ko_/.test(i.id) ? 'top' : 'belt') : 'neck') : i.cat === 'jacket' ? (i.id === 'mantel' ? 'full' : 'top') : i.cat === 'acc' ? (i.id === 'kette' ? 'bottom' : i.thumb || 'full') : i.cat === 'back' ? 'bust' : i.cat === 'front' || i.cat === 'hacc' ? 'hair' : i.cat;
+const thumbView = i => AV2 && i.v2 && ['jewel', 'hacc', 'acc'].includes(i.cat) ? (av2BoxView(i, (S.pending?.outfit || me()?.outfit)?.body) || (i.cat === 'jewel' ? 'face' : 'head')) : i.cat === 'brows' ? 'face' : i.cat === 'top' && isDress(i) ? 'dress' : i.cat === 'legw' ? 'legs' : i.cat === 'beard' ? 'face' : i.id === 'schleier' ? 'bust' : i.cat === 'eyeform' ? 'face' : i.cat === 'lips' ? 'mouth' : i.cat === 'jewel' ? (i.id === 'p_nabel' ? 'navel' : i.sub === 'ohr' || ['ohrringe','p_helix','p_industrial','p_tragus','p_daith','p_conch','p_tunnel'].includes(i.id) ? 'ear' : i.sub === 'pierc' ? (['p_bridge','p_braue','p_augenbraue','p_dermal'].includes(i.id) ? 'face' : 'mouth') : i.sub === 'stulpe' ? 'arms' /* v718: beide Unterarme mit Händen (Inaya) */ : i.sub === 'arm' || i.sub === 'ring' ? 'hand' : i.sub === 'guertel' ? (/^ko_/.test(i.id) ? 'top' : 'belt') : 'neck') : i.cat === 'jacket' ? (i.id === 'mantel' ? 'full' : 'top') : i.cat === 'acc' ? (i.id === 'kette' ? 'bottom' : i.thumb || 'full') : i.cat === 'back' ? 'bust' : i.cat === 'front' || i.cat === 'hacc' ? 'hair' : i.cat;
 ITEMS.push(
   {id:'m_fliege',cat:'top',name:'Hemd mit Fliege',st:'Viktorianisch',g:'m'},
   {id:'m_offen',cat:'top',name:'Offenes Karohemd über Shirt',st:'Grunge',g:'m'},
@@ -5935,7 +5935,7 @@ const BEARD_GONE = {b_kotel:20}; /* v1101 (Inaya): Koteletten ganz raus, Wert = 
 const FACE_GONE = {m_blechbaer:90, m_blechhase:90, m_blechrabe:90, m_clown:90, zombiepop:70}; /* v761: entfernt, Wert = Preis, den es zurückgibt */
 function normOutfit(o){
   if (o && FACE_GONE[o.face]) { o.face = 'natur'; delete o.makeC; }
-  if (!o) return o;
+  if (!o) return o; av2CatFix(o);
   if (MK_OLD[o.face]) { o.face = MK_OLD[o.face]; delete o.makeC; }
   if (HAIR_GONE[o.back]) o.back = HAIR_GONE[o.back];
   if (o.hair) { const m = OLD_HAIR[o.hair] || OLD_HAIR.pony; o.back = o.back || m[0]; o.front = o.front || m[1]; if (o.hair === 'pink') o.hacc = {...(o.hacc || {}), straehnen:'#f2f0eb'}; delete o.hair; }
@@ -19946,6 +19946,10 @@ const AV2_KZ = {unterteil:45, schuhe:48, kleid:49, oberteil:50, jacke:60, haare:
 const AV2_LEGW = ['strumpf', 'socke', 'ok', 'bstulpe', 'beine']; /* v1133: 'beine' = ein Reiter im Studio */
 const av2TabHas = o => { const h = evTabHas(ITEMS.filter(i => !i.gone && i.v2 && sv2Fits(i, o))); return (k, ...a) => k === 'body' || h(k, ...a); }; /* v1110: Garderobe zeigt Körper und die Reiter, in denen es Studio-Teile gibt */
 const sv2Fits = (i, o) => !i.v2 || !!i.v2[o?.body === 'm' ? 'm' : 'w']; /* nur Teile, die es für die eigene Figur gibt */
+/* v1165 (Inaya): Studio-Teile, die in eine andere Abteilung umgezogen sind (z. B. Schleifen von Accessoires zu Kopfbedeckung), wandern im Outfit mit */
+function av2CatFix(o){ if (!AV2 || !o) return false; try { return av2CatFix0(o); } catch { return false; } } /* beim Start (normOutfit sehr früh) gibt es item() noch nicht */
+function av2CatFix0(o){ let ch = false; for (const k of ['hacc', 'acc', 'jewel', 'legw']) for (const id of Object.keys(asObj(o[k]))) { if (!/^v2_/.test(id)) continue; const it = item(id); if (!it || it.cat === k || !MULTI.includes(it.cat)) continue;
+  o[it.cat] = {...asObj(o[it.cat]), [id]: o[k][id]}; o[k] = {...asObj(o[k])}; delete o[k][id]; ch = true; } return ch; }
 function sv2Apply(docs, live){
   SV2.d = docs;
   for (let k = ITEMS.length - 1; k >= 0; k--) if (ITEMS[k].v2) ITEMS.splice(k, 1);
@@ -19963,6 +19967,7 @@ function sv2Apply(docs, live){
     ITEMS.push(it); NC_PRICES[id] = nc; }
   const FT = {}; ITEMS.forEach(i => { if (i.v2) FT[i.cat + '|' + i.fk] = Math.max(FT[i.cat + '|' + i.fk] || 0, i.t0); }); ITEMS.forEach(i => { if (i.v2) i.ft = FT[i.cat + '|' + i.fk]; });
   if (live) { SV2.ready = true; if (amOwner) ncPrices(); }
+  try { const u = me(); if (u && av2CatFix(u.outfit)) save(); } catch {}
   av2Soon(); }
 /* v1122 (Inaya: „Varianten nebeneinander, die neuesten Sachen immer am Anfang, für alles im Shop“): Familie eines Teils = Feld fam aus „Als neue Variante speichern“
    (über die Wurzel des Paars), sonst der Name ohne Farbwörter und „(Variante N)“ („Emo skull Shirt grey“ → „emo skull shirt“). Im Shop zuerst die Familie mit dem

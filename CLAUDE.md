@@ -904,6 +904,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Seit v1164 (Inaya): „Komplett ausziehen“ in der Mall (`nc-untry`) nimmt auch die Auswahl weg (Kleidung aus `NCCART`, Möbel bleiben), wie beim Betreten der Mall.
 
+- Seit v1165 (Inaya): Die Schleifen (bisher Accessoires) sind Kopfbedeckungen (`k:'kopf'` in `shopv2` und Studio-Entwürfen, Artikel-Nummern gleich, Gekauftes bleibt). Getragene Studio-Teile wandern im Outfit in den Platz ihrer neuen Abteilung (`av2CatFix` in `normOutfit` und nach `sv2Apply`; beim sehr frühen Start abgesichert, `item()` gibt es dann noch nicht, sonst stürzt die Seite ab). Nahaufnahme in den Kacheln jetzt auch für Kopfbedeckung und Accessoires (`thumbView` → `av2BoxView`, sonst Kopf).
+
 ## Spiele im Chat (seit v1095)
 
 - Inaya: „Bau Games für Chats und Gruppenchats und öffentliche Gruppenchats“. Plus im Chat → Knopf mit Controller (`cgm-menu`) → Tic-Tac-Toe, Vier gewinnt, Galgenmännchen (`CGM_G`). Code: Block „v1095 Spiele im Chat“ vor `bubbleHTML`, CSS-Block „v1095“.
