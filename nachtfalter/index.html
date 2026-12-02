@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='f4bc02c6767a';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='dc62bced5fb3';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5002,6 +5002,13 @@ html:has(.obfigpg),html:has(.obfigpg) body{overflow:hidden;overscroll-behavior:n
 .obfigpg .gate-card{gap:10px!important;padding-top:14px!important;padding-bottom:14px!important}
 .obfigpg .gate-card>svg:first-child,.obfigpg .gate-card>.logo{max-height:56px}
 .obfigpg .obfigb .obfigp{height:clamp(120px,calc(100dvh - 470px),330px)}
+/* v1169: Leiste unten, wenn die Owner Andy oder Juliet bearbeitet */
+.mobnav.henav{grid-template-columns:repeat(6,1fr)!important;overflow:visible}
+.henav .hetag{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;padding:6px 14px;border-radius:999px;background:#f2f0f4;color:#141116;font-size:13px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.45);pointer-events:none}
+.henav .mb span{display:block!important;font-size:10.5px;line-height:1.1;margin-top:2px}
+.henav .mb.heok svg{stroke:#7fe0a0}.henav .mb.hex svg{stroke:#ff8a98}
+.henav .mb[disabled]{opacity:.45}
+body.hemode .pconly,body.hemode [data-act="fab-post"],body.hemode .pstkb{display:none!important}html.fitpg .henav .hetag{display:none}body.hemode .idel,body.hemode .igft{display:none!important}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -10540,6 +10547,57 @@ const HELPER_POSTS = [
 ];
 // Beiträge von Andy und Juliet entfernt (Inaya, 2026-10-14); die beiden bleiben als Helfer im Chat
 const coOf = p => HELPERS[p?.author] ? HELPER_POSTS.find(x => x.id === p.id)?.co || null : null; // Mitautor eines Helfer-Beitrags
+/* v1169 (Inaya: „auf dem Profil von Andy oder Juliet oben ein Stift, dann kann ich als Ownerin alles bearbeiten: Profil, Raum, Avatar, Begleiter, und am Ende speichern“).
+   Bearbeiten-Modus HE: S.me zeigt kurz auf den Helfer (ohne helper-Kennung), damit Profil bearbeiten, Garderobe, Zimmer und Begleiter-Seite wie beim eigenen Konto gehen.
+   Alles, was ins eigene Konto schreiben würde (Kontosicherung, Profil, Nutzername, Wallet, XP, Begleiter-Dokumente, Gerätestand), ist solange gesperrt; S.toJSON speichert immer das echte Konto.
+   Gespeichert wird in site/helpers = {<helfer>: JSON-Text der Felder HE_KEYS, ts} (site/ schreibt nur die Owner, lesen alle), angewendet über hovApply (auch live, hovWatch). */
+var HE = null;
+const HE_KEYS = ['name','headline','mood','steck','music','films','hobbies','games2','links','pic','theme','banner','outfit','pose','room','pet'];
+let HOVS = '{}'; try { HOVS = localStorage.getItem('nf-hov') || '{}'; } catch {}
+const hovOf = id => { try { const x = JSON.parse(HOVS)[id]; const o = typeof x === 'string' ? JSON.parse(x) : x; return o && typeof o === 'object' ? o : null; } catch { return null; } };
+function hovApply(st = S){ for (const h of Object.values(HELPERS)) { const u = st?.users?.[h.id]; if (!u || HE?.id === h.id) continue;
+  Object.assign(u, {name:h.name, mood:h.mood, headline:h.headline, steck:h.steck, music:h.music, films:h.films, hobbies:h.hobbies, games2:h.games2, outfit:JSON.parse(JSON.stringify(h.outfit)), theme:{...h.theme}, banner:{...h.banner}, room:JSON.parse(JSON.stringify(h.room))});
+  for (const k of ['pet','links','pic','pose']) delete u[k];
+  const o = hovOf(h.id); if (o) for (const k of HE_KEYS) if (o[k] != null) u[k] = JSON.parse(JSON.stringify(o[k]));
+  try { normOutfit(u.outfit); } catch {} try { if (u.theme) normTheme(u.theme); } catch {}
+  u.deko = [...new Set([...(h.deko || []), ...(u.room?.items || []).map(i => i.k)])]; } }
+let HOVW = false;
+function hovWatch(){ if (HOVW || !social) return; HOVW = true;
+  social.db.doc('site/helpers').onSnapshot(d => { const x = d.exists ? d.data() || {} : {}; delete x.ts; const t = JSON.stringify(x); if (t === HOVS) return; HOVS = t; try { localStorage.setItem('nf-hov', t); } catch {} hovApply(); softRender(); }, () => { HOVW = false; }); }
+const HE_EDIT = () => V.name === 'design' || V.name === 'pstk';
+function heStart(id){ if (!amOwner || HE || !HELPERS[id] || !S.users[id] || !S.me) return; const u = S.users[id];
+  HE = {id, me0:S.me, snap:JSON.parse(JSON.stringify(u)), rules:u.about};
+  Object.defineProperty(S, 'toJSON', {value(){ return {...this, me:HE ? HE.me0 : this.me, users:HE ? {...this.users, [HE.id]:HE.snap} : this.users}; }, configurable:true, writable:true, enumerable:false});
+  delete u.helper; u.about = u.steck || ''; S.me = id; document.body.classList.add('hemode'); profTab = 'room'; go('profile', id); window.scrollTo(0, 0); }
+function heLeaveEditors(){ WARD_UNDO = null; ROOM_UNDO = null; roomMode = ''; roomSel = null; trial = null; if (typeof PSTK !== 'undefined') { PSTK.d = null; PSTK.sel = -1; } }
+async function heEnd(keep){ if (!HE) return; const h = HE, u = S.users[h.id];
+  if (keep && HE_EDIT()) { toast(V.name === 'design' ? 'Tippe erst oben auf ✓, damit das Profil übernommen wird.' : 'Tippe erst oben auf ✓.'); return; }
+  let o = null;
+  if (keep) { o = {}; for (const k of HE_KEYS) if (k === 'steck') o.steck = u.about || ''; else if (u[k] !== undefined && u[k] !== null) o[k] = u[k];
+    const str = JSON.stringify(o); if (str.length > 900000) { toast('Zu groß zum Speichern (Profilbild kleiner wählen).'); return; }
+    if (!social) { toast('Keine Verbindung. Bitte gleich nochmal.'); return; }
+    if (h.busy) return; h.busy = true; heBarPaint();
+    try { await Promise.race([social.db.doc('site/helpers').set({[h.id]:str, ts:Date.now()}, {merge:true}), new Promise((_, r) => setTimeout(() => r(new Error('zeit')), 15000))]); }
+    catch (e) { h.busy = false; heBarPaint(); toast('Speichern hat nicht geklappt: ' + (e?.code || e?.message || 'Fehler')); return; }
+    const all = (() => { try { return JSON.parse(HOVS) || {}; } catch { return {}; } })(); all[h.id] = str; HOVS = JSON.stringify(all); try { localStorage.setItem('nf-hov', HOVS); } catch {} }
+  heLeaveEditors(); S.me = h.me0; S.users[h.id] = h.snap; HE = null; delete S.toJSON; document.body.classList.remove('hemode');
+  hovApply(); saveSoft(); go('profile', h.id); window.scrollTo(0, 0); toast(keep ? h.snap.name + ' ist gespeichert. Alle sehen es jetzt.' : 'Änderungen verworfen.'); }
+async function hePet(){ if (!HE) return; const u = me(); if (u.pet?.k) { go('pet'); return; }
+  const k = await askChoice('Welcher Begleiter?', 'Danach kannst du ihn auf der Begleiter-Seite einfärben und benennen.', [...PET_IDS.map(k => [k, PET_KINDS[k].name]), ['', 'Abbrechen', 'ghost']]);
+  if (!k || !HE || !PET_KINDS[k]) return; u.pet = petNew(k); go('pet'); }
+const HE_ICO = {profil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', avatar:'<circle cx="12" cy="6.5" r="3"/><path d="M6 21v-5.5A4 4 0 0 1 10 11.5h4a4 4 0 0 1 4 4V21"/>', zimmer:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>', pet:'<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M8 16c0-2.4 1.8-4.2 4-4.2s4 1.8 4 4.2-1.8 3.4-4 3.4-4-1-4-3.4z"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
+function heBarHTML(){ if (!HE) return ''; const cur = V.name === 'design' ? 'profil' : V.name === 'wardrobe' ? 'avatar' : V.name === 'room' ? 'zimmer' : V.name === 'pet' ? 'pet' : '', bz = !!HE.busy;
+  const it = (k, l, act) => `<button type="button" class="mb${cur === k ? ' on' : ''}${k === 'ok' ? ' heok' : k === 'x' ? ' hex' : ''}" data-act="${act}"${bz ? ' disabled' : ''} aria-label="${esc(l)}"><svg viewBox="0 0 24 24" aria-hidden="true">${HE_ICO[k]}</svg><span>${esc(l)}</span></button>`;
+  return `<nav class="mobnav henav" aria-label="${esc(HE.snap.name)} bearbeiten">${bz ? `<span class="hetag">${esc(tr('wird gespeichert …'))}</span>` : ''}${it('profil', 'Profil', 'he-profil')}${it('avatar', 'Avatar', 'he-avatar')}${it('zimmer', 'Zimmer', 'he-zimmer')}${it('pet', 'Begleiter', 'he-pet')}${it('x', 'Verwerfen', 'he-x')}${it('ok', 'Speichern', 'he-ok')}</nav>`; }
+function heBarPaint(){ const n = document.querySelector('.henav'); if (n) n.outerHTML = heBarHTML(); }
+document.addEventListener('click', async e => { const b = e.target.closest?.('[data-act^="he-"]'); if (!b) return; const a = b.dataset.act; e.preventDefault(); e.stopPropagation();
+  if (a === 'he-start') { heStart(b.dataset.id); return; } if (!HE) return;
+  if (a === 'he-profil') go('design');
+  else if (a === 'he-avatar') go('wardrobe');
+  else if (a === 'he-zimmer') { go('room'); roomMode = 'edit'; render(); }
+  else if (a === 'he-pet') hePet();
+  else if (a === 'he-x') { if (await askYesNo(tr('Alle Änderungen an {0} verwerfen?').replace('{0}', HE.snap.name))) heEnd(false); }
+  else if (a === 'he-ok') heEnd(true); }, true);
 const OLD_DEMO = ['nyx','matze','jule','kaspar'];
 function ensureHelpers(st){
   const gone = id => OLD_DEMO.includes(id);
@@ -10569,6 +10627,7 @@ function ensureHelpers(st){
   st.posts = st.posts.filter(p => !HELPERS[p.author]); // keine Beiträge mehr von Andy und Juliet (Inaya, 2026-10-14)
   for (const p of HELPER_POSTS) { const old = st.posts.find(x => x.id === p.id); if (!old) st.posts.push({...p, ts: p.at || now - (p.age || 50*24)*H}); else { old.text = p.text; if (p.at) old.ts = p.at; delete old.pinned; } } // feste Zeit: bei allen dieselbe Reihenfolge und Zeitangabe (Inaya, 2026-10-11)
   for (const h of Object.values(HELPERS)) Object.assign(st.users[h.id], {about:h.about, headline:h.headline, hobbies:h.hobbies, music:h.music, films:h.films});
+  hovApply(st); /* v1169 */
   return st;
 }
 
@@ -10598,7 +10657,7 @@ const obOpen = () => !!((S.pending && !S.pending.pv) || S.users?.[S.me]?.obOpen)
 const lookSigOf = u => bkHash(JSON.stringify([u.outfit || null, u.pose || '']));
 function lookMark(){ const u = S.users?.[S.me]; if (!u || u.remote || u.helper) return; const s = lookSigOf(u); if (u.lookSig !== s) { if (u.lookSig) u.lookTs = Date.now(); u.lookSig = s; } }
 function lookTake(u, x, lt){ if (!u || !x?.outfit || !(+lt > (u.lookTs || 0))) return false; u.outfit = normOutfit({...x.outfit}); u.pose = x.pose || ''; u.lookTs = +lt; u.lookSig = lookSigOf(u); return true; }
-let lookPT = 0; async function lookPull(){ if (!social || Date.now() - lookPT < 3000) return; lookPT = Date.now(); try { const d = await social.db.doc('profiles/' + social.uid).get(); const x = d.exists ? d.data() : null; if (lookTake(me(), x, x?.lt)) { save(); softRender(); } } catch {} }
+let lookPT = 0; async function lookPull(){ if (HE || !social || Date.now() - lookPT < 3000) return; lookPT = Date.now(); try { const d = await social.db.doc('profiles/' + social.uid).get(); const x = d.exists ? d.data() : null; if (lookTake(me(), x, x?.lt)) { save(); softRender(); } } catch {} }
 /* v841: Gelesen-Stand im offenen Chat: nur auf dem Gerät merken (gebündelt), nicht bei jeder Nachricht Profil und Kontosicherung hochladen; über Geräte geht er über nf-seen */
 let SAVES = null;
 function saveSoft(){ clearTimeout(SAVES); SAVES = setTimeout(() => { SAVES = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 1500); }
@@ -10626,7 +10685,7 @@ function cloudParts(){ const out = {}; for (const [k, v] of Object.entries(S)) {
     const val = k === 'users' && v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, u]) => !u?.remote)) : v; // Profile anderer kommen ohnehin frisch aus der Datenbank
     const str = JSON.stringify(val); if (str === undefined) continue; const n = Math.ceil(str.length / CHUNK) || 1; out[k] = Array.from({length:n}, (_, i) => str.slice(i * CHUNK, (i + 1) * CHUNK)); }
   return out; }
-function cloudQueue(){
+function cloudQueue(){ if (HE) return; /* v1169: Owner bearbeitet Andy/Juliet */
   if (!cloud || obOpen()) return;
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(cloudFlush, 3000); /* v961: 3 s statt 8 s, damit andere Geräte es schnell sehen */
@@ -10650,7 +10709,7 @@ async function cloudPostsMerge(last){ if (!Array.isArray(S.posts)) return false;
     if (add.length) { S.trash.push(...add); ch = true; } } } catch {}
   try { const cu = await cloudAreaGet(last, 'users'); const x = cu?.[S.me]; if (x && lookTake(me(), x, x.lookTs)) { ch = true; setTimeout(() => softRender(), 0); } } catch {} /* v724: neueren Look eines anderen Geräts nicht überschreiben */
   if (!ch) return false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} setTimeout(() => { try { publishProfile(); } catch {} }, 0); return true; }
-async function cloudWrite(){
+async function cloudWrite(){ if (HE) return;
   if (!cloud || !cloud.loaded) return; // erst nach erfolgreichem Laden (vorher konnte ein leerer Start den echten Stand überschreiben)
   let last = CLAST || {}; // mit dem Stand in der Cloud vergleichen, nicht mit dem eigenen letzten: ein anderes Gerät kann dazwischen gespeichert haben
   let cur = {}; try { const cm = await cloud.col.doc('nf-meta').get(); cur = cm.exists && cm.data().v === 2 ? cm.data().h || {} : {}; } catch {}
@@ -10674,7 +10733,7 @@ const cSnapU = () => { try { CSNAPU = (cloudParts().users || []).join(''); } cat
 const cAreaH = (h, k) => { const ids = Object.keys(h || {}).filter(id => id.startsWith(k + '.') && /^\d+$/.test(id.slice(k.length + 1))).sort((a, b) => +a.slice(k.length + 1) - +b.slice(k.length + 1)); return ids.map(id => h[id]).join(','); };
 function cloudLive(){ if (CLIVE || !cloud?.col) return;
   CLIVE = cloud.col.doc('nf-meta').onSnapshot(sn => { if (!sn.exists || sn.metadata.hasPendingWrites) return; const m = sn.data(); if (!m || m.v !== 2 || m.dv === CDEV) return; CPULL = CPULL.then(() => cloudPull(m), () => cloudPull(m)); }, () => {}); }
-async function cloudPull(m){ if (!cloud?.loaded || obOpen() || !S.me) return false;
+async function cloudPull(m){ if (HE || !cloud?.loaded || obOpen() || !S.me) return false;
   const rh = m.h || {}, base = CLAST || {}, parts = cloudParts(), todo = [];
   for (const [k, n] of Object.entries(m.ks || {})) { if (k === 'savedAt') continue;
     const remote = Array.from({length:n}, (_, i) => rh[k + '.' + i] || '').join(','), mine = (parts[k] || []).map(hstr).join(',');
@@ -10794,7 +10853,7 @@ document.addEventListener('input', e => {
     if (await handleTaken(h) && normHandle(document.getElementById('uhandle')?.value) === h) { const x = document.getElementById('uhandle-err'); if (x) { x.textContent = 'Dieser Nutzername ist bereits vergeben.'; x.hidden = false; } }
   }, 450);
 });
-async function claimHandle(h){
+async function claimHandle(h){ if (HE) return;
   if (!cloud?.handles || me()?.obOpen) return;
   let old = null;
   let oldN = null; try { const d = await cloud.handles.doc(cloud.uid).get(); old = d.exists ? d.data().h : null; oldN = d.exists ? d.data().n : null; } catch {}
@@ -10938,6 +10997,7 @@ Object.assign(I18N_EN, {"Gruselquiz": "Spooky Quiz", "Alle zusammen · 5 Gruself
 Object.assign(I18N_EN, {"Gewonnen!": "You won!", "Erwischt!": "Caught!", "Deine Karten": "Your cards", "{0} Karten": "{0} cards", "Du bist dran": "Your turn", "Zu verkaufen": "For sale", "{0} ist pleite!": "{0} is broke!"}); /* v1099 */
 Object.assign(I18N_EN, {"Mitternacht": "Midnight", "Nachtstadt": "Night Town", "2 bis 6 Leute · Kartenspiel, wer zuerst alle Karten los ist, gewinnt": "2 to 6 players · card game, first to get rid of all cards wins", "2 bis 6 Leute · kauf die Stadt und kassiere Miete": "2 to 6 players · buy the town and collect rent", "{0} von {1} dabei · du kannst loslegen": "{0} of {1} joined · you can start", "{0} sucht Mitspieler · {1} von {2} dabei": "{0} is looking for players · {1} of {2} joined", "Ruf „Mitternacht!“, bevor dich jemand erwischt!": "Call “Midnight!” before someone catches you!", "Kaufen oder nicht?": "Buy or not?", "Loslegen": "Start", "Los geht’s": "Let’s go", "Nicht mitspielen": "Leave", "Aussteigen": "Leave game", "{0} überspringen": "Skip {0}", "Spielregeln": "Rules", "Regeln ausblenden": "Hide rules", "{0} von {1} dabei": "{0} of {1} joined", "2 bis 6 Leute. Wer mitmachen will, tippt auf „Mitspielen“. Wer das Spiel gestartet hat, legt dann los.": "2 to 6 players. Anyone who wants to join taps “Play”. Whoever started the game then kicks it off.", "Das Spiel ist schon voll oder hat schon angefangen.": "The game is already full or has already started.", "Wirklich aussteigen? Danach kannst du in dieser Runde nicht mehr mitspielen.": "Really leave? You can’t rejoin this round afterwards.", "Leg eine Karte mit demselben Symbol oder demselben Wert wie die oberste Karte.": "Play a card with the same symbol or the same value as the top card.", "Passt nichts, tipp auf den Stapel und zieh eine Karte. Passt sie, darfst du sie gleich legen.": "If nothing fits, tap the pile and draw a card. If it fits, you can play it right away.", "Aussetzen: Die nächste Person ist nicht dran. Pfeile: Die Richtung dreht sich.": "Skip: the next player misses their turn. Arrows: the direction turns around.", "+2 und +4: Die nächste Person zieht so viele Karten und ist nicht dran.": "+2 and +4: the next player draws that many cards and misses their turn.", "Wunschsymbol und +4 passen immer. Du wählst, welches Symbol danach gilt.": "Wish symbol and +4 always fit. You choose which symbol counts next.", "Hast du nur noch eine Karte, ruf „Mitternacht!“. Sonst kann dich jemand erwischen, und du ziehst 2 Karten.": "When you have only one card left, call “Midnight!”. Otherwise someone can catch you and you draw 2 cards.", "Wer zuerst keine Karten mehr hat, gewinnt.": "The first to run out of cards wins.", "Würfel und lauf im Kreis durch die Stadt. Über Start gibt es 200.": "Roll the dice and walk around the town. Passing Start gives you 200.", "Freie Orte kannst du kaufen. Landet jemand auf deinem Ort, zahlt er dir Miete.": "You can buy free places. If someone lands on your place, they pay you rent.", "Gehört dir ein ganzes Viertel (gleiche Farbe), ist die Miete doppelt so hoch. Dann kannst du vor dem Würfeln Grabsteine und eine Gruft bauen: Tipp den Ort an.": "If you own a whole district (same colour), the rent doubles. Then you can build gravestones and a crypt before rolling: tap the place.", "Mondkarten bringen Glück oder Pech. Wer in den Sarg muss, kommt mit einem Pasch raus oder setzt eine Runde aus.": "Moon cards bring good or bad luck. Whoever has to go into the coffin gets out with a double or misses a turn.", "Wer pleite ist, scheidet aus. Nach 15 Runden gewinnt, wer am meisten besitzt: Geld, Orte und Gebäude.": "Whoever goes broke is out. After 15 rounds, whoever owns the most wins: money, places and buildings.", "Gespielt wird mit Spielgeld, nicht mit Nocti-Coins.": "You play with play money, not with Nocti-Coins.", "Mond": "Moon", "Fledermaus": "Bat", "Totenkopf": "Skull", "Spinne": "Spider", "+4 Wunschsymbol": "+4 wish symbol", "Wunschsymbol": "Wish symbol", "Aussetzen": "Skip", "Richtungswechsel": "Reverse", "{0} fängt an.": "{0} starts.", "{0} legt {1}": "{0} plays {1}", "{0} muss aussetzen.": "{0} misses a turn.", "{0} zieht {1} Karten.": "{0} draws {1} cards.", "Die Richtung dreht sich.": "The direction turns around.", "Gewünscht: {0}": "Wished: {0}", "{0} zieht eine Karte, sie passt nicht.": "{0} draws a card, it doesn’t fit.", "{0} hat eine Karte gezogen.": "{0} drew a card.", "{0} legt nichts.": "{0} plays nothing.", "{0} ruft „Mitternacht!“": "{0} calls “Midnight!”", "{0} hat {1} erwischt: 2 Karten!": "{0} caught {1}: 2 cards!", "{0} hat {1} übersprungen.": "{0} skipped {1}.", "{0} ist ausgestiegen.": "{0} left the game.", "Du: {0} Karten": "You: {0} cards", "Karte ziehen": "Draw a card", "Welches Symbol soll gelten?": "Which symbol should count?", "Du bist ausgestiegen und schaust zu.": "You left and are watching.", "Du schaust zu.": "You are watching.", "Mitternacht!": "Midnight!", "{0} erwischen!": "Catch {0}!", "Start": "Start", "Kerzengasse": "Candle Lane", "Mondkarte": "Moon card", "Hexenhütte": "Witch’s Hut", "Nebelsteuer": "Fog tax", "Sarg": "Coffin", "Rabenturm": "Raven Tower", "Glockenturm": "Bell Tower", "Spukvilla": "Haunted Villa", "Friedhofsruhe": "Graveyard Rest", "Gruftkapelle": "Crypt Chapel", "Mondsee": "Moon Lake", "Irrlichtwald": "Wisp Woods", "Ab in den Sarg": "Into the coffin", "Schattenmarkt": "Shadow Market", "Nebelbrücke": "Fog Bridge", "Vampirschloss": "Vampire Castle", "Mitternachtspalast": "Midnight Palace", "Eine Fledermaus bringt dir 50.": "A bat brings you 50.", "Du findest einen alten Schatz: +100.": "You find an old treasure: +100.", "Zurück zum Start: Kassiere 200.": "Back to Start: collect 200.", "Der Nebel verwirrt dich: 3 Felder zurück.": "The fog confuses you: 3 squares back.", "Ab in den Sarg!": "Into the coffin!", "Der Wind nimmt deinen Hut mit: −50.": "The wind takes your hat: −50.", "Party in der Gruft: Alle zahlen dir je 20.": "Party in the crypt: everyone pays you 20.", "Du gibst Kürbissaft aus: Du zahlst allen je 20.": "You buy pumpkin juice: you pay everyone 20.", "Renovierung: Zahl 25 je Grabstein.": "Renovation: pay 25 per gravestone.", "Ein Rabe trägt dich 2 Felder weiter.": "A raven carries you 2 squares ahead.", "Du gewinnst den Kürbis-Wettbewerb: +150.": "You win the pumpkin contest: +150.", "Strafe fürs Besenparken: −100.": "Fine for broom parking: −100.", "Wer hier vorbeikommt, bekommt 200.": "Whoever passes here gets 200.", "Nur zu Besuch. Wer im Sarg liegt, kommt mit einem Pasch raus oder setzt eine Runde aus.": "Just visiting. Whoever lies in the coffin gets out with a double or misses a turn.", "Hier ist es ruhig. Nichts passiert.": "It’s quiet here. Nothing happens.", "Wer hier landet, muss in den Sarg.": "Whoever lands here goes into the coffin.", "Hier ziehst du eine Mondkarte.": "Here you draw a moon card.", "Hier zahlst du 100 Nebelsteuer.": "Here you pay 100 fog tax.", "{0} würfelt {1} und landet auf {2}.": "{0} rolls {1} and lands on {2}.", "{0} würfelt einen Pasch und kommt aus dem Sarg!": "{0} rolls a double and gets out of the coffin!", "{0} liegt im Sarg und setzt aus.": "{0} lies in the coffin and misses a turn.", "{0} kommt über Start: +200": "{0} passes Start: +200", "{0} zahlt {1} Miete an {2}.": "{0} pays {1} rent to {2}.", "{0} kann {1} für {2} kaufen.": "{0} can buy {1} for {2}.", "{0} hat nicht genug Geld für {1}.": "{0} doesn’t have enough money for {1}.", "Mondkarte: {0}": "Moon card: {0}", "{0} zahlt {1} Nebelsteuer.": "{0} pays {1} fog tax.", "{0} muss in den Sarg!": "{0} has to go into the coffin!", "{0} kauft {1}.": "{0} buys {1}.", "{0} kauft {1} nicht.": "{0} doesn’t buy {1}.", "{0} baut eine Gruft auf {1}.": "{0} builds a crypt on {1}.", "{0} baut einen Grabstein auf {1}.": "{0} builds a gravestone on {1}.", "{0} ist pleite und scheidet aus.": "{0} is broke and out of the game.", "Alle Runden sind gespielt.": "All rounds have been played.", "Am meisten wert: {0} mit {1} (Geld und Orte).": "Worth the most: {0} with {1} (money and places).", "Miete": "Rent", "Ganzes Viertel": "Whole district", "1 Grabstein": "1 gravestone", "2 Grabsteine": "2 gravestones", "3 Grabsteine": "3 gravestones", "Gruft": "Crypt", "Preis: {0}": "Price: {0}", "Gehört:": "Owner:", "Bauen geht, sobald dir das ganze Viertel gehört.": "You can build once you own the whole district.", "Gruft bauen · {0}": "Build crypt · {0}", "Grabstein bauen · {0}": "Build gravestone · {0}", "Runde {0} von {1}": "Round {0} of {1}", "{0} kaufen · {1}": "Buy {0} · {1}", "Nicht kaufen": "Don’t buy", "Tipp einen deiner Orte an, um vor dem Würfeln zu bauen.": "Tap one of your places to build before rolling."}); /* v1098: Mitternacht und Nachtstadt */
 Object.assign(I18N_EN, {"Bist du ein Mädchen oder ein Junge?": "Are you a girl or a boy?", "Hautfarbe": "Skin colour", "Hautfarbe Blass": "Skin colour Pale", "Hautfarbe Normal": "Skin colour Normal", "Hautfarbe Gebräunt": "Skin colour Tanned", "Hautfarbe Dunkelbraun": "Skin colour Dark brown", "Augenfarbe Grau": "Eye colour Grey", "Augenfarbe Blau": "Eye colour Blue", "Augenfarbe Grün": "Eye colour Green", "Augenfarbe Braun": "Eye colour Brown", "Eine Ebene nach oben": "One layer up", "Eine Ebene nach unten": "One layer down", "Das kannst du später nicht mehr ändern.": "You can't change this later.", "Mädchen": "Girl", "Junge": "Boy", "Vorschau der Anmeldung": "Sign-up preview", "Beenden": "End", "Anmeldung ansehen": "View sign-up", "Zeigt die Anmeldung, wie neue Mitglieder sie durchgehen (Konto, Name, Mädchen oder Junge, Avatar, Deine Seite). Es wird kein Konto angelegt.": "Shows the sign-up the way new members go through it (account, name, girl or boy, avatar, your page). No account is created.", "In der Vorschau geht das nicht.": "That doesn't work in the preview.", "Vorschau beendet. Neue Mitglieder kommen jetzt zu „Profil bearbeiten“.": "Preview ended. New members now get to “Edit profile”."}); /* v1151 */
+Object.assign(I18N_EN, {'{0} bearbeiten':'Edit {0}','wird gespeichert …':'saving …','Welcher Begleiter?':'Which companion?','Danach kannst du ihn auf der Begleiter-Seite einfärben und benennen.':'Afterwards you can recolour and name it on the companion page.','Alle Änderungen an {0} verwerfen?':'Discard all changes to {0}?','Änderungen verworfen.':'Changes discarded.','Tippe erst oben auf ✓, damit das Profil übernommen wird.':'Tap ✓ at the top first to apply the profile.','Tippe erst oben auf ✓.':'Tap ✓ at the top first.'}); /* v1169 */
 // I18N_EN_END
 const I18N_SKIP = 'script,style,svg,textarea,code,[contenteditable],[data-raw],.thought,.btx,.mshtx,.mqtx,.nt-q,.phl,.caption,.say,.bubble,.vname,.rsname,.iname,.sname,.pname,.ch-name,.uname,.steck dd,.stxt,.sttx,.mlink,.lpill span,.rules,.nt-tx';
 const I18N_ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
@@ -11021,7 +11081,7 @@ const navSnap = () => ({name:V.name, arg:V.arg, y:window.scrollY, sr:{...SR}, ch
    in sessionStorage (nf-view). navBoot stellt sie VOR dem ersten Zeichnen wieder her (kein kurzer Salon), navLive verbindet den Chat, sobald die
    Datenbank bereit ist, navScroll springt an die alte Stelle, solange man nicht selbst scrollt. */
 const NAVR = {pending:null, touched:false, t:0};
-function navSave(){ if (!S.me || NAVR.pending) return; try { sessionStorage.setItem('nf-view', JSON.stringify({s:navSnap(), h:NAVH.slice(-15), me:S.me, ts:Date.now()})); } catch {} }
+function navSave(){ if (HE || !S.me || NAVR.pending) return; try { sessionStorage.setItem('nf-view', JSON.stringify({s:navSnap(), h:NAVH.slice(-15), me:S.me, ts:Date.now()})); } catch {} }
 function navBoot(){ if (NAV_DEEP || !S.me) return; let x = null; try { x = JSON.parse(sessionStorage.getItem('nf-view') || 'null'); } catch {}
   if (!x?.s || x.me !== S.me || Date.now() - x.ts > 12 * 3600e3) return; const s = x.s;
   NAVH.splice(0, NAVH.length, ...(Array.isArray(x.h) ? x.h : [])); V = {name:s.name || 'home', arg:s.arg ?? null}; Object.assign(SR, s.sr || {});
@@ -11042,7 +11102,7 @@ function snapLoad(){ if (!S.me || !PUB) return; let d = null; try { d = JSON.par
   if (d.fr && !FR.ready) { FR.mine = d.fr.mine || []; FR.inc = d.fr.inc || []; FR.incTs = d.fr.incTs || {}; } }
 // Solange die Verbindung nicht steht oder die echten Daten noch nachkommen (erste 3 s), gilt der gemerkte Stand
 const snapLive = () => social && SNAP.t0 && Date.now() - SNAP.t0 > 3000;
-function snapSave(){ if (!PUB || !S.me || !snapLive()) return; const now = Date.now(); if (now - SNAP.tSave < 4000) { clearTimeout(SNAP.t); SNAP.t = setTimeout(snapSave, 4200); return; } SNAP.tSave = now;
+function snapSave(){ if (HE || !PUB || !S.me || !snapLive()) return; const now = Date.now(); if (now - SNAP.tSave < 4000) { clearTimeout(SNAP.t); SNAP.t = setTimeout(snapSave, 4200); return; } SNAP.tSave = now;
   const nt = notifsLive().slice(0, 60).map(n => ({ts:n.ts, uid:n.uid, kind:n.kind, text:n.text, quote:typeof n.quote === 'string' ? n.quote.slice(0, 160) : '', go:n.go, oid:n.oid, k:n.k, d:n.d, sid:n.sid, ico:n.ico,
     p:n.p ? {id:n.p.id, author:n.p.author, text:String(n.p.text || '').slice(0, 90), ...(n.p.gb ? {gb:n.p.gb} : {})} : undefined}));
   const ch = (CH.raw || []).slice(0, 80).map(c => { const x = {...c}; if (typeof x.pic === 'string' && x.pic.length > 40000) delete x.pic; return x; });
@@ -11078,7 +11138,7 @@ try { history.scrollRestoration = 'manual'; } catch {} /* v749: Zurück stellt d
 addEventListener('popstate', () => { if (NAVH.length) navBack(); });
 // Nach dem Neuladen dort weitermachen, wo man war (Inaya, 2026-10-14): Seite, offener Chat, Reiter, Suche, Scrollstelle
 const LOC_OK = ['home', 'profile', 'friends', 'find', 'browse', 'chats', 'room', 'wardrobe', 'notifs', 'settings', 'design', 'shop', 'visit', 'pet', 'petv'];
-function locSave(){ try { sessionStorage.setItem('nf-loc', JSON.stringify({name:V.name, arg:V.arg, ch:CH.open, chm:CH.mode === 'talks' ? 'talks' : CH.open ? 'chat' : null, chatTab, sr:{q:SR.q, tab:SR.tab}, y:scrollY, me:S.me, ts:Date.now()})); } catch {} }
+function locSave(){ if (HE) return; try { sessionStorage.setItem('nf-loc', JSON.stringify({name:V.name, arg:V.arg, ch:CH.open, chm:CH.mode === 'talks' ? 'talks' : CH.open ? 'chat' : null, chatTab, sr:{q:SR.q, tab:SR.tab}, y:scrollY, me:S.me, ts:Date.now()})); } catch {} }
 addEventListener('pagehide', locSave); document.addEventListener('visibilitychange', () => { if (document.hidden) locSave(); });
 let locDone = false;
 function locRestore(){ if (locDone) return; locDone = true; if (NAV_DEEP || NAVR.booted) return; /* Links aus Mitteilungen/geteilte Profile gehen vor; navBoot hat die Ansicht schon hergestellt */ let l = null; try { l = JSON.parse(sessionStorage.getItem('nf-loc') || 'null'); } catch {} if (!l || !LOC_OK.includes(l.name) || Date.now() - (l.ts || 0) > 12 * 3600000 || l.me !== S.me) return; /* v861: nach Kontowechsel nicht die Seite des anderen Kontos (hing auf „Lädt …“) */
@@ -11108,7 +11168,7 @@ function go(name, arg=null){
 }
 const BAT = `<svg class="hbat" viewBox="-21 -8 42 14" aria-hidden="true"><path fill="currentColor" d="M0-3C1-6 2-7 3-6C3-4 4-3 6-4C10-7 15-7 20-4C17-3 15-1 15 2C13 0 10 0 9 2C7 0 4 1 3 3C2 2 1 2 0 4C-1 2-2 2-3 3C-4 1-7 0-9 2C-10 0-13 0-15 2C-15-1-17-3-20-4C-15-7-10-7-6-4C-4-3-3-4-3-6C-2-7-1-6 0-3Z"/></svg>`;
 const OWNER_BAT = `<svg class="obat" viewBox="-24 -14 48 26" aria-hidden="true"><path d="M-4-9L-2-12L0-9.6L2-12L4-9L3-7H-3Z" fill="#e9e3f4"/><path fill="currentColor" d="M0-3C1-6 2-7 3-6C3-4 4-3 6-4C9-8 14-9 22-6C19-5 18-3 18 0C16-1 15 0 15 2C13 0 11 0 10 3C8 1 5 1 3 4C2 3 1 3 0 6C-1 3-2 3-3 4C-5 1-8 1-10 3C-11 0-13 0-15 2C-15 0-16-1-18 0C-18-3-19-5-22-6C-14-9-9-8-6-4C-4-3-3-4-3-6C-2-7-1-6 0-3Z"/><circle cx="-1.3" cy="-3.6" r=".7" fill="#b48ae0"/><circle cx="1.3" cy="-3.6" r=".7" fill="#b48ae0"/><path d="M13-3L14-5L15-3L17-2L15-1L14 1L13-1L11-2Z" fill="#e9e3f4"/><path d="M-13-3L-14-5L-15-3L-17-2L-15-1L-14 1L-13-1L-11-2Z" fill="#e9e3f4"/></svg>`;
-const isSiteOwner = u => !!u && (u.id === S.me ? amOwner : (u.remote && OWNER === u.id));
+const isSiteOwner = u => !!u && (u.id === S.me ? amOwner && !HE : (u.remote && OWNER === u.id));
 const hmark = u => (isSiteOwner(u) ? `<span class="hmark omark" title="Owner von Noctibat">${BAT}<span class="sr">Owner</span></span>` : u?.helper ? `<span class="hmark" title="${u.helper} von Noctibat">${BAT}<span class="sr">${u.helper}</span></span>` : '') + muMark(u) + (typeof aboOf === 'function' && !isSiteOwner(u) && aboOf(u) ? ABO_MARK : ''); /* v928: Abo-Abzeichen dahinter */
 /* Beiträge (seit v566, Inaya): nur der Nutzername ohne @, antippen öffnet das Profil */
 const ulinkH = id => { const u = S.users[id] || (PROF[id] ? profUser(id) : null), h = u?.handle || NM[id]?.h || ''; return h ? `<span class="uname"><button class="lnk" data-act="profile" data-id="${id}">${esc(h)}</button>${hmark(u || {id, remote:true})}</span>` : ulink(id); };
@@ -11239,6 +11299,8 @@ function mobTop(nNew, ntN){ // Handy: Freunde und Chats oben rechts wie bei Momi
     return `<div class="mtop mtrow">${u.roomOpen && social ? ib('rshare', '', 'Freunde einladen', '<path d="M4 12v7h16v-7"/><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/>', '', rShare) : ''}${ib('rmode', 'edit', 'Zimmer bearbeiten', '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>')}${ib('rmode', 'chat', 'Raumchat', '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>', u.roomOpen ? '<i class="dot" aria-label="offen"></i>' : '', roomMode === 'chat')}</div>`; }
   if (V.name === 'chats' && CH.mode === 'group' && CH.gdraft?.id) return '<div class="mtop">' + MT_OK('g-save') + '</div>';
   if (MH_PAGES[V.name] || chSubPg()) return '<div class="mtop"><span class="mti round" aria-hidden="true" style="visibility:hidden"></span></div>';
+  if (HE && V.name === 'profile') return '<div class="mtop"><span class="mti round" aria-hidden="true" style="visibility:hidden"></span></div>'; /* v1169 */
+  if (V.name === 'profile' && amOwner && HELPERS[V.arg] && !HE) return `<div class="mtop"><button type="button" class="mti round" data-act="he-start" data-id="${esc(V.arg)}" aria-label="${esc(tr('{0} bearbeiten').replace('{0}', S.users[V.arg]?.name || V.arg))}" title="${esc(tr('{0} bearbeiten').replace('{0}', S.users[V.arg]?.name || V.arg))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>`; /* v1169: Stift für die Owner */
   if (V.name === 'profile' && (!V.arg || V.arg === S.me)) return `<div class="mtop">${b('nav', 'settings', MOB_ICONS.gear, 'Einstellungen', newMembers()).replace('class="mti"', 'class="mti round"')}</div>`; /* eigenes Profil: Zahnrad statt Glocke (Inaya) */
   return `<div class="mtop">${b('nav', 'notifs', MOB_ICONS.bell, 'Mitteilungen', ntN + reqs).replace('class="mti"', `class="mti round${V.name === 'notifs' ? ' on' : ''}"`)}</div>`;
 }
@@ -11265,12 +11327,13 @@ const mhRoot = () => !chSubPg() && ['home', 'shopping', 'find'].includes(V.name)
 setTimeout(() => { if (MH.logo) { MH.logo = false; MH.anim = true; if (S.me) softRender(); } }, 9000);
 /* v1021 (Inaya): im eigenen Profil oben mittig das Level (antippen = Level-Fenster mit Fortschritt und täglichen Aufgaben), links neben dem Plus die Coins */
 const mhCoinN = c => { c = +c || 0; return c >= 100000 ? new Intl.NumberFormat(LOC(), {notation:'compact', maximumFractionDigits:1}).format(c) : c.toLocaleString(LOC()); };
-const mhOwnProf = () => V.name === 'profile' && (!V.arg || V.arg === S.me) && !!social;
+const mhOwnProf = () => !HE && V.name === 'profile' && (!V.arg || V.arg === S.me) && !!social;
 function mhLevelHTML(){ const w = WAL.d; if (!w) return ''; const l = Math.max(1, w.l || 1), top = l >= LV_MAX, a = lvT(l), b = top ? a : lvT(l + 1), pct = top ? 100 : Math.max(3, Math.min(100, Math.round((w.x - a) / (b - a) * 100)));
   const td = typeof taskReady === 'function' && (taskReady() || dailyOpen());
   return `<div class="mhead"><button type="button" class="mhcoin mhcap2 mhpc" data-act="mh-coins" aria-label="${esc(tr('Deine Nocti-Coins'))}: ${w.c}"><span class="mhcap"><b data-ncc>${mhCoinN(w.c)}</b></span>${NC_ICO}</button><button type="button" class="mhlv" data-act="lv-open" aria-label="${esc(tr('Level {0}: Fortschritt und tägliche Belohnung').replace('{0}', l))}"${td ? ' data-td="1"' : ''}><span class="mhcap"><i class="mhfill" style="width:${pct}%"></i><small>${top ? 'MAX' : `${Math.max(0, w.x - a)} / ${b - a} XP`}</small></span>${lvEmblem(l)}</button></div>`; } /* v1025 (Inaya: „orientier dich an MSP“): Abzeichen ragt vorn über eine runde Leiste, der Fortschritt füllt die Leiste */ /* v1024 (Inaya): Abzeichen links, rechts „Level N“ und darunter Balken mit XP */
 document.addEventListener('click', e => { if (!e.target.closest?.('[data-act="mh-coins"]')) return; e.preventDefault(); go('settings'); setTimeout(() => { const el = document.querySelector('.coinset') || document.querySelector('.aboset'); if (el) { scrollTo(0, el.getBoundingClientRect().top + scrollY - 76); el.classList.add('refhi'); setTimeout(() => el.classList.remove('refhi'), 1800); } }, 400); });
 function mobHead(){
+  if (HE && !MH_PAGES[V.name]) return `<div class="mhead"><b class="mhtitle">${esc(tr('{0} bearbeiten').replace('{0}', HE.snap.name))}</b></div>`; /* v1169 */
   if (mhOwnProf() && WAL.d && !MH_PAGES[V.name]) return mhLevelHTML();
   if (MH_PAGES[V.name]) return `<div class="mhead"><b class="mhtitle">${MH_PAGES[V.name]}</b></div>`;
   if (V.name === 'chats' && !chSubPg()) return `<div class="mhead"><b class="mhtitle">Chats</b></div>`; /* v779: oben „Chats“ statt Logo (Inaya) */
@@ -11339,7 +11402,7 @@ const MOB_ICONS = {
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 let FABT = -1e9; let roomMode = ''; // '' = nur ansehen, 'edit' = einrichten, 'chat' = Raumchat
-function mobNav(cur, nNew){
+function mobNav(cur, nNew){ if (HE) return heBarHTML(); /* v1169 */
   const it = (k, l, act='nav') => `<button aria-label="${l}" class="mb ${(k === 'more' ? mobMore : cur === k && !mobMore) ? 'on' : ''}" data-act="${k === 'more' ? 'mob-more' : act}" data-v="${k}" ${k === 'more' ? `aria-expanded="${mobMore}"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${MOB_ICONS[RAIL_ICO[k] || k]}</svg><span>${l}</span>${k === 'chats' && nNew ? `<i class="cbadge mbb" aria-label="${esc(tr('{0} ungelesen').replace('{0}', nNew))}">${unrFmt(nNew)}</i>` : ''}</button>`; /* v955: Zahl statt Punkt */
   // „Mehr“ ersetzt durch Minigames (Inaya): alles andere ist oben (Freunde, Chats, Zahnrad für Einstellungen) oder in dieser Leiste
   const ntN = V.name === 'notifs' ? 0 : ntNew() + reqNew();
@@ -11436,7 +11499,7 @@ function friendPanel(nNew){
   </aside>` : ''}`;
 }
 /* Begleiter im Profil (seit v570, Inaya): klein neben dem Avatar, bei der Pose „Sitzen“ (Schneidersitz) auf dem Schoß */
-function petBeside(u){ if (!u || u.helper) return ''; const own = u.id === S.me, p = own ? petMe() : (PROF[u.id]?.pet || u.pet); if (!p?.k || !PET_KINDS[p.k]) return ''; /* seit v579 immer im Profil (Inaya), kein Schalter mehr */
+function petBeside(u){ if (!u || u.helper && !u.pet?.k) return ''; const own = u.id === S.me, p = own ? petMe() : (PROF[u.id]?.pet || u.pet); if (!p?.k || !PET_KINDS[p.k]) return ''; /* seit v579 immer im Profil (Inaya), kein Schalter mehr */
   const pos = u.pose === 'sitzen' ? 'lap' : u.pose === 'liegen' ? 'lie' : 'side', svg = petSVG(p.k, own ? petMood(p) : 'happy', own ? petDecoOf(p) : p.d || {}); /* v647: im Profil ohne Wippen (Inaya) */
   return own ? `<span class="pbes ${pos}" role="button" tabindex="0" data-act="nav" data-v="pet" aria-label="${esc(tr('Zu {0}').replace('{0}', p.n))}">${svg}</span>` : `<span class="pbes ${pos}" role="img" aria-label="${esc(p.n)}">${svg}</span>`; }
 function fullCard(){ // ganzer Avatar unter dem Zirkel, mit eigener Pose
@@ -11449,7 +11512,7 @@ function fullCard(){ // ganzer Avatar unter dem Zirkel, mit eigener Pose
   </div></div>${edit ? '' : petBox(u)}`;
 }
 /* v648: Begleiter im eigenen kleinen Kasten unter dem Avatar, Pfeil darunter (Inaya) */
-function petBox(u){ if (!u || u.helper) return ''; const own = u.id === S.me, p = own ? petMe() : (PROF[u.id]?.pet || u.pet); if (!p?.k || !PET_KINDS[p.k]) return '';
+function petBox(u){ if (!u || u.helper && !u.pet?.k) return ''; const own = u.id === S.me, p = own ? petMe() : (PROF[u.id]?.pet || u.pet); if (!p?.k || !PET_KINDS[p.k]) return '';
   const svg = petSVG(p.k, own ? petMood(p) : 'happy', own ? petDecoOf(p) : p.d || {}), name = `<span class="pbname" data-raw>${esc(p.n)}</span>`;
   return `<div class="card fullav petbox">${pstkZoneHTML('pet', u)}<h2 class="card-h">${own ? esc(tr('Dein Begleiter')) : name}</h2><div class="card-in">${own ? `<button type="button" class="pbfig fullgo" data-act="nav" data-v="pet" aria-label="${esc(tr('Zu {0}').replace('{0}', p.n))}">${svg}</button><div class="fullhints solo"><button type="button" class="proom-hint fullhint" data-act="nav" data-v="pet">${esc(tr('Begleiter'))} →</button></div>` : social && isFriend(u.id) ? `<button type="button" class="pbfig fullgo" data-act="pvv-open" data-id="${esc(u.id)}" aria-label="${esc(tr('Zu {0}').replace('{0}', p.n))}">${svg}</button><div class="fullhints solo"><button type="button" class="proom-hint fullhint" data-act="pvv-open" data-id="${esc(u.id)}">${esc(tr('Begleiter'))} →</button></div>` : `<div class="pbfig">${svg}</div>`}</div></div>`; } /* v852: Freunde öffnen die Besuchs-Seite (petvView) statt der Knöpfe pvHTML */
 function salonEnd(){ // Handy und PC: ganz unten im Salon der eigene Avatar mit kleinem Hinweis (Inaya)
@@ -14589,7 +14652,7 @@ function plinksHTML(u){
 const reqSent = id => !!social && FR.mine.includes(id) && !FR.inc.includes(id);
 /* v683: Beiträge und Freunde, auch bei privaten Profilen; Freunde antippen öffnet die Liste (Inaya) */
 const pstatsHTML = (u, posts, circle) => `<div class="pstats"><button type="button" class="pfrc ppostc" data-act="prof-posts" data-v="${u.helper ? 'news' : 'posts'}"><b>${posts}</b> ${posts === 1 ? 'Beitrag' : 'Beiträge'}</button>${(u.id === S.me && !u.remote) || (u.remote && social) ? `<button type="button" class="pfrc" data-act="fr-list"${u.remote ? ` data-id="${esc(u.id)}"` : ''}><b>${circle}</b> ${circle === 1 ? 'Freund' : 'Freunde'}</button>` : `<span><b>${circle}</b> ${circle === 1 ? 'Freund' : 'Freunde'}</span>`}</div>`;
-const ageShow = u => u.helper ? null : u.remote ? u.age : ageOf(u.birth);
+const ageShow = u => u.helper || HE && u.id === HE.id ? null : u.remote ? u.age : ageOf(u.birth);
 /* v683: Alter antippen zeigt das Geburtsdatum (Inaya) */
 const bdOf = u => { const b = u.remote ? PROF[u.id]?.bd : u.birth; return /^\d{4}-\d{2}-\d{2}$/.test(b || '') ? b : ''; };
 const bdFmt = b => { const [y, m, d] = b.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}); };
@@ -15189,7 +15252,7 @@ function albumHTML(u){
 }
 /* v1018 (Inaya): In Garderobe und Zimmer steht in jedem Reiter eine Kachel „Zum Shop“ (so groß wie die anderen Teile): allein, wenn man dort noch nichts hat, sonst ganz hinten. Führt in Mall bzw. Möbelhaus auf denselben Reiter */
 const SHOPGO_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 7.6h14.8l-1 12.1a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z"/><path d="M8.8 11V6.8a3.2 3.2 0 0 1 6.4 0V11"/><path d="M12 13.2v5M9.5 15.7h5"/></svg>';
-const shopGoTile = (to, c, solo) => `<div class="item shopgo${solo ? ' solo' : ''}"><button type="button" class="thumb shopgob" data-act="shop-go" data-v="${to}" data-c="${esc(c)}">${SHOPGO_ICO}<b>${esc(tr('Zum Shop'))}</b><small>${esc(tr(to === 'mall' ? 'Neues in der Mall holen' : 'Neues im Möbelhaus holen'))}</small></button></div>`;
+const shopGoTile = (to, c, solo) => HE ? '' : `<div class="item shopgo${solo ? ' solo' : ''}"><button type="button" class="thumb shopgob" data-act="shop-go" data-v="${to}" data-c="${esc(c)}">${SHOPGO_ICO}<b>${esc(tr('Zum Shop'))}</b><small>${esc(tr(to === 'mall' ? 'Neues in der Mall holen' : 'Neues im Möbelhaus holen'))}</small></button></div>`;
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="shop-go"]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   TABKEEP = true; if (b.dataset.v === 'mall') { mallCat = b.dataset.c || 'back'; MTRY = null; go('mall'); } else { furnShop = b.dataset.c || 'poster'; go('moebel'); } window.scrollTo(0, 0); }, true);
 function shopView(isShop){
@@ -15422,7 +15485,7 @@ async function profPostsMerge(){ if (!social || !Array.isArray(S.posts)) return 
     if (x.img) p.img = x.img; else if (x.bigimg) { try { const g = await social.db.doc('chats/pimg_' + social.uid + '/m/' + x.id).get(); if (g.exists && g.data().img) p.img = g.data().img; } catch {} if (!p.img) p.bigimg = 1; }
     add.push(p); }
   if (!add.length) return false; S.posts.push(...add); postsFix(); return true; }
-function publishProfile(){ authNameSync();
+function publishProfile(){ if (HE) return; authNameSync();
   if (!social || deleting) return; acctRemember();
   clearTimeout(pubTimer);
   pubTimer = setTimeout(async () => {
@@ -15486,12 +15549,12 @@ function personRow(id){
     : `<button class="btn" data-act="fr-add" data-id="${id}">Hinzufügen</button>`;
   return `<div class="prow"><button type="button" class="pgo" data-act="profile" data-id="${id}" aria-label="Profil von ${esc(u.name)} ansehen"><span class=\"cameo\">${headPic(u)}</span><div class="pinfo"><b>${esc(u.name)}${hmark(u)}</b><span class="muted">@${esc(u.handle)}</span>${isFriend(id) ? '<small class="pstat">Befreundet</small>' : FR.mine.includes(id) ? '<small class="pstat">Angefragt</small>' : ''}</div></button><div class="pbtns">${btn}</div></div>`;
 }
-const ownerBadge = u => (u.id === S.me ? amOwner : (u.remote && OWNER === u.id)) ? `<span class="badge owner">✦ Owner · Gründerin von Noctibat</span>` : '';
+const ownerBadge = u => (u.id === S.me ? amOwner && !HE : (u.remote && OWNER === u.id)) ? `<span class="badge owner">✦ Owner · Gründerin von Noctibat</span>` : '';
 
 /* ---------- Chats ---------- */
 // Namen und Nutzernamen aller Mitglieder live (Inaya, 2026-10-13): wer sich umbenennt, ist sofort überall neu zu sehen, auch bei Leuten, die das Profil schon geladen hatten
 /* Eigener Nutzername über mehrere Geräte: wer zuletzt umbenannt hat (handles/<uid>.ht), gewinnt. Ein älteres Gerät oder eine alte Kontosicherung schreibt den alten Namen nicht mehr zurück (Inaya, 2026-10-17) */
-function handleSync(){ const u = me(), n = NM[social?.uid]; if (!u || !n?.h || !n.ht || n.h === u.handle || n.ht <= (u.handleTs || 0)) return false; u.handle = n.h; u.handleTs = n.ht; save(); setTimeout(() => softRender?.(), 0); return true; }
+function handleSync(){ if (HE) return false; const u = me(), n = NM[social?.uid]; if (!u || !n?.h || !n.ht || n.h === u.handle || n.ht <= (u.handleTs || 0)) return false; u.handle = n.h; u.handleTs = n.ht; save(); setTimeout(() => softRender?.(), 0); return true; }
 const NM = {}; let nmT = null;
 function nmWatch(){ social.db.collection('handles').onSnapshot(q => { let ch = false;
   q.docChanges().forEach(c => { const id = c.doc.id, d = c.doc.data() || {}; if (c.type === 'removed') { delete NM[id]; return; } const o = NM[id]; NM[id] = {h:d.h || '', n:d.n || '', v:d.v || '', vt:+d.vt || 0, ht:+d.ht || 0, av:d.av || '', at:+d.at || 0, ab:+d.ab || 0, ap:d.ap === 'premium' || d.ap === 'plus' ? d.ap : '', mq:+d.mq || 0, mo:+d.mo || 0, mr:d.mr && +d.mr.ts ? {ts:+d.mr.ts, t:String(d.mr.t || '').slice(0, 120), id:String(d.mr.id || '').slice(0, 20), k:d.mr.k === 's' ? 's' : 'a'} : null}; if ((o?.mr?.ts || 0) !== (NM[id].mr?.ts || 0)) ch = true; if (amOwner && (o?.mq || 0) !== NM[id].mq) ch = true; if ((o?.mo || 0) !== NM[id].mo) { ch = true; if (amOwner && NM[id].mo && MUS.v[id] && NM[id].mo > (MUS.v[id].ts || 0)) setTimeout(() => muDecide(id, null), 500); }
@@ -20013,7 +20076,7 @@ function ncSeen(id){ if (!NCNEW.has(id)) return; NCNEW.delete(id); const u = me(
 const surfFid = (kind, key) => FURN_IDS.find(k => FURN[k].surf === kind && FURN[k].key === key);
 function ncNewTabs(){ const E = ITEMS.filter(i => NCNEW.has(i.id)); return E.length ? evTabHas(E) : null; }
 function ncNewFurnTab(t){ for (const id of NCNEW) { if (!id.startsWith('m:')) continue; const f = FURN[id.slice(2)]; if (f && (t === 'alle' ? !f.surf : ftab(id.slice(2)) === t)) return true; } return false; }
-function ncNewPop(){ const w = V.name === 'wardrobe' || V.name === 'shop' ? 'w' : V.name === 'room' ? 'r' : ''; if (!w || !NCNEW.size || document.getElementById('ncnewpop')) return; const u = me(), pop = new Set(u.invPop || []);
+function ncNewPop(){ if (HE) return; const w = V.name === 'wardrobe' || V.name === 'shop' ? 'w' : V.name === 'room' ? 'r' : ''; if (!w || !NCNEW.size || document.getElementById('ncnewpop')) return; const u = me(), pop = new Set(u.invPop || []);
   const ids = [...NCNEW].filter(id => !pop.has(id) && (w === 'r') === id.startsWith('m:') && (w === 'r' ? FURN[id.slice(2)] : ITEMS.find(i => i.id === id))); if (!ids.length) return;
   u.invPop = [...pop, ...ids]; save();
   const th = id => { if (w === 'r') { const k = id.slice(2), f = FURN[k]; return `<span class="ncnpt">${f.surf ? surfPrev(f.key, f.surf) : furnPic(k)}</span>`; } const i = ITEMS.find(x => x.id === id); return `<span class="ncnpt">${avatar(previewOutfit(ncBare(), i), thumbView(i), '', true)}</span>`; };
@@ -20022,7 +20085,7 @@ function ncNewPop(){ const w = V.name === 'wardrobe' || V.name === 'shop' ? 'w' 
 const ncPaid = i => !!(i && (i.nc || i.lv || i.abo)); /* v930: abo = nur über das Abo */
 const ncPrem = ncPaid;
 /* Besitz: Basics immer; vor der Übernahme (oder solange die neuen Regeln fehlen) gilt alles Bisherige wie früher */
-const ncOwns = id => { const i = ncItem(id); if (!ncPaid(i)) return true; const w = WAL.d; if (w?.inv?.[id]) return true; if (i.sv && me()?.av2Own?.[i.cat] === i.sv) return true; /* v1156: vorher gewählte Haut-/Augenfarbe */ if (i.abo && amOwner) return true; /* v933: die Owner hat alle Abo-Sachen */ if (i.cat === 'face' && w?.inv && Object.keys(MK_OLD).some(k => MK_OLD[k] === id && w.inv[k])) return true; { const G = i.cat === 'eyeform' ? EYE_GONE : i.cat === 'lips' ? {...LIP_GONE, ...LIP_GONE2} : null; if (G && w?.inv && Object.keys(G).some(k => G[k] === id && w.inv[k])) return true; } if (id === 'p_augenbraue' && w?.inv?.p_braue) return true; /* v767: Ring-Augenbraue gekauft = Kugel-Version besitzen */ /* v755: altes Auge/alter Mund gekauft = ähnliches neues besitzen */ /* v742: altes Make-up gekauft = neues besitzen */ if (i.cat === 'back' && w?.inv && Object.keys(HAIR_GONE).some(k => HAIR_GONE[k] === id && w.inv[k])) return true; /* v745: gelöschte Frisur gekauft = ähnliche besitzen */ if (i.cat === 'front' && w?.inv && Object.keys(HPONY).some(h => HPONY[h] === id && w.inv[h])) return true; /* v740: wer die Frisur hat, hat auch ihren Pony */ if (i.lv) return !!w && w.l >= i.lv; if (!w || !w.kp) return !i.ex; return false; };
+const ncOwns = id => { if (HE) return true; const i = ncItem(id); if (!ncPaid(i)) return true; const w = WAL.d; if (w?.inv?.[id]) return true; if (i.sv && me()?.av2Own?.[i.cat] === i.sv) return true; /* v1156: vorher gewählte Haut-/Augenfarbe */ if (i.abo && amOwner) return true; /* v933: die Owner hat alle Abo-Sachen */ if (i.cat === 'face' && w?.inv && Object.keys(MK_OLD).some(k => MK_OLD[k] === id && w.inv[k])) return true; { const G = i.cat === 'eyeform' ? EYE_GONE : i.cat === 'lips' ? {...LIP_GONE, ...LIP_GONE2} : null; if (G && w?.inv && Object.keys(G).some(k => G[k] === id && w.inv[k])) return true; } if (id === 'p_augenbraue' && w?.inv?.p_braue) return true; /* v767: Ring-Augenbraue gekauft = Kugel-Version besitzen */ /* v755: altes Auge/alter Mund gekauft = ähnliches neues besitzen */ /* v742: altes Make-up gekauft = neues besitzen */ if (i.cat === 'back' && w?.inv && Object.keys(HAIR_GONE).some(k => HAIR_GONE[k] === id && w.inv[k])) return true; /* v745: gelöschte Frisur gekauft = ähnliche besitzen */ if (i.cat === 'front' && w?.inv && Object.keys(HPONY).some(h => HPONY[h] === id && w.inv[h])) return true; /* v740: wer die Frisur hat, hat auch ihren Pony */ if (i.lv) return !!w && w.l >= i.lv; if (!w || !w.kp) return !i.ex; return false; };
 const ncName = id => { const i = ncItem(id); return i ? String(i.name).replace(/­/g, '') : id; };
 const NC_ICO = `<svg class="ncico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#77746f"/><circle cx="12" cy="12" r="9.3" fill="#ecebe7" stroke="#4a4845" stroke-width=".8"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#9a9792" stroke-width=".5"/><circle cx="9" cy="8.4" r="2.4" fill="#ffffff" opacity=".7"/><g transform="translate(12 12.6) scale(.42)"><path d="${NC_BATP}" fill="#111112"/></g></svg>`; /* Nocti-Coin silbern im Schwarz-Weiß der Seite (Inaya, 2026-10-16) */
 const NC_GIFT = '<svg class="ncgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3zM12 7v13"/><path d="M12 7c-2-4-6-4-6-1.5S10 7 12 7zM12 7c2-4 6-4 6-1.5S14 7 12 7z"/></svg>';
@@ -20031,7 +20094,7 @@ const NC_LOCK = '<svg class="ncgi" viewBox="0 0 24 24" aria-hidden="true"><rect 
 const WAL = {d:null, err:'', unsub:null, q:Promise.resolve(), creating:false, claiming:false, keepTry:0};
 let NCPOST = null, mallCat = 'back', furnShop = 'poster', MTRY = null, MSEL = null, NCGIFT = null, NCPRICE = null;
 const NCCART = new Map(); /* Einkaufstasche: id -> Preis (nur im Browser, bis gekauft) */
-function walStart(){ sv2Start(); if (!social || WAL.unsub) return; const ref = social.db.doc('wallet/' + social.uid);
+function walStart(){ sv2Start(); hovWatch(); /* v1169 */ if (!social || WAL.unsub) return; const ref = social.db.doc('wallet/' + social.uid);
   WAL.unsub = ref.onSnapshot(d => { if (!d.exists) { if (!d.metadata.fromCache) walCreate(); return; } const o = WAL.d; WAL.d = d.data(); WAL.err = ''; ncNewSync(); ncDropRetry();
       if (WAL.d.op?.t === 'grant' && (WAL.d.op.why === 'rfd761' || WAL.d.op.why === 'rfd764' || WAL.d.op.why === 'rfd1101' || WAL.d.op.why === 'rfdv2')) { const k = 'nf-' + WAL.d.op.why + ':' + social.uid; let seen = false; try { seen = !!localStorage.getItem(k); localStorage.setItem(k, '1'); } catch {} if (!seen) (WAL.d.op.why === 'rfdv2' ? toastNow : toast)(tr(WAL.d.op.why === 'rfdv2' ? 'Deine alten Sachen sind raus, alles ist jetzt neu. Du hast {0} Nocti-Coins dafür zurückbekommen.' : WAL.d.op.why === 'rfd1101' ? 'Du hast {0} Nocti-Coins für die entfernten Koteletten zurückbekommen.' : WAL.d.op.why === 'rfd764' ? 'Du hast {0} Nocti-Coins für entfernte Piercings zurückbekommen.' : 'Du hast {0} Nocti-Coins für entfernte Halloween-Teile zurückbekommen.').replace('{0}', WAL.d.op.n)); }
       if (WAL.d.op?.t === 'coinbuy' && o && o.c !== WAL.d.c) toastNow(tr('+{0} Nocti-Coins sind da. Danke!').replace('{0}', (+WAL.d.op.n || 0).toLocaleString(LOC()))); /* v1018 */
@@ -20711,7 +20774,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ac
 function ncPaint(){ if (['shopping', 'mall', 'moebel', 'profile', 'wardrobe', 'room', 'games'].includes(V.name)) softRender();
   document.querySelectorAll('[data-ncc]').forEach(el => { el.textContent = WAL.d ? WAL.d.c : '–'; }); }
 /* Eine Änderung am Wallet: build(w, t) liefert {upd, also} oder null; läuft nacheinander, mit Zeitlimit */
-function walTx(build){ const run = async () => { if (!social || !WAL.d) return {err:'nowal'}; const ref = social.db.doc('wallet/' + social.uid);
+function walTx(build){ if (HE) return Promise.resolve({err:'he'}); const run = async () => { if (!social || !WAL.d) return {err:'nowal'}; const ref = social.db.doc('wallet/' + social.uid);
     let lvch = false, mm = false;
     try { return await Promise.race([social.db.runTransaction(async t => { const s = await t.get(ref); if (!s.exists) throw {code:'nowal'}; const w = s.data(), b = await build(w, t); if (!b) return {skip:true};
         lvch = b.upd.l != null && b.upd.l !== w.l; mm = b.upd.op?.m === 2; t.update(ref, b.upd); if (b.also) b.also(t, w); return {ok:true, w, upd:b.upd}; }), new Promise((_, no) => setTimeout(() => no({code:'timeout'}), 20000))]); }
@@ -20721,7 +20784,7 @@ const ncGain = (w, xp, coins) => { const x = (w.x || 0) + xp, l = lvOf(x); retur
 const xdOf = (w, d) => w.xd && w.xd.d === d ? w.xd : {d, n:{}, r:{}};
 function xpCan(w, k, ref, rk){ const o = xdOf(w, ncDay()); if ((o.n[k] || 0) >= XPCAP[k]) return false; if (k === 'f') return !w.fx?.[ref]; if (k === 'j' || k === 'k' || k === 'b') return !w.gx?.[k + ref]; return !o.r[rk]; }
 /* XP (bei Minigames auch Coins) für eine echte Aktivität. ref = Beitrag, Person, Gruppe oder Spiel, d = Kommentar- bzw. Nachrichten-ID */
-async function xpGain(k, ref, d){ { const t = {l:'lk', c:'cm', p:'po'}[k]; if (t) taskHit(t); } /* v754: tägliche Aufgaben */ if (!social || !WAL.d || !ref || !XPV[k]) return null; ref = String(ref).slice(0, 150); const rk = k === 'f' || k === 'j' || k === 'k' || k === 'b' ? '' : k + ':' + (k === 'm' ? d : ref);
+async function xpGain(k, ref, d){ if (HE) return null; { const t = {l:'lk', c:'cm', p:'po'}[k]; if (t) taskHit(t); } /* v754: tägliche Aufgaben */ if (!social || !WAL.d || !ref || !XPV[k]) return null; ref = String(ref).slice(0, 150); const rk = k === 'f' || k === 'j' || k === 'k' || k === 'b' ? '' : k + ':' + (k === 'm' ? d : ref);
   if (!xpCan(WAL.d, k, ref, rk)) return {skip:true};
   let m = aboM(); const go = () => walTx(w => { if (!xpCan(w, k, ref, rk)) return null; const day = ncDay(), o = xdOf(w, day);
     const upd = {...ncGain(w, XPV[k] * m, (XPC[k] || 0) * (k === 'g' ? m : 1)), xd:{d:day, n:{...o.n, [k]:(o.n[k] || 0) + 1}, r:rk ? {...o.r, [rk]:true} : {...o.r}}, op:{t:'xp', k, ref, ...(d ? {d:String(d)} : {}), ...(m > 1 ? {m} : {})}}; /* v928: mit Abo doppelte XP (Coins nur bei Spielen) */
@@ -20778,7 +20841,7 @@ const NCLV = {};
 function ncLevelOf(id){ if (!social || !id) return 0; if (id === S.me || id === social.uid) return WAL.d?.l || 0; const c = NCLV[id];
   if (!c || (Date.now() - c.t > 600000 && !c.busy)) { NCLV[id] = {l:c?.l || 0, t:Date.now(), busy:true}; social.db.doc('wallet/' + id).get().then(d => { NCLV[id] = {l:d.exists ? d.data().l || 1 : 0, t:Date.now()}; const L = Math.max(1, NCLV[id].l || 1); document.querySelectorAll(`[data-plv="${CSS.escape(id)}"]`).forEach(x => { x.innerHTML = lvEmblem(L); x.setAttribute('aria-label', 'Level ' + L); }); }).catch(() => { NCLV[id] = {l:0, t:Date.now()}; }); }
   return NCLV[id].l; }
-const ncLvHTML = u => { if (!social || !u?.id || u.helper) return ''; const id = u.id === S.me ? S.me : u.id, l = Math.max(1, ncLevelOf(id) || 1); /* jede Person startet bei Level 1 */
+const ncLvHTML = u => { if (!social || !u?.id || u.helper || HE && u.id === HE.id) return ''; const id = u.id === S.me ? S.me : u.id, l = Math.max(1, ncLevelOf(id) || 1); /* jede Person startet bei Level 1 */
   return u.id === S.me && !u.remote ? `<button type="button" class="plvw plvb" data-act="lv-open" data-plv="${esc(id)}" aria-label="Level ${l}: Fortschritt und tägliche Belohnung"${typeof taskReady === 'function' && WAL.d && (taskReady() || dailyOpen()) ? ' data-td="1"' : ''}>${lvEmblem(l)}</button>` : `<span class="plvw" data-plv="${esc(id)}" role="img" aria-label="Level ${l}">${lvEmblem(l)}</span>`; };
 /* Eigenes Level antippen: Fortschritt bis zum nächsten Level und die tägliche Belohnung (Inaya, 2026-10-16) */
 const ncLeft = () => { const ms = Math.max(60000, ncNext() - srvNow()), h = Math.floor(ms / 3600000), m = Math.ceil(ms % 3600000 / 60000); return h ? `${h} Std. ${m} Min.` : `${m} Min.`; };
@@ -23783,7 +23846,7 @@ const petPubOf = p => p?.k ? {k:p.k, n:p.n, lv:p.lv, d:{hat:p.d?.hat || '', neck
 /* seit v569: Die Wahl steht zusätzlich auf dem Gerät und in data/users/<uid>/nf-pet. Vorher kam nach dem Neuladen wieder die Auswahl,
    wenn die Kontosicherung den Begleiter noch nicht hatte und die neuen Regeln (pets/<uid>) noch nicht eingespielt waren. */
 const petLSK = () => 'nf-pet:' + (S.me || '');
-function petKeep(p, srv){ if (!p?.k) return; try { localStorage.setItem(petLSK(), JSON.stringify(p)); } catch {} if (srv && social) social.db.doc(`data/users/${social.uid}/nf-pet`).set({p, ts:Date.now()}).catch(() => {}); }
+function petKeep(p, srv){ if (HE || !p?.k) return; try { localStorage.setItem(petLSK(), JSON.stringify(p)); } catch {} if (srv && social) social.db.doc(`data/users/${social.uid}/nf-pet`).set({p, ts:Date.now()}).catch(() => {}); }
 function petRestore(){ const u = me(); if (!u || u.pet?.k) return; try { const x = JSON.parse(localStorage.getItem(petLSK()) || 'null'); if (x?.k && PET_KINDS[x.k]) { u.pet = x; save(); } } catch {} }
 function petSave(pub){ clearTimeout(PETS.saveT); PETS.saveT = setTimeout(() => { save(); petKeep(petMe(), pub); if (pub) publishProfile(); }, 900); }
 function petXP(n){ const p = petMe(); if (!p || n <= 0) return 0; const day = ncDay(); if (p.dx?.d !== day) p.dx = {d:day, x:0};
@@ -23798,7 +23861,7 @@ function petLvUp(p){ const news = Object.entries(PET_DECO).flatMap(([s, o]) => O
   setTimeout(async () => { if (!WAL.d || p.lv < 2) return; const before = {...WAL.d}, r = await xpGain('b', String(p.lv)); if (r?.ok) ncBar(r.w || before, {...(r.w || before), ...r.upd}, XPC.b, XPV.b); }, 4500); }
 
 /* Server: gewählte Art (für die Gruppen-Regeln), Owner legt die drei Gruppen an, man tritt der eigenen bei */
-async function petChk(){ if (!social || PETS.chk || PETS.busy) return; PETS.busy = true; const u = me();
+async function petChk(){ if (HE || !social || PETS.chk || PETS.busy) return; PETS.busy = true; const u = me();
   try { const d = await social.db.doc(`data/users/${social.uid}/nf-pet`).get(); const x = d.exists ? d.data().p : null; if (x?.k && PET_KINDS[x.k] && !(u.pet?.re >= 2 && !(x.re >= 2)) && (!u.pet?.k || (x.lv || 0) > (u.pet.lv || 0) || ((x.lv || 0) === (u.pet.lv || 0) && (x.xp || 0) > (u.pet.xp || 0)))) { u.pet = x; save(); } } catch {}
   petRe(); try { const d = await social.db.doc('pets/' + social.uid).get(), D = d.exists ? d.data() : {}, k = D.k || '';
     if (PET_KINDS[k] && D.re >= 2) { if (u.pet?.k !== k) { u.pet = {...(u.pet || petNew(k)), ...(u.pet ? {} : {lv:u.petOld?.lv || 1, xp:u.petOld?.xp || 0}), k}; delete u.petOld; save(); } PETS.chk = 'ok'; }
@@ -23810,7 +23873,7 @@ async function petChk(){ if (!social || PETS.chk || PETS.busy) return; PETS.busy
 async function petSrvSave(){ const p = petMe(); if (!social || !p) return false;
   try { await social.db.doc('pets/' + social.uid).set({k:p.k, ts:p.ts || Date.now(), re:2}); PETS.chk = 'ok'; return true; }
   catch { try { const d = await social.db.doc('pets/' + social.uid).get(); const k = d.exists ? d.data().k : ''; if (PET_KINDS[k] && k !== p.k && d.data().re >= 2) { me().pet = petNew(k, p.n); save(); render(); } } catch {} return false; } }
-async function petGroups(){ if (!social || PETS.joined) return; const p = petMe(); PETS.joined = true;
+async function petGroups(){ if (HE || !social || PETS.joined) return; const p = petMe(); PETS.joined = true;
   /* v632: Begleiter-Gruppen sind raus (Inaya). Nur noch pets/<uid> sichern. */
   if (p) try { const pr = social.db.doc('pets/' + social.uid); if (p.re >= 2 && !(await pr.get()).exists) await pr.set({k:p.k, ts:Date.now(), re:2}); } catch {}
   return;
@@ -23831,7 +23894,7 @@ async function petGroupOpen(){ const p = petMe(); if (!p || !social) return; con
 function petRe(){ const u = me(); if (!u || u.helper) return; if (u.pet?.k && !(u.pet.re >= 2)) { let x = null; try { x = JSON.parse(localStorage.getItem(petLSK()) || 'null'); } catch {}
     if (x?.re >= 2 && PET_KINDS[x.k]) u.pet = x; else { u.petOld = u.pet; delete u.pet; PETS.chk = ''; try { localStorage.removeItem(petLSK()); } catch {} } save(); }
   if (u.pet?.re >= 2 && u.petOld) { delete u.petOld; save(); } }
-function petNeedPick(){ petRestore(); petRe(); const u = me(); if (u?.petOld && !u.pet?.k && !u.helper) { if (social) { petChk(); return PETS.chk === 'ok' && !PETS.busy; } return !!(cloud?.loaded); } if (!u || u.helper || u.pet?.k) return false; if (u.introPet) { if (social) petChk(); return true; } /* direkt nach der Einführung, ohne Umweg übers Profil */ if (cloud && !cloud.loaded) return false;
+function petNeedPick(){ if (HE) return false; petRestore(); petRe(); const u = me(); if (u?.petOld && !u.pet?.k && !u.helper) { if (social) { petChk(); return PETS.chk === 'ok' && !PETS.busy; } return !!(cloud?.loaded); } if (!u || u.helper || u.pet?.k) return false; if (u.introPet) { if (social) petChk(); return true; } /* direkt nach der Einführung, ohne Umweg übers Profil */ if (cloud && !cloud.loaded) return false;
   if (social) { petChk(); return PETS.chk === 'none' || PETS.chk === 'err'; } return !PUB; }
 
 /* ---------- Auswahl wie bei Pokémon, danach epische Animation und Name ---------- */
@@ -25293,7 +25356,7 @@ document.addEventListener('submit', async e => {
     me().name = n; setOpen = null; save(); render(); toast('Name gespeichert');
   } else if (t === 'design') {
     const toAbout = () => { if (isMob()) { designTab = 'about'; const d = document.querySelector('.design'); if (d) d.dataset.tab = 'about'; } };
-    const u = me(), nh = normHandle(val('e-handle'));
+    const u = me(), nh = HE ? u.handle : normHandle(val('e-handle')); /* v1169: Nutzername von Andy/Juliet bleibt */
     if (nh !== u.handle) {
       const err = document.getElementById('e-handle-err'), bad = handleProblem(nh) || (await handleTaken(nh) ? '@' + nh + ' ist bereits vergeben.' : '');
       if (bad) { toAbout(); err.textContent = bad; err.hidden = false; err.scrollIntoView({block:'center'}); return; }
