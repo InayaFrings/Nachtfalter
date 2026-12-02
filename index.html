@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='7827f0d6d5e4';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='f4bc02c6767a';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8358,18 +8358,21 @@ const AV2_VIEWS = {
     navel:'320 590 120 120', pet:'440 1240 400 400', hand:'90 810 220 220', arms:'100 600 560 440', belt:'280 610 200 200', top:'130 370 500 540', dress:'110 370 540 780',
     bottom:'130 660 500 810', legs:'110 800 540 820', shoes:'200 1280 360 340'},
 };
-const SV2 = {d:{}, url:{}, busy:{}, fail:{}, med:{}, ready:false, unsub:null, t:0};
+const SV2 = {d:{}, url:{}, last:{}, busy:{}, fail:{}, med:{}, ready:false, unsub:null, t:0};
 /* Ebene eines freigegebenen Teils (shopv2/<pid>/c/<i>, Data-URL in Stücken): erst vom Gerät (Firestore-Zwischenspeicher), dann vom Server; danach als Blob-URL */
-async function sv2Load(pid){ const key = pid + '@' + (SV2.d[pid]?.ts || 0); if (SV2.url[key] || SV2.busy[pid] || !social || (SV2.fail[pid] && Date.now() - SV2.fail[pid] < 60000)) return; SV2.busy[pid] = true;
-  try { const ref = social.db.collection('shopv2').doc(pid), n = +(SV2.d[pid]?.n || 0), lk = 'nf-sv2t:' + pid; let q = null, same = false;
-    try { same = localStorage.getItem(lk) === key; } catch {} /* neu veröffentlicht (anderes ts) = vom Server holen */
-    if (same) try { q = await ref.collection('c').get({source:'cache'}); } catch {}
-    if (!q || !n || q.size < n) q = await ref.collection('c').get();
-    const parts = q.docs.slice().sort((a, b) => +a.id - +b.id).map(d => d.data().d || ''), s = parts.join('');
-    if (!s.startsWith('data:image/')) throw new Error('leer');
-    const m = /^data:(image\/[a-z]+);base64,/.exec(s), bin = atob(s.slice(m[0].length)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
-    SV2.url[key] = URL.createObjectURL(new Blob([a], {type:m[1]})); try { localStorage.setItem(lk, key); } catch {} if (pid[0] !== '_') sv2Med(pid, SV2.url[key]); av2Soon(); }
-  catch (e) { SV2.fail[pid] = Date.now(); console.warn('shopv2', pid, e?.code || e?.message); }
+/* v1168 (Inaya: neu umgefärbte Haare zeigten noch das alte Bild): Eine neue Veröffentlichung (anderes ts) kommt nur noch vom Server (source:'server' mit Zeitlimit).
+   Vorher lieferte get() ohne Verbindung still den alten Stand aus dem Zwischenspeicher, und der wurde als neue Fassung gemerkt. Bis die neue da ist, zeigt sv2Url die letzte bekannte (SV2.last). */
+async function sv2Load(pid){ const key = pid + '@' + (SV2.d[pid]?.ts || 0); if (SV2.url[key] || SV2.busy[pid] || !social || (SV2.fail[pid] && Date.now() - SV2.fail[pid] < 20000)) return; SV2.busy[pid] = true;
+  const blob = q => { const parts = q.docs.slice().sort((a, b) => +a.id - +b.id).map(d => d.data().d || ''), s = parts.join(''); if (!s.startsWith('data:image/')) throw new Error('leer');
+    const m = /^data:(image\/[a-z]+);base64,/.exec(s), bin = atob(s.slice(m[0].length)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); return URL.createObjectURL(new Blob([a], {type:m[1]})); };
+  const ref = social.db.collection('shopv2').doc(pid), n = +(SV2.d[pid]?.n || 0), lk = 'nf-sv2t2:' + pid; let same = false;
+  try { same = localStorage.getItem(lk) === key; } catch {}
+  try { let q = null; if (same) try { q = await ref.collection('c').get({source:'cache'}); } catch {}
+    if (!q || !n || q.size < n) { q = await srvTo(ref.collection('c').get({source:'server'}), 15000); if (n && q.size < n) throw new Error('unvollständig'); }
+    SV2.url[key] = SV2.last[pid] = blob(q); try { localStorage.setItem(lk, key); } catch {} delete SV2.fail[pid]; if (pid[0] !== '_') sv2Med(pid, SV2.url[key]); av2Soon(); }
+  catch (e) { SV2.fail[pid] = Date.now(); console.warn('shopv2', pid, e?.code || e?.message);
+    if (!SV2.last[pid]) try { const c = await ref.collection('c').get({source:'cache'}); if (c.size) { SV2.last[pid] = blob(c); av2Soon(); } } catch {} /* ohne Netz: vorerst der Gerätestand, nicht als neue Fassung gemerkt */
+    setTimeout(() => { if (!SV2.url[pid + '@' + (SV2.d[pid]?.ts || 0)]) av2Soon(); }, 21000); }
   SV2.busy[pid] = false; }
 /* mittlere Helligkeit der deckenden Pixel (für das Umfärben), auf kleinem Bild gemessen */
 /* v1163 (Inaya: „Piercings in den Vorschaubildern immer zu erkennen“): Lage jeder Studio-Ebene (Kasten um alles Sichtbare, Figur-Koordinaten), gemerkt je Veröffentlichung */
@@ -8385,7 +8388,7 @@ function sv2Med(pid, url){ const im = new Image(); im.onload = () => { try { sv2
   const d = x.getImageData(0, 0, 96, 200).data, L = []; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 128) L.push((.299 * d[k] + .587 * d[k + 1] + .114 * d[k + 2]) / 255);
   if (L.length) { L.sort((a, b) => a - b); SV2.med[pid] = L[L.length >> 1]; av2Soon(); } } catch {} }; im.src = url; }
 let AV2T = 0; function av2Soon(){ clearTimeout(AV2T); AV2T = setTimeout(() => { if (typeof softRender === 'function') softRender(); }, 60); }
-const sv2Url = pid => { const u = SV2.url[pid + '@' + (SV2.d[pid]?.ts || 0)]; if (u) return u; sv2Load(pid); return ''; }; /* je Veröffentlichung (ts) eigene Ebene, damit Neu-Veröffentlichtes sofort bei allen ankommt */
+const sv2Url = pid => { const u = SV2.url[pid + '@' + (SV2.d[pid]?.ts || 0)]; if (u) return u; sv2Load(pid); return SV2.last[pid] || ''; }; /* je Veröffentlichung (ts) eigene Ebene, damit Neu-Veröffentlichtes sofort bei allen ankommt */
 /* Ebenen eines Outfits: welche Teile getragen werden, je Figur das passende Studio-Teil (Frau/Mann über paar), Reihenfolge z aus dem Studio */
 function av2Layers(o, g){ const L = [], add = id => { const i = item(id); if (!i || !i.v2) return; const pid = i.v2[g]; if (pid) L.push([i.kz || 50, pid, id]); };
   for (const k of ['eyeform', 'brows', 'lips', 'face', 'beard', 'top', 'dress', 'bottom', 'jacket', 'shoes', 'back', 'front']) if (typeof o[k] === 'string') add(o[k]);
@@ -19985,7 +19988,11 @@ function sv2Start(){ if (!AV2 || !social || SV2.unsub) return;
   SV2.unsub = social.db.collection('shopv2').onSnapshot(q => { const docs = {};
     q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null}; });
     try { localStorage.setItem('nf-sv2', JSON.stringify(docs)); } catch {}
-    if (q.metadata.fromCache && !q.size) return; sv2Apply(docs, !q.metadata.fromCache); }, e => console.warn('shopv2', e?.code)); }
+    if (q.metadata.fromCache && !q.size) return; sv2Apply(docs, !q.metadata.fromCache); }, e => console.warn('shopv2', e?.code));
+  /* v1168: kommt die Liste nach 8 s immer noch nur vom Gerät (iPhone: Verbindung hängt), einmal den Server fragen, sonst bleiben neue Veröffentlichungen unsichtbar */
+  setTimeout(async () => { if (SV2.ready) return; try { const q = await srvGet(social.db.collection('shopv2'), 12000); if (SV2.ready || q.metadata?.fromCache) return; const docs = {};
+    q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null}; });
+    try { localStorage.setItem('nf-sv2', JSON.stringify(docs)); } catch {} sv2Apply(docs, true); } catch {} }, 8000); }
 if (AV2) try { const c = JSON.parse(localStorage.getItem('nf-sv2') || 'null'); if (c) sv2Apply(c, false); } catch {}
 const ncItem = id => { id = String(id || ''); if (id.startsWith('m:')) { const k = id.slice(2); return FURN[k] ? {...FURN[k], id, k, furn:1} : null; } return item(id) || null; };
 const ncF = k => 'm:' + k;
