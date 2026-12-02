@@ -14,7 +14,7 @@ const HAARFARBEN = {
  schwarz: {n: 'Schwarz', p: ['#09080b', '#1f1d24', '#4a4756', '#8e8aa0']},
  platinblond: {n: 'Platinblond', p: ['#8d8779', '#cdc6b4', '#ece7da', '#fffdf7']},
  dunkelblond: {n: 'Dunkelblond', p: ['#3c2a12', '#7a5a30', '#b38f5c', '#e0c592']},
- braun: {n: 'Braun', p: ['#1e1008', '#4a2c17', '#7f5434', '#b98d64']},
+ braun: {n: 'Braun', p: ['#110904', '#2b170b', '#4d2f1b', '#76543a']},   /* seit 02.12.2026 dunkler (Inaya), wie die braunen Haare im Shop */
  hellbraun: {n: 'Hellbraun', p: ['#3a2212', '#7a5232', '#b0835a', '#dcb88e']},
  rot: {n: 'Rot', p: ['#2a0806', '#6e1a12', '#b2382a', '#e88a6a']},
  weiss: {n: 'Weiß', p: ['#8a8a8e', '#c9c9cd', '#ececef', '#ffffff']},
