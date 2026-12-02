@@ -76,11 +76,12 @@ async function draw() {
  if (kat.frei) {                                                    /* Avatar-/Begleiter-Design: keine Grundfigur darunter, Karomuster = durchsichtig */
   const z = zoneFor(ST.g, ST.k, ST.sub), f = kat.frei; cx.clearRect(0, 0, FIG.W, FIG.H); cx.fillStyle = BGW === 'w' ? '#f2f0f4' : BGW === 'd' ? '#141218' : karo(); cx.fillRect(f.x, f.y, f.w, f.h);
   if (kat.pet && !ST.roh && !ST.figAus) { cx.globalAlpha = .92; petMalen(cx, ST.sub); cx.globalAlpha = 1; }   /* Begleiter darunter (Auge-Knopf blendet ihn aus) */
+  if (ST.k === 'objekt' && !ST.roh && !ST.figAus && ST.fig[ST.g]) { cx.globalAlpha = .35; cx.drawImage(ST.fig[ST.g], 0, 0); cx.globalAlpha = 1; } else if (ST.k === 'objekt' && !ST.fig[ST.g]) figur(ST.g).then(() => draw());   /* Objekt: Avatar blass als Größen-Vorlage (Auge-Knopf blendet ihn aus) */   /* Begleiter darunter (Auge-Knopf blendet ihn aus) */
   if (ST.roh) cx.drawImage(ST.roh, 0, 0, FIG.W, FIG.H);
   else { if (ST.vor && ST.vor.genImg && typeof geistSichtbar === 'function' && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }
    if (ST.show) cx.drawImage(ST.show, 0, 0); if (typeof WZ !== 'undefined' && WZ.sel && ST.vor) cx.drawImage(selBild(), 0, 0); if (typeof lassoMalen === 'function' && ST.vor) lassoMalen(cx); }
   { const o = ST.fit; ST.fit = 'zone'; fit(kat.pet ? {x0: f.x, y0: f.y - 60, x1: f.x + f.w, y1: f.y + f.h} : z.box); ST.fit = o; }
-  $('zinfo').textContent = ST.roh ? 'So hat die KI das Bild gemalt.' : kat.pet ? (ST.show ? 'Auf den Begleiter gesetzt. Mit Verschieben, Größe und Formen genau anpassen, dann behalten und speichern.' : (kat.pet === 'hat' ? 'Hier entwirfst du Kopfbedeckungen für den Begleiter. Die KI malt nur das Teil, das Studio setzt es auf den Kopf.' : 'Hier entwirfst du Halsbänder für den Begleiter. Die KI malt nur das Teil, das Studio setzt es an den Hals.')) : ST.show ? (kat.k === 'avatar' ? 'Dein Avatar-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.' : 'Dein Begleiter-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.')
+  $('zinfo').textContent = ST.roh ? 'So hat die KI das Bild gemalt.' : ST.k === 'objekt' ? (ST.show ? 'Dein Objekt. Lege es mit Verschieben und Größe so auf den blassen Avatar, wie du es brauchst: beim Einfügen landet es dort.' : 'Objekt gestalten: der Avatar liegt blass im Hintergrund, damit das Objekt gleich die richtige Größe hat.') : kat.pet ? (ST.show ? 'Auf den Begleiter gesetzt. Mit Verschieben, Größe und Formen genau anpassen, dann behalten und speichern.' : (kat.pet === 'hat' ? 'Hier entwirfst du Kopfbedeckungen für den Begleiter. Die KI malt nur das Teil, das Studio setzt es auf den Kopf.' : 'Hier entwirfst du Halsbänder für den Begleiter. Die KI malt nur das Teil, das Studio setzt es an den Hals.')) : ST.show ? (kat.k === 'avatar' ? 'Dein Avatar-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.' : 'Dein Begleiter-Design, freigestellt. Mit den Werkzeugen nacharbeiten, dann behalten und speichern.')
    : (kat.k === 'avatar' ? 'Hier entwirfst du ganze Avatare (Grundfiguren). Deine echte Grundfigur bleibt dabei unverändert.' : 'Hier entwirfst du Begleiter. Die Begleiter in Noctibat bleiben dabei unverändert.');
   return;
  }
@@ -103,6 +104,7 @@ async function draw() {
  if (UNb && LV.unter && !ST.zone) { ga('unter'); cx.drawImage(UNb, 0, 0); cx.globalAlpha = 1; }           /* Ebene „Unterlage“ unter dem Avatar (ebenen.js) */
  if (V0 && V0.teilUnten && TEb && LV.teil) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }          /* Teil unter den Avatar geschoben */
  if (!ST.figAus) { ga('fig'); cx.drawImage(img, 0, 0); cx.globalAlpha = 1; }
+ if (ST.vor && ST.vor.cutSrc && WZ.tool === 'holen' && !ST.zone && typeof geistCut === 'function') { const gq = geistCut(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* Zurückholen nach der Schnittmaske: Vorlage blass lila */
  if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
  if (TEb && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
@@ -162,7 +164,7 @@ function paintKats() {
  document.querySelectorAll('#gender button').forEach(b => b.classList.toggle('on', b.dataset.g === ST.g)); requestAnimationFrame(() => { const h0 = getComputedStyle(document.documentElement).getPropertyValue('--stageh'); topH(); if (getComputedStyle(document.documentElement).getPropertyValue('--stageh') !== h0) draw(); });
  $('b-bg').hidden = !!kat.raum; $('b-bg').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>${BGW === 'd' ? '<path d="M3.5 3.5h17v17h-17z" fill="currentColor" opacity=".85"/>' : BGW === 'k' ? '<path d="M3.5 3.5h5.7v5.7H3.5zM14.8 3.5h5.7v5.7h-5.7zM9.2 9.2h5.6v5.6H9.2zM3.5 14.8h5.7v5.7H3.5zM14.8 14.8h5.7v5.7h-5.7z" fill="currentColor"/>' : ''}</svg>`;
  $('b-figed').hidden = !!(kat.frei || kat.raum); $('b-figed').classList.toggle('on', !!ST.figEdit);
- if (kat.frei) ST.zone = false; $('b-zone').hidden = !!(kat.frei || kat.raum); $('b-fig').hidden = !!((kat.frei && !kat.pet) || kat.raum);
+ if (kat.frei) ST.zone = false; $('b-zone').hidden = !!(kat.frei || kat.raum); $('b-fig').hidden = !!((kat.frei && !kat.pet && ST.k !== 'objekt') || kat.raum);
  $('b-zone').classList.toggle('on', ST.zone); $('b-fig').classList.toggle('on', !!ST.figAus);
  const sv = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
  const eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
@@ -601,7 +603,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2344b1815';
+const STUDIO_BUILD = 'a23458ca19';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

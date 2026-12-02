@@ -37,7 +37,7 @@ KATS.unshift(
  {k: 'bhut', n: 'Begleiter-Kopfbedeckung', z: 3, pet: 'hat', frei: {x: 0, y: 416, w: 768, h: 768}, subs: [['fled', 'Fledermaus'], ['katze', 'Katze'], ['hase', 'Hase'], ['rabe', 'Rabe']]},
  {k: 'bhals', n: 'Begleiter-Halsband', z: 4, pet: 'neck', frei: {x: 0, y: 416, w: 768, h: 768}, subs: [['fled', 'Fledermaus'], ['katze', 'Katze'], ['hase', 'Hase'], ['rabe', 'Rabe']]});
 /* Objekt gestalten (Inaya 01.12.2026): kleine Einzelteile (z. B. Piercing-Kugeln) einmal entwerfen, in der Galerie speichern und in jedem Entwurf einsetzen (objekte.js) */
-KATS.push({k: 'objekt', n: 'Objekt', z: 99, frei: {x: 0, y: 416, w: 768, h: 768}});
+KATS.push({k: 'objekt', n: 'Objekt', z: 99, frei: {x: 0, y: 0, w: 768, h: 1600}});   /* seit 02.12.2026 ganze Figurfläche: mit dem Avatar blass im Hintergrund in genau der Größe gestalten, die man braucht */
 const katOf = k => KATS.find(c => c.k === k);
 const freiOf = k => (katOf(k) || {}).frei || null;
 

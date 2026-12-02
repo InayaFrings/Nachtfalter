@@ -11,7 +11,7 @@ async function galObjekt(p) {
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(L, 0, 0, FIG.W, FIG.H);
  const d = x.getImageData(0, 0, FIG.W, FIG.H).data; let x0 = FIG.W, y0 = FIG.H, x1 = -1, y1 = -1;
  for (let y = 0; y < FIG.H; y++) for (let xx = 0; xx < FIG.W; xx++) if (d[(y * FIG.W + xx) * 4 + 3] > 8) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
- if (x1 < 0) return null; const w = x1 - x0 + 1, h = y1 - y0 + 1, o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h); return o;
+ if (x1 < 0) return null; const w = x1 - x0 + 1, h = y1 - y0 + 1, o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h); o.ox = x0; o.oy = y0; return o;
 }
 async function galThumb(p) {
  const v = p.versions[p.versions.length - 1], k = v.id; if (GAL.thumbs[k]) return GAL.thumbs[k];
@@ -28,6 +28,7 @@ async function galAuf() {
  for (const p of L) galThumb(p).then(u => { const sp = el.querySelector(`[data-galth="${p.id}"]`); if (sp && u) sp.innerHTML = `<img alt="" src="${u}">`; }).catch(() => {});
 }
 /* Mitte dessen, was gerade im Bild zu sehen ist (in Figur-Koordinaten) */
+function galSicht() { const r = $('stage').getBoundingClientRect(), iL = !$('tools').hidden ? $('tools').offsetWidth + 8 : 0, iR = ($('lay') || {}).offsetWidth || 0, a = toFig({clientX: r.left + iL, clientY: r.top}), b = toFig({clientX: r.right - iR, clientY: r.bottom}); return [a[0], a[1], b[0], b[1]]; }
 function galMitte() { const r = $('stage').getBoundingClientRect(), iL = !$('tools').hidden ? $('tools').offsetWidth + 8 : 0, iR = ($('lay') || {}).offsetWidth || 0;
  const p = toFig({clientX: r.left + iL + (r.width - iL - iR) / 2, clientY: r.top + r.height / 2}); return [Math.max(20, Math.min(FIG.W - 20, p[0])), Math.max(20, Math.min(FIG.H - 20, p[1]))]; }
 async function galEinfuegen(id) {
@@ -38,7 +39,7 @@ async function galEinfuegen(id) {
   ST.vor = {ebene: c, genImg: null, checks: [], seed: 0, prompt: 'objekt', off: null}; ST.show = c; ST.roh = null; ST.zone = false; ST.lay = 'teil';
  }
  if (typeof adjFest === 'function') adjFest();
- const [mx, my] = galMitte(), s = Math.min(1, 120 / Math.max(o.width, o.height)), w = Math.max(1, Math.round(o.width * s)), h = Math.max(1, Math.round(o.height * s)), x0 = Math.round(mx - w / 2), y0 = Math.round(my - h / 2);
+ const [mx0, my0] = galMitte(), s = 1,   /* 1:1 in Originalgröße (Inaya 02.12.2026: „in genauso großen Pixeln, wie ich sie brauche“) */ w = Math.max(1, Math.round(o.width * s)), h = Math.max(1, Math.round(o.height * s)), vis = galSicht(), drin = o.ox !== undefined && o.ox + w / 2 > vis[0] && o.ox + w / 2 < vis[2] && o.oy + h / 2 > vis[1] && o.oy + h / 2 < vis[3], x0 = drin ? o.ox : Math.round(mx0 - w / 2), y0 = drin ? o.oy : Math.round(my0 - h / 2);   /* an der Stelle, wo es gestaltet wurde, wenn die gerade zu sehen ist (z. B. Haare über dem Avatar), sonst mitten in der Ansicht */
  snapshot(); const ctx = aktivCv().getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(o, x0, y0, w, h);
  WZ.sel = selAusBild(x => { x.imageSmoothingQuality = 'high'; x.drawImage(o, x0, y0, w, h); }); WZ.selMode = null; WZ.tool = 'anordnen'; rahmenKurz();
  if (typeof zoneMitwachsen === 'function') zoneMitwachsen();

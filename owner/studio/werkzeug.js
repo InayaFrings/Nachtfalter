@@ -58,6 +58,16 @@ function geist() {
  x.globalCompositeOperation = 'color'; x.fillStyle = '#b99cff'; x.fillRect(0, 0, FIG.W, FIG.H); x.globalCompositeOperation = 'destination-in'; x.drawImage(k, 0, 0); x.globalCompositeOperation = 'source-over'; return V.geist = c;   /* durchsichtige Stellen bleiben durchsichtig */
 }
 const GEIST_TOOLS = ['zurueck', 'original', 'radier'];
+/* Avatar als Schnittmaske (Inaya 02.12.2026: Objekt, z. B. Haare, auf den Avatar legen; wo der Avatar liegt, fällt es weg; Pony & Co. mit „Zurückholen“ wieder hervorholen).
+   Der Stand vor dem Schnitt (V.cutSrc) ist die Quelle des Pinsels „Zurückholen“ (Werkzeug 'holen'), blass lila im Hintergrund zu sehen. */
+function avatarSchnitt() { const V = ST.vor, fd = ST.figData && ST.figData[ST.g]; if (!V || !fd) return toast('Erst ein Teil öffnen oder ein Objekt einfügen.'); adjFest(); snapshot();
+ const e = aktivCv(), x = e.getContext('2d'), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(e, 0, 0); V.cutSrc = c; V.cutGeist = null;
+ const D = x.getImageData(0, 0, FIG.W, FIG.H), d = D.data, F = fd.data; let n = 0;
+ for (let i = 3; i < d.length; i += 4) if (d[i] && F[i]) { const a = Math.round(d[i] * (1 - F[i] / 255)); if (a !== d[i]) { d[i] = a; n++; } }
+ x.putImageData(D, 0, 0); WZ.sel = null; WZ.selMode = null; WZ.tool = 'holen'; nachBearbeiten(); paintTools(); draw();
+ toast(n ? 'Wo der Avatar liegt, ist es weg. Mit „Zurückholen“ malst du Stellen wie den Pony wieder hervor.' : 'Hier lag nichts über dem Avatar.'); }
+function geistCut() { const V = ST.vor; if (!V || !V.cutSrc) return null; if (V.cutGeist) return V.cutGeist; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(V.cutSrc, 0, 0);
+ x.globalCompositeOperation = 'color'; x.fillStyle = '#b99cff'; x.fillRect(0, 0, FIG.W, FIG.H); x.globalCompositeOperation = 'destination-in'; x.drawImage(V.cutSrc, 0, 0); return V.cutGeist = c; }
 /* KI-Bild im Hintergrund beim Radieren & Co. ein- und ausblenden (Inaya: bei Feinheiten stört es). Gemerkt auf dem Gerät. */
 let GEIST_AUS = false; try { GEIST_AUS = localStorage.getItem('nf-studio-geist') === '0'; } catch (e) {}
 function geistSichtbar() { return !GEIST_AUS && GEIST_TOOLS.includes(WZ.tool); }
@@ -93,7 +103,7 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['stift', 'pipette', 'stueck', 'anordnen', 'farbbereich', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso'];
+const WZ_EDIT = ['holen', 'stift', 'pipette', 'stueck', 'anordnen', 'farbbereich', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso'];
 /* Musterstift (ohne KI): malt den Stoff im selben Muster weiter. Quelle = Stelle, an der der Strich beginnt (liegt sie im Stoff),
    sonst der nächste Stoff daneben. Das Studio misst, nach wie vielen Punkten sich das Muster waagerecht und senkrecht wiederholt
    (Netz, Streifen, Karos), und setzt es lückenlos und im richtigen Takt fort. Ohne erkennbare Wiederholung kachelt es ein Stück von 32 px. */
@@ -524,6 +534,7 @@ function dab(x0, y0, x1, y1) {
   if (WZ.tool === 'radier') { e.globalCompositeOperation = 'destination-out'; e.fillStyle = '#000'; e.fillRect(x - r, y - r, 2 * r, 2 * r); }
   else if (WZ.tool === 'stift') { e.fillStyle = STIFT.farbe; e.fillRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); }   /* Stift: deckend in der gewählten Farbe */
   else if (WZ.tool === 'zurueck') { const q = quelle(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }
+  else if (WZ.tool === 'holen') { const q = ST.vor.cutSrc; if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }   /* Stand vor der Schnittmaske */
   else if (WZ.tool === 'original') { const q = kiPinselQuelle(); if (q) e.drawImage(q, x - r, y - r, 2 * r, 2 * r, x - r, y - r, 2 * r, 2 * r); }   /* alles genau wie im KI-Bild */   /* nur Stoff darüberlegen, nichts löschen */
   e.restore();
  }
@@ -739,7 +750,7 @@ const ende = ev => {
   if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } moveEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
  if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); if (WZ.tool === 'splus' || WZ.tool === 'sminus') zsSave(); else zmSave(); paintTools(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
- if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'formen')) zoneMitwachsen();
+ if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'holen' || WZ.tool === 'formen')) zoneMitwachsen();
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); selLock(WZ.start[0], WZ.start[1], WZ.start[0], WZ.start[1], lockPad()); WZ.base = null; if (ST.vor.genImg && !ST.figEdit) kiNeu(K => { const kx = K.getContext('2d'); ziehen(WZ.last, kx.getImageData(0, 0, FIG.W, FIG.H), kx); }); } WZ.lockBase = null; WZ.stroke = false; nachBearbeiten(); }   /* KI-Bild genauso verformen */
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
@@ -812,6 +823,7 @@ const reglerZuGroesse = v => Math.max(1, Math.round(Math.exp(v / 100 * Math.log(
 const groesseZuRegler = g => Math.round(Math.log(Math.max(1, g)) / Math.log(80) * 100);
 const svgI = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const TOOLINFO = {
+ holen: ['Zurückholen', 'malt den Stand vor „Avatar als Schnittmaske“ wieder hervor, z. B. den Pony über der Stirn (blass lila im Hintergrund zu sehen)'],
  hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], stift: ['Stift', 'in der gewählten Farbe malen (auf der gewählten Ebene, z. B. Lücken in der Unterlage unter dem Avatar zumalen)'], pipette: ['Pipette', 'Farbe im Bild antippen: wird die Farbe des Stifts'], stueck: ['Stück wählen', 'ein loses Stück antippen (z. B. eine Haarsträhne): wird ganz ausgewählt, dann verschieben und an den Ecken größer/kleiner ziehen'], anordnen: ['Anordnen', 'Auswahl ziehen = verschieben, an einer Ecke ziehen = größer/kleiner, runder Griff oben = drehen (wie ein Baukasten)'], farbbereich: ['Farbbereich', 'eine Farbe antippen (z. B. das Grüne im Kleid): alle Stellen in dieser Farbe werden ausgewählt, dann nur diese umfärben'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], skalieren: ['Größe', 'im Bild ziehen: nach rechts/oben größer, nach links/unten kleiner (mit Zauberstab-Auswahl nur die Auswahl)'], verschieben: ['Teil verschieben', 'das Teil frei mit dem Finger verschieben (mit Zauberstab-Auswahl nur die ausgewählte Stelle); das KI-Bild wandert mit'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
  original: ['KI-Bild-Pinsel', 'malt das KI-Bild genau so zurück, wie es ist (blass lila im Hintergrund zu sehen)'], formen: ['Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich'], kante: ['Kante', 'radiert nur, was über die Linie der Figur hinausragt'],
  fuellen: ['Füllen', 'Lücken am Körper schließen: Stoff aus dem KI-Bild, sonst von nebenan'], muster: ['Musterstift', 'im Stoff anfangen und weiterziehen: malt das Muster weiter (ohne KI)'],
@@ -853,7 +865,7 @@ function paintTools() {
  /* Nach Funktion geordnet (Inaya 01.12.2026): Malen · Auswählen · Bewegen und Form · Ausschneiden und Säubern · Farbe · Speichern.
     Zurück/Vor stehen nicht hier, sondern oben links im Bild (#stageL, ebenen.js). */
  const grp = n => `<span class="tgrp" role="separator" aria-label="${n}"><b>${n}</b></span>`, sel = WZ.sel;
- el.innerHTML = grp('Malen') + ['hand', 'stift', 'pipette', 'radier', 'original'].map(btn).join('')
+ el.innerHTML = grp('Malen') + ['hand', 'stift', 'pipette', 'radier', 'original', ...(ST.vor && ST.vor.cutSrc ? ['holen'] : [])].map(btn).join('')
   + (ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : '')
   + (fk ? ['muster'] : ['muster', 'fuellen', 'kante', 'markieren']).map(btn).join('')
   + (WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : '')
@@ -872,6 +884,7 @@ function paintTools() {
   + (ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, Glatze ganz bedeckt (spiegeln nur über „Symmetrisch“)') : '')
   + (ST.k === 'haare' && ST.vor ? ib('hinterhaar', 'data-tool-hinter="1"', 'Hinterhaare ergänzen: die Strähnen links und rechts laufen hinter dem Körper durch (z. B. zwischen den Beinen), etwas dunkler, auf der Ebene Hinterhaare') : '')
   + (ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : '')
+  + (fk ? '' : ib('schnitt', 'data-tool-schnitt="1"', 'Avatar als Schnittmaske: wo der Avatar liegt, fällt das Teil weg (z. B. Haare-Objekt auflegen), danach mit „Zurückholen“ Pony & Co. wieder hervormalen'))
   + ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')
   + (kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : '')
   + ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten') + ib('abtragen', 'data-tool-abtr="1"', 'Rand abtragen: äußerste Pixelschicht weg und glätten (öfter tippen = mehr)')
@@ -881,10 +894,11 @@ function paintTools() {
   + grp('Speichern') + ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen') + (ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : '');
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-hinter],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-schnitt],[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-hinter],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.rweich) { RAD.weich = !RAD.weich; radSpeichern(); toast(RAD.weich ? 'Weicher Rand an: Mitte radiert ganz, zum Rand hin blasser' : 'Weicher Rand aus'); return paintTools(); }
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
+ if (t.dataset.toolSchnitt) return avatarSchnitt();
  if (t.dataset.toolHg) return hgEntfernen();
  if (t.dataset.toolHgo) return hgOriginal();
  if (t.dataset.toolPng) return hgPng();
