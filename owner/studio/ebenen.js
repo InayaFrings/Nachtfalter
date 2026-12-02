@@ -78,12 +78,23 @@ function hfHTML() {
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.hfneu) hfNeu(e.target.value); });
 
 /* Ebenen-Leiste (rechts im Vollbild) */
+/* Pfeil „nach hinten“ (Inaya 02.12.2026): das Teil wird am Umriss des Avatars geteilt. Was neben dem Avatar liegt (z. B. Haare neben Armen und Schultern), kommt auf die hintere
+   Ebene (in Noctibat liegt Kleidung darüber), was über Gesicht und Körper liegt, bleibt vorn; Unerwünschtes radiert man weg. Weich nach der Deckkraft der Figur. Rückgängig geht. */
+function teilAufteilen() { const V = ST.vor, fd = ST.figData && ST.figData[ST.g]; if (!V || !fd) return; if (typeof adjFest === 'function') adjFest(); layNormal();
+ if (typeof verlaufWechsel === 'function') verlaufWechsel(V);
+ const T = V.ebene, tx = T.getContext('2d'), D = tx.getImageData(0, 0, FIG.W, FIG.H), d = D.data, F = fd.data, U = unterCv(), ux = U.getContext('2d'), UD = ux.getImageData(0, 0, FIG.W, FIG.H), u = UD.data; let n = 0;
+ for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (!a) continue; const f = F[i + 3] / 255, aus = Math.round(a * (1 - f)); if (!aus) continue; n++;
+  const ua = u[i + 3] / 255, na = aus / 255, oa = na + ua * (1 - na); if (oa > 0) { for (let k = 0; k < 3; k++) u[i + k] = Math.round((d[i + k] * na + u[i + k] * ua * (1 - na)) / oa); u[i + 3] = Math.round(oa * 255); }   /* über die vorhandene Unterlage legen */
+  d[i + 3] = a - aus; }
+ tx.putImageData(D, 0, 0); ux.putImageData(UD, 0, 0); V.teilUnten = false; LAYV.unter = true; V.haarBasis = null; V.unterBasis = null; V.farbReg = null; if (typeof WZ !== 'undefined') { WZ.sel = null; WZ.selMode = null; }
+ V.checks = pruefe(ST.fig[ST.g], V.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k); nachBearbeiten(); paintTools(); paintLay(); draw(); sicherungBald();
+ toast(n ? 'Geteilt: was neben dem Avatar liegt, ist jetzt hinten; was über dem Avatar liegt, bleibt vorn.' : 'Hier liegt nichts neben dem Avatar.'); }
 function paintLay() {
  const el = $('lay'); if (!el) return; const V = ST.vor, ok = layOk(), kat = katOf(ST.k);
  if (!ok && ST.lay !== 'teil') ST.lay = 'teil';
  const row = (id, name, sub, sel, eye, extra, ok2) => `<div class="lrow${sel ? ' on' : ''}"${id ? ` data-lsel="${id}"` : ''}>${eye}<span class="lname"><b>${name}</b><small>${sub}</small><label class="lop" title="Deckkraft beim Ansehen (gespeichert wird immer voll)"><input type="range" min="5" max="100" step="5" value="${LAYO[ok2]}" data-lop="${ok2}" aria-label="Deckkraft ${name}"><span data-lopn="${ok2}">${LAYO[ok2]} %</span></label></span>${extra || ''}</div>`;
  const eyeBtn = (k, on) => `<button class="pill ico lk" data-lv="${k}" title="${on ? 'Ausblenden' : 'Einblenden'}" aria-label="${on ? 'Ausblenden' : 'Einblenden'}">${svgI(on ? 'auge' : 'augeZu')}</button>`;
- const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Unter den Avatar schieben'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '', 'teil');
+ const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Aufteilen: was neben dem Avatar liegt, nach hinten; was über dem Avatar liegt, bleibt vorn'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '', 'teil');
  const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`, 'fig');
  const unterRow = ST.k === 'haare' ? row('unter', 'Hinterhaare', 'hinter dem Körper, in Noctibat liegt Kleidung davor', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter') : row('unter', 'Unterlage', 'hinter dem Avatar, in Noctibat liegt Kleidung davor', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter');
  const kiRow = V && V.genImg && !V.raum ? row('', 'KI-Bild', 'so hat die KI es gemalt, nur zum Ansehen', false, eyeBtn('ki', LAYV.ki), `<span class="lk lock">${svgI('schloss')}</span>`, 'ki') : '';
@@ -101,6 +112,7 @@ document.addEventListener('click', e => {
  if (t.dataset.voll) return vbSetzen(t.dataset.voll === '1');
  if (t.dataset.unterWeg) { if (!ST.vor || !layOk()) return; if (!confirm((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' ganz leeren?')) return; snapshot(); layCv('unter').getContext('2d').clearRect(0, 0, FIG.W, FIG.H); nachBearbeiten(); draw(); paintTools(); return toast('Geleert (Zurück holt es wieder)'); }
  if (t.dataset.lv) { e.stopPropagation(); const k = t.dataset.lv; if (k === 'fig') ST.figAus = !ST.figAus; else LAYV[k] = !LAYV[k]; if (k === 'ki') try { localStorage.setItem('nf-studio-kiv', LAYV.ki ? '1' : '0'); } catch (e) {} draw(); paintLay(); if (typeof paintKats === 'function') paintKats(); return; }
+ if (t.dataset.lmove && !ST.vor.teilUnten && layOk()) { e.stopPropagation(); return teilAufteilen(); }   /* v02.12.2026: am Umriss des Avatars aufteilen */
  if (t.dataset.lmove) { e.stopPropagation(); ST.vor.teilUnten = !ST.vor.teilUnten; toast(ST.vor.teilUnten ? 'Teil liegt jetzt unter dem Avatar' : 'Teil liegt wieder über dem Avatar'); draw(); paintLay(); sicherungBald(); return; }
  if (t.dataset.lsel) { if (!layOk() && t.dataset.lsel === 'unter') return; if (typeof adjFest === 'function') adjFest(); ST.lay = t.dataset.lsel; laySync(); if (ST.lay === 'unter') { LAYV.unter = true; toast((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' gewählt: alle Werkzeuge wirken jetzt auf diese Ebene'); } paintTools(); paintLay(); draw(); }
 });
