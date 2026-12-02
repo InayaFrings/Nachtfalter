@@ -158,12 +158,12 @@ function selLock(x0, y0, x1, y1, pad) {
 }
 const lockPad = () => WZ.tool === 'formen' ? Math.max(42, WZ.size * 3) * 1.6 + 4 : WZ.size / 2 + (WZ.tool === 'kante' || WZ.tool === 'fuellen' ? 30 : 3);
 function selBild() {
- if (SELB && SELB.v === WZ.selV) return SELB.c;
+ const fl = !(ST.vor && ST.vor.basis && ST.vor.adjSel); if (SELB && SELB.v === WZ.selV && SELB.fl === fl) return SELB.c;   /* beim Umfärben der Auswahl nur der Rand, damit man die Farbe sieht */
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), d = x.createImageData(FIG.W, FIG.H), m = WZ.sel, W = FIG.W;
  for (let i = 0; i < m.length; i++) { if (!m[i]) continue; const rand = !m[i - 1] || !m[i + 1] || !m[i - W] || !m[i + W]; const k = i * 4;
   if (rand) { const y = (i / W) | 0, xx = i % W, an = ((xx + y) >> 2) & 1; d.data[k] = an ? 255 : 20; d.data[k + 1] = an ? 255 : 20; d.data[k + 2] = an ? 255 : 20; d.data[k + 3] = 255; }   /* gestrichelter Rand */
-  else { d.data[k] = 80; d.data[k + 1] = 200; d.data[k + 2] = 255; d.data[k + 3] = 70; } }
- x.putImageData(d, 0, 0); SELB = {v: WZ.selV, c}; return c;
+  else if (fl) { d.data[k] = 80; d.data[k + 1] = 200; d.data[k + 2] = 255; d.data[k + 3] = 70; } }
+ x.putImageData(d, 0, 0); SELB = {v: WZ.selV, fl, c}; return c;
 }
 function zauber(px, py) {
  const W = FIG.W, H = FIG.H, x0 = Math.round(px), y0 = Math.round(py); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
@@ -562,32 +562,39 @@ function hsl2rgb(h, s, l) { if (!s) return [l * 255, l * 255, l * 255]; const q 
 function adjAktiv(a) { return a && Object.keys(ADJ0).some(k => a[k] !== ADJ0[k]); }
 function adjAnwenden() {
  const V = ST.vor; if (!V) return; const A = V.adj = {...ADJ0, ...(V.adj || {})}, x = V.ebene.getContext('2d');
- if (!V.basis) { snapshot(); V.basis = x.getImageData(0, 0, FIG.W, FIG.H); V.kiAdj = V.genImg && !ST.figEdit && !V.tausch ? (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(kiBild(), 0, 0); return c; })() : null; }
+ if (!V.basis) { snapshot(); V.basis = x.getImageData(0, 0, FIG.W, FIG.H); V.adjSel = WZ.sel ? WZ.sel.slice() : null; V.adjSig = adjSig(); V.kiAdj = V.genImg && !ST.figEdit && !V.tausch ? (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(kiBild(), 0, 0); return c; })() : null; }
  const z = zoneFor(ST.g, ST.k, ST.sub), N = FIG.W * FIG.H;
  /* Lage: Basis verschoben und skaliert um die Mitte des Bereichs */
- const bc = document.createElement('canvas'); bc.width = FIG.W; bc.height = FIG.H; bc.getContext('2d').putImageData(V.basis, 0, 0);
+ /* Farbe (seit 02.12.2026 vor der Lage, auf dem Stand vor dem Anpassen: so passt die Auswahl genau; mit Auswahl nur dort, Inaya: „nur bestimmte Stellen einfärben“) */
+ const bd = new ImageData(new Uint8ClampedArray(V.basis.data), FIG.W, FIG.H), d0 = bd.data, M = V.adjSel;
+ const tint = A.tint ? [parseInt(A.tint.slice(1, 3), 16), parseInt(A.tint.slice(3, 5), 16), parseInt(A.tint.slice(5, 7), 16)] : null, th = tint ? rgb2hsl(...tint) : null;
+ if (tint || A.h || A.s !== 100 || A.b !== 100) for (let i = 0; i < N; i++) { if (!d0[i * 4 + 3] || (M && !M[i])) continue;
+  let [h, s2, l] = rgb2hsl(d0[i * 4], d0[i * 4 + 1], d0[i * 4 + 2]);
+  if (th) { h = th[0]; s2 = th[1] * Math.min(1, 0.35 + s2); l = Math.min(1, l * (0.55 + th[2])); }      /* Umfärben: Licht und Schatten bleiben, Farbe neu */
+  h = (h + A.h / 360 + 1) % 1; s2 = Math.min(1, s2 * A.s / 100); l = Math.min(1, l * A.b / 100);
+  const [r, g, b] = hsl2rgb(h, s2, l); d0[i * 4] = r; d0[i * 4 + 1] = g; d0[i * 4 + 2] = b; }
+ const bc = document.createElement('canvas'); bc.width = FIG.W; bc.height = FIG.H; bc.getContext('2d').putImageData(bd, 0, 0);
  const tc = document.createElement('canvas'); tc.width = FIG.W; tc.height = FIG.H; const t = tc.getContext('2d'), bx = z.box || {x0: 0, y0: 0, x1: FIG.W, y1: FIG.H}, mx = (bx.x0 + bx.x1) / 2, my = (bx.y0 + bx.y1) / 2, k = A.sc / 100;
  t.translate(mx + A.dx, my + A.dy); t.scale(k, k); t.translate(-mx, -my); t.drawImage(bc, 0, 0);
  if (V.kiAdj) {   /* KI-Bild wandert und wächst mit (Inaya 01.12.2026: „egal was ich bearbeite, der richtige Hintergrund soll da sein“) */
   let K = V.kiAdj; if (A.dx || A.dy || k !== 1) { K = document.createElement('canvas'); K.width = FIG.W; K.height = FIG.H; const kx = K.getContext('2d'); kx.fillStyle = '#e0e0e0'; kx.fillRect(0, 0, FIG.W, FIG.H); kx.imageSmoothingQuality = 'high'; kx.translate(mx + A.dx, my + A.dy); kx.scale(k, k); kx.translate(-mx, -my); kx.drawImage(V.kiAdj, 0, 0); }
   V.genImg = K; V.off = null; V.kiCv = K; V.geist = V.quelle = null; V.kiId = null; V.hgM = null; }
  const img = t.getImageData(0, 0, FIG.W, FIG.H), d = img.data;
- /* Farbe */
- const tint = A.tint ? [parseInt(A.tint.slice(1, 3), 16), parseInt(A.tint.slice(3, 5), 16), parseInt(A.tint.slice(5, 7), 16)] : null, th = tint ? rgb2hsl(...tint) : null;
- if (tint || A.h || A.s !== 100 || A.b !== 100) for (let i = 0; i < N; i++) { if (!d[i * 4 + 3]) continue;
-  let [h, s2, l] = rgb2hsl(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
-  if (th) { h = th[0]; s2 = th[1] * Math.min(1, 0.35 + s2); l = Math.min(1, l * (0.55 + th[2])); }      /* Umfärben: Licht und Schatten bleiben, Farbe neu */
-  h = (h + A.h / 360 + 1) % 1; s2 = Math.min(1, s2 * A.s / 100); l = Math.min(1, l * A.b / 100);
-  const [r, g, b] = hsl2rgb(h, s2, l); d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; }
  /* Rand und Bereich */
  if (A.rand) glattKante(img, 1.2 + A.rand * .9, A.rand);           /* Rand: glatt schmaler und weicher, ohne Stufen */
  if (A.op !== 100) for (let i = 0; i < N; i++) d[i * 4 + 3] = Math.round(d[i * 4 + 3] * A.op / 100);
- for (let i = 0; i < N; i++) if (!z.zone[i]) d[i * 4 + 3] = 0;
+ if (A.dx || A.dy || k !== 1) for (let i = 0; i < N; i++) if (!z.zone[i]) d[i * 4 + 3] = 0;   /* nur beim Verschieben/Größe beschneiden: Farbe ändern löscht nie Stoff außerhalb der Passform (02.12.2026) */
  x.putImageData(img, 0, 0);
  V.checks = pruefe(ST.fig[ST.g], V.ebene, z, ST.k); ST.show = V.ebene; draw();
 }
 /* Pinselstrich nach dem Anpassen: aktuellen Stand fest übernehmen */
-function adjFest() { const V = ST.vor; if (V && V.basis) { V.basis = null; V.kiAdj = null; V.adj = {...ADJ0}; } }
+function adjFest() { const V = ST.vor; if (V && V.basis) { V.basis = null; V.kiAdj = null; V.adjSel = null; V.adj = {...ADJ0}; adjSync(); } }
+/* Kennung der Auswahl: ändert sie sich während des Anpassens, wird der bisherige Stand übernommen und neu angefangen */
+function adjSig() { return WZ.sel ? 'v' + (WZ.selV || 0) : '-'; }
+/* alle Regler „Anpassen“ (rechts im Entwurf und in der Ebenen-Leiste) auf den jetzigen Stand */
+function adjSync(skip) { const A = {...ADJ0, ...((ST.vor && ST.vor.adj) || {})}, U = {h: '°', rand: ' px', dx: ' px', dy: ' px'};
+ document.querySelectorAll('input[data-adj]').forEach(i => { if (i === skip) return; const k = i.dataset.adj; if (k === 'tint') { if (A.tint) i.value = A.tint; } else i.value = A[k]; });
+ document.querySelectorAll('[data-adjv]').forEach(n => { const k = n.dataset.adjv; n.textContent = A[k] + (U[k] || ' %'); }); }
 function randSetzen(n) { const V = ST.vor; if (!V) return; V.adj = {...ADJ0, ...(V.adj || {}), rand: n}; adjAnwenden(); }
 
 /* Teil verschieben (Inaya 30.11.2026: nach dem Verschieben und Formen verrutschte das Teil bzw. wurde abgeschnitten).
@@ -947,14 +954,15 @@ let adjT = null;
 document.addEventListener('input', ev => {
  const t = ev.target; if (t.id === 'wz-size') { WZ.size = reglerZuGroesse(+t.value); const n = $('wz-szn'); if (n) n.textContent = WZ.size; return; } if (t.id === 'wz-tol') return WZ.tol = +t.value; if (t.dataset && t.dataset.pr) { const k = t.dataset.pr; RAD[k] = +t.value; radSpeichern(); document.querySelectorAll(`[data-pr="${k}"]`).forEach(i => { if (i !== t) i.value = t.value; }); document.querySelectorAll(`[data-prn="${k}"]`).forEach(n => n.textContent = RAD[k] + ' %'); return; }
  if (!t.dataset.adj || !ST.vor) return;
- const k = t.dataset.adj, v = t.type === 'color' ? t.value : +t.value; ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), [k]: v};
- const lab = document.querySelector(`[data-adjv="${k}"]`); if (lab) lab.textContent = t.type === 'color' ? '' : v + (k === 'h' ? '°' : k === 'rand' || k === 'dx' || k === 'dy' ? ' px' : ' %');
+ const k = t.dataset.adj, v = t.type === 'color' ? t.value : +t.value;
+ if (ST.vor.basis && ST.vor.adjSig !== adjSig()) { clearTimeout(adjT); adjFest(); if (t.type !== 'color') t.value = v; }   /* neue Auswahl = neues Anpassen, das Bisherige bleibt */
+ ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), [k]: v}; adjSync(t);
  clearTimeout(adjT); adjT = setTimeout(adjAnwenden, 60);
 });
 document.addEventListener('click', ev => {
  const t = ev.target.closest('[data-adj-reset],[data-tint-aus]'); if (!t || !ST.vor) return;
- if (t.dataset.adjReset) { ST.vor.adj = {...ADJ0}; adjAnwenden(); paintPanel(); }
- if (t.dataset.tintAus) { ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), tint: ''}; adjAnwenden(); paintPanel(); }
+ if (t.dataset.adjReset) { ST.vor.adj = {...ADJ0}; adjAnwenden(); adjSync(); paintPanel(); }
+ if (t.dataset.tintAus) { ST.vor.adj = {...ADJ0, ...(ST.vor.adj || {}), tint: ''}; adjAnwenden(); adjSync(); paintPanel(); }
 });
 document.addEventListener('change', ev => { const t = ev.target; if (t.dataset && t.dataset.zpick && t.value) zoneWaehlen(t.value); });
 /* Safari: langes Drücken im Bild startet keine Textauswahl und kein Kontextmenü */

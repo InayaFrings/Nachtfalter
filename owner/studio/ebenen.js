@@ -101,9 +101,20 @@ function paintLay() {
  const H = `<div class="lbar"><span class="lhd">Ebenen</span>${document.body.classList.contains('vollbild') ? `<button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button>` : `<button class="pill ico" data-voll="1" title="Arbeitsbereich groß: ganzer Bildschirm" aria-label="Arbeitsbereich groß">${svgI('voll')}</button>`}</div>
   ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) + kiRow : teilRow + kiRow}
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button></div><div class="lpr">${pinselRegler()}</div>` : ''}
-  ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}`;
+  ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}
+  ${V && !V.raum ? farbAnpHTML() : ''}`;
  if (LAYDRAG) { LAYPEND = 1; return; }   /* während ein Regler gezogen wird, nichts austauschen (sonst reißt der Finger ab) */
  if (el._h === H) return; el._h = H; const sc = el.scrollTop; el.innerHTML = H; el.scrollTop = sc;
+ const tn = V && V.adj && V.adj.tint; el.querySelectorAll('input[data-adj="tint"]').forEach(i => { i.value = tn || '#7a3fd1'; });   /* Farbe nicht im HTML: sonst baut jede Wahl die Leiste neu und das Farbfenster geht zu */
+}
+/* Farbe anpassen in der Ebenen-Leiste (Inaya 02.12.2026: „der Regler außerhalb färbt sauberer ein, will das auch im Workspace als Extra-Kategorie unter dem
+   anderen Farbfeld; mit dem Tropfen trotzdem nur bestimmte Stellen“). Dieselben Regler wie „Anpassen“ im Entwurf (adjAnwenden), mit Auswahl nur dort. */
+function farbAnpHTML() {
+ const A = {...ADJ0, ...((ST.vor && ST.vor.adj) || {})}, sl = (k, ico, n, mn, mx, u) => `<label class="pill sz pr fa" title="${n}"><span class="fan">${n}</span><input type="range" min="${mn}" max="${mx}" value="${A[k]}" data-adj="${k}" aria-label="${n}"><span class="szn" data-adjv="${k}">${A[k]}${u}</span></label>`;
+ return `<div class="lhd">Farbe anpassen${WZ.sel ? ' · nur Auswahl' : ''}</div><div class="lpr">
+  ${sl('h', '', 'Farbton', -180, 180, '°')}${sl('s', '', 'Sättigung', 0, 200, ' %')}${sl('b', '', 'Helligkeit', 40, 160, ' %')}
+  <div class="farow"><label class="fatint" title="Umfärben: Licht und Schatten bleiben, die Farbe wird neu"><input type="color" data-adj="tint" value="#7a3fd1" aria-label="Umfärben auf eine Farbe"></label><span class="fan">Umfärben</span><button class="pill" data-tint-aus="1" title="Umfärben weg, Originalfarbe">Original</button><button class="pill" data-adj-reset="1" title="Farbton, Sättigung, Helligkeit und Umfärben zurück">Zurück</button></div></div>
+  <p class="lnote">${WZ.sel ? 'Wirkt nur auf die Auswahl. Ein Pinselstrich oder eine neue Auswahl übernimmt das Ergebnis.' : 'Wirkt auf das ganze Teil. Nur bestimmte Stellen: erst mit dem Tropfen („Farbbereich“), Zauberstab oder Lasso auswählen.'}</p>`;
 }
 document.addEventListener('click', e => {
  if (e.target.closest('.lop')) return;   /* Deckkraft-Regler wählt die Ebene nicht */
