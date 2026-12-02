@@ -318,16 +318,17 @@ function saumWeg(img) {
 /* Rand abtragen (Inaya 30.11.2026: „die oberste Pixelschicht wegnehmen, bis es sauber aussieht, öfter drücken nimmt mehr weg“):
    je Tipp den äußersten Pixelring des Teils weg (alles, was an Durchsichtiges grenzt), kleine Krümel weg, dann die Kante weich glätten. */
 /* Weicher Rand (Inaya 02.12.2026: „nicht nur die erste Pixelschicht weg, sondern auch soft, an den letzten Pixelstellen ein bisschen ausgeblendet, verwischt“):
-   die äußersten Bildpunkte laufen nach außen aus (Abstand zum Durchsichtigen 1 → 25 %, 2 → 50 %, 3 → 75 %, ab 4 voll). Es wird nur begrenzt (min),
+   die äußersten Bildpunkte laufen nach außen aus. Seit dem Nachtrag (Inaya: „viel zu viel Rand weg, nur die ersten paar Pixel“) nur noch ganz außen:
+   Abstand zum Durchsichtigen 1 → 55 %, 2 → 85 %, ab 3 voll (Stufen in stufen). Es wird nur begrenzt (min),
    nie multipliziert: mehrmals anwenden blendet nicht immer weiter aus. Nicht beim Bearbeiten der Grundfigur (deren Linie bliebe sonst dünn). */
-function weichRand(img, breite = 3) {
- if (ST.figEdit) return img; const d = img.data, W = img.width, H = img.height, N = W * H, B = breite + 1, dist = new Uint8Array(N).fill(B);
+function weichRand(img, stufen = [.55, .85]) {
+ if (ST.figEdit) return img; const d = img.data, W = img.width, H = img.height, N = W * H, B = stufen.length + 1, dist = new Uint8Array(N).fill(B);
  for (let i = 0; i < N; i++) if (d[i * 4 + 3] < 16) dist[i] = 0;
  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!dist[i]) continue; let v = dist[i];   /* zwei Durchgänge, 8 Nachbarn (Abstand in Pixeln) */
   if (x > 0) v = Math.min(v, dist[i - 1] + 1); if (y > 0) { v = Math.min(v, dist[i - W] + 1); if (x > 0) v = Math.min(v, dist[i - W - 1] + 1); if (x < W - 1) v = Math.min(v, dist[i - W + 1] + 1); } dist[i] = v; }
  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; if (!dist[i]) continue; let v = dist[i];
   if (x < W - 1) v = Math.min(v, dist[i + 1] + 1); if (y < H - 1) { v = Math.min(v, dist[i + W] + 1); if (x < W - 1) v = Math.min(v, dist[i + W + 1] + 1); if (x > 0) v = Math.min(v, dist[i + W - 1] + 1); } dist[i] = v; }
- for (let i = 0; i < N; i++) { const v = dist[i]; if (v && v < B) d[i * 4 + 3] = Math.min(d[i * 4 + 3], Math.round(255 * v / B)); }
+ for (let i = 0; i < N; i++) { const v = dist[i]; if (v && v < B) d[i * 4 + 3] = Math.min(d[i * 4 + 3], Math.round(255 * stufen[v - 1])); }
  return img;
 }
 function randAbtragen() {
@@ -338,7 +339,7 @@ function randAbtragen() {
  m = ero(m); let n = 0;   /* genau eine Pixelschicht weg (Inaya); schmale Träger werden nur dünner, nicht gelöscht */
  for (let i = 0; i < N; i++) { if (m[i] && m0[i]) continue; if (m0[i] || d[i * 4 + 3]) { if (!m[i]) { d[i * 4 + 3] = 0; n++; } } }
  const mm = mNew(); for (let i = 0; i < N; i++) mm[i] = d[i * 4 + 3] > 40 ? 1 : 0; const {lab, sizes} = stuecke(mm); for (let i = 0; i < N; i++) if (mm[i] && sizes[lab[i]] < 20) d[i * 4 + 3] = 0;
- x.putImageData(weichRand(glattKante(img, 1, -.2)), 0, 0); nachBearbeiten(); toast(n ? `Rand abgetragen und weich ausgeblendet (${n} Bildpunkte). Nochmal tippen nimmt mehr weg.` : 'Nichts mehr abzutragen');
+ x.putImageData(weichRand(glattKante(img, 1, -.2), [.6]), 0, 0); nachBearbeiten(); toast(n ? `Rand abgetragen und weich ausgeblendet (${n} Bildpunkte). Nochmal tippen nimmt mehr weg.` : 'Nichts mehr abzutragen');
 }
 /* Umriss sauber ausschneiden (Inaya 30.11.2026: „schön um den Gegenstand herumfahren, nichts innen drin, wie bei Adobe“):
    wie „Motiv auswählen“ bei Adobe: es zählt nur der äußere Umriss des Teils. Kerben und Zacken am Rand werden geschlossen (Schließen mit 3 px),
