@@ -175,7 +175,7 @@ function paintKats() {
 
 /* ---------- Entwürfe ---------- */
 const newProject = () => ({id: uid('p'), name: '', k: ST.k, sub: ST.sub, g: katOf(ST.k).raum || ST.k === 'begleiter' || ST.k === 'objekt' || katOf(ST.k).pet ? 'alle' : ST.g, prompt: '', refs: [], versions: [], status: 'entwurf', ts: Date.now()});
-const mine = () => ST.projects.filter(p => p.k === ST.k && subGleich(p.sub, ST.sub) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
+const mine = () => ST.projects.filter(p => (p.von !== 'claudeki' || (ST.cur && p.id === ST.cur.id)) && p.k === ST.k && subGleich(p.sub, ST.sub) && (p.g === ST.g || p.g === 'alle')).sort((a, b) => b.ts - a.ts);
 async function refThumb(id) { if (ST.refImgs[id]) return ST.refImgs[id]; const d = await STORE.loadImg(id); return ST.refImgs[id] = d || ''; }
 async function kiListeMalen() {
  const el = $('kib'), p = ST.cur; if (!el || !p || katOf(p.k).raum) return; const l = await kiBilder(p); if (!l.length || !el.isConnected) return;
@@ -538,8 +538,13 @@ async function endgueltigLoeschen(p) { for (const v of p.versions || []) for (co
 function papierkorbAufraeumen() { const alt = (ST.trash || []).filter(p => Date.now() - p.del > TRASH_TAGE * TAG); alt.forEach(p => endgueltigLoeschen(p)); }
 const restTage = p => Math.max(0, Math.ceil((p.del + TRASH_TAGE * TAG - Date.now()) / TAG));
 /* ---------- Ordner: alle gespeicherten Entwürfe, nach Kategorie, mit Vorschau; öffnen oder löschen ---------- */
-const ORDNER = [['owner', 'Owner', 'deine Entwürfe'], ['claude', 'Claude', 'von Claude angelegt'], ['helfer', 'Helfer', 'von Helfern gespeichert']];
-const ordnerVon = p => p.von === 'claude' ? 'claude' : p.von === 'helfer' ? 'helfer' : 'owner';
+const ORDNER = [['owner', 'Owner', 'deine Entwürfe'], ['claude', 'Claude', 'von Claude angelegt'], ['claudeki', 'Claude KI', 'Farben mit KI umgefärbt'], ['helfer', 'Helfer', 'von Helfern gespeichert']];
+const ordnerVon = p => p.von === 'claude' ? 'claude' : p.von === 'claudeki' ? 'claudeki' : p.von === 'helfer' ? 'helfer' : 'owner';
+/* Ordner „Claude KI“ (Inaya 02.12.2026): je Produkt eine Kachel mit der schwarzen Fassung als Vorschau, antippen zeigt alle Farben.
+   Jede Farbe ist ein eigener Entwurf mit von:'claudeki', kfam = Produkt (Name|Figur), kfarbe/kname = Farbe, kord = Reihenfolge */
+const KI_FARBE = ['schwarz', 'weiss', 'grau', 'pink', 'rot', 'orange', 'gelb', 'gruen', 'blau', 'lila', 'braun', 'beige', 'platinblond', 'dunkelblond', 'ginger'];
+const kiOrd = p => { const i = KI_FARBE.indexOf(p.kfarbe); return i < 0 ? 99 : i; };
+function kiProdukte(list) { const m = new Map(); for (const p of list) { const f = p.kfam || p.id; if (!m.has(f)) m.set(f, []); m.get(f).push(p); } for (const l of m.values()) l.sort((a, b) => kiOrd(a) - kiOrd(b)); return [...m.entries()]; }
 const ordnerListe = () => istHelfer() ? ORDNER.filter(o => o[0] === 'helfer') : ORDNER;   /* Helfer sehen nur ihren Ordner (und den Papierkorb) */
 async function ordnerAuf() {
  const el = $('ordner'); el.hidden = false; document.body.style.overflow = 'hidden';
@@ -567,6 +572,7 @@ async function ordnerAuf() {
    try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
   return;
  }
+ if (ST.oDir === 'claudeki') return kiOrdnerMalen(el, alle, zu);
  const list = alle.filter(p => ordnerVon(p) === ST.oDir), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length), dn = (ORDNER.find(o => o[0] === ST.oDir) || [])[1];
  el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(dn)}</h2><span class="note">${list.length} ${list.length === 1 ? 'Entwurf' : 'Entwürfe'}</span>${zu}</div>
   ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => { const sub = (k.subs || []).find(s2 => s2[0] === p.sub), v = (p.versions || []).length;
@@ -577,6 +583,29 @@ async function ordnerAuf() {
  for (const p of list) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) continue;
   try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
 }
+const ZURUECK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+async function kiOrdnerMalen(el, alle, zu) {
+ const list = alle.filter(p => p.von === 'claudeki'), prod = kiProdukte(list), fig = g => g === 'frau' ? 'Frau' : g === 'mann' ? 'Mann' : '';
+ if (ST.oFam) {   /* ein Produkt: alle Farben */
+  const l = (prod.find(([f]) => f === ST.oFam) || [null, []])[1], p0 = l[0] || {};
+  el.innerHTML = `<div class="ohead"><button class="pill ico" data-ofam="" aria-label="Zurück zu Claude KI" title="Zurück">${ZURUECK}</button><h2>${esc(p0.kprod || p0.name || '')}</h2><span class="note">${fig(p0.g)} · ${l.length} ${l.length === 1 ? 'Farbe' : 'Farben'} · mit KI umgefärbt</span>${zu}</div>
+   <div class="ogrid">${l.map(p => `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
+    <b>${esc(p.kname || p.name || '')}</b><small>${esc(p.name || '')}</small>${p.shop && p.shop.status === 'freigegeben' ? `<span class="oshop">Im Shop · ${p.shop.preis} Coins</span>` : ''}
+    <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`).join('')}</div>`;
+  for (const p of l) await kiThumb(el, p);
+  return;
+ }
+ const gruppen = KATS.map(k => [k, prod.filter(([, l]) => l[0].k === k.k)]).filter(([, l]) => l.length);
+ el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück">${ZURUECK}</button><h2>Claude KI</h2><span class="note">${prod.length} Produkte · ${list.length} Farben</span>${zu}</div>
+  ${prod.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(([f, ps]) => { const p = ps.find(x => x.kfarbe === 'schwarz') || ps[0];
+   return `<div class="ocard"><button class="othumb" data-ofam="${esc(f)}" aria-label="Farben ansehen"><span class="oph" data-oth="${p.id}"></span></button>
+    <b>${esc(p.kprod || p.name || '')}</b><small>${fig(p.g)} · ${ps.length} ${ps.length === 1 ? 'Farbe' : 'Farben'}</small>
+    <div class="row"><button class="btn" data-ofam="${esc(f)}">Alle Farben</button></div></div>`; }).join('')}</div>`).join('')
+   : '<p class="note">Hier erscheinen die Produkte, die Claude mit KI in allen Farben umgefärbt hat.</p>'}`;
+ for (const [, ps] of prod) await kiThumb(el, ps.find(x => x.kfarbe === 'schwarz') || ps[0]);
+}
+async function kiThumb(el, p) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) return;
+ try { const u = await versThumb({...v, g: v.g || p.g, k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
 /* Als neue Variante speichern (Inaya 01.12.2026: „ein Kleid in mehreren Varianten speichern, wenn ich daran was ändere“): legt einen eigenen Entwurf an,
    mit dem jetzigen Stand (offenes Teil) bzw. der gezeigten Version als erster Version. Das Original bleibt, wie es zuletzt gespeichert war.
    Die Variante ist nicht im Shop und nicht mit Frau/Mann gekoppelt; sie bekommt eigene Kopien der Referenzbilder (die löscht „Löschen“ mit). */
@@ -602,9 +631,10 @@ async function varianteSpeichern() {
 }
 function ordnerZu() { $('ordner').hidden = true; document.body.style.overflow = ''; }
 document.addEventListener('click', async ev => {
- const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir],[data-orest],[data-ofin]'); if (!t) return;
+ const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir],[data-orest],[data-ofin],[data-ofam]'); if (!t) return;
+ if (t.dataset.ofam !== undefined) { ST.oFam = t.dataset.ofam || null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.id === 'b-ordner') return ordnerAuf();
- if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; $('ordner').scrollTop = 0; return ordnerAuf(); }
+ if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; ST.oFam = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.ozu) return ordnerZu();
  if (t.dataset.oopen) { ordnerZu(); return oeffnen(t.dataset.oopen); }
  if (t.dataset.odel) { const p = ST.projects.find(x => x.id === t.dataset.odel); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ in den Papierkorb legen? Dort bleibt es 30 Tage und lässt sich wiederherstellen.${p.shop && p.shop.status === 'freigegeben' ? ' Im Shop wird es sofort herausgenommen.' : ''}`)) return;
@@ -618,7 +648,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23769ed6c';
+const STUDIO_BUILD = 'a237c7ad59';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
