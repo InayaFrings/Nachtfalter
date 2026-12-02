@@ -613,6 +613,11 @@ async function veroeffMalen(el, alle, zu) {
   await kiThumb(el, alt); if (neu) await kiThumb(el, neu); for (const [, l] of grp) for (const p of l) await kiThumb(el, p);
   return;
  }
+ /* nur, was wirklich im Shop liegt; zeigen zwei Entwürfe auf denselben Shop-Platz, gilt der zuletzt veröffentlichte, die anderen gehen in den Ordner „Owner“ */
+ let ids = null; try { ids = await STORE.shopIds(); } catch (e) { /* ohne Liste: nach Markierung */ }
+ const best = new Map(); for (const p of alle.filter(istFrei)) { const s0 = shopId(p), b = best.get(s0); if (!b || (p.shop.ts || 0) > (b.shop.ts || 0)) best.set(s0, p); }
+ const weg = alle.filter(p => istFrei(p) && (best.get(shopId(p)) !== p || (ids && !ids.has(shopId(p)))));
+ for (const p of weg) { p.shop = {...p.shop, status: null, sid: null}; p.status = 'entwurf'; if (p.von) delete p.von; p.inaya = true; try { await STORE.saveProject(p); } catch (e) { /* beim nächsten Öffnen nochmal */ } if (ST.cur && ST.cur.id === p.id) ST.cur = JSON.parse(JSON.stringify(p)); }
  const list = alle.filter(istFrei), gruppen = KATS.map(k => [k, list.filter(p => p.k === k.k)]).filter(([, l]) => l.length);
  el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">${list.length} im Shop</span>${zu}</div>
   ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => `<div class="ocard"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
@@ -630,6 +635,7 @@ async function ersetzen(alt, neu) {
   await STORE.publish({id: sid, name: neu.name, k: alt.k, sub: alt.sub || null, g: alt.g, paar, fam: alt.fam || null, t0, preis, thumb}, layer, back);
   neu.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, sid, paar}; neu.status = 'freigegeben'; await STORE.saveProject(neu);
   alt.shop = {...sh, status: null, sid: null}; alt.status = 'entwurf'; if (alt.von) delete alt.von; alt.inaya = true; await STORE.saveProject(alt);
+  for (const p of [alt, neu]) if (ST.cur && ST.cur.id === p.id) ST.cur = JSON.parse(JSON.stringify(p));   /* offener Entwurf ist eine Kopie: sonst speichert der Editor später den alten Stand zurück */
   toast(`Ersetzt: „${neu.name}“ ist im Shop, „${alt.name}“ liegt in deinem Ordner „Owner“.`); return true; }
  catch (e) { toast('Ersetzen hat nicht geklappt: ' + (e.message || e)); return false; }
 }
@@ -702,7 +708,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a237e095d1';
+const STUDIO_BUILD = 'a2380bc4e8';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

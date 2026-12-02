@@ -104,6 +104,7 @@ const STORE = {
  },
  /* Shop: freigegebene Teile liegen öffentlich lesbar in shopv2/<id> (Ebene in Stücken c/<i>); nur die Owner darf schreiben */
  async publish(item, layerDataUrl, backDataUrl) {
+  STORE._sid = null;
   /* Hinterteil (z. B. Hinterhaare, liegt in Noctibat hinter der Figur) als eigenes Dokument shopv2/_hb_<id>, im Artikel als hb */
   if (istHelfer()) throw new Error('Veröffentlichen kann nur die Owner.');
   if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl, back: backDataUrl || null}); return; }
@@ -118,7 +119,13 @@ const STORE = {
   if (item.preis > 0) b.set(fbDb.doc('site/prices'), {p: {['v2_' + (item.paar && item.paar !== item.id ? item.paar : item.id)]: item.preis}}, {merge: true});
   await b.commit();
  },
+ /* IDs aller Teile, die wirklich im Shop liegen (für den Ordner „Veröffentlichen“), 2 Minuten gemerkt */
+ async shopIds() { if (STORE._sid && Date.now() - STORE._sidT < 120000) return STORE._sid;
+  let ids; if (LOCAL) { ids = new Set(); for (const p of (await kvGet('p:list')) || []) if (await kvGet('shop:' + ((p.shop && p.shop.sid) || p.id))) ids.add((p.shop && p.shop.sid) || p.id); }
+  else ids = new Set((await fbDb.collection('shopv2').get()).docs.map(d => d.id));
+  STORE._sid = ids; STORE._sidT = Date.now(); return ids; },
  async unpublish(id) {
+  STORE._sid = null;
   if (istHelfer()) throw new Error('Aus dem Shop nehmen kann nur die Owner.');
   if (LOCAL) return kvPut('shop:' + id, undefined);
   const ref = fbDb.doc('shopv2/' + id), c = await ref.collection('c').get(), b = fbDb.batch(); c.docs.forEach(d => b.delete(d.ref)); b.delete(ref);
