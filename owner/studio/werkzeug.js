@@ -111,7 +111,7 @@ function fuellAbstand(p) {
  for (let r = R + 2; r <= 160; r += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) { const cx = p[0] + dx * r, cy = p[1] + dy * r; if (voll(cx, cy)) return [Math.round(dx * r), Math.round(dy * r)]; }
  return null;
 }
-const WZ_EDIT = ['holen', 'stift', 'pipette', 'stueck', 'anordnen', 'farbbereich', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso'];
+const WZ_EDIT = ['holen', 'vorhol', 'hinschieb', 'stift', 'pipette', 'stueck', 'anordnen', 'farbbereich', 'verschieben', 'skalieren', 'radier', 'zurueck', 'original', 'formen', 'kante', 'fuellen', 'muster', 'markieren', 'zauber', 'lasso'];
 /* Musterstift (ohne KI): malt den Stoff im selben Muster weiter. Quelle = Stelle, an der der Strich beginnt (liegt sie im Stoff),
    sonst der nächste Stoff daneben. Das Studio misst, nach wie vielen Punkten sich das Muster waagerecht und senkrecht wiederholt
    (Netz, Streifen, Karos), und setzt es lückenlos und im richtigen Takt fort. Ohne erkennbare Wiederholung kachelt es ein Stück von 32 px. */
@@ -593,6 +593,7 @@ function dab(x0, y0, x1, y1) {
   return;
  }
  if ((WZ.tool === 'radier' || WZ.tool === 'stift') && WZ.rBase) { const P = WZ.rPts; if (!P.length || P[P.length - 1][0] !== x1 || P[P.length - 1][1] !== y1) P.push([x1, y1]); return radMaske(); }
+ if (WZ.tool === 'vorhol' || WZ.tool === 'hinschieb') return ebenePinsel(x0, y0, x1, y1);
  const e = aktivCv().getContext('2d'), r = WZ.size / 2, steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * 0.35)));
  for (let s = 0; s <= steps; s++) {
   const x = x0 + (x1 - x0) * s / steps, y = y0 + (y1 - y0) * s / steps;
@@ -605,6 +606,16 @@ function dab(x0, y0, x1, y1) {
   e.restore();
  }
 }
+/* Nach vorn holen / Nach hinten schieben (Inaya 03.12.2026: „das Werkzeug, um die hinteren Haare nach vorne zu holen, klappt nur oben, nicht an den Sachen, die schon hinten liegen“):
+   der Pinsel nimmt genau das, was auf der hinteren Ebene (Hinterhaare/Unterlage) liegt, und legt es an derselben Stelle auf die vordere Ebene (Teil), bzw. umgekehrt.
+   Nach vorn geholtes liegt unter dem, was vorn schon ist; nach hinten Geschobenes liegt über dem bisherigen Hinterhaar. Zurück nimmt beide Ebenen auf einmal zurück. */
+function ebenePinsel(x0, y0, x1, y1) {
+ const vorn = layCv('teil'), hint = layCv('unter'), hin = WZ.tool === 'hinschieb', von = hin ? vorn : hint, nach = hin ? hint : vorn, ev = von.getContext('2d'), en = nach.getContext('2d');
+ const r = Math.max(1, WZ.size / 2), steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * 0.35)));
+ for (let s = 0; s <= steps; s++) { const x = x0 + (x1 - x0) * s / steps, y = y0 + (y1 - y0) * s / steps, kreis = c => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip(); };
+  en.save(); kreis(en); en.globalCompositeOperation = hin ? 'source-over' : 'destination-over'; en.drawImage(von, x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2, x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); en.restore();
+  ev.save(); kreis(ev); ev.globalCompositeOperation = 'destination-out'; ev.fillStyle = '#000'; ev.fillRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); ev.restore(); }
+ if (typeof LAYV === 'object') { LAYV.teil = true; LAYV.unter = true; } }
 function nachBearbeiten() { if (ST.figEdit) { draw(); paintTools(); return; } if (typeof sicherungBald === 'function') sicherungBald(); if (WZ.tool === 'punkte' && WZ.stroke !== 'punkt') WZ.pts = null;
  const z = zoneFor(ST.g, ST.k, ST.sub); ST.vor.basis = null; ST.vor.rand = 0;
  ST.vor.checks = pruefe(ST.fig[ST.g], typeof teilEb === 'function' ? teilEb(ST.vor) : ST.vor.ebene, z, ST.k); ST.show = ST.vor.ebene; draw(); paintPanel();
@@ -786,7 +797,7 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'lasso') { WZ.stroke = 'lasso'; WZ.lasP = [toFig(ev)]; draw(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit && WZ.tool === 'holen') holenVorn();
- if (edit) { adjFest(); snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? (WZ.undo[WZ.undo.length - 1] || {}).img : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
+ if (edit) { adjFest(); if ((WZ.tool === 'vorhol' || WZ.tool === 'hinschieb') && typeof vlPush === 'function') vlPush(stand('zwei')); else snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? (WZ.undo[WZ.undo.length - 1] || {}).img : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   WZ.rBase = null; WZ.rPts = null; if ((WZ.tool === 'radier' || WZ.tool === 'stift') && radSanft()) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(aktivCv(), 0, 0); WZ.rBase = c; WZ.rPts = []; }
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
   else { if ((WZ.tool === 'farbstift' || WZ.tool === 'farbradier') && !farbStart()) { WZ.stroke = false; WZ.undo.pop(); draw(); return; }
@@ -902,6 +913,8 @@ const reglerZuGroesse = v => Math.max(1, Math.round(Math.exp(v / 100 * Math.log(
 const groesseZuRegler = g => Math.round(Math.log(Math.max(1, g)) / Math.log(80) * 100);
 const svgI = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const TOOLINFO = {
+ vorhol: ['Nach vorn holen', 'malt über Hinterhaar bzw. die Unterlage: genau das, was dort hinten liegt, kommt an derselben Stelle nach vorn (vor den Avatar)'],
+ hinschieb: ['Nach hinten schieben', 'malt über das Teil: genau das, was dort vorn liegt, wandert an derselben Stelle nach hinten (hinter den Avatar)'],
  holen: ['Zurückholen', 'malt den Stand vor „Avatar als Schnittmaske“ wieder hervor, z. B. den Pony über der Stirn (blass lila im Hintergrund zu sehen)'],
  hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], stift: ['Stift', 'in der gewählten Farbe malen (auf der gewählten Ebene, z. B. Lücken in der Unterlage unter dem Avatar zumalen)'], pipette: ['Pipette', 'Farbe im Bild antippen: wird die Farbe des Stifts'], stueck: ['Stück wählen', 'ein loses Stück antippen (z. B. eine Haarsträhne): wird ganz ausgewählt, dann verschieben und an den Ecken größer/kleiner ziehen'], anordnen: ['Anordnen', 'Auswahl ziehen = verschieben, an einer Ecke ziehen = größer/kleiner, runder Griff oben = drehen (wie ein Baukasten)'], farbbereich: ['Farbbereich', 'eine Farbe antippen (z. B. das Grüne im Kleid): alle Stellen in dieser Farbe werden ausgewählt, dann nur diese umfärben'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], skalieren: ['Größe', 'im Bild ziehen: nach rechts/oben größer, nach links/unten kleiner (mit Zauberstab-Auswahl nur die Auswahl)'], verschieben: ['Teil verschieben', 'das Teil frei mit dem Finger verschieben (mit Zauberstab-Auswahl nur die ausgewählte Stelle); das KI-Bild wandert mit'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
  original: ['KI-Bild-Pinsel', 'malt das KI-Bild genau so zurück, wie es ist (blass lila im Hintergrund zu sehen)'], formen: ['Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich'], kante: ['Kante', 'radiert nur, was über die Linie der Figur hinausragt'],
@@ -944,7 +957,7 @@ function paintTools() {
  /* Nach Funktion geordnet (Inaya 01.12.2026): Malen · Auswählen · Bewegen und Form · Ausschneiden und Säubern · Farbe · Speichern.
     Zurück/Vor stehen nicht hier, sondern oben links im Bild (#stageL, ebenen.js). */
  const grp = n => `<span class="tgrp" role="separator" aria-label="${n}"><b>${n}</b></span>`, sel = WZ.sel;
- el.innerHTML = grp('Malen') + ['hand', 'stift', 'pipette', 'radier', 'original', ...(ST.vor && ST.vor.cutSrc ? ['holen'] : [])].map(btn).join('')
+ el.innerHTML = grp('Malen') + ['hand', 'stift', 'pipette', 'radier', 'original', ...(ST.vor && ST.vor.cutSrc ? ['holen'] : []), ...(typeof layOk === 'function' && layOk() ? ['vorhol', 'hinschieb'] : [])].map(btn).join('')
   + (ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : '')
   + (fk ? ['muster'] : ['muster', 'fuellen', 'kante', 'markieren']).map(btn).join('')
   + (WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : '')

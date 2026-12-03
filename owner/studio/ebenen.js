@@ -11,6 +11,8 @@ const LAYO = {teil: 100, fig: 100, unter: 100, ki: 100};   /* Deckkraft je Ebene
 ST.lay = 'teil';
 Object.assign(ICO, {
  schnitt: '<circle cx="9" cy="5.5" r="2.5"/><path d="M5.5 21v-8.5a3.5 3.5 0 0 1 7 0V21" stroke-dasharray="2.2 1.8"/><circle cx="17" cy="17" r="2"/><circle cx="17" cy="10" r="2"/><path d="M18.6 15.8L22 9M18.6 11.2L22 18"/>',
+ vorhol: '<path d="M12 20V8M7 12l5-5 5 5"/><rect x="4" y="3" width="16" height="3" rx="1" fill="currentColor" opacity=".35"/>',
+ hinschieb: '<path d="M12 4v12M7 12l5 5 5-5"/><rect x="4" y="18" width="16" height="3" rx="1" fill="currentColor" opacity=".35"/>',
  holen: '<path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M3 8a5 5 0 0 1 8-4"/><path d="M3 4v4h4"/>',
  stift: '<path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/>',
  pipette: '<path d="M14.5 4.5l5 5"/><path d="M17.5 2.8a2 2 0 0 1 2.8 2.8l-2.6 2.6-2.8-2.8z" fill="currentColor"/><path d="M13.2 7.4l3.4 3.4-8.4 8.4-3.2.8.8-3.2z"/>',
