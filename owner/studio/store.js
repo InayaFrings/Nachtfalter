@@ -123,6 +123,8 @@ const STORE = {
   if (item.preis > 0) b.set(fbDb.doc('site/prices'), {p: {['v2_' + (item.paar && item.paar !== item.id ? item.paar : item.id)]: item.preis}}, {merge: true});
   await b.commit();
  },
+ /* Farbfamilie eines Shop-Teils nachtragen (In mehreren Farben speichern), ohne die Ebene neu hochzuladen */
+ async shopMeta(id, f) { if (LOCAL) { const e = await kvGet('shop:' + id); if (e && e.item) { Object.assign(e.item, f); await kvPut('shop:' + id, e); } return; } return fbDb.doc('shopv2/' + id).set(f, {merge: true}); },
  /* Alle Teile im Shop mit ihren Angaben (ohne Haut/Augen/Hinterteile) */
  async shopList() {
   if (LOCAL) { const out = [], seen = new Set(); for (const p of (await kvGet('p:list')) || []) { const id = (p.shop && p.shop.sid) || p.id; if (seen.has(id)) continue; seen.add(id); const e = await kvGet('shop:' + id); if (e && e.item) out.push({...e.item, id}); } return out; }

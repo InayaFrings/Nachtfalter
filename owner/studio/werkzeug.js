@@ -870,6 +870,7 @@ const ICO = {
  hinterhaar: '<path d="M5 21V8c0-3 3-5 7-5s7 2 7 5v13"/><path d="M9 21v-6M12 21v-8M15 21v-6" opacity=".55"/><circle cx="12" cy="9" r="2.6"/>',
  symL: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M10 6H4v12h6z" fill="currentColor" opacity=".35"/><path d="M14 6h6v12h-6"/><path d="M6 12h12M15 9l3 3-3 3"/>',
  symR: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M14 6h6v12h-6z" fill="currentColor" opacity=".35"/><path d="M10 6H4v12h6"/><path d="M18 12H6M9 9l-3 3 3 3"/>',
+ farbreihe: '<circle cx="7" cy="7" r="3.2" fill="currentColor" opacity=".9"/><circle cx="17" cy="7" r="3.2" fill="currentColor" opacity=".55"/><circle cx="7" cy="17" r="3.2" fill="currentColor" opacity=".35"/><circle cx="17" cy="17" r="3.2"/><path d="M12 4v16M4 12h16" opacity=".0"/>',
  varianten: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="currentColor" opacity=".65"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="currentColor"/>',
  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v7M14 6a1.5 1.5 0 0 1 3 0v6M8 12.5a1.5 1.5 0 0 0-3 0V14a7 7 0 0 0 7 7h1a6 6 0 0 0 6-6V9a1.5 1.5 0 0 0-3 0"/>',
  punkte: '<path d="M4 18C7 6 17 6 20 18"/><rect x="2.5" y="16.5" width="3" height="3" fill="currentColor"/><rect x="18.5" y="16.5" width="3" height="3" fill="currentColor"/><rect x="10.5" y="7" width="3" height="3" fill="currentColor"/>',
@@ -997,10 +998,11 @@ function paintTools() {
   + ib('scharf', 'data-tool-scharf="1"', 'Schärfer stellen: das Teil wird etwas schärfer (Details klarer, nicht pixelig), öfter tippen = schärfer, mit Auswahl nur dort') + ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')
   + (false && typeof HAARFARBEN !== 'undefined' ? grp(ST.k === 'haare' ? 'Haarfarbe' : 'Farbe') + `<span class="hfrow" role="group" aria-label="Farbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Farbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>` : '')
   + (ST.lay === 'unter' ? ib('weg', 'data-unter-weg="1"', (ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' ganz leeren') : '')
-  + grp('Speichern') + ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen') + (ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : '');
+  + grp('Speichern') + ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen') + (ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : '')
+  + (typeof frAuf === 'function' && ST.k !== 'haare' && ST.k !== 'moebel' && !fk && ST.cur ? ib('farbreihe', 'data-tool-freihe="1"', 'In mehreren Farben speichern: das eingefärbte Teil in allen Shop-Farben (oder in deinen gewählten) als eigene Entwürfe, auf Wunsch gleich als Farbfamilie im Shop') : '');
 }
 document.addEventListener('click', ev => {
- const t = ev.target.closest('[data-tool-schnitt],[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-hinter],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-scharf],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
+ const t = ev.target.closest('[data-tool-schnitt],[data-tool-hg],[data-tool-hgo],[data-tool-png],[data-tool-haar],[data-tool-hinter],[data-tool-sym],[data-hfarbe],[data-tool-hvar],[data-tool-freihe],[data-rweich],[data-tool-umriss],[data-tool-abtr],[data-tool-scharf],[data-tool-saum],[data-zs],[data-geist],[data-tool-clean],[data-tool-cut],[data-skweg],[data-sel],[data-tool],[data-tool-undo],[data-tool-redo],[data-tool-body],[data-zundo],[data-zredo],[data-zsave],[data-mark-go],[data-mark-weg]'); if (!t) return;
  if (t.dataset.rweich) { RAD.weich = !RAD.weich; radSpeichern(); toast(RAD.weich ? 'Weicher Rand an: Mitte radiert ganz, zum Rand hin blasser' : 'Weicher Rand aus'); return paintTools(); }
  if (t.dataset.zs) return schutzSetzen(t.dataset.zs);
  if (t.dataset.geist) { GEIST_AUS = !GEIST_AUS; try { localStorage.setItem('nf-studio-geist', GEIST_AUS ? '0' : '1'); } catch (e) {} toast(GEIST_AUS ? 'KI-Bild im Hintergrund aus' : 'KI-Bild im Hintergrund an'); draw(); return paintTools(); }
@@ -1013,6 +1015,7 @@ document.addEventListener('click', ev => {
  if (t.dataset.toolSym) return symWerkzeug(t.dataset.toolSym);
  if (t.dataset.hfarbe) return haarFarbeWerkzeug(t.dataset.hfarbe);
  if (t.dataset.toolHvar) return haarVarianten();
+ if (t.dataset.toolFreihe) return frAuf();
  if (t.dataset.toolUmriss) return umrissSchnitt();
  if (t.dataset.toolAbtr) return randAbtragen();
  if (t.dataset.toolScharf) return schaerfenWerkzeug();

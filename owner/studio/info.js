@@ -46,7 +46,7 @@ const INFO_SECT = () => {
    ['saeubern', 'Kanten säubern', 'Nur die Ränder glätten, nichts wird abgeschnitten.'], ['abtragen', 'Rand weich ausblenden', 'Weicher Verlauf an den Außenkanten, wie wenn du mit dem weichen Radierer am Rand entlangfährst. Innen bleibt alles. Öfter tippen = weicher.'],
    ['scharf', 'Schärfer stellen', 'Ein Tipp macht das Teil etwas schärfer: Details und Linien klarer, ohne Pixelkanten und ohne bunte Säume. Öfter tippen = schärfer, mit Auswahl nur dort, Zurück nimmt es weg.'],
    ['schleier', 'Weißen Schleier entfernen', 'Helle Reste vom KI-Hintergrund am Rand weg, weiße Teile bleiben weiß.']]],
-  ['Speichern (Werkzeugleiste)', [['png', 'Als PNG', 'Mit durchsichtigem Hintergrund herunterladen.'], ['varianten', 'Vier Haarfarben', 'Nur bei Haaren: als vier Entwürfe speichern (Schwarz, Platinblond, Dunkelblond, Braun).']]],
+  ['Speichern (Werkzeugleiste)', [['png', 'Als PNG', 'Mit durchsichtigem Hintergrund herunterladen.'], ['varianten', 'Vier Haarfarben', 'Nur bei Haaren: als vier Entwürfe speichern (Schwarz, Platinblond, Dunkelblond, Braun).'], ['farbreihe', 'In mehreren Farben speichern', 'Das eingefärbte Teil in allen Shop-Farben oder in deinen gewählten Farben (auch eigene) als eigene Entwürfe speichern, auf Wunsch gleich als Farbfamilie im Shop: eine Karte mit Farbfeld.']]],
   ['Ebenen und Farben (rechts im Bild)', [
    ['<b class="itxt">≡</b>', 'Ebenen', 'Teil (vorn), Avatar (gesperrt), Unterlage bzw. Hinterhaare (hinter dem Avatar) und KI-Bild (nur ansehen). Antippen wählt, worauf die Werkzeuge wirken.'],
    [svgI('vorlage'), 'Auge und Deckkraft', 'Auge blendet eine Ebene aus, der Regler macht sie zum Ansehen durchsichtiger (gespeichert wird immer voll).'],

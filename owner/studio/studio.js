@@ -283,7 +283,7 @@ async function publishCur() {
  /* Ist der eigene Shop-Platz inzwischen von einem anderen Teil übernommen (nach „Ersetzen“), bekommt dieses Teil einen neuen Platz, statt das andere zu überschreiben */
  if (!istFrei(p) && ST.projects.some(q => q.id !== p.id && istFrei(q) && shopId(q) === shopId(p))) p.shop = {...(p.shop || {}), sid: 's' + uid('p').slice(1), paar: null, t0: null};
  const sh0 = p.shop || {}, t0 = sh0.t0 || (sh0.status === 'freigegeben' && sh0.ts) || Date.now(); /* t0 = erstes Veröffentlichen: Neu veröffentlichen schiebt das Teil im Shop nicht nach vorn */
- try { await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh0.sid ? (sh0.paar || null) : (p.paar || null), fam: p.fam || null, t0, preis, thumb}, layer, back);
+ try { await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh0.sid ? (sh0.paar || null) : (p.paar || null), fam: p.fam || null, cfam: p.cfam || null, cf: p.cf || null, cfn: p.cfn || null, t0, preis, thumb}, layer, back);
   p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, ...(sh0.sid ? {sid: sh0.sid, paar: sh0.paar || null} : {})}; p.status = 'freigegeben'; p.shopTs = Date.now(); meinOrdner(p, true); await saveCur(true); toast('Ist jetzt im Shop und liegt im Ordner „Veröffentlichen“'); }   /* Veröffentlichtes liegt nur im Ordner „Veröffentlichen“; nimmt Inaya es wieder heraus, liegt es in ihrem Ordner „Owner“ (Inaya 03.12.2026) */
  catch (e) { toast('Veröffentlichen hat nicht geklappt: ' + (e.message || e)); }
  paintPanel();
@@ -594,17 +594,56 @@ async function ordnerAuf() {
    try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
   return;
  }
- if (ST.oDir === 'claudeki') return kiOrdnerMalen(el, alle, zu);
  if (ST.oDir === 'veroeff') return veroeffMalen(el, alle, zu);
- const list = alle.filter(p => ordnerVon(p) === ST.oDir), gruppen = kGruppen(list).map(([t, l]) => [{n: t, subs: (katOf(l[0].k) || {}).subs}, l]), dn = (ORDNER.find(o => o[0] === ST.oDir) || [])[1];
- el.innerHTML = `<div class="ohead"><button class="pill ico" data-odir="" aria-label="Zurück zu den Ordnern" title="Zurück"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(dn)}</h2><span class="note">${list.length} ${list.length === 1 ? 'Entwurf' : 'Entwürfe'}</span>${zu}</div>
-  ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => { const sub = (k.subs || []).find(s2 => s2[0] === p.sub), v = (p.versions || []).length;
-   return `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
-    <b>${esc(p.name || 'Ohne Namen')}</b>${p.hn && ST.oDir === 'helfer' ? `<small class="ohelf">von @${esc(p.hn)}</small>` : ''}<small>${sub ? esc(sub[1]) + ' · ' : ''}${p.g === 'alle' ? '' : p.g === 'frau' ? 'Frau · ' : 'Mann · '}${v} ${v === 1 ? 'Version' : 'Versionen'}</small>
-    <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`; }).join('')}</div>`).join('')
-   : `<p class="note">${ST.oDir === 'claude' ? 'Hier liegen Entwürfe, die Claude angelegt hat.' : ST.oDir === 'helfer' ? 'Hier liegen Entwürfe von Helfern. Inaya kann sie bearbeiten und veröffentlichen.' : 'Noch nichts gespeichert. Mit „Behalten“ und „Speichern“ landen Entwürfe hier.'}</p>`}`;
- for (const p of list) { const v = (p.versions || []).slice(-1)[0], ph = el.querySelector(`[data-oth="${p.id}"]`); if (!v || !ph) continue;
-  try { const u = await versThumb({...v, g: v.g || (p.g === 'alle' ? ST.g : p.g), k: v.k || p.k, sub: v.sub || p.sub}); if (u && ph.isConnected) ph.style.backgroundImage = `url('${u}')`; } catch (e) { /* Vorschau fehlt */ } }
+ const list = alle.filter(p => ordnerVon(p) === ST.oDir), dn = (ORDNER.find(o => o[0] === ST.oDir) || [])[1];
+ const leer = ST.oDir === 'claude' ? 'Hier liegen Entwürfe, die Claude angelegt hat.' : ST.oDir === 'claudeki' ? 'Hier erscheinen Produkte, die Claude in allen Farben umgefärbt hat.' : ST.oDir === 'helfer' ? 'Hier liegen Entwürfe von Helfern. Inaya kann sie bearbeiten und veröffentlichen.' : 'Noch nichts gespeichert. Mit „Speichern“ landen Entwürfe hier.';
+ const karte = p => { const v = (p.versions || []).length, c = oCol(p);
+  return `<div class="ocard" data-oid="${p.id}"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
+   <b>${esc(p.name || 'Ohne Namen')}</b>${p.hn && ST.oDir === 'helfer' ? `<small class="ohelf">von @${esc(p.hn)}</small>` : ''}<small>${c ? `<i class="ocol" style="background:${oColCss(c)}"></i>` : ''}${fig2(p.g) ? fig2(p.g) + ' · ' : ''}${v} ${v === 1 ? 'Version' : 'Versionen'}</small>
+   <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn red" data-odel="${p.id}">Löschen</button></div></div>`; };
+ return oStufen(el, list, dn, zu, karte, leer);
+}
+/* Ordner schlauer (Inaya 03.12.2026: „im Ordner erst Unterordner je Kategorie wie im Shop, darin die Teile; mehrfarbige Sachen nochmal antippen, dann alle Farben; in jedem Ordner“):
+   Stufe 1 = Kategorien (Reiter wie im Shop, STABS, mit Symbol und Anzahl), Stufe 2 = Teile der Kategorie; ein Teil in mehreren Farben (gleicher Name ohne Farbwort,
+   oStamm) ist eine Kachel, Stufe 3 = alle Farben davon (Frau und Mann). Zustand ST.oKat (Index in STABS, -1 = Sonstiges) und ST.oFam (Familie). */
+const O_COL = ['schwarz', 'silber', 'gold', 'grau', 'weiss', 'braun', 'beige', 'pink', 'rot', 'orange', 'gelb', 'gruen', 'blau', 'lila', 'platinblond', 'dunkelblond', 'ginger'];
+const O_CSS = {schwarz: '#151416', silber: 'linear-gradient(135deg,#fbfbfd,#9a9ca3)', gold: 'linear-gradient(135deg,#ffe9a3,#c8962e)', grau: '#8b8b91', weiss: '#f3f3f1', braun: '#6e4122', beige: '#e2cda4', pink: '#f2479f', rot: '#d4222a', orange: '#f57c1f', gelb: '#f3d02a', gruen: '#33a451', blau: '#3471dc', lila: '#8b45d2', platinblond: '#ece7da', dunkelblond: '#b38f5c', ginger: '#c4622d'};
+const oCol = p => p.cf || p.kfarbe || (typeof frKey === 'function' ? frKey(p.name) : '') || '';
+const oColCss = c => O_CSS[c] || (/^x[0-9a-f]{6}$/.test(c) ? '#' + c.slice(1) : O_CSS[O_COL.find(k => c.startsWith(k))] || '#777');
+const oColRang = c => { const i = O_COL.indexOf(c); return i < 0 ? (c ? 50 : 99) : i; };
+const oStamm = p => p.kprod || (typeof frStamm === 'function' ? frStamm(p.name) : p.name) || 'Ohne Namen';
+const oTab = p => STABS.findIndex(t => t.k === p.k && (!t.sub || subGleich(t.sub, p.sub)));
+const oFamK = p => oStamm(p).toLocaleLowerCase('de');
+function oFamilien(l) { const m = new Map(); for (const p of l) { const k = oFamK(p); if (!m.has(k)) m.set(k, []); m.get(k).push(p); }
+ for (const ps of m.values()) ps.sort((a, b) => oColRang(oCol(a)) - oColRang(oCol(b)) || (a.g || '').localeCompare(b.g || '') || (b.ts || 0) - (a.ts || 0));
+ return [...m.entries()].sort((a, b) => oStamm(a[1][0]).localeCompare(oStamm(b[1][0]), 'de')); }
+const oBasis = ps => ps.find(p => p.cfam === p.id) || ps.find(p => !oCol(p)) || ps.find(p => oCol(p) === 'schwarz') || ps[0];
+const oVers = p => (p.shop && p.shop.status === 'freigegeben' && (p.versions || []).find(x => x.id === p.shop.version)) || (p.versions || []).slice(-1)[0];
+async function oStufen(el, list, titel, zu, karte, leer) {
+ const zur = (attr, t) => `<button class="pill ico" ${attr} aria-label="${t}" title="Zurück">${ZURUECK}</button>`, n = l => `${l.length} ${l.length === 1 ? 'Teil' : 'Teile'}`;
+ if (ST.oKat == null || ST.oKat === '') {   /* Stufe 1: Kategorien */
+  const T = STABS.map((t, i) => [t, i, list.filter(p => oTab(p) === i)]).filter(([, , l]) => l.length), rest = list.filter(p => oTab(p) < 0);
+  el.innerHTML = `<div class="ohead">${zur('data-odir=""', 'Zurück zu den Ordnern')}<h2>${esc(titel)}</h2><span class="note">${n(list)}</span>${zu}</div>
+   ${list.length ? `<div class="okats">${T.map(([t, i, l]) => `<button class="okat" data-okat="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${SYM[t.i] || ''}</svg><b>${esc(t.l)}</b><small>${n(l)}</small></button>`).join('')}
+    ${rest.length ? `<button class="okat" data-okat="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg><b>Sonstiges</b><small>${n(rest)}</small></button>` : ''}</div>` : `<p class="note">${leer}</p>`}`;
+  return; }
+ const ki = +ST.oKat, tab = STABS[ki], inKat = list.filter(p => ki < 0 ? oTab(p) < 0 : oTab(p) === ki), F = oFamilien(inKat), kn = tab ? tab.l : 'Sonstiges';
+ if (ST.oFam) {   /* Stufe 3: alle Farben eines Teils */
+  const ps = (F.find(([k]) => k === ST.oFam) || [null, []])[1]; if (!ps.length) { ST.oFam = null; return oStufen(el, list, titel, zu, karte, leer); }
+  const farben = new Set(ps.map(oCol)).size;
+  el.innerHTML = `<div class="ohead">${zur('data-ofam=""', 'Zurück zu ' + esc(kn))}<h2>${esc(oStamm(ps[0]))}</h2><span class="note">${esc(titel)} · ${esc(kn)} · ${farben} ${farben === 1 ? 'Farbe' : 'Farben'} · ${n(ps)}</span>${zu}</div>
+   <div class="ogrid">${ps.map(karte).join('')}</div>`;
+  for (const p of ps) await kiThumb(el, p, oVers(p));
+  return; }
+ /* Stufe 2: Teile der Kategorie, mehrfarbige als eigene Kachel */
+ const einzeln = [], fams = []; for (const [k, ps] of F) (new Set(ps.map(oCol)).size > 1 ? fams : einzeln).push([k, ps]);
+ el.innerHTML = `<div class="ohead">${zur('data-okat=""', 'Zurück zu ' + esc(titel))}<h2>${esc(kn)}</h2><span class="note">${esc(titel)} · ${n(inKat)}</span>${zu}</div>
+  ${inKat.length ? `<div class="ogrid">${fams.map(([k, ps]) => { const b = oBasis(ps), cols = [...new Set(ps.map(oCol))].sort((x, y) => oColRang(x) - oColRang(y)), gs = [...new Set(ps.map(p => fig2(p.g)).filter(Boolean))].join(' & ');
+   return `<div class="ocard ofamc"><button class="othumb" data-ofam="${esc(k)}" aria-label="Alle Farben ansehen"><span class="oph" data-oth="${b.id}"></span><span class="ofamn">${cols.length}</span></button>
+    <b>${esc(oStamm(b))}</b><small class="ocols">${cols.slice(0, 16).map(c => `<i class="ocol" style="background:${oColCss(c)}"></i>`).join('')}</small><small>${cols.length} Farben${gs ? ' · ' + gs : ''}</small>
+    <div class="row"><button class="btn" data-ofam="${esc(k)}">Alle Farben</button></div></div>`; }).join('')}${einzeln.flatMap(([, ps]) => ps).map(karte).join('')}</div>` : `<p class="note">${leer}</p>`}`;
+ for (const [, ps] of fams) { const b = oBasis(ps); await kiThumb(el, b, oVers(b)); }
+ for (const [, ps] of einzeln) for (const p of ps) await kiThumb(el, p, oVers(p));
 }
 /* Ordner „Veröffentlichen“ (Inaya 02.12.2026): alles, was im Shop ist. „Ersetzen“: ein anderes Teil derselben Kategorie und Figur auswählen und bestätigen;
    das neue übernimmt den Shop-Platz (gleicher Artikel und Preis, Gekauftes bleibt), das alte ist nicht mehr veröffentlicht und liegt im Ordner „Owner“. */
@@ -626,14 +665,16 @@ async function veroeffMalen(el, alle, zu) {
   return;
  }
  if (ST.oHair && typeof hfsFamilieMalen === 'function') return hfsFamilieMalen(el, alle, zu);   /* Haare: eine Frisur mit allen Farben (Inaya 03.12.2026) */
- if (!istHelfer()) { el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">Abgleich mit dem Shop …</span>${zu}</div>`; await veroeffAbgleich(alle); }
- const list = alle.filter(istFrei), HF = typeof hfsFamilien === 'function' ? hfsFamilien(list) : [], gruppen = kGruppen(HF.length ? list.filter(p => p.k !== 'haare') : list).map(([t, l]) => [{n: t}, l]);
- el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">${list.length} im Shop</span>${zu}</div>
-  ${HF.length ? `<h3>Haare · alle Farben</h3>${hfsKachelnHTML(HF)}` : ''}${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => `<div class="ocard"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
-   <b>${esc(p.name || 'Ohne Namen')}</b><small>${fig2(p.g)} · ${p.shop.preis} Coins</small>
-   <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn" data-oers="${p.id}">Ersetzen</button></div></div>`).join('')}</div>`).join('')
-   : '<p class="note">Noch nichts im Shop. Was du veröffentlichst, erscheint automatisch hier.</p>'}`;
- for (const p of list) await kiThumb(el, p, (p.versions || []).find(x => x.id === p.shop.version));
+ if (!istHelfer() && !ST.oAbgl) { el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">Abgleich mit dem Shop …</span>${zu}</div>`; await veroeffAbgleich(alle); ST.oAbgl = 1; }
+ const list = alle.filter(istFrei), HF = typeof hfsFamilien === 'function' ? hfsFamilien(list) : [];
+ const karte = p => `<div class="ocard"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
+   <b>${esc(p.name || 'Ohne Namen')}</b><small>${oCol(p) ? `<i class="ocol" style="background:${oColCss(oCol(p))}"></i>` : ''}${fig2(p.g)} · ${p.shop.preis} Coins</small>
+   <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn" data-oers="${p.id}">Ersetzen</button></div></div>`;
+ /* Haare: je Frisur alle Farben der Shop-Palette (auch die automatisch umgefärbten), darum dort die Haar-Kacheln statt der Teile */
+ if (HF.length && ST.oKat != null && ST.oKat !== '' && (STABS[+ST.oKat] || {}).k === 'haare') {
+  el.innerHTML = `<div class="ohead"><button class="pill ico" data-okat="" aria-label="Zurück" title="Zurück">${ZURUECK}</button><h2>Haare</h2><span class="note">Veröffentlichen · ${HF.length} Frisuren, jede in allen Farben</span>${zu}</div>${hfsKachelnHTML(HF)}`;
+  for (const f of HF) await kiThumb(el, f.basis, oVers(f.basis)); return; }
+ return oStufen(el, list, 'Veröffentlichen', zu, karte, 'Noch nichts im Shop. Was du veröffentlichst, erscheint automatisch hier.');
 }
 /* Abgleich mit dem Shop (Inaya 02.12.2026: „im Ordner liegen Sachen, die gar nicht online sind“, „manche Sachen werden nicht angezeigt“):
    Der Shop ist die Wahrheit. Je Shop-Teil gilt der Entwurf, der den Platz übernommen hat (shop.sid), sonst der mit gleichem Namen, Figur und Kategorie,
@@ -665,7 +706,7 @@ async function ersetzen(alt, neu) {
  if (!confirm(`„${alt.name || 'Ohne Namen'}“ im Shop durch „${neu.name || 'Ohne Namen'}“ ersetzen? Preis bleibt ${preis} Coins, wer es gekauft hat, sieht dann das neue Teil. „${alt.name || 'Ohne Namen'}“ kommt in deinen Ordner „Owner“.`)) return false;
  toast('Wird ersetzt …');
  try { const {layer, back, thumb} = await pubLayer(neu, v);
-  await STORE.publish({id: sid, name: neu.name, k: alt.k, sub: alt.sub || null, g: alt.g, paar, fam: alt.fam || null, t0, preis, thumb}, layer, back);
+  await STORE.publish({id: sid, name: neu.name, k: alt.k, sub: alt.sub || null, g: alt.g, paar, fam: alt.fam || null, cfam: alt.cfam || neu.cfam || null, cf: neu.cf || alt.cf || null, cfn: neu.cfn || alt.cfn || null, t0, preis, thumb}, layer, back);
   neu.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, sid, paar}; neu.status = 'freigegeben'; neu.shopTs = Date.now(); await STORE.saveProject(neu);
   alt.shop = {...sh, status: null, sid: null}; alt.status = 'entwurf'; if (alt.von) delete alt.von; alt.inaya = true; alt.shopTs = Date.now() + 1; await STORE.saveProject(alt);
   for (const p of [alt, neu]) if (ST.cur && ST.cur.id === p.id) ST.cur = JSON.parse(JSON.stringify(p));   /* offener Entwurf ist eine Kopie: sonst speichert der Editor später den alten Stand zurück */
@@ -713,22 +754,23 @@ async function varianteSpeichern() {
  } else { const sv = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; if (!sv) return toast('Erst etwas entwerfen und behalten.'); v = {...sv, id: uid('v'), ts: Date.now()};
   for (const f of ['img', 'ki', 'teil', 'unter', 'cut']) if (sv[f]) { try { const d = await STORE.loadImg(sv[f]); if (d) v[f] = await STORE.saveImg(d); } catch (e) { /* dann geteilt */ } } }   /* eigene Kopien aller Ebenen, auch der Hinterhaare */
  const refs = []; for (const r of p.refs || []) { try { const d = await STORE.loadImg(r); if (d) refs.push(await STORE.saveImg(d)); } catch (e) {} }
- const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: Date.now()}; meinOrdner(q, true);   /* eigene Variante gehört in ihren Ordner */ /* fam: Varianten stehen im Shop nebeneinander */
+ const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: Date.now()}; delete q.cfam; delete q.cf; delete q.cfn; meinOrdner(q, true);   /* eigene Variante gehört in ihren Ordner */ /* fam: Varianten stehen im Shop nebeneinander */
  try { await STORE.saveProject(q); ST.projects.push(q); } catch (e) { return toast('Speichern hat nicht geklappt: ' + (e.message || e)); }
  if (V) { ST.vor = null; ST.roh = null; }                                     /* der geänderte Stand gehört jetzt der Variante */
  await oeffnen(q.id); toast(`Als „${q.name}“ gespeichert. Das Original bleibt, wie es war.`);
 }
 function ordnerZu() { $('ordner').hidden = true; document.body.style.overflow = ''; }
 document.addEventListener('click', async ev => {
- const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir],[data-orest],[data-ofin],[data-ofam],[data-oers],[data-oneu],[data-oersok],[data-ohair]'); if (!t) return;
+ const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir],[data-orest],[data-ofin],[data-ofam],[data-okat],[data-oers],[data-oneu],[data-oersok],[data-ohair]'); if (!t) return;
  if (t.dataset.ohair !== undefined) { ST.oHair = t.dataset.ohair || null; ST.oErs = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.ofam !== undefined) { ST.oFam = t.dataset.ofam || null; $('ordner').scrollTop = 0; return ordnerAuf(); }
+ if (t.dataset.okat !== undefined) { ST.oKat = t.dataset.okat; ST.oFam = null; ST.oHair = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.oers !== undefined) { ST.oErs = t.dataset.oers || null; ST.oNeu = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.oneu) { ST.oNeu = ST.oNeu === t.dataset.oneu ? null : t.dataset.oneu; const y = $('ordner').scrollTop; await ordnerAuf(); $('ordner').scrollTop = y; return; }
  if (t.dataset.oersok) { const alt = ST.projects.find(p => p.id === ST.oErs), neu = ST.projects.find(p => p.id === ST.oNeu); if (!alt || !neu) return; t.disabled = true;
   if (await ersetzen(alt, neu)) { ST.oErs = null; ST.oNeu = null; if (ST.cur && (ST.cur.id === alt.id || ST.cur.id === neu.id)) paintPanel(); } else t.disabled = false; return ordnerAuf(); }
  if (t.id === 'b-ordner') return ordnerAuf();
- if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; ST.oFam = null; ST.oHair = null; ST.oErs = null; ST.oNeu = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
+ if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; ST.oKat = null; ST.oAbgl = 0; ST.oFam = null; ST.oHair = null; ST.oErs = null; ST.oNeu = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.ozu) return ordnerZu();
  if (t.dataset.oopen) { ordnerZu(); return oeffnen(t.dataset.oopen); }
  if (t.dataset.odel) { const p = ST.projects.find(x => x.id === t.dataset.odel); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ in den Papierkorb legen? Dort bleibt es 30 Tage und lässt sich wiederherstellen.${p.shop && p.shop.status === 'freigegeben' ? ' Im Shop wird es sofort herausgenommen.' : ''}`)) return;
@@ -742,7 +784,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2397c8a51';
+const STUDIO_BUILD = 'a23b85a9ab';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
