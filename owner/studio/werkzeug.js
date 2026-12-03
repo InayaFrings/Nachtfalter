@@ -610,11 +610,25 @@ function dab(x0, y0, x1, y1) {
    der Pinsel nimmt genau das, was auf der hinteren Ebene (Hinterhaare/Unterlage) liegt, und legt es an derselben Stelle auf die vordere Ebene (Teil), bzw. umgekehrt.
    Nach vorn geholtes liegt unter dem, was vorn schon ist; nach hinten Geschobenes liegt über dem bisherigen Hinterhaar. Zurück nimmt beide Ebenen auf einmal zurück. */
 function ebenePinsel(x0, y0, x1, y1) {
- const vorn = layCv('teil'), hint = layCv('unter'), hin = WZ.tool === 'hinschieb', von = hin ? vorn : hint, nach = hin ? hint : vorn, ev = von.getContext('2d'), en = nach.getContext('2d');
- const r = Math.max(1, WZ.size / 2), steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * 0.35)));
- for (let s = 0; s <= steps; s++) { const x = x0 + (x1 - x0) * s / steps, y = y0 + (y1 - y0) * s / steps, kreis = c => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip(); };
-  en.save(); kreis(en); en.globalCompositeOperation = hin ? 'source-over' : 'destination-over'; en.drawImage(von, x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2, x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); en.restore();
-  ev.save(); kreis(ev); ev.globalCompositeOperation = 'destination-out'; ev.fillStyle = '#000'; ev.fillRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); ev.restore(); }
+ /* Ein Strich = eine Maske (Inaya 03.12.2026: „warum bildet sich da so ein unordentlicher weißer Schleier?“: Stempel für Stempel blieben an jedem Stempelrand
+    halbdurchsichtige Ringe vorn, durch die die Haut schien). Jetzt wird aus dem Stand beim Aufsetzen neu gerechnet: verschoben = alt × Maske, bleibt = alt × (1 − Maske). */
+ const W = FIG.W, H = FIG.H, vorn = layCv('teil'), hint = layCv('unter'), hin = WZ.tool === 'hinschieb', von = hin ? vorn : hint, nach = hin ? hint : vorn;
+ const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+ if (!WZ.ebB) { const bv = mk(), bn = mk(); bv.getContext('2d').drawImage(von, 0, 0); bn.getContext('2d').drawImage(nach, 0, 0); WZ.ebB = {bv, bn, m: mk()}; }
+ const B = WZ.ebB, r = Math.max(1, WZ.size / 2), mx = B.m.getContext('2d');
+ mx.save(); mx.strokeStyle = mx.fillStyle = '#000'; mx.lineWidth = 2 * r; mx.lineCap = 'round'; mx.beginPath(); mx.moveTo(x0, y0); mx.lineTo(x1 + (x0 === x1 && y0 === y1 ? .01 : 0), y1); mx.stroke(); mx.restore();
+ const bx = Math.max(0, Math.floor(Math.min(x0, x1) - r - 2)), by = Math.max(0, Math.floor(Math.min(y0, y1) - r - 2)), bw = Math.min(W, Math.ceil(Math.max(x0, x1) + r + 2)) - bx, bh = Math.min(H, Math.ceil(Math.max(y0, y1) + r + 2)) - by; if (bw <= 0 || bh <= 0) return;
+ /* je Pixel so geteilt, dass vorn über hinten wieder genau das Original ergibt (kein durchsichtiger Saum am Strichrand) */
+ if (!B.dv) { B.dv = B.bv.getContext('2d').getImageData(0, 0, W, H).data; B.dn = B.bn.getContext('2d').getImageData(0, 0, W, H).data; }
+ const md = mx.getImageData(bx, by, bw, bh).data, en = nach.getContext('2d'), ev = von.getContext('2d'), N = en.createImageData(bw, bh), V2 = ev.createImageData(bw, bh), nd = N.data, vd = V2.data;
+ for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) { const k = (yy * bw + xx) * 4, g = ((by + yy) * W + bx + xx) * 4, m = md[k + 3] / 255, a = B.dv[g + 3] / 255, b = B.dn[g + 3] / 255;
+  for (let q = 0; q < 3; q++) { vd[k + q] = B.dv[g + q]; } if (!m || !a) { for (let q = 0; q < 4; q++) nd[k + q] = B.dn[g + q]; vd[k + 3] = B.dv[g + 3]; continue; }
+  let rest, mov; if (!hin) { mov = a * m; rest = mov >= 1 ? 0 : (a - mov) / (1 - mov); } else { rest = a * (1 - m); mov = rest >= 1 ? 0 : (a - rest) / (1 - rest); }
+  vd[k + 3] = Math.round(rest * 255);
+  /* bewegter Teil zur bestehenden Ebene: nach vorn unter das, was vorn schon liegt; nach hinten über das bisherige Hinterhaar */
+  const top = hin ? mov : b, bot = hin ? b : mov, oa = top + bot * (1 - top); if (oa <= 0) { nd[k + 3] = 0; continue; }
+  for (let q = 0; q < 3; q++) { const ct = hin ? B.dv[g + q] : B.dn[g + q], cb = hin ? B.dn[g + q] : B.dv[g + q]; nd[k + q] = Math.round((ct * top + cb * bot * (1 - top)) / oa); } nd[k + 3] = Math.round(oa * 255); }
+ en.putImageData(N, bx, by); ev.putImageData(V2, bx, by);
  if (typeof LAYV === 'object') { LAYV.teil = true; LAYV.unter = true; } }
 function nachBearbeiten() { if (ST.figEdit) { draw(); paintTools(); return; } if (typeof sicherungBald === 'function') sicherungBald(); if (WZ.tool === 'punkte' && WZ.stroke !== 'punkt') WZ.pts = null;
  const z = zoneFor(ST.g, ST.k, ST.sub); ST.vor.basis = null; ST.vor.rand = 0;
@@ -797,7 +811,7 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'lasso') { WZ.stroke = 'lasso'; WZ.lasP = [toFig(ev)]; draw(); return; }
  if (edit && WZ.tool === 'markieren') { WZ.stroke = 'mark'; const p = toFig(ev); WZ.last = p; markDab(p[0], p[1], p[0], p[1]); draw(); return; }
  if (edit && WZ.tool === 'holen') holenVorn();
- if (edit) { adjFest(); if ((WZ.tool === 'vorhol' || WZ.tool === 'hinschieb') && typeof vlPush === 'function') vlPush(stand('zwei')); else snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? (WZ.undo[WZ.undo.length - 1] || {}).img : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
+ if (edit) { adjFest(); if ((WZ.tool === 'vorhol' || WZ.tool === 'hinschieb') && typeof vlPush === 'function') { vlPush(stand('zwei')); WZ.ebB = null; } else snapshot(); WZ.lockBase = WZ.sel && WZ.selMode ? (WZ.undo[WZ.undo.length - 1] || {}).img : null; WZ.stroke = true; WZ.ctx = null; const p = toFig(ev); WZ.last = p;
   WZ.rBase = null; WZ.rPts = null; if ((WZ.tool === 'radier' || WZ.tool === 'stift') && radSanft()) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(aktivCv(), 0, 0); WZ.rBase = c; WZ.rPts = []; }
   if (WZ.tool === 'formen') { WZ.start = p; WZ.base = ST.vor.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H); }
   else { if ((WZ.tool === 'farbstift' || WZ.tool === 'farbradier') && !farbStart()) { WZ.stroke = false; WZ.undo.pop(); draw(); return; }
@@ -828,7 +842,7 @@ const ende = ev => {
  WZ.ptr.delete(ev.pointerId); if (WZ.ptr.size < 2 && WZ.pinch) { WZ.pinch = null; WZ.pan = null; WZ.nachPinch = true; }   /* der übrige Finger verschiebt nicht mehr (sonst sprang die Ansicht zurück) */
  if (WZ.ptr.size) return; WZ.nachPinch = false;
  { const t = WZ.tap; WZ.tap = null; if (t && WZ.tool === 'hand' && !WZ.pinch && Math.hypot(ev.clientX - t.x, ev.clientY - t.y) < 8 && Date.now() - t.t < 500) objektTipp(t.p); }   /* Ansicht: ein Objekt kurz antippen = auswählen und bearbeiten */
- WZ.pan = null; WZ.rBase = null; WZ.rPts = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
+ WZ.pan = null; WZ.rBase = null; WZ.rPts = null; WZ.ebB = null; if (WZ.tool === 'fuellen' || WZ.tool === 'muster') { WZ.base = null; WZ.qd = null; WZ.off = null; WZ.mu = null; }
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
  if (WZ.stroke === 'lasso') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } WZ.stroke = false; lassoEnde(); return; }
