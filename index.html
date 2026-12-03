@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='596ebf49f9e0';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='e044a297f252';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8405,14 +8405,30 @@ const SV2 = {d:{}, url:{}, last:{}, busy:{}, fail:{}, med:{}, ready:false, unsub
 /* Ebene eines freigegebenen Teils (shopv2/<pid>/c/<i>, Data-URL in Stücken): erst vom Gerät (Firestore-Zwischenspeicher), dann vom Server; danach als Blob-URL */
 /* v1168 (Inaya: neu umgefärbte Haare zeigten noch das alte Bild): Eine neue Veröffentlichung (anderes ts) kommt nur noch vom Server (source:'server' mit Zeitlimit).
    Vorher lieferte get() ohne Verbindung still den alten Stand aus dem Zwischenspeicher, und der wurde als neue Fassung gemerkt. Bis die neue da ist, zeigt sv2Url die letzte bekannte (SV2.last). */
-async function sv2Load(pid){ const key = pid + '@' + (SV2.d[pid]?.ts || 0); if (SV2.url[key] || SV2.busy[pid] || !social || (SV2.fail[pid] && Date.now() - SV2.fail[pid] < 20000)) return; SV2.busy[pid] = true;
-  const blob = q => { const parts = q.docs.slice().sort((a, b) => +a.id - +b.id).map(d => d.data().d || ''), s = parts.join(''); if (!s.startsWith('data:image/')) throw new Error('leer');
-    const m = /^data:(image\/[a-z]+);base64,/.exec(s), bin = atob(s.slice(m[0].length)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); return URL.createObjectURL(new Blob([a], {type:m[1]})); };
+/* v1183 (Inaya: „in Mall und Garderobe dauert es teilweise echt lange, bis die Vorschaubilder da sind“): Ebenen liegen zusätzlich als Blob in IndexedDB nf-sv2 (Schlüssel pid@ts),
+   von dort sind sie sofort da (auch vor der Verbindung). Nach dem Start lädt sv2Pre alle Ebenen der eigenen Figur still vor (3 gleichzeitig, nicht im Datensparmodus). */
+const SV2DB = {p:null};
+function sv2Idb(){ return SV2DB.p || (SV2DB.p = new Promise(ok => { try { const q = indexedDB.open('nf-sv2', 1); q.onupgradeneeded = () => q.result.createObjectStore('l'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } })); }
+async function sv2IdbOp(mode, fn){ const db = await sv2Idb(); if (!db) return null; return new Promise(ok => { try { const t = db.transaction('l', mode), q = fn(t.objectStore('l')); if (q) { q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); } else { t.oncomplete = () => ok(true); t.onerror = () => ok(null); } } catch { ok(null); } }); }
+const sv2IdbGet = k => sv2IdbOp('readonly', st => st.get(k)), sv2IdbPut = (k, b) => sv2IdbOp('readwrite', st => st.put(b, k));
+let SV2PRE = '';
+async function sv2Pre(){ if (!AV2 || !SV2.ready || navigator.connection?.saveData) return; const g = (me()?.outfit || {}).body === 'm' ? 'm' : 'w', P = new Set();
+  for (const i of ITEMS) if (i.v2 && !i.tint && !i.gone) { const pid = i.v2[g]; if (pid) { P.add(pid); if (SV2.d[pid]?.hb) P.add(SV2.d[pid].hb); } }
+  const L = [...P].filter(p => SV2.d[p]), sig = g + L.map(p => p + '@' + SV2.d[p].ts).sort().join(); if (sig === SV2PRE) return; SV2PRE = sig;
+  let k = 0; const run = async () => { while (k < L.length) { const pid = L[k++], key = pid + '@' + (SV2.d[pid]?.ts || 0); if (SV2.url[key]) continue; await sv2Load(pid); } };
+  await Promise.all([run(), run(), run()]);
+  /* alte Fassungen aus dem Gerätespeicher räumen */
+  const keep = new Set(Object.keys(SV2.d).map(p => p + '@' + SV2.d[p].ts)); sv2IdbOp('readwrite', st => { const c = st.openCursor(); c.onsuccess = () => { const cu = c.result; if (!cu) return; if (!keep.has(cu.key)) cu.delete(); cu.continue(); }; return null; }); }
+async function sv2Load(pid){ const key = pid + '@' + (SV2.d[pid]?.ts || 0); if (SV2.url[key] || SV2.busy[pid] || (SV2.fail[pid] && Date.now() - SV2.fail[pid] < 20000)) return; SV2.busy[pid] = true;
+  { const ib = await sv2IdbGet(key); if (ib instanceof Blob && ib.size) { SV2.url[key] = SV2.last[pid] = URL.createObjectURL(ib); delete SV2.fail[pid]; if (pid[0] !== '_') sv2Med(pid, SV2.url[key]); SV2.busy[pid] = false; av2Soon(); return; } }
+  if (!social) { SV2.busy[pid] = false; return; }
+  let BL = null; const blob = q => { const parts = q.docs.slice().sort((a, b) => +a.id - +b.id).map(d => d.data().d || ''), s = parts.join(''); if (!s.startsWith('data:image/')) throw new Error('leer');
+    const m = /^data:(image\/[a-z]+);base64,/.exec(s), bin = atob(s.slice(m[0].length)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); BL = new Blob([a], {type:m[1]}); return URL.createObjectURL(BL); };
   const ref = social.db.collection('shopv2').doc(pid), n = +(SV2.d[pid]?.n || 0), lk = 'nf-sv2t2:' + pid; let same = false;
   try { same = localStorage.getItem(lk) === key; } catch {}
   try { let q = null; if (same) try { q = await ref.collection('c').get({source:'cache'}); } catch {}
     if (!q || !n || q.size < n) { q = await srvTo(ref.collection('c').get({source:'server'}), 15000); if (n && q.size < n) throw new Error('unvollständig'); }
-    SV2.url[key] = SV2.last[pid] = blob(q); try { localStorage.setItem(lk, key); } catch {} delete SV2.fail[pid]; if (pid[0] !== '_') sv2Med(pid, SV2.url[key]); av2Soon(); }
+    SV2.url[key] = SV2.last[pid] = blob(q); if (BL) sv2IdbPut(key, BL); try { localStorage.setItem(lk, key); } catch {} delete SV2.fail[pid]; if (pid[0] !== '_') sv2Med(pid, SV2.url[key]); av2Soon(); }
   catch (e) { SV2.fail[pid] = Date.now(); console.warn('shopv2', pid, e?.code || e?.message);
     if (!SV2.last[pid]) try { const c = await ref.collection('c').get({source:'cache'}); if (c.size) { SV2.last[pid] = blob(c); av2Soon(); } } catch {} /* ohne Netz: vorerst der Gerätestand, nicht als neue Fassung gemerkt */
     setTimeout(() => { if (!SV2.url[pid + '@' + (SV2.d[pid]?.ts || 0)]) av2Soon(); }, 21000); }
@@ -20252,7 +20268,7 @@ function sv2Apply(docs, live){
     ITEMS.push(it); NC_PRICES[id] = nc; }
   hfFamilies(); /* v1176 */
   const FT = {}; ITEMS.forEach(i => { if (i.v2) FT[i.cat + '|' + i.fk] = Math.max(FT[i.cat + '|' + i.fk] || 0, i.t0); }); ITEMS.forEach(i => { if (i.v2) i.ft = FT[i.cat + '|' + i.fk]; });
-  if (live) { SV2.ready = true; if (amOwner) ncPrices(); }
+  if (live) { SV2.ready = true; if (amOwner) ncPrices(); setTimeout(sv2Pre, 1500); } /* v1183: alle Shop-Bilder im Hintergrund vorladen */
   try { const u = me(); if (u && av2CatFix(u.outfit)) save(); } catch {}
   av2Soon(); }
 /* v1122 (Inaya: „Varianten nebeneinander, die neuesten Sachen immer am Anfang, für alles im Shop“): Familie eines Teils = Feld fam aus „Als neue Variante speichern“
