@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='7895aaa4c943';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='6a1345b24e1e';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8422,6 +8422,8 @@ function sv2Med(pid, url){ const im = new Image(); im.onload = () => { try { sv2
 /* v1172 (Inaya: „bei den Emo-Scene-Haaren liegen die Seitenhaare je nach Oberteil so komisch drüber“): Haare (Studio-Ebene, Abteilung back) werden geteilt.
    Seit v1174: über dem oberen Hals bleibt alles oben, darunter nur die Front Pieces (ganz), der Rest liegt unter der Kleidung (av2HairK).
    Ohne Kleidung sieht es genau gleich aus (Deckkraft so geteilt, dass beide zusammen wieder das Original ergeben). Gerechnet einmal je Frisur und Figur, Ergebnis als Blob-URLs. */
+/* v1175 (Inaya: „zieh einfach vom Hals aus alles in den Hintergrund, ich bearbeite den Rest im Studio“): automatische Teilung aus, die Frisuren bekommen ihr Hinterhaar im Studio. Code bleibt. */
+const HAIR_SPLIT = false;
 const HSPL = {}, HFIG = {};
 const av2ImgLoad = u => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
 const av2Draw = (x, im) => { const sc = Math.min(768 / (im.naturalWidth || 768), 1664 / (im.naturalHeight || 1664)); x.drawImage(im, 0, 0, (im.naturalWidth || 768) * sc, (im.naturalHeight || 1664) * sc); };
@@ -8575,7 +8577,7 @@ function av2SVG(o0, view = 'full', pose = ''){ const o = o0 || {}, g = o.body ==
   const L = av2Layers(o, g).map(([pid, id]) => { const u = sv2Url(pid); if (!u) return null; const c = AV2_TINT && o.v2c && /^#[0-9a-f]{6}$/i.test(o.v2c[id] || '') ? o.v2c[id] : null; let h;
     if (!c) h = `<image href="${u}" ${AV2_IM}/>`; else { const fid = 'ai' + (++avN) + 'v'; defs += av2TintDef(fid, c, SV2.med[pid]); h = `<image href="${u}" ${AV2_IM} filter="url(#${fid})"/>`; }
     return {h, cat:item(id)?.cat, dress:!!item(id)?.dress, u:c ? null : u}; }).filter(Boolean);
-  { const hi = L.findIndex(x => x.cat === 'back' && x.u); if (hi > 0 && L.slice(0, hi).some(x => !['eyeform', 'brows', 'lips', 'face', 'beard'].includes(x.cat))) { const sp = av2HairSplit(L[hi].u, g);   /* v1172: Haare über Kleidung teilen */
+  if (HAIR_SPLIT) { const hi = L.findIndex(x => x.cat === 'back' && x.u); if (hi > 0 && L.slice(0, hi).some(x => !['eyeform', 'brows', 'lips', 'face', 'beard'].includes(x.cat))) { const sp = av2HairSplit(L[hi].u, g);   /* v1172: Haare über Kleidung teilen */
     if (sp) { L[hi] = {...L[hi], h:`<image href="${sp.o}" ${AV2_IM}/>`}; L.unshift({h:`<image href="${sp.u}" ${AV2_IM}/>`, cat:'back', dress:false}); } } }
   const fig = `<image href="${av2Fig(g, o.ton)}" ${AV2_IM}/>${av2Auge(g, o.auge) ? `<image href="${av2Auge(g, o.auge)}" ${AV2_IM}/>` : ''}`;
   const PZ = pose && pose !== 'gerade' ? POSES.find(x => x[0] === pose) : null;
