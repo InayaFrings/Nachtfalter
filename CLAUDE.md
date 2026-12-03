@@ -1122,6 +1122,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Seit v1194 (Inaya): Farbpunkte können je Familie eigene Farben haben, die wie das Teil aussehen (`CF_SW`, z. B. Doll: tiefes Schwarz, dunkles Rot, Marineblau). Sonst gelten die Standardpunkte aus `CF_K`.
 - Seit v1195 (Inaya): Piercings je Art nur eine Karte (Silber zuerst), Farbfeld Schwarz, Silber, Gold (= Gelb) und Weiß, Braun, Beige, Pink, Rot, Orange, Grün, Blau, Lila. Familie über `cfFk` = `'p:' + it.nk` (nicht `fk`: Dimples hängen über `fam` an den Dahlias). Die bunten Farben sind aus der Silber-Fassung umgerechnet (Farbton/Sättigung, Glanzlichter bleiben hell), je 620 Coins, mit eigenem Studio-Entwurf (ID = Shop-ID, Ordner „Veröffentlichen“).
 - Seit v1196 (Inaya): Bei Piercings stehen Schwarz, Silber, Gold oben in einer Reihe, darunter nach einer feinen Linie (`.cfsep`) die bunten Farben. Bunny hat ein Farbfeld (Original = KI-Schwarz, das Inaya schon auf den Platz des alten Originals gesetzt hatte; übrige Farben aus „Claude KI“).
+- Seit v1197 (Inaya): Totenkopf-Augen mit Farbfeld, Original = Grau (das bisherige Shop-Teil „Totenkopf“), übrige 11 Farben aus „Claude KI“, KI-Grau im Papierkorb.
 - Weitere Kleidung mit Farbfeld: Familie in `CF_FAM` eintragen und die Farben als eigene Teile veröffentlichen (Name mit Farbwort).
 
 ## Beiträge nach und nach laden (seit v1184)
