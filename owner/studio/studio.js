@@ -625,10 +625,11 @@ async function veroeffMalen(el, alle, zu) {
   await kiThumb(el, alt); if (neu) await kiThumb(el, neu); for (const [, l] of grp) for (const p of l) await kiThumb(el, p);
   return;
  }
+ if (ST.oHair && typeof hfsFamilieMalen === 'function') return hfsFamilieMalen(el, alle, zu);   /* Haare: eine Frisur mit allen Farben (Inaya 03.12.2026) */
  if (!istHelfer()) { el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">Abgleich mit dem Shop …</span>${zu}</div>`; await veroeffAbgleich(alle); }
- const list = alle.filter(istFrei), gruppen = kGruppen(list).map(([t, l]) => [{n: t}, l]);
+ const list = alle.filter(istFrei), HF = typeof hfsFamilien === 'function' ? hfsFamilien(list) : [], gruppen = kGruppen(HF.length ? list.filter(p => p.k !== 'haare') : list).map(([t, l]) => [{n: t}, l]);
  el.innerHTML = `<div class="ohead">${back}<h2>Veröffentlichen</h2><span class="note">${list.length} im Shop</span>${zu}</div>
-  ${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => `<div class="ocard"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
+  ${HF.length ? `<h3>Haare · alle Farben</h3>${hfsKachelnHTML(HF)}` : ''}${list.length ? gruppen.map(([k, l]) => `<h3>${esc(k.n)}</h3><div class="ogrid">${l.map(p => `<div class="ocard"><button class="othumb" data-oopen="${p.id}" aria-label="Öffnen"><span class="oph" data-oth="${p.id}"></span></button>
    <b>${esc(p.name || 'Ohne Namen')}</b><small>${fig2(p.g)} · ${p.shop.preis} Coins</small>
    <div class="row"><button class="btn" data-oopen="${p.id}">Öffnen</button><button class="btn" data-oers="${p.id}">Ersetzen</button></div></div>`).join('')}</div>`).join('')
    : '<p class="note">Noch nichts im Shop. Was du veröffentlichst, erscheint automatisch hier.</p>'}`;
@@ -719,14 +720,15 @@ async function varianteSpeichern() {
 }
 function ordnerZu() { $('ordner').hidden = true; document.body.style.overflow = ''; }
 document.addEventListener('click', async ev => {
- const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir],[data-orest],[data-ofin],[data-ofam],[data-oers],[data-oneu],[data-oersok]'); if (!t) return;
+ const t = ev.target.closest('#b-ordner,[data-ozu],[data-oopen],[data-odel],[data-odir],[data-orest],[data-ofin],[data-ofam],[data-oers],[data-oneu],[data-oersok],[data-ohair]'); if (!t) return;
+ if (t.dataset.ohair !== undefined) { ST.oHair = t.dataset.ohair || null; ST.oErs = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.ofam !== undefined) { ST.oFam = t.dataset.ofam || null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.oers !== undefined) { ST.oErs = t.dataset.oers || null; ST.oNeu = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.oneu) { ST.oNeu = ST.oNeu === t.dataset.oneu ? null : t.dataset.oneu; const y = $('ordner').scrollTop; await ordnerAuf(); $('ordner').scrollTop = y; return; }
  if (t.dataset.oersok) { const alt = ST.projects.find(p => p.id === ST.oErs), neu = ST.projects.find(p => p.id === ST.oNeu); if (!alt || !neu) return; t.disabled = true;
   if (await ersetzen(alt, neu)) { ST.oErs = null; ST.oNeu = null; if (ST.cur && (ST.cur.id === alt.id || ST.cur.id === neu.id)) paintPanel(); } else t.disabled = false; return ordnerAuf(); }
  if (t.id === 'b-ordner') return ordnerAuf();
- if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; ST.oFam = null; ST.oErs = null; ST.oNeu = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
+ if (t.dataset.odir !== undefined) { ST.oDir = t.dataset.odir || null; ST.oFam = null; ST.oHair = null; ST.oErs = null; ST.oNeu = null; $('ordner').scrollTop = 0; return ordnerAuf(); }
  if (t.dataset.ozu) return ordnerZu();
  if (t.dataset.oopen) { ordnerZu(); return oeffnen(t.dataset.oopen); }
  if (t.dataset.odel) { const p = ST.projects.find(x => x.id === t.dataset.odel); if (!p || !confirm(`„${p.name || 'Ohne Namen'}“ in den Papierkorb legen? Dort bleibt es 30 Tage und lässt sich wiederherstellen.${p.shop && p.shop.status === 'freigegeben' ? ' Im Shop wird es sofort herausgenommen.' : ''}`)) return;
@@ -740,7 +742,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a239439863';
+const STUDIO_BUILD = 'a2397c8a51';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
