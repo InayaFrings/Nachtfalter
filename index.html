@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='986de943954f';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='a5cf13b1b24e';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -11719,8 +11719,9 @@ function fullCard(){ // ganzer Avatar unter dem Zirkel, mit eigener Pose
 function petBox(u){ if (!u || u.helper && !u.pet?.k) return ''; const own = u.id === S.me, p = own ? petMe() : (PROF[u.id]?.pet || u.pet); if (!p?.k || !PET_KINDS[p.k]) return '';
   const svg = petSVG(p.k, own ? petMood(p) : 'happy', own ? petDecoOf(p) : p.d || {}), name = `<span class="pbname" data-raw>${esc(p.n)}</span>`;
   return `<div class="card fullav petbox">${pstkZoneHTML('pet', u)}<h2 class="card-h">${own ? esc(tr('Dein Begleiter')) : name}</h2><div class="card-in">${own ? `<button type="button" class="pbfig fullgo" data-act="nav" data-v="pet" aria-label="${esc(tr('Zu {0}').replace('{0}', p.n))}">${svg}</button><div class="fullhints solo"><button type="button" class="proom-hint fullhint" data-act="nav" data-v="pet">${esc(tr('Begleiter'))} →</button></div>` : social && isFriend(u.id) ? `<button type="button" class="pbfig fullgo" data-act="pvv-open" data-id="${esc(u.id)}" aria-label="${esc(tr('Zu {0}').replace('{0}', p.n))}">${svg}</button><div class="fullhints solo"><button type="button" class="proom-hint fullhint" data-act="pvv-open" data-id="${esc(u.id)}">${esc(tr('Begleiter'))} →</button></div>` : `<div class="pbfig">${svg}</div>`}</div></div>`; } /* v852: Freunde öffnen die Besuchs-Seite (petvView) statt der Knöpfe pvHTML */
+let SALON_MORE = false; /* v1186 (Inaya): „Du bist am Ende angelangt“ nur, wenn wirklich alles geladen ist; sonst endet der Salon mit der Uhr */
 function salonEnd(){ // Handy und PC: ganz unten im Salon der eigene Avatar mit kleinem Hinweis (Inaya)
-  const u = me(); if (!u?.outfit) return '';
+  const u = me(); if (!u?.outfit || SALON_MORE) return '';
   return `<div class="salonend"><div class="sefig">${avatar(u.outfit, 'full', u.pose)}</div><p>Du bist am Ende angelangt.</p></div>`;
 }
 function asideHTML(){
@@ -14728,7 +14729,7 @@ function feedMoreWire(){ const L = document.querySelectorAll('.feedmore[data-fm]
 function homeView(){
   const pubMode = (social || PUB && S.me) && S.salonMode === 'pub'; // Auswahl bleibt auch beim Neuladen stehen
   const posts = (pubMode ? pubPosts() : [...S.posts, ...Object.values(S.users).filter(u => u.remote).flatMap(u => u.posts || []), ...ownerPubPosts()]).filter(p => p.type !== 'teilen' && postLive(p)).sort((a,b) => b.ts - a.ts); // Reposts nur auf dem Profil, nicht im Salon (Inaya, 2026-10-12)
-  const fwait = feedWait(pubMode); if (FEEDW.was && !fwait) { FEEDW.was = false; if (NAVR.lastY && !NAVR.touched) setTimeout(() => { if (!NAVR.touched) window.scrollTo(0, NAVR.lastY); }, 60); } else if (fwait) FEEDW.was = true;
+  const fwait = feedWait(pubMode); SALON_MORE = !!fwait || posts.length > feedN('salon:' + (pubMode ? 'pub' : 'fr')); if (FEEDW.was && !fwait) { FEEDW.was = false; if (NAVR.lastY && !NAVR.touched) setTimeout(() => { if (!NAVR.touched) window.scrollTo(0, NAVR.lastY); }, 60); } else if (fwait) FEEDW.was = true;
   const compose = isMob() ? (homeCompose ? pcFull('hcompose') : '') : `<div class="card"><h2 class="card-h">Beitrag erstellen</h2><div class="card-in">
 ${composeHTML()}${isMob() ? '<button class="lnk" data-act="hcompose">Abbrechen</button>' : ''}
     </div></div>`;
