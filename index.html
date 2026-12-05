@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='a9c01be8f9c1';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='cfd669f610f1';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8524,12 +8524,12 @@ function hfFamilies(){ const G = {}, byId = new Map(ITEMS.map(i => [i.id, i]));
       const id = base.id + '_' + k; let it = byId.get(id); if (!it) { it = {...base, id, name:(nm || base.name) + ' ' + hfName(k), tint:k}; delete it.hpalG; delete it.hfamG; delete it.hvG; ITEMS.push(it); byId.set(id, it); NC_PRICES[id] = base.nc; }
       (it.hfamG = it.hfamG || {})[gg] = base.id; (it.hvG = it.hvG || {})[gg] = 1; pal[k] = id; }
     for (const it of L) { (it.hfamG = it.hfamG || {})[gg] = base.id; if (it !== base && HFPAL[hfKeyOf(it.name)]) (it.hvG = it.hvG || {})[gg] = 1; } (base.hpalG = base.hpalG || {})[gg] = pal; } }
-const hfG = o => (o || me()?.outfit || {}).body === 'm' ? 'm' : 'w';
+const hfG = o => (o || (S.pending?.step === 'avatar' && S.pending.outfit) || me()?.outfit || {}).body === 'm' ? 'm' : 'w'; /* v1199: bei der Anmeldung die gewählte Figur (vorher immer Mädchen) */
 const hfHid = (i, o) => !!(i.tint || i.hvG?.[hfG(o)]); /* in der Mall nur die schwarze Fassung je Frisur */
 /* Farbfeld links im Spiegel der Mall, sobald eine Frisur anprobiert wird (nur Haare) */
-function hfPalHTML(shown){ const gg = hfG(), cur = shown && item(shown.back), base = cur?.hfamG?.[gg] && item(cur.hfamG[gg]), pal = base?.hpalG?.[gg]; if (!pal || mallCat !== 'back') return '';
+function hfPalHTML(shown, cat = mallCat, act = 'hf-pick'){ const gg = hfG(), cur = shown && item(shown.back), base = cur?.hfamG?.[gg] && item(cur.hfamG[gg]), pal = base?.hpalG?.[gg]; if (!pal || cat !== 'back') return '';
   return `<div class="hfpal" role="group" aria-label="${esc(tr('Haarfarbe'))}">${HFP.map(e => { if (!e) return '<span class="hfsp"></span>'; const id = pal[e[0]], p = HFPAL[e[0]]; if (!id || !p) return '<span class="hfsp"></span>';
-    return `<button type="button" class="hfsw${ncHas(id) ? ' own' : ''}" data-act="hf-pick" data-id="${esc(id)}" style="background:linear-gradient(140deg,${p[3]} 0%,${p[2]} 45%,${p[1]} 100%)" aria-pressed="${cur.id === id}" title="${esc(tr(hfName(e[0])))}" aria-label="${esc(tr(hfName(e[0])))}"></button>`; }).join('')}</div>`; }
+    return `<button type="button" class="hfsw${ncHas(id) ? ' own' : ''}" data-act="${act}" data-id="${esc(id)}" style="background:linear-gradient(140deg,${p[3]} 0%,${p[2]} 45%,${p[1]} 100%)" aria-pressed="${cur.id === id}" title="${esc(tr(hfName(e[0])))}" aria-label="${esc(tr(hfName(e[0])))}"></button>`; }).join('')}</div>`; }
 /* v1190 (Inaya: „von folgenden Klamotten jede Farbe auswählen wie bei den Haaren, Farbpalette an der Seite, nur mit den Farben, die es gibt“):
    Farbfamilien für Kleidung. CF_FAM = Familie (it.fk aus sv2Fam) → Farbe eines Teils ohne Farbwort im Namen. Jede Farbe ist ein echtes eigenes Shop-Teil
    (kein Umfärben); die Mall zeigt je Familie und Figur eine Karte (die gewählte Farbe, CFSEL), links im Spiegel das Farbfeld mit genau den Farben, die es gibt. */
@@ -8554,10 +8554,10 @@ function cfFamilies(){ const G = {};
 const cfHid = (i, o) => !!i.cvG?.[hfG(o)];
 /* Karte einer Familie in der Mall: getragene Farbe, sonst die zuletzt gewählte, sonst das Grundteil */
 function cfShow(i, shown){ const pal = i.cpalG?.[hfG()]; if (!pal) return i; for (const id of Object.values(pal)) { const j = item(id); if (j && shown && isOn(shown, j)) return j; } return item(CFSEL[i.id]) || i; }
-function cfPalHTML(shown, list){ const gg = hfG(); let cur = LYSEL && item(LYSEL); if (!(cur?.cfamG?.[gg] && shown && isOn(shown, cur))) cur = null;
+function cfPalHTML(shown, list, act = 'cf-pick'){ const gg = hfG(); let cur = LYSEL && item(LYSEL); if (!(cur?.cfamG?.[gg] && shown && isOn(shown, cur))) cur = null;
   if (!cur) for (const b of list || []) { const s = b.cpalG?.[gg] && cfShow(b, shown); if (s && shown && isOn(shown, s)) { cur = s; break; } }
   const base = cur && item(cur.cfamG[gg]), pal = base?.cpalG?.[gg]; if (!pal || !(list || []).includes(base) || Object.keys(pal).length < 2) return '';
-  return `<div class="hfpal cfpal" role="group" aria-label="${esc(tr('Farbe'))}">${Object.entries(pal).map(([k, id], n, A) => (cfFk(base).startsWith('p:') && n && ['schwarz', 'silber', 'gold'].includes(A[n - 1][0]) && !['schwarz', 'silber', 'gold'].includes(k) ? '<span class="cfsep"></span>' : '') + `<button type="button" class="hfsw${ncHas(id) ? ' own' : ''}" data-act="cf-pick" data-id="${esc(id)}" style="background:${CF_SW[cfFk(base)]?.[k] || cfSw(k)}" aria-pressed="${cur.id === id}" title="${esc(item(id)?.cfn || tr(cfName(k)))}" aria-label="${esc(item(id)?.cfn || tr(cfName(k)))}"></button>`).join('')}</div>`; }
+  return `<div class="hfpal cfpal" role="group" aria-label="${esc(tr('Farbe'))}">${Object.entries(pal).map(([k, id], n, A) => (cfFk(base).startsWith('p:') && n && ['schwarz', 'silber', 'gold'].includes(A[n - 1][0]) && !['schwarz', 'silber', 'gold'].includes(k) ? '<span class="cfsep"></span>' : '') + `<button type="button" class="hfsw${ncHas(id) ? ' own' : ''}" data-act="${act}" data-id="${esc(id)}" style="background:${CF_SW[cfFk(base)]?.[k] || cfSw(k)}" aria-pressed="${cur.id === id}" title="${esc(item(id)?.cfn || tr(cfName(k)))}" aria-label="${esc(item(id)?.cfn || tr(cfName(k)))}"></button>`).join('')}</div>`; }
 /* v1175 (Inaya: „zieh einfach vom Hals aus alles in den Hintergrund, ich bearbeite den Rest im Studio“): automatische Teilung aus, die Frisuren bekommen ihr Hinterhaar im Studio. Code bleibt. */
 const HAIR_SPLIT = false;
 const HSPL = {}, HFIG = {};
@@ -10161,11 +10161,12 @@ function creatorView(){ // Anmeldung: Ankleiden genau wie in der Garderobe der A
 function creatorAV2(p, o){
   if (obCat === 'body') obCat = 'ton'; obCat = av2TabFix(obCat, o);
   const tb = ncThumbBase(ncBare(o), o), sr = (L, a, b) => L.findIndex(x => x[0] === a.sv) - L.findIndex(x => x[0] === b.sv);
-  const list = ITEMS.filter(i => !i.gone && !i.abo && !i.tint && catIs(i, obCat) && inSub(i) && (i.sv || (i.v2 && sv2Fits(i, o)))).sort((a, b) => ((a.cat === 'auge') - (b.cat === 'auge')) || (a.v2 && b.v2 ? sv2Cmp(a, b) : 0) || sr(AV2_TONE, a, b) || sr(AV2_AUGE, a, b));
-  const items = list.map(i => { const on = isOn(o, i), t = i.sv ? null : previewOutfit(MULTI.includes(i.cat) && on ? {...tb, [i.cat]:{[i.id]:asObj(o[i.cat])[i.id]}} : tb, i);
-    return `<div class="item ${on ? 'on' : ''}"><button type="button" class="thumb" data-act="ob-item" data-id="${i.id}" aria-label="${esc(i.name)} anziehen">${i.sv ? av2ColThumb(i, o) : avatar(t, thumbView(i), '', true)}</button></div>`; }).join('');
+  const list = ITEMS.filter(i => !i.gone && !i.abo && !hfHid(i, o) && !cfHid(i, o) && catIs(i, obCat) && inSub(i) && (i.sv || (i.v2 && sv2Fits(i, o)))).sort((a, b) => ((a.cat === 'auge') - (b.cat === 'auge')) || (a.v2 && b.v2 ? sv2Cmp(a, b) : 0) || sr(AV2_TONE, a, b) || sr(AV2_AUGE, a, b));
+  const gg = hfG(o), items = list.map(i0 => { if (i0.hpalG && i0.v2) av2HairLut(i0.v2[gg] || i0.v2.w || i0.v2.m); const i = i0.hpalG ? (item(o.back)?.hfamG?.[gg] === i0.id ? item(o.back) : item(i0.hpalG[gg]?.[HFSEL]) || i0) : i0.cpalG ? cfShow(i0, o) : i0; /* v1199 (Inaya: „Anmeldung wie Mall und Garderobe“): je Frisur und Farbfamilie eine Karte in der gewählten Farbe */
+    const on = isOn(o, i), t = i.sv ? null : previewOutfit(MULTI.includes(i.cat) && on ? {...tb, [i.cat]:{[i.id]:asObj(o[i.cat])[i.id]}} : i.sub === 'pierc' ? {...tb, lips:'l_neutral'} : tb, i), pal = ncMultiCol(i) ? `<span class="ncpalb" title="${esc(tr('Gibt es in mehreren Farben'))}">${NC_PAL}</span>` : '';
+    return `<div class="item ncitem ${on ? 'on' : ''}"><button type="button" class="thumb" data-act="ob-item" data-id="${i.id}" aria-label="${esc(i.name)} anziehen">${i.sv ? av2ColThumb(i, o) : avatar(t, thumbView(i), '', true)}${pal}</button></div>`; }).join('');
   return `${obBar(2)}<div class="obwear2"><div class="wardrobe">
-    <div class="card mirror-card">${lyArrHTML(o)}${portrait({outfit:o}, {frame:'ornament', shape:'bogen'}, 'mirror')}</div>
+    <div class="card mirror-card">${lyArrHTML(o)}${hfPalHTML(o, obCat, 'ob-hf') || cfPalHTML(o, list, 'ob-cf')}${portrait({outfit:o}, {frame:'ornament', shape:'bogen'}, 'mirror')}</div>
     <div class="card"><div class="card-in"><div class="ctabs">${catTabs(obCat, 'ob-cat', false, o, i => true, null)}</div>
       <div class="shopgrid">${items || av2SoonTile(obCat)}</div></div></div></div>
     <div class="obfoot2"><button class="btn ghost" data-act="ob-back" data-v="figur">Zurück</button><button class="btn" data-act="ob-next">Weiter zu deiner Seite</button></div></div>`;
@@ -10433,6 +10434,8 @@ document.addEventListener('click', e => {
   else if (a === 'ob-cat') { obCat = b.dataset.c; obPatch(true); }
   else if (a === 'jsub') { jewelSub = b.dataset.c; render(); }
   else if (a === 'ob-item') { const i = item(b.dataset.id); if (i) { ZM.nav = i.id; LYSEL = i.id; wearItem(p.outfit, i); save(); obPatch(); } }
+  else if (a === 'ob-hf') { const i = item(b.dataset.id); if (i && p.outfit.back !== i.id) { LYSEL = i.id; HFSEL = i.tint || hfKeyOf(i.name); wearItem(p.outfit, i); save(); obPatch(true); } } /* v1199: Haarfarbe wie in der Mall */
+  else if (a === 'ob-cf') { const i = item(b.dataset.id), gg = hfG(p.outfit), base = i && item(i.cfamG?.[gg]); if (i && base) { LYSEL = i.id; CFSEL[base.id] = i.id; for (const fid of Object.values(base.cpalG?.[gg] || {})) { const j = item(fid); if (j && fid !== i.id && MULTI.includes(j.cat) && isOn(p.outfit, j)) wearItem(p.outfit, j); } if (!isOn(p.outfit, i)) wearItem(p.outfit, i); save(); obPatch(true); } } /* v1199: andere Farbe derselben Familie wie in der Mall */
   else if (a === 'allg') { showAllG = !showAllG; try { localStorage.setItem('nf-allg', showAllG ? '1' : '0'); } catch (e) {} S.pending && document.querySelector('.obwear') ? obPatch(true) : render(); }
   else if (a === 'icol') { colItem = b.dataset.id; S.pending && document.querySelector('.obwear') ? obPatch(true) : render(); requestAnimationFrame(() => window.cgOpenPanel?.()); } /* v726: Farbpunkt öffnet direkt die Palette */
   else if (a === 'ob-color') { setColor(p.outfit, b.dataset.k, b.dataset.v); save(); obPatch(true); }
