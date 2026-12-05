@@ -305,12 +305,12 @@ async function xferCur() {
  const p = ST.cur; let src = ST.vor ? ST.vor.ebene : ST.show, hinten = null, tu = false; if (!src) return;
  /* Objekt-Ablauf (seit 05.12.2026): dasselbe Objekt-Bild wird an die andere Figur angelegt, ohne neue KI und ohne Nachbessern */
  const oid0 = ST.vor ? ST.vor.objId : ((p.versions || []).find(x => x.id === ST.showV) || {}).obj;
- if (oid0 && typeof objOk === 'function' && objOk(p.k, p.sub)) {
+ if (oid0 && typeof objOk === 'function' && (objOk(p.k, p.sub) || (p.k === 'haare' && typeof haarObjUebernehmen === 'function'))) {
   const od = await STORE.loadImg(oid0);
   if (od) { p.paar = p.paar || p.id; await saveCur(true);
    const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar, kis: []};
    ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; ST.zone = false; if (typeof vlCheck === 'function') vlCheck(); WZ.tool = 'hand'; ST.lay = 'teil';
-   await figur(zu); await objUebernehmen(od, {oid: oid0}); ST.vor.xfer = 1;
+   await figur(zu); if (p.k === 'haare') await haarObjUebernehmen(od, {oid: oid0, bid: (p.hob || {})[oid0] || null}); else await objUebernehmen(od, {oid: oid0}); ST.vor.xfer = 1;
    await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
    return toast(`Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen: dasselbe Teil, an die Figur angelegt.`); } }
  /* Ebenen mitnehmen (Inaya 01.12.2026): Vorderteil bleibt Vorderteil, Hinterhaare/Unterlage bleibt Unterlage, „unter dem Avatar“ bleibt unter dem Avatar */
@@ -424,6 +424,12 @@ async function generate(opt = {}) {
    await objUebernehmen(r.img, {seed: r.seed, prompt: r.prompt}); toast('Fertig: Teil gezeichnet, freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
    ST.busy = null; draw(); return paintPanel();
   }
+  /* Haare als Objekt mit Rückansicht (haarobj.js, seit 05.12.2026): nur die Frisur zeichnen, dann von hinten, an den Kopf setzen, Sandwich */
+  if (ST.k === 'haare' && typeof HAAR_OBJ !== 'undefined' && HAAR_OBJ && !opt.ausbessern && !opt.nachzeichnen && !opt.uebertrag && !opt.alt) {
+   const r = await haarObjRun(p, refs, setBusy); setBusy('Haare werden gesetzt …');
+   const a = await haarObjUebernehmen(r.img, {seed: r.seed, prompt: r.prompt, back: r.back}); toast('Fertig: ' + a.info + '. Hinterhaare liegen hinter dem Avatar.');
+   ST.busy = null; draw(); return paintPanel();
+  }
   if (katOf(ST.k).raum) {
    const r = await moebelRun(p, refs, setBusy), genImg = await loadImg(r.img), c = moebelFreistellen(genImg);
    ST.vor = {ebene: c, genImg, checks: pruefeMoebel(c), seed: r.seed, prompt: r.prompt, raum: 1}; ST.show = c; ST.busy = null; draw(); return paintPanel();
@@ -436,7 +442,8 @@ async function generate(opt = {}) {
    try {
     const A = await loadImg(r.img), D = await loadImg(await kiMark(r.img, p, setBusy)); setBusy('Teil wird freigestellt und gesetzt …');
     const au = await autoSchnitt(A, D, ST.g, ST.k, ST.sub);
-    ST.vor = {ebene: au.ebene, genImg: au.gen, checks: [], seed: r.seed, prompt: r.prompt, kiId: null, ausr: au.info, auto: 1}; ST.show = au.ebene; ST.zone = false;
+    ST.vor = {ebene: au.ebene, genImg: au.gen, checks: [], seed: r.seed, prompt: r.prompt, kiId: null, ausr: au.info, auto: 1, ...(au.unter ? {unter: au.unter} : {})}; ST.show = au.ebene; ST.zone = false;
+    if (au.unter && typeof LAYV === 'object') LAYV.unter = true;   /* Haare: Hinterhaare gleich als eigene Ebene */
     zoneMitwachsen(); ST.vor.checks = pruefe(fig, au.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k);
     paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); toast(typeof AUTO_FORMEN !== 'undefined' && AUTO_FORMEN ? 'Fertig: Teil freigestellt und an deinen Avatar angelegt.' : 'Fertig: Teil freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
     ST.busy = null; draw(); return paintPanel();
@@ -550,6 +557,7 @@ async function kiThumb(id) { if (KIT[id]) return KIT[id]; const d = await STORE.
 async function kiLaden(id) {
  const d = await STORE.loadImg(id); if (!d) return toast('Dieses KI-Bild ist nicht mehr da.');
  let genImg = await loadImg(d), ausr = null;
+ if (ST.k === 'haare' && typeof haarObjUebernehmen === 'function' && objIstBild(genImg)) { if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); await figur(ST.g); const a = await haarObjUebernehmen(d, {oid: id}); draw(); paintPanel(); return toast('KI-Bild geladen: ' + a.info); }
  if (typeof objOk === 'function' && objOk(ST.k, ST.sub) && objIstBild(genImg)) { if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); await figur(ST.g); await objUebernehmen(d, {oid: id}); draw(); paintPanel(); return toast('KI-Bild geladen und an deinen Avatar angelegt.'); } if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g);
  if (!freiOf(ST.k) && typeof kiAusgerichtet === 'function') { const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* auch ältere KI-Bilder sitzen danach genau */
  const haarM = ST.k === 'haare' && typeof hgMaske === 'function' ? (toast('Haarkanten werden freigestellt …'), await hgMaske(genImg).catch(() => null)) : null, {H, checks, off} = teilAusKi(genImg, fig, haarM ? {haarM} : {}); if (H.gen) genImg = H.gen;
@@ -836,7 +844,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a247580de9';
+const STUDIO_BUILD = 'a247c346bb';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
