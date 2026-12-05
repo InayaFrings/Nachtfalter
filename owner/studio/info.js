@@ -43,6 +43,7 @@ const INFO_SECT = () => {
    ['ausschneiden', 'Objekt ausschneiden', 'Das Gemalte sauber aus dem KI-Bild freistellen.'],
    ['schnitt', 'Avatar als Schnittmaske', 'Wo der Avatar liegt, fällt das Teil weg; danach mit „Zurückholen“ z. B. den Pony wieder hervormalen.'],
    ['umriss', 'Umriss sauber ausschneiden', 'Nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt.'], ['koerper', 'An den Körper', 'Alles weg, was über die Figur hinausragt.'],
+   ['kantev', 'Kante verbessern', 'Wie in Photoshop: Fenster mit Reglern. Glätten (Umriss ohne Zacken), Weiche Kante (Übergang in Pixeln), Kontrast (Übergang härter), Kante verschieben (Umriss nach innen oder außen), Farben dekontaminieren (kein heller oder dunkler Saum). Live-Vorschau, dann Übernehmen oder Abbrechen. Mit Auswahl nur dort.'],
    ['saeubern', 'Kanten säubern', 'Nur die Ränder glätten, nichts wird abgeschnitten.'], ['abtragen', 'Rand weich ausblenden', 'Weicher Verlauf an den Außenkanten, wie wenn du mit dem weichen Radierer am Rand entlangfährst. Innen bleibt alles. Öfter tippen = weicher.'],
    ['scharf', 'Schärfer stellen', 'Ein Tipp macht das Teil etwas schärfer: Details und Linien klarer, ohne Pixelkanten und ohne bunte Säume. Öfter tippen = schärfer, mit Auswahl nur dort, Zurück nimmt es weg.'],
    ['schleier', 'Weißen Schleier entfernen', 'Helle Reste vom KI-Hintergrund am Rand weg, weiße Teile bleiben weiß.']]],

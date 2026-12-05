@@ -879,6 +879,7 @@ const ICO = {
  radier: '<path d="M15 4l5 5-10 10H6l-3-3z"/><path d="M9 10l5 5M6 19h14"/>',
  zurueck: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 9l.9 2.1L15 12l-2.1.9L12 15l-.9-2.1L9 12l2.1-.9z"/>',
  original: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M3 12l3.5-3.5L10 12M10 7.5h.01"/><path d="M21 13l-7 7-3 .8.8-3 7-7z"/>',
+ kantev: '<path d="M4 19c3-1 4-4 5-7s3-6 7-7" stroke-dasharray="2.2 2.2"/><path d="M4 19c3-1 4-4 5-7s3-6 7-7" transform="translate(2.5 2.5)"/><path d="M18 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor" stroke="none"/>',
  gitter: '<path d="M4 6h16M4 12h16M4 18h16M6 4v16M12 4v16M18 4v16" opacity=".45"/><circle cx="6" cy="18" r="2.2" fill="currentColor"/><circle cx="12" cy="6" r="2.2" fill="currentColor"/><circle cx="18" cy="12" r="2.2" fill="currentColor"/>',
  formen: '<path d="M3 18C6 8 18 8 21 18"/><circle cx="12" cy="10.5" r="2.2"/><path d="M12 8.3V4M10 6l2-2 2 2"/>',
  kante: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6"/><path d="M14 12h.01" stroke-dasharray="1 3"/>',
@@ -995,6 +996,7 @@ function paintTools() {
   + (fk ? '' : ib('schnitt', 'data-tool-schnitt="1"', 'Avatar als Schnittmaske: wo der Avatar liegt, fällt das Teil weg (z. B. Haare-Objekt auflegen), danach mit „Zurückholen“ Pony & Co. wieder hervormalen'))
   + ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')
   + (kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : '')
+  + ib('kantev', 'data-tool-kv="1"', 'Kante verbessern: wie in Photoshop, mit Reglern für Glätten, Weiche Kante, Kontrast, Kante verschieben und Farben dekontaminieren (Live-Vorschau)', typeof KV !== 'undefined' && KV.open)
   + ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten') + ib('abtragen', 'data-tool-abtr="1"', 'Rand weich ausblenden: weicher Verlauf an den Außenkanten, wie mit dem weichen Radierer (öfter tippen = weicher)')
   + ib('scharf', 'data-tool-scharf="1"', 'Schärfer stellen: das Teil wird etwas schärfer (Details klarer, nicht pixelig), öfter tippen = schärfer, mit Auswahl nur dort') + ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')
   + (false && typeof HAARFARBEN !== 'undefined' ? grp(ST.k === 'haare' ? 'Haarfarbe' : 'Farbe') + `<span class="hfrow" role="group" aria-label="Farbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Farbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>` : '')
