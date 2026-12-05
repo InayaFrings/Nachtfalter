@@ -583,6 +583,7 @@ function anKoerper() {
  x.putImageData(img, 0, 0); nachBearbeiten(); paintTools();
 }
 function dab(x0, y0, x1, y1) {
+ if (WZ.tool === 'schminke' && typeof smkDab === 'function') return smkDab(x0, y0, x1, y1);
  if (WZ.tool === 'farbstift' || WZ.tool === 'farbradier') return farbDab(x0, y0, x1, y1);
  if (WZ.tool === 'markieren') return markDab(x0, y0, x1, y1);
  if (WZ.tool === 'muster') { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / Math.max(1, WZ.size * .2))); for (let i = 0; i <= n; i++) musterDab(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); return; }
@@ -853,7 +854,7 @@ const ende = ev => {
   if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } moveEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'skizze') { WZ.stroke = false; skUebernehmen(); draw(); paintTools(); return; }
  if (WZ.stroke === 'zone') { WZ.stroke = false; draw(); if (WZ.tool === 'splus' || WZ.tool === 'sminus') zsSave(); else zmSave(); paintTools(); return; } if (WZ.stroke === 'mark') { WZ.stroke = false; draw(); paintTools(); return; }
- if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'holen' || WZ.tool === 'formen')) zoneMitwachsen();
+ if (WZ.stroke && (WZ.tool === 'zurueck' || WZ.tool === 'original' || WZ.tool === 'holen' || WZ.tool === 'formen' || WZ.tool === 'schminke')) { if (WZ.tool === 'schminke') WZ.smk = null; zoneMitwachsen(); }
  if (WZ.stroke) { if (WZ.tool === 'formen' && WZ.base) { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); selLock(WZ.start[0], WZ.start[1], WZ.start[0], WZ.start[1], lockPad()); WZ.base = null; if (ST.vor.genImg && !ST.figEdit) kiNeu(K => { const kx = K.getContext('2d'); ziehen(WZ.last, kx.getImageData(0, 0, FIG.W, FIG.H), kx); }); } WZ.lockBase = null; WZ.stroke = false; nachBearbeiten(); }   /* KI-Bild genauso verformen */
 };
 stage.addEventListener('pointerup', ende); stage.addEventListener('pointercancel', ende);
@@ -974,7 +975,7 @@ function paintTools() {
  /* Nach Funktion geordnet (Inaya 01.12.2026): Malen · Auswählen · Bewegen und Form · Ausschneiden und Säubern · Farbe · Speichern.
     Zurück/Vor stehen nicht hier, sondern oben links im Bild (#stageL, ebenen.js). */
  const grp = n => `<span class="tgrp" role="separator" aria-label="${n}"><b>${n}</b></span>`, sel = WZ.sel;
- el.innerHTML = grp('Malen') + ['hand', 'stift', 'pipette', 'radier', 'original', ...(ST.vor && ST.vor.cutSrc ? ['holen'] : []), ...(typeof layOk === 'function' && layOk() ? ['vorhol', 'hinschieb'] : [])].map(btn).join('')
+ el.innerHTML = grp('Malen') + ['hand', ...(ST.k === 'gesicht' && ST.vor && ICO.schminke ? ['schminke'] : []), 'stift', 'pipette', 'radier', 'original', ...(ST.vor && ST.vor.cutSrc ? ['holen'] : []), ...(typeof layOk === 'function' && layOk() ? ['vorhol', 'hinschieb'] : [])].map(btn).join('')
   + (ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : '')
   /* Aufgeräumt (Inaya 05.12.2026: „nur noch die Werkzeuge, die auch einen Nutzen haben“): Musterstift, Füllen, Kante, Markieren, Objekt ausschneiden, Umriss,
      Kanten säubern, Rand ausblenden, Schärfer, Weißer Schleier sind aus der Leiste (Code bleibt). Kanten macht jetzt „Kante verbessern“, Freistellen der Objekt-Ablauf. */

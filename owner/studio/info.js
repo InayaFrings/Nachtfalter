@@ -23,7 +23,7 @@ const INFO_SECT = () => {
    [dom('b-fit'), 'Zoom', 'Auf den Bereich zoomen bzw. die ganze Figur zeigen.'],
    [dom('b-voll'), 'Großer Arbeitsbereich', 'Bild bildschirmfüllend, Werkzeuge links, Ebenen und Farben rechts. Oben in der Ebenen-Leiste wieder klein machen.'],
   ]],
-  ['Malen', ['hand', 'stift', 'pipette', 'radier', 'original', 'holen', 'vorhol', 'hinschieb'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
+  ['Malen', ['hand', 'schminke', 'stift', 'pipette', 'radier', 'original', 'holen', 'vorhol', 'hinschieb'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
    ['vorlage', 'KI-Bild im Hintergrund', 'Blendet bei Radierer, KI-Bild-Pinsel usw. das KI-Bild blass lila ein bzw. aus.'],
    ['staerke', 'Deckkraft', 'Wie stark Stift und Radierer wirken (10–100 %).'], ['weich', 'Weicher Rand', 'Mitte voll, zum Rand hin weicher, wie bei PicsArt.']])],
   ['Auswählen', ['zauber', 'lasso', 'farbbereich', 'stueck'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([

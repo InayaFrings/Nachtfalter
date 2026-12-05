@@ -226,6 +226,7 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
    <label>KI</label><div class="seg3">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
    <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
    ${kat.raum ? '' : '<button class="btn" data-act="upl">oder eigenes Bild hochladen und freistellen</button>'}
+   ${p.k === 'gesicht' ? '<button class="btn smkgo" data-smk-start="1">Selbst schminken (Pinsel, ohne KI)</button>' : ''}
    ${kat.raum || fk ? '' : '<button class="btn" data-gal="1">Objekt aus der Galerie einfügen</button>'}
    <div class="kib" id="kib"></div></div></details></section>`;
  $('panel').innerHTML = `<div class="phd"><h2>${esc(where)}</h2><button class="btn" data-act="close">Zurück</button></div>
@@ -828,7 +829,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2469af969';
+const STUDIO_BUILD = 'a246ae732a';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
