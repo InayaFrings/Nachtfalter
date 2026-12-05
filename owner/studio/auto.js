@@ -206,19 +206,16 @@ async function autoSchnitt(imgA, imgD, g, k, sub) {
  const LAB = autoLab(A), sk = [[], [], []]; for (let y = 250; y < 330; y++) for (let x = 330; x < 420; x++) { const i = y * W + x; if (keep[i] || bgA[i]) continue; for (let c = 0; c < 3; c++) sk[c].push(LAB[i * 3 + c]); }
  const skin = sk.map(autoMed), dsk = new Float32Array(N), dDA = new Float32Array(N), dbg = new Float32Array(N);
  for (let i = 0; i < N; i++) { dsk[i] = Math.hypot(LAB[i * 3] - skin[0], LAB[i * 3 + 1] - skin[1], LAB[i * 3 + 2] - skin[2]); dDA[i] = Math.max(Math.abs(D[i * 3] - A[i * 3]), Math.abs(D[i * 3 + 1] - A[i * 3 + 1]), Math.abs(D[i * 3 + 2] - A[i * 3 + 2])); dbg[i] = Math.hypot(A[i * 3] - bgc[0], A[i * 3 + 1] - bgc[1], A[i * 3 + 2] - bgc[2]); }
- /* Hautton auch im Schatten (Achsel, Hals): warm, R > G > B, nicht zu bunt; zählt nie als Stoff */
- const hautT = new Uint8Array(N); for (let i = 0; i < N; i++) { const r = A[i * 3], gg = A[i * 3 + 1], b = A[i * 3 + 2], d = r - b; hautT[i] = r > 55 && r >= gg && gg >= b - 4 && d > 8 && d < 85 && Math.max(r, gg, b) - Math.min(r, gg, b) < 100 ? 1 : 0; }
  const notK = new Uint8Array(N); for (let i = 0; i < N; i++) notK[i] = keep[i] ? 0 : 1;
  const outside = autoFloodBorder(notK, W, H), holes = new Uint8Array(N); for (let i = 0; i < N; i++) holes[i] = notK[i] && !outside[i] ? 1 : 0;
  const hl = autoLabel(holes, W, H), add = new Uint8Array(N), strict = k === 'jacke';   /* Jacke: durch die Öffnung sieht man andere Kleidung, nur echt Markiertes zählt */
  { const dl = Array.from({length: hl.n + 1}, () => []), dd = Array.from({length: hl.n + 1}, () => []); for (let i = 0; i < N; i++) { const l = hl.L[i]; if (!l) continue; if (dl[l].length < 4000) { dl[l].push(dsk[i]); dd[l].push(dDA[i]); } }
-  const hn = new Float32Array(hl.n + 1); for (let i = 0; i < N; i++) if (hl.L[i] && hautT[i]) hn[hl.L[i]]++;
-  const fill = new Uint8Array(hl.n + 1); for (let l = 1; l <= hl.n; l++) fill[l] = hl.sizes[l] < 30 || (!strict && autoMed(dl[l]) > 14 && hn[l] < hl.sizes[l] * .5) || autoMed(dd[l]) > 28 ? 1 : 0;
+  const fill = new Uint8Array(hl.n + 1); for (let l = 1; l <= hl.n; l++) fill[l] = hl.sizes[l] < 30 || (!strict && autoMed(dl[l]) > 14) || autoMed(dd[l]) > 28 ? 1 : 0;
   for (let i = 0; i < N; i++) if (hl.L[i] && fill[hl.L[i]]) add[i] = 1; }
  { const base = new Uint8Array(N); for (let i = 0; i < N; i++) base[i] = keep[i] || add[i] ? 1 : 0;
   const d1 = autoEdt(base, W, H), dil = new Uint8Array(N); for (let i = 0; i < N; i++) dil[i] = d1[i] <= 12 ? 0 : 1;   /* dil = außerhalb der Dehnung */
   const d2 = autoEdt(dil, W, H), dB = autoEdt(bgA, W, H);
-  for (let i = 0; i < N; i++) if (!base[i] && d2[i] > 12 && dB[i] > 1.5 && ((!strict && dsk[i] > 18 && !hautT[i]) || dDA[i] > 28) && dbg[i] > 20) add[i] = 1; }
+  for (let i = 0; i < N; i++) if (!base[i] && d2[i] > 12 && dB[i] > 1.5 && ((!strict && dsk[i] > 18) || dDA[i] > 28) && dbg[i] > 20) add[i] = 1; }
  const alpha = new Float32Array(N); { const kd = autoEdt(keep, W, H); for (let i = 0; i < N; i++) alpha[i] = keep[i] || add[i] ? 1 : (kd[i] <= 1.5 && !bgA[i] ? m[i] : 0); }
  /* 5) Randfarben: kein weißer Saum */
  const in5 = new Uint8Array(N); for (let i = 0; i < N; i++) in5[i] = alpha[i] > .5 ? 0 : 1; const dIn = autoEdt(in5, W, H);   /* Abstand innen zum Rand */
