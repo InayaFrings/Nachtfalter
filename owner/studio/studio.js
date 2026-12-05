@@ -112,6 +112,7 @@ async function draw() {
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone && (typeof rahmenAn !== 'function' || rahmenAn()) && WZ.stroke !== 'rot2') cx.drawImage(selBild(), 0, 0);   /* beim Anordnen nur beim Berühren getönt */
  if (typeof lassoMalen === 'function' && ST.vor && !ST.zone) lassoMalen(cx);              /* Lasso beim Ziehen */
  if (typeof anordnenMalen === 'function' && !ST.zone) anordnenMalen(cx);                /* Rahmen mit Ecken der Auswahl (Baukasten) */
+ if (typeof gitterMalen === 'function' && !ST.zone) gitterMalen(cx);                  /* Pins des Formgitters */
  if (typeof WZ !== 'undefined' && WZ.markN && ST.vor && !ST.zone) { cx.globalAlpha = .45; cx.drawImage(WZ.markCv, 0, 0); cx.globalAlpha = 1; }
  if (ST.zone) { cx.drawImage(z.cvSchutz, 0, 0); cx.drawImage(z.cvZone, 0, 0); if (typeof WZ !== 'undefined' && WZ.skN) cx.drawImage(WZ.skCv, 0, 0); }
  if (ST.zone && ST.cur) { fit(z.box); $('zinfo').textContent = (z.eigen ? 'Eigene Passform. ' : 'Standard-Passform. ') + 'Lila = hier darf das Teil liegen. Mit „Bereich +“ und „Bereich −“ selbst zeichnen, „Speichern“ legt sie unter einem Namen ab.'; return; }
@@ -318,7 +319,21 @@ async function xferCur() {
  if (hinten) unterCv().getContext('2d').drawImage(hinten, dx, dy);   /* Hinterhaare um genauso viel verschoben */
  zoneMitwachsen(); ST.vor.checks = pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k);   /* Passform wächst mit, „Behalten“ bleibt frei */
  await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
+ /* Automatisch (seit 05.12.2026): die KI zieht genau dieses Teil der neuen Figur an (Referenz = nur das Teil), dann Markieren, Freistellen, Anlegen wie beim Entwurf.
+    Klappt das nicht, bleibt die 1:1-Kopie zum Zurechtrücken. Frisuren mit eigenen Hinterhaaren bleiben bei der Kopie. */
+ if (!hinten && typeof autoOk === 'function' && autoOk(p.k) && KI.provider !== 'mac') {
+  const ref = autoRefBild(src); await generate({uebertrag: true, refs: [ref]});
+  if (ST.vor && ST.vor.auto) { ST.vor.xfer = 1; WZ.tool = 'hand'; paintTools(); return toast(`Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und angelegt.`); }
+  ST.vor = {ebene: c, genImg: null, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; draw(); paintPanel();
+ }
  toast(`1:1 auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen${hinten ? ', mit Hinterhaaren' : ''}. Mit Verschieben, Größe und Formen zurechtrücken.`);
+}
+/* Referenzbild fürs Übertragen: nur das Teil auf hellgrauem Grund, auf seinen Umriss zugeschnitten (+30 px) */
+function autoRefBild(src) {
+ const d = src.getContext ? src.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data : imageDataOf(src).data; let x0 = FIG.W, y0 = FIG.H, x1 = 0, y1 = 0;
+ for (let y = 0; y < FIG.H; y++) for (let x = 0; x < FIG.W; x++) if (d[(y * FIG.W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+ if (x1 < x0) return eingabeBild(src); x0 = Math.max(0, x0 - 30); y0 = Math.max(0, y0 - 30); x1 = Math.min(FIG.W, x1 + 30); y1 = Math.min(FIG.H, y1 + 30);
+ const c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0; const x = c.getContext('2d'); x.fillStyle = '#ebebeb'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, -x0, -y0); return c.toDataURL('image/jpeg', 0.92);
 }
 /* wie früher: die KI zeichnet das übertragene Teil auf der neuen Figur sauber nach (gleiches Design, Referenzbild dabei) */
 async function xferKi() {
@@ -376,7 +391,7 @@ function teilAusKi(genImg, fig, opt = {}) {
 }
 async function generate(opt = {}) {
  const p = ST.cur; if ($('e-name')) { p.name = $('e-name').value; p.prompt = $('e-prompt').value; } if ($('e-vorlage')) p.vorlage = $('e-vorlage').checked;
- if (!p.prompt.trim() && !opt.nachzeichnen && !opt.ausbessern) return toast('Schreib zuerst, was die KI gestalten soll.');
+ if (!p.prompt.trim() && !(p.refs || []).length && !opt.nachzeichnen && !opt.ausbessern && !opt.uebertrag) return toast('Schreib zuerst, was die KI gestalten soll, oder lade ein Foto als Vorlage hoch.');
  await saveCur(true); const vorher = {vor: ST.vor, show: ST.show}; if (typeof verlaufWechsel === 'function' && !opt.ausbessern) verlaufWechsel(ST.vor); ST.vor = null; ST.show = null; ST.roh = null; ST.showV = null;
  const setBusy = t => { ST.busy = t; const b = document.querySelector('[data-act=gen]'); if (b) { b.textContent = t; b.disabled = true; } };
  setBusy('KI zeichnet …'); draw();
@@ -391,14 +406,26 @@ async function generate(opt = {}) {
    ST.vor = {ebene: c, genImg, checks: pruefeMoebel(c), seed: r.seed, prompt: r.prompt, raum: 1}; ST.show = c; ST.busy = null; draw(); return paintPanel();
   }
   const skv = KI.provider !== 'mac' && typeof skVorlage === 'function' ? skVorlage() : null;   /* Skizze als Formvorlage */
-  const r = await kiRun({...(opt.ausbessern ? {...p, ausbessern: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p), skizze: !!skv}, fig, skv ? [...refs.slice(0, 2), skv] : refs, setBusy);
+  const r = await kiRun({...(opt.ausbessern ? {...p, ausbessern: true} : opt.uebertrag ? {...p, uebertrag: true} : opt.nachzeichnen ? {...p, nachzeichnen: true} : p), skizze: !!skv}, fig, opt.refs || (skv ? [...refs.slice(0, 2), skv] : refs), setBusy);
+  /* Automatischer Ablauf (seit 05.12.2026, auto.js): zweiter KI-Durchgang markiert das Teil, dann sauber freistellen, ausrichten und anlegen.
+     Klappt das nicht, gilt der alte Weg darunter. */
+  if (!opt.ausbessern && !opt.alt && KI.provider !== 'mac' && typeof autoOk === 'function' && autoOk(ST.k)) {
+   try {
+    const A = await loadImg(r.img), D = await loadImg(await kiMark(r.img, p, setBusy)); setBusy('Teil wird freigestellt und angelegt …');
+    const au = await autoSchnitt(A, D, ST.g, ST.k, ST.sub);
+    ST.vor = {ebene: au.ebene, genImg: au.gen, checks: [], seed: r.seed, prompt: r.prompt, kiId: null, ausr: au.info, auto: 1}; ST.show = au.ebene; ST.zone = false;
+    zoneMitwachsen(); ST.vor.checks = pruefe(fig, au.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k);
+    paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); toast('Fertig: Teil freigestellt und an deinen Avatar angelegt');
+    ST.busy = null; draw(); return paintPanel();
+   } catch (e) { console.warn('auto', e); toast('Automatik hat nicht geklappt (' + (e.message || e) + '), alter Weg …'); }
+  }
   setBusy('Teil wird angepasst …');
   let genImg = await loadImg(r.img), ausr = null;
   if (!opt.alt && typeof kiAusgerichtet === 'function') { setBusy('KI-Bild wird an deinen Avatar angepasst …'); const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* Kopf/Körper der KI genau auf die Grundfigur (seit 01.12.2026) */
   if (ST.k === 'haare' && !opt.alt && typeof hgMaske === 'function') { setBusy('Haarkanten werden freigestellt …'); opt = {...opt, haarM: await hgMaske(genImg).catch(e => { console.warn('hgMaske', e); return null; })}; }   /* BiRefNet-Maske für die Außenkanten */
   const {H, checks} = teilAusKi(genImg, fig, opt); if (H.gen) genImg = H.gen;   /* Haare: KI-Bild wie die Haare gespiegelt */
   ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: ausr || H.gen ? null : (r.ki || null), ausr, kiSym: H.gen ? 1 : 0}; ST.show = H.ebene; ST.zone = false; paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); if (ausr) toast(ausr);   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
- } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern) { ST.vor = vorher.vor; ST.show = vorher.show; } }
+ } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern || opt.uebertrag) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
 /* gespeicherte Version wieder in die Werkzeuge laden (als neue Version speicherbar); der Verlauf (Zurück) bleibt */
@@ -784,7 +811,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23b85a9ab';
+const STUDIO_BUILD = 'a2464e4a09';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

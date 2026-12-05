@@ -51,6 +51,12 @@ function kiPrompt0(p) {
  if (p.nachzeichnen) return `Edit this image. The clothing on the character was roughly transferred from another body and has rough edges, gaps and seams. ` +
   `Redraw ONLY ${area} cleanly so it fits this body naturally: keep exactly the same design, colors, print and material, clean edges, clean neckline, sleeves following the arms, no gaps to the body. ${p.prompt.trim()}. ` +
   'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style.';
+ if (p.uebertrag) return `Edit the first image. Change ONLY ${area}: exactly the same design, cut, length, width, colors, print, details and material as in the second image (an oversized item stays oversized), worn naturally on this body. ` +
+  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style, clean shapes, no text, no extra objects.';
+ const hatRef = (p.refs || []).length && !p.uebertrag, txt = p.prompt.trim();
+ if (hatRef) return `Edit the first image. Change ONLY ${area}. New design: exactly the item shown in the other image (photo reference): copy its design, cut, colors, print, details and material as closely as possible, drawn in this illustration style and worn naturally on this body${txt ? '. Notes: ' + txt : ''}. ` +
+  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, ' +
+  'same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style, clean shapes, no text, no extra objects.';
  return `Edit this image. Change ONLY ${area}. New design: ${p.prompt.trim()}. ` +
   'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, ' +
   'same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style, clean shapes, no text, no extra objects.';
@@ -62,6 +68,46 @@ const KURZ = {gesicht: {augen: 'beautiful detailed eyes', brauen: 'eyebrows', li
  schuhe: 'shoes', acc: 'accessory', tasche: 'bag', schmuck: {schmuck: 'jewelry', piercing: 'piercings', guertel: 'belt'}};
 function kiPromptMac(p) { const b = KURZ[p.k], k = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b; return `${p.prompt.trim()}, ${k}, semi realistic manga illustration, clean lines, detailed, high quality`; }
 function maskeBild(z) { const c = maskToCanvas(z.zone, [255, 255, 255, 255]), o = document.createElement('canvas'); o.width = FIG.W; o.height = FIG.H; const x = o.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, FIG.W, FIG.H); x.drawImage(c, 0, 0); return o.toDataURL('image/png'); }
+
+/* Zweiter Durchgang des automatischen Ablaufs (seit 05.12.2026, auto.js): die KI malt das fertige Teil flach magenta an.
+   Daraus entsteht die Maske des Teils, Hintergrund und Figur bleiben dabei außen vor. Nur Cloudflare (lokal Test-Worker, online studioJob). */
+async function kiAuftrag(prompt, inputs, onStatus, p, msg, model0) {
+ const seed = Math.floor(Math.random() * 2e9), model = model0 || (KI.provider === 'mac' ? 'klein9' : KI.model);
+ if (LOCAL) {
+  let s2 = seed, j = {};
+  for (let v = 0; v < 6; v++) {
+   onStatus(v ? `${msg} (Versuch ${v + 1})` : msg);
+   const r = await fetch(WORKER + '/api/gen', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({prompt, model, w: FIG.W, h: FIG.H, seed: s2, refs: inputs})});
+   j = await r.json().catch(() => ({})); if (j.image) break;
+   if (!/3030|flagged/i.test(j.detail || '')) break; s2 = Math.floor(Math.random() * 2e9);
+  }
+  if (!j.image) throw new Error(j.msg || 'Keine Antwort vom Test-Worker');
+  return 'data:image/png;base64,' + j.image;
+ }
+ const ids = []; for (const d of inputs) ids.push(await STORE.saveImg(d));
+ const jid = uid('j'), ref = fbDb.doc('studio/data/j/' + jid);
+ await ref.set({...jobBy(), p: p.id, provider: 'cloudflare', model, prompt, inputs: ids, w: FIG.W, h: FIG.H, seed, status: 'wartet', ts: Date.now()});
+ onStatus(msg);
+ const res = await new Promise((resolve, reject) => {
+  const stop = ref.onSnapshot(s => { const d = s.data() || {}; if (d.status === 'fertig') { stop(); resolve(d); } if (d.status === 'fehler') { stop(); reject(new Error(d.err || 'Fehler')); } }, e => reject(e));
+  setTimeout(() => { stop(); reject(new Error('Keine Antwort nach 6 Minuten.')); }, 360000);
+ });
+ const img = await STORE.loadImg(res.result); ids.forEach(id => STORE.deleteImg(id).catch(() => {})); STORE.deleteImg(res.result).catch(() => {});
+ return img;
+}
+function urlOf(img) { if (typeof img === 'string') return img; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.fillStyle = `rgb(${BG})`; x.fillRect(0, 0, FIG.W, FIG.H); x.drawImage(img, 0, 0, FIG.W, FIG.H); return c.toDataURL('image/jpeg', 0.92); }
+/* Markieren immer mit dem genaueren Modell (klein9): das schnelle färbte im Test den Hintergrund statt des Teils. Färbt die KI den Rand des Bildes
+   (= Hintergrund) oder gar nichts, wird bis zu dreimal neu markiert. */
+async function kiMark(aImg, p, onStatus) {
+ const u = urlOf(aImg); let last = null;
+ for (let v = 0; v < 3; v++) {
+  const d = await kiAuftrag(autoMarkPrompt(p.k, p.sub), [u], onStatus, p, v ? `Teil wird erkannt … (Versuch ${v + 1})` : 'Teil wird erkannt …', 'klein9');
+  const q = autoMarkCheck(await loadImg(d), AUTO_ZK.includes(p.k) ? autoZone(p.g || ST.g, p.k, p.sub, 100) : null); if (q.ok) return d; console.warn('Markierung unbrauchbar', q);
+  if (q.rand < .08 && q.anteil > .004 && q.anteil < .45 && (!last || q.aussen < last.q.aussen)) last = {d, q};   /* brauchbar bis auf Umrisse außerhalb: die schneidet autoSchnitt weg */
+ }
+ if (last) return last.d;
+ throw new Error('Die KI hat das Teil nicht sauber markiert.');
+}
 
 /* Auftrag ausführen; gibt das KI-Bild (data-URL) zurück */
 async function kiRun(p, figImg, refUrls, onStatus) {

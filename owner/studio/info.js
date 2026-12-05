@@ -33,7 +33,7 @@ const INFO_SECT = () => {
    ['sperren', 'Auswahl sperren', 'Pinsel ändern die Auswahl nicht, nur das drum herum.'], ['innen', 'Nur in der Auswahl', 'Pinsel ändern nur die Auswahl.'],
    ['weg', 'Auswahl entfernen', 'Löscht die ausgewählte Stelle.'], ['nur', 'Nur Auswahl behalten', 'Löscht alles außer der Auswahl.'],
    ['runter', 'Hinter den Avatar', 'Legt die Auswahl auf die hintere Ebene (z. B. Haare zwischen Arm und Körper).'], ['aufheben', 'Auswahl aufheben', 'Auswahl weg, nichts wird gelöscht.']])],
-  ['Bewegen und Form', ['verschieben', 'anordnen', 'skalieren', 'formen'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
+  ['Bewegen und Form', ['verschieben', 'anordnen', 'skalieren', 'formen', 'gitter'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
    ['spiegeln', 'Spiegeln', 'Spiegelt die Auswahl bzw. das ganze Teil.'], ['symL', 'Symmetrisch links → rechts', 'Linke Hälfte auf die rechte spiegeln (an der Mitte der Figur).'],
    ['symR', 'Symmetrisch rechts → links', 'Rechte Hälfte auf die linke spiegeln.']])],
   ['Ausschneiden und Säubern', [
