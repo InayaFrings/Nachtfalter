@@ -418,8 +418,8 @@ async function generate(opt = {}) {
    const r = await freiRun(p, refs, setBusy), genImg = await freiGen(await loadImg(r.img)), {H, checks, off} = freiAusKi(genImg);
    ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, off}; ST.show = H.ebene; ST.busy = null; kiMerken(p, ST.vor, genImg.src); sicherungBald(); draw(); return paintPanel();
   }
-  /* Objekt-Ablauf (Standard seit 05.12.2026, objfit.js): die KI malt nur das Teil allein, das Studio legt es an die Figur an */
-  if (!opt.ausbessern && !opt.nachzeichnen && !opt.uebertrag && typeof objOk === 'function' && objOk(ST.k, ST.sub)) {
+  /* Objekt-Ablauf (objfit.js, nur mit OBJ_STD): die KI malt nur das Teil allein, das Studio legt es an die Figur an */
+  if (typeof OBJ_STD !== 'undefined' && OBJ_STD && !opt.ausbessern && !opt.nachzeichnen && !opt.uebertrag && typeof objOk === 'function' && objOk(ST.k, ST.sub)) {
    const r = await objRun(p, refs, setBusy); setBusy('Teil wird freigestellt und gesetzt …');
    await objUebernehmen(r.img, {seed: r.seed, prompt: r.prompt}); toast('Fertig: Teil gezeichnet, freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
    ST.busy = null; draw(); return paintPanel();
@@ -438,7 +438,7 @@ async function generate(opt = {}) {
     const au = await autoSchnitt(A, D, ST.g, ST.k, ST.sub);
     ST.vor = {ebene: au.ebene, genImg: au.gen, checks: [], seed: r.seed, prompt: r.prompt, kiId: null, ausr: au.info, auto: 1}; ST.show = au.ebene; ST.zone = false;
     zoneMitwachsen(); ST.vor.checks = pruefe(fig, au.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k);
-    paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); toast('Fertig: Teil freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
+    paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); toast(typeof AUTO_FORMEN !== 'undefined' && AUTO_FORMEN ? 'Fertig: Teil freigestellt und an deinen Avatar angelegt.' : 'Fertig: Teil freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
     ST.busy = null; draw(); return paintPanel();
    } catch (e) { console.warn('auto', e); toast('Automatik hat nicht geklappt (' + (e.message || e) + '), alter Weg …'); }
   }
@@ -836,7 +836,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a24738631e';
+const STUDIO_BUILD = 'a2473e4b1a';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

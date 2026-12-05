@@ -9,7 +9,7 @@
    Getestet als Python-Prototyp an Hose, Shirt, Haaren für Frau und Mann (Scratchpad ex/pipe.py), hier dieselben Schritte. */
 /* Nicht mehr formen (Inaya 05.12.2026: „nur erstellen und etwas größer machen, an den Avatar anpassen übernehme ich“): Teil wird nur freigestellt und in Größe
    und Position auf die Figur gesetzt. Kein Anziehen an Kopf/Körper, kein Glatze-Auffüllen, kein Haut-Übermalen, keine Arm-Aussparungen, keine Schuh-Verlängerung. */
-const AUTO_FORMEN = false;
+const AUTO_FORMEN = true;   /* seit 05.12.2026 abends wieder an (Inaya: „Klamotten sollen wieder an den Avatar angeglichen werden“) */
 const AUTO_KATS = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'acc', 'tasche', 'schmuck'];
 const autoOk = k => AUTO_KATS.includes(k);
 const AUTO_ITEM = {oberteil: 'the top', kleid: 'the dress', jacke: 'the jacket', unterteil: {hose: 'the pants', rock: 'the skirt', beine: 'the legwear (tights, socks or leg warmers)'},

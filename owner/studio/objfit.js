@@ -6,6 +6,8 @@
    Bitte nicht wieder automatisch verbiegen (Ärmel drehen, an Arme ziehen usw.), das war ihr ausdrücklicher Wunsch. */
 const OBJ_GR = {W: 768, H: 1024};
 function objArt(k, sub) { if (['oberteil', 'kleid', 'jacke'].includes(k)) return 'rumpf'; if (k === 'unterteil' && (sub === 'rock' || sub === 'hose')) return sub; if (k === 'schuhe') return 'schuhe'; return null; }
+/* Objekt-Ablauf nur noch auf Wunsch: seit 05.12.2026 abends zeichnet die KI wieder auf dem Avatar (Inaya), alte Objekt-Bilder laden weiter */
+const OBJ_STD = false;
 const objOk = (k, sub) => !!objArt(k, sub);
 /* Oberkante des Tops der Frau (seit 05.12.2026 Bandeau, gemessen an figuren/frau.png v5): darunter liegt die Breite des alten Tops (top_breite) */
 const OBJ_TR = {frau: {y0: 517, y1: 520}};
