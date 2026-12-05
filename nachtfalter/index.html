@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='cfd669f610f1';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='17d826597bab';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -4980,8 +4980,9 @@ svg.av2{display:block}
 .obfigb:hover,.obfigb.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
 .obfigb .obfigp{display:block;width:100%;height:min(40vh,330px)}.obfigb .obfigp svg{width:100%;height:100%;display:block}
 .obfigb b{font-size:16px}
-.regpvbar{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5000;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:#f2f0f4;color:#141116;font-size:14px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.45)}
-.regpvbar button{border:0;border-radius:999px;padding:8px 14px;background:#141116;color:#f2f0f4;font:inherit;cursor:pointer}
+.regpvbar{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);top:calc(72px + env(safe-area-inset-top));z-index:5000;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:999px;background:#f2f0f4;color:#141116;font-size:12px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+body:has(.pehead) .regpvbar{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))} /* v1200: in Schritt 4 unten, oben stehen Zurück und Fertig */
+.regpvbar button{border:0;border-radius:999px;padding:5px 11px;background:#141116;color:#f2f0f4;font:inherit;cursor:pointer}
 
 /* v1155: Ebenen-Pfeile rechts am Spiegel */
 .wardrobe .mirror-card .lyarr{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:64px}
@@ -10274,7 +10275,7 @@ function finishOb(){
 }
 function onboardView(){
   const st = S.pending?.step;
-  const h = (st === 'konto' ? regView() : st === 'name' ? nameView() : st === 'figur' ? figurView() : st === 'avatar' ? creatorView() : st === 'seite' ? seiteView() : regView()) + regPvBar();
+  const h = (st === 'konto' ? regView() : st === 'name' ? nameView() : st === 'figur' ? figurView() : st === 'avatar' ? creatorView() : st === 'seite' ? seiteView() : regView());
   return REGPV ? h.replace(/<form /g, '<form novalidate ') : h; /* Vorschau: ohne Pflichtfelder weiterklicken */
 }
 /* v1151 (Inaya: „Man soll sein Geschlecht später nicht mehr ändern können“): vor der Garderobe einmal Mädchen oder Junge, beide Figuren nebeneinander, Antippen geht weiter */
@@ -10439,9 +10440,9 @@ document.addEventListener('click', e => {
   else if (a === 'allg') { showAllG = !showAllG; try { localStorage.setItem('nf-allg', showAllG ? '1' : '0'); } catch (e) {} S.pending && document.querySelector('.obwear') ? obPatch(true) : render(); }
   else if (a === 'icol') { colItem = b.dataset.id; S.pending && document.querySelector('.obwear') ? obPatch(true) : render(); requestAnimationFrame(() => window.cgOpenPanel?.()); } /* v726: Farbpunkt öffnet direkt die Palette */
   else if (a === 'ob-color') { setColor(p.outfit, b.dataset.k, b.dataset.v); save(); obPatch(true); }
-  else if (a === 'ob-next') { if (S.pending?.pv) { regPvEnd(); toast('Vorschau beendet. Neue Mitglieder kommen jetzt zu „Profil bearbeiten“.'); } else finishOb(); }
+  else if (a === 'ob-next') { if (S.pending?.pv) regPvSeite(); else finishOb(); }
   else if (a === 'ob-figur') { const q = S.pending; if (!q) return; const v = b.dataset.v === 'm' ? 'm' : 'w'; q.outfit = {...(q.outfit || {}), body:v}; if (v !== 'm') q.outfit.beard = 'b_kein'; q.step = 'avatar'; obCat = 'body'; save(); render(); window.scrollTo(0, 0); }
-  else if (a === 'ob-back') { const q = p || obReopen(); if (!q) return; q.step = b.dataset.v; const pp = q; if (pp.step === 'konto') authMode = 'reg'; save(); render(); window.scrollTo(0,0); }
+  else if (a === 'ob-back') { if (RPU) { regPvBack(b.dataset.v); return; } const q = p || obReopen(); if (!q) return; q.step = b.dataset.v; const pp = q; if (pp.step === 'konto') authMode = 'reg'; save(); render(); window.scrollTo(0,0); }
   else if (a === 'reg-open') { S.unlocked = true; authMode = 'reg'; save(); render(); window.scrollTo(0,0); } // offene Anmeldung ohne Einladungslink (Inaya, 2026-10-10)
   else if (a === 'to-landing') { S.unlocked = false; S.pending = null; gateMode = ''; authMode = 'reg'; save(); render(); window.scrollTo(0,0); }
   else if (a === 'color') { setColor(me().outfit, b.dataset.k, b.dataset.v); trial = null; save(); render(); }
@@ -10777,6 +10778,8 @@ const coOf = p => HELPERS[p?.author] ? HELPER_POSTS.find(x => x.id === p.id)?.co
    Alles, was ins eigene Konto schreiben würde (Kontosicherung, Profil, Nutzername, Wallet, XP, Begleiter-Dokumente, Gerätestand), ist solange gesperrt; S.toJSON speichert immer das echte Konto.
    Gespeichert wird in site/helpers = {<helfer>: JSON-Text der Felder HE_KEYS, ts} (site/ schreibt nur die Owner, lesen alle), angewendet über hovApply (auch live, hovWatch). */
 var HE = null;
+var RPU = null; /* v1200: Vorschau-Konto der Anmelde-Vorschau (Schritt 4), schreibt wie HE nichts ins echte Konto */
+const NOWR = () => !!(HE || RPU);
 const HE_KEYS = ['name','headline','mood','steck','music','films','hobbies','games2','links','pic','theme','banner','outfit','pose','room','pet'];
 let HOVS = '{}'; try { HOVS = localStorage.getItem('nf-hov') || '{}'; } catch {}
 const hovOf = id => { try { const x = JSON.parse(HOVS)[id]; const o = typeof x === 'string' ? JSON.parse(x) : x; return o && typeof o === 'object' ? o : null; } catch { return null; } };
@@ -10882,7 +10885,7 @@ const obOpen = () => !!((S.pending && !S.pending.pv) || S.users?.[S.me]?.obOpen)
 const lookSigOf = u => bkHash(JSON.stringify([u.outfit || null, u.pose || '']));
 function lookMark(){ const u = S.users?.[S.me]; if (!u || u.remote || u.helper) return; const s = lookSigOf(u); if (u.lookSig !== s) { if (u.lookSig) u.lookTs = Date.now(); u.lookSig = s; } }
 function lookTake(u, x, lt){ if (!u || !x?.outfit || !(+lt > (u.lookTs || 0))) return false; u.outfit = normOutfit({...x.outfit}); u.pose = x.pose || ''; u.lookTs = +lt; u.lookSig = lookSigOf(u); return true; }
-let lookPT = 0; async function lookPull(){ if (HE || !social || Date.now() - lookPT < 3000) return; lookPT = Date.now(); try { const d = await social.db.doc('profiles/' + social.uid).get(); const x = d.exists ? d.data() : null; if (lookTake(me(), x, x?.lt)) { save(); softRender(); } } catch {} }
+let lookPT = 0; async function lookPull(){ if (NOWR() || !social || Date.now() - lookPT < 3000) return; lookPT = Date.now(); try { const d = await social.db.doc('profiles/' + social.uid).get(); const x = d.exists ? d.data() : null; if (lookTake(me(), x, x?.lt)) { save(); softRender(); } } catch {} }
 /* v841: Gelesen-Stand im offenen Chat: nur auf dem Gerät merken (gebündelt), nicht bei jeder Nachricht Profil und Kontosicherung hochladen; über Geräte geht er über nf-seen */
 let SAVES = null;
 function saveSoft(){ clearTimeout(SAVES); SAVES = setTimeout(() => { SAVES = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 1500); }
@@ -10910,7 +10913,7 @@ function cloudParts(){ const out = {}; for (const [k, v] of Object.entries(S)) {
     const val = k === 'users' && v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, u]) => !u?.remote)) : v; // Profile anderer kommen ohnehin frisch aus der Datenbank
     const str = JSON.stringify(val); if (str === undefined) continue; const n = Math.ceil(str.length / CHUNK) || 1; out[k] = Array.from({length:n}, (_, i) => str.slice(i * CHUNK, (i + 1) * CHUNK)); }
   return out; }
-function cloudQueue(){ if (HE) return; /* v1169: Owner bearbeitet Andy/Juliet */
+function cloudQueue(){ if (NOWR()) return; /* v1169: Owner bearbeitet Andy/Juliet */
   if (!cloud || obOpen()) return;
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(cloudFlush, 3000); /* v961: 3 s statt 8 s, damit andere Geräte es schnell sehen */
@@ -10934,7 +10937,7 @@ async function cloudPostsMerge(last){ if (!Array.isArray(S.posts)) return false;
     if (add.length) { S.trash.push(...add); ch = true; } } } catch {}
   try { const cu = await cloudAreaGet(last, 'users'); const x = cu?.[S.me]; if (x && lookTake(me(), x, x.lookTs)) { ch = true; setTimeout(() => softRender(), 0); } } catch {} /* v724: neueren Look eines anderen Geräts nicht überschreiben */
   if (!ch) return false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} setTimeout(() => { try { publishProfile(); } catch {} }, 0); return true; }
-async function cloudWrite(){ if (HE) return;
+async function cloudWrite(){ if (NOWR()) return;
   if (!cloud || !cloud.loaded) return; // erst nach erfolgreichem Laden (vorher konnte ein leerer Start den echten Stand überschreiben)
   let last = CLAST || {}; // mit dem Stand in der Cloud vergleichen, nicht mit dem eigenen letzten: ein anderes Gerät kann dazwischen gespeichert haben
   let cur = {}; try { const cm = await cloud.col.doc('nf-meta').get(); cur = cm.exists && cm.data().v === 2 ? cm.data().h || {} : {}; } catch {}
@@ -10958,7 +10961,7 @@ const cSnapU = () => { try { CSNAPU = (cloudParts().users || []).join(''); } cat
 const cAreaH = (h, k) => { const ids = Object.keys(h || {}).filter(id => id.startsWith(k + '.') && /^\d+$/.test(id.slice(k.length + 1))).sort((a, b) => +a.slice(k.length + 1) - +b.slice(k.length + 1)); return ids.map(id => h[id]).join(','); };
 function cloudLive(){ if (CLIVE || !cloud?.col) return;
   CLIVE = cloud.col.doc('nf-meta').onSnapshot(sn => { if (!sn.exists || sn.metadata.hasPendingWrites) return; const m = sn.data(); if (!m || m.v !== 2 || m.dv === CDEV) return; CPULL = CPULL.then(() => cloudPull(m), () => cloudPull(m)); }, () => {}); }
-async function cloudPull(m){ if (HE || !cloud?.loaded || obOpen() || !S.me) return false;
+async function cloudPull(m){ if (NOWR() || !cloud?.loaded || obOpen() || !S.me) return false;
   const rh = m.h || {}, base = CLAST || {}, parts = cloudParts(), todo = [];
   for (const [k, n] of Object.entries(m.ks || {})) { if (k === 'savedAt') continue;
     const remote = Array.from({length:n}, (_, i) => rh[k + '.' + i] || '').join(','), mine = (parts[k] || []).map(hstr).join(',');
@@ -11078,7 +11081,7 @@ document.addEventListener('input', e => {
     if (await handleTaken(h) && normHandle(document.getElementById('uhandle')?.value) === h) { const x = document.getElementById('uhandle-err'); if (x) { x.textContent = 'Dieser Nutzername ist bereits vergeben.'; x.hidden = false; } }
   }, 450);
 });
-async function claimHandle(h){ if (HE) return;
+async function claimHandle(h){ if (NOWR()) return;
   if (!cloud?.handles || me()?.obOpen) return;
   let old = null;
   let oldN = null; try { const d = await cloud.handles.doc(cloud.uid).get(); old = d.exists ? d.data().h : null; oldN = d.exists ? d.data().n : null; } catch {}
@@ -11309,7 +11312,7 @@ const navSnap = () => ({name:V.name, arg:V.arg, y:window.scrollY, sr:{...SR}, ch
    in sessionStorage (nf-view). navBoot stellt sie VOR dem ersten Zeichnen wieder her (kein kurzer Salon), navLive verbindet den Chat, sobald die
    Datenbank bereit ist, navScroll springt an die alte Stelle, solange man nicht selbst scrollt. */
 const NAVR = {pending:null, touched:false, t:0};
-function navSave(){ if (HE || !S.me || NAVR.pending) return; try { sessionStorage.setItem('nf-view', JSON.stringify({s:navSnap(), h:NAVH.slice(-15), me:S.me, ts:Date.now()})); } catch {} }
+function navSave(){ if (NOWR() || !S.me || NAVR.pending) return; try { sessionStorage.setItem('nf-view', JSON.stringify({s:navSnap(), h:NAVH.slice(-15), me:S.me, ts:Date.now()})); } catch {} }
 function navBoot(){ if (NAV_DEEP || !S.me) return; let x = null; try { x = JSON.parse(sessionStorage.getItem('nf-view') || 'null'); } catch {}
   if (!x?.s || x.me !== S.me || Date.now() - x.ts > 12 * 3600e3) return; const s = x.s;
   NAVH.splice(0, NAVH.length, ...(Array.isArray(x.h) ? x.h : [])); V = {name:s.name || 'home', arg:s.arg ?? null}; Object.assign(SR, s.sr || {});
@@ -11330,7 +11333,7 @@ function snapLoad(){ if (!S.me || !PUB) return; let d = null; try { d = JSON.par
   if (d.fr && !FR.ready) { FR.mine = d.fr.mine || []; FR.inc = d.fr.inc || []; FR.incTs = d.fr.incTs || {}; } }
 // Solange die Verbindung nicht steht oder die echten Daten noch nachkommen (erste 3 s), gilt der gemerkte Stand
 const snapLive = () => social && SNAP.t0 && Date.now() - SNAP.t0 > 3000;
-function snapSave(){ if (HE || !PUB || !S.me || !snapLive()) return; const now = Date.now(); if (now - SNAP.tSave < 4000) { clearTimeout(SNAP.t); SNAP.t = setTimeout(snapSave, 4200); return; } SNAP.tSave = now;
+function snapSave(){ if (NOWR() || !PUB || !S.me || !snapLive()) return; const now = Date.now(); if (now - SNAP.tSave < 4000) { clearTimeout(SNAP.t); SNAP.t = setTimeout(snapSave, 4200); return; } SNAP.tSave = now;
   const nt = notifsLive().slice(0, 60).map(n => ({ts:n.ts, uid:n.uid, kind:n.kind, text:n.text, quote:typeof n.quote === 'string' ? n.quote.slice(0, 160) : '', go:n.go, oid:n.oid, k:n.k, d:n.d, sid:n.sid, ico:n.ico,
     p:n.p ? {id:n.p.id, author:n.p.author, text:String(n.p.text || '').slice(0, 90), ...(n.p.gb ? {gb:n.p.gb} : {})} : undefined}));
   const ch = (CH.raw || []).slice(0, 80).map(c => { const x = {...c}; if (typeof x.pic === 'string' && x.pic.length > 40000) delete x.pic; return x; });
@@ -11366,7 +11369,7 @@ try { history.scrollRestoration = 'manual'; } catch {} /* v749: Zurück stellt d
 addEventListener('popstate', () => { if (NAVH.length) navBack(); });
 // Nach dem Neuladen dort weitermachen, wo man war (Inaya, 2026-10-14): Seite, offener Chat, Reiter, Suche, Scrollstelle
 const LOC_OK = ['home', 'profile', 'friends', 'find', 'browse', 'chats', 'room', 'wardrobe', 'notifs', 'settings', 'design', 'shop', 'visit', 'pet', 'petv'];
-function locSave(){ if (HE) return; try { sessionStorage.setItem('nf-loc', JSON.stringify({name:V.name, arg:V.arg, ch:CH.open, chm:CH.mode === 'talks' ? 'talks' : CH.open ? 'chat' : null, chatTab, sr:{q:SR.q, tab:SR.tab}, y:scrollY, me:S.me, ts:Date.now()})); } catch {} }
+function locSave(){ if (NOWR()) return; try { sessionStorage.setItem('nf-loc', JSON.stringify({name:V.name, arg:V.arg, ch:CH.open, chm:CH.mode === 'talks' ? 'talks' : CH.open ? 'chat' : null, chatTab, sr:{q:SR.q, tab:SR.tab}, y:scrollY, me:S.me, ts:Date.now()})); } catch {} }
 addEventListener('pagehide', locSave); document.addEventListener('visibilitychange', () => { if (document.hidden) locSave(); });
 let locDone = false;
 function locRestore(){ if (locDone) return; locDone = true; if (NAV_DEEP || NAVR.booted) return; /* Links aus Mitteilungen/geteilte Profile gehen vor; navBoot hat die Ansicht schon hergestellt */ let l = null; try { l = JSON.parse(sessionStorage.getItem('nf-loc') || 'null'); } catch {} if (!l || !LOC_OK.includes(l.name) || Date.now() - (l.ts || 0) > 12 * 3600000 || l.me !== S.me) return; /* v861: nach Kontowechsel nicht die Seite des anderen Kontos (hing auf „Lädt …“) */
@@ -15737,7 +15740,7 @@ async function profPostsMerge(){ if (!social || !Array.isArray(S.posts)) return 
     if (x.img) p.img = x.img; else if (x.bigimg) { try { const g = await social.db.doc('chats/pimg_' + social.uid + '/m/' + x.id).get(); if (g.exists && g.data().img) p.img = g.data().img; } catch {} if (!p.img) p.bigimg = 1; }
     add.push(p); }
   if (!add.length) return false; S.posts.push(...add); postsFix(); return true; }
-function publishProfile(){ if (HE) return; authNameSync();
+function publishProfile(){ if (NOWR()) return; authNameSync();
   if (!social || deleting) return; acctRemember();
   clearTimeout(pubTimer);
   pubTimer = setTimeout(async () => {
@@ -15806,7 +15809,7 @@ const ownerBadge = u => (u.id === S.me ? amOwner && !HE : (u.remote && OWNER ===
 /* ---------- Chats ---------- */
 // Namen und Nutzernamen aller Mitglieder live (Inaya, 2026-10-13): wer sich umbenennt, ist sofort überall neu zu sehen, auch bei Leuten, die das Profil schon geladen hatten
 /* Eigener Nutzername über mehrere Geräte: wer zuletzt umbenannt hat (handles/<uid>.ht), gewinnt. Ein älteres Gerät oder eine alte Kontosicherung schreibt den alten Namen nicht mehr zurück (Inaya, 2026-10-17) */
-function handleSync(){ if (HE) return false; const u = me(), n = NM[social?.uid]; if (!u || !n?.h || !n.ht || n.h === u.handle || n.ht <= (u.handleTs || 0)) return false; u.handle = n.h; u.handleTs = n.ht; save(); setTimeout(() => softRender?.(), 0); return true; }
+function handleSync(){ if (NOWR()) return false; const u = me(), n = NM[social?.uid]; if (!u || !n?.h || !n.ht || n.h === u.handle || n.ht <= (u.handleTs || 0)) return false; u.handle = n.h; u.handleTs = n.ht; save(); setTimeout(() => softRender?.(), 0); return true; }
 const NM = {}; let nmT = null;
 function nmWatch(){ social.db.collection('handles').onSnapshot(q => { let ch = false;
   q.docChanges().forEach(c => { const id = c.doc.id, d = c.doc.data() || {}; if (c.type === 'removed') { delete NM[id]; return; } const o = NM[id]; NM[id] = {h:d.h || '', n:d.n || '', v:d.v || '', vt:+d.vt || 0, ht:+d.ht || 0, av:d.av || '', at:+d.at || 0, ab:+d.ab || 0, ap:d.ap === 'premium' || d.ap === 'plus' ? d.ap : '', mq:+d.mq || 0, mo:+d.mo || 0, mr:d.mr && +d.mr.ts ? {ts:+d.mr.ts, t:String(d.mr.t || '').slice(0, 120), id:String(d.mr.id || '').slice(0, 20), k:d.mr.k === 's' ? 's' : 'a'} : null}; if ((o?.mr?.ts || 0) !== (NM[id].mr?.ts || 0)) ch = true; if (amOwner && (o?.mq || 0) !== NM[id].mq) ch = true; if ((o?.mo || 0) !== NM[id].mo) { ch = true; if (amOwner && NM[id].mo && MUS.v[id] && NM[id].mo > (MUS.v[id].ts || 0)) setTimeout(() => muDecide(id, null), 500); }
@@ -20381,7 +20384,7 @@ function ncSeen(id){ if (!NCNEW.has(id)) return; NCNEW.delete(id); const u = me(
 const surfFid = (kind, key) => FURN_IDS.find(k => FURN[k].surf === kind && FURN[k].key === key);
 function ncNewTabs(){ const E = ITEMS.filter(i => NCNEW.has(i.id)); return E.length ? evTabHas(E) : null; }
 function ncNewFurnTab(t){ for (const id of NCNEW) { if (!id.startsWith('m:')) continue; const f = FURN[id.slice(2)]; if (f && (t === 'alle' ? !f.surf : ftab(id.slice(2)) === t)) return true; } return false; }
-function ncNewPop(){ if (HE) return; const w = V.name === 'wardrobe' || V.name === 'shop' ? 'w' : V.name === 'room' ? 'r' : ''; if (!w || !NCNEW.size || document.getElementById('ncnewpop')) return; const u = me(), pop = new Set(u.invPop || []);
+function ncNewPop(){ if (NOWR()) return; const w = V.name === 'wardrobe' || V.name === 'shop' ? 'w' : V.name === 'room' ? 'r' : ''; if (!w || !NCNEW.size || document.getElementById('ncnewpop')) return; const u = me(), pop = new Set(u.invPop || []);
   const ids = [...NCNEW].filter(id => !pop.has(id) && (w === 'r') === id.startsWith('m:') && (w === 'r' ? FURN[id.slice(2)] : ITEMS.find(i => i.id === id))); if (!ids.length) return;
   u.invPop = [...pop, ...ids]; save();
   const th = id => { if (w === 'r') { const k = id.slice(2), f = FURN[k]; return `<span class="ncnpt">${f.surf ? surfPrev(f.key, f.surf) : furnPic(k)}</span>`; } const i = ITEMS.find(x => x.id === id); return `<span class="ncnpt">${avatar(previewOutfit(ncBare(), i), thumbView(i), '', true)}</span>`; };
@@ -21076,7 +21079,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ac
 function ncPaint(){ if (['shopping', 'mall', 'moebel', 'profile', 'wardrobe', 'room', 'games'].includes(V.name)) softRender();
   document.querySelectorAll('[data-ncc]').forEach(el => { el.textContent = WAL.d ? WAL.d.c : '–'; }); }
 /* Eine Änderung am Wallet: build(w, t) liefert {upd, also} oder null; läuft nacheinander, mit Zeitlimit */
-function walTx(build){ if (HE) return Promise.resolve({err:'he'}); const run = async () => { if (!social || !WAL.d) return {err:'nowal'}; const ref = social.db.doc('wallet/' + social.uid);
+function walTx(build){ if (NOWR()) return Promise.resolve({err:'he'}); const run = async () => { if (!social || !WAL.d) return {err:'nowal'}; const ref = social.db.doc('wallet/' + social.uid);
     let lvch = false, mm = false;
     try { return await Promise.race([social.db.runTransaction(async t => { const s = await t.get(ref); if (!s.exists) throw {code:'nowal'}; const w = s.data(), b = await build(w, t); if (!b) return {skip:true};
         lvch = b.upd.l != null && b.upd.l !== w.l; mm = b.upd.op?.m === 2; t.update(ref, b.upd); if (b.also) b.also(t, w); return {ok:true, w, upd:b.upd}; }), new Promise((_, no) => setTimeout(() => no({code:'timeout'}), 20000))]); }
@@ -21086,7 +21089,7 @@ const ncGain = (w, xp, coins) => { const x = (w.x || 0) + xp, l = lvOf(x); retur
 const xdOf = (w, d) => w.xd && w.xd.d === d ? w.xd : {d, n:{}, r:{}};
 function xpCan(w, k, ref, rk){ const o = xdOf(w, ncDay()); if ((o.n[k] || 0) >= XPCAP[k]) return false; if (k === 'f') return !w.fx?.[ref]; if (k === 'j' || k === 'k' || k === 'b') return !w.gx?.[k + ref]; return !o.r[rk]; }
 /* XP (bei Minigames auch Coins) für eine echte Aktivität. ref = Beitrag, Person, Gruppe oder Spiel, d = Kommentar- bzw. Nachrichten-ID */
-async function xpGain(k, ref, d){ if (HE) return null; { const t = {l:'lk', c:'cm', p:'po'}[k]; if (t) taskHit(t); } /* v754: tägliche Aufgaben */ if (!social || !WAL.d || !ref || !XPV[k]) return null; ref = String(ref).slice(0, 150); const rk = k === 'f' || k === 'j' || k === 'k' || k === 'b' ? '' : k + ':' + (k === 'm' ? d : ref);
+async function xpGain(k, ref, d){ if (NOWR()) return null; { const t = {l:'lk', c:'cm', p:'po'}[k]; if (t) taskHit(t); } /* v754: tägliche Aufgaben */ if (!social || !WAL.d || !ref || !XPV[k]) return null; ref = String(ref).slice(0, 150); const rk = k === 'f' || k === 'j' || k === 'k' || k === 'b' ? '' : k + ':' + (k === 'm' ? d : ref);
   if (!xpCan(WAL.d, k, ref, rk)) return {skip:true};
   let m = aboM(); const go = () => walTx(w => { if (!xpCan(w, k, ref, rk)) return null; const day = ncDay(), o = xdOf(w, day);
     const upd = {...ncGain(w, XPV[k] * m, (XPC[k] || 0) * (k === 'g' ? m : 1)), xd:{d:day, n:{...o.n, [k]:(o.n[k] || 0) + 1}, r:rk ? {...o.r, [rk]:true} : {...o.r}}, op:{t:'xp', k, ref, ...(d ? {d:String(d)} : {}), ...(m > 1 ? {m} : {})}}; /* v928: mit Abo doppelte XP (Coins nur bei Spielen) */
@@ -21423,10 +21426,20 @@ navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data?.nfOpen
 function introPvCard(){ return `<div class="card"><h2 class="card-h">Einführung für neue Konten</h2><div class="card-in"><p class="note">Zeigt die Einführung, die neue Mitglieder nach der Anmeldung sehen. Nur eine Vorschau, es wird nichts gespeichert.</p><button type="button" class="btn ghost" data-act="intro-pv">Einführung ansehen</button><p class="note" style="margin-top:14px">Zeigt die Anmeldung, wie neue Mitglieder sie durchgehen (Konto, Name, Mädchen oder Junge, Avatar, Deine Seite). Es wird kein Konto angelegt.</p><button type="button" class="btn ghost" data-act="reg-pv">Anmeldung ansehen</button></div></div>`; }
 /* v1151 (Inaya): Owner sieht die Anmeldung als Vorschau. S.pending wird dafür nicht aufzählbar angelegt (kommt nie in den Speicher), Formulare legen nichts an. */
 let REGPV = null;
-function regPvStart(){ if (!amOwner || REGPV) return; REGPV = {old: S.pending, auth: authMode, cat: obCat}; Object.defineProperty(S, 'pending', {value:{pv:1, step:'konto', outfit:{...DEFAULT_OUTFIT, body:'', hacc:{}, jewel:{}, legw:{}}, pic:null, banner:{pattern:'schlicht', mode:'nacht', font:'fell', text:''}}, writable:true, configurable:true, enumerable:false}); authMode = 'reg'; obCat = 'body'; render(); window.scrollTo(0, 0); }
-function regPvEnd(){ if (!REGPV) return; const r = REGPV; REGPV = null; delete S.pending; if (r.old !== undefined) S.pending = r.old; authMode = r.auth; obCat = r.cat; render(); window.scrollTo(0, 0); }
+function regPvStart(){ if (!amOwner || REGPV || HE) return; REGPV = {old: S.pending, auth: authMode, cat: obCat}; Object.defineProperty(S, 'pending', {value:{pv:1, step:'konto', outfit:{...DEFAULT_OUTFIT, body:'', hacc:{}, jewel:{}, legw:{}}, pic:null, banner:{pattern:'schlicht', mode:'nacht', font:'fell', text:''}}, writable:true, configurable:true, enumerable:false}); authMode = 'reg'; obCat = 'body'; regPvBarSync(); render(); window.scrollTo(0, 0); }
+function regPvEnd(){ if (!REGPV) return; regPvDrop(); const r = REGPV; REGPV = null; delete S.pending; if (r.old !== undefined) S.pending = r.old; authMode = r.auth; obCat = r.cat; regPvBarSync(); render(); window.scrollTo(0, 0); }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="reg-pv"],[data-act="reg-pv-x"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); b.dataset.act === 'reg-pv' ? regPvStart() : regPvEnd(); }, true); /* v1154: eigener Empfänger (in introAct kam nur „intro-…“ an) */
-const regPvBar = () => REGPV ? `<div class="regpvbar"><span>Vorschau der Anmeldung</span><button type="button" data-act="reg-pv-x">Beenden</button></div>` : '';
+/* v1200 (Inaya: „nach dem Avatar kann ich nicht weiterklicken, unten steht Vorschau beenden“): Leiste liegt außerhalb von #app oben, „Weiter“ führt in der Vorschau zu Schritt 4 (echtes „Profil bearbeiten“ mit einem Vorschau-Konto RPU, nichts wird gespeichert), „Fertig“ zeigt danach die Einführung (INTRO.pv). */
+function regPvBarSync(){ let el = document.getElementById('regpvbar'); if (!REGPV) { el?.remove(); return; } if (el) return; el = document.createElement('div'); el.id = 'regpvbar'; el.className = 'regpvbar'; el.innerHTML = `<span>${esc(tr('Vorschau der Anmeldung'))}</span><button type="button" data-act="reg-pv-x">${esc(tr('Beenden'))}</button>`; document.body.appendChild(el); }
+function regPvSeite(){ const p = S.pending; if (!REGPV || !p?.pv || RPU) return; const id = 'pv' + Date.now().toString(36);
+  RPU = {id, me0:S.me, p, V0:V};
+  S.users[id] = {id, name:p.name || 'Neu', handle:p.handle || 'neu', birth:p.birth || regBirth() || '2008-01-01', contact:'', email:'', phone:'', outfit:{...p.outfit}, av2Own:{ton:p.outfit?.ton || 'blass', auge:p.outfit?.auge || 'grau'}, pic:p.pic, banner:{...p.banner}, room:DEFAULT_ROOM(), deko:['fenster','kerzen'], earned:0,
+    theme:BLANK_THEME(), points:50, owned:[...FREE], joined:Date.now(), intro:1, obOpen:1, lang:LANG, mood:'neu hier', headline:'', about:'', music:'', films:'', hobbies:'', wall:[], pet:{}};
+  Object.defineProperty(S, 'toJSON', {value(){ const u = {...this.users}; if (RPU) delete u[RPU.id]; return {...this, me:RPU ? RPU.me0 : this.me, users:u}; }, configurable:true, writable:true, enumerable:false});
+  delete S.pending; S.me = id; draft = null; mdraft = null; designTab = 'look'; V = {name:'design', arg:null}; obDesign = true; render(); window.scrollTo(0, 0); }
+function regPvDrop(){ const r = RPU; if (!r) return null; delete S.users[r.id]; S.me = r.me0; RPU = null; delete S.toJSON; obDesign = false; draft = null; mdraft = null; V = r.V0; return r; }
+function regPvBack(step){ const r = regPvDrop(); if (!r) return; Object.defineProperty(S, 'pending', {value:r.p, writable:true, configurable:true, enumerable:false}); r.p.step = step || 'avatar'; render(); window.scrollTo(0, 0); }
+function regPvIntro(){ regPvEnd(); const u = me(); if (!u) return; INTRO.i = 0; INTRO.dir = 1; INTRO.pv = 1; u.intro = 0; render(); window.scrollTo(0, 0); toast('Danach sehen neue Mitglieder die Einführung.'); }
 function aboChkCard(){ return `<div class="card"><h2 class="card-h">Abo prüfen</h2><div class="card-in"><p class="note">Zeigt, ob ein Mitglied ein Abo oder einen Gratis-Monat hat, und holt den Stand frisch von Stripe. Fehlt ein Abo, wird es dabei wieder eingetragen.</p>
   <form data-form="abochk" class="row" style="gap:8px;flex-wrap:wrap"><input id="ak-h" type="text" placeholder="Nutzername" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Nutzername" style="flex:1 1 160px"><button class="btn" type="submit">Prüfen</button><div id="ak-sug" style="flex-basis:100%"></div></form><p class="note" id="ak-st" role="status" style="white-space:pre-line"></p></div></div>`; }
 /* v1036 (Inaya): Owner-Übersicht Abos: Anzahl laufender Abos, die neuesten 5, „Mehr anzeigen“ (+10). Liest subs (Regeln: Owner darf alle lesen), nur Stripe-Live. */
@@ -23907,7 +23920,7 @@ function renderInner(){
   const restoreX = () => keepX.forEach(([cls, i, x]) => { const el = app.querySelectorAll(`[class="${CSS.escape(cls)}"]`)[i]; if (el) el.scrollLeft = x; });
   if (BANNED) { applyPage(null); app.innerHTML = `<div class="gate"><div class="card gate-card">${logoSVG('big')}<p style="margin:0">Dieses Konto wurde entfernt. Du wirst abgemeldet.</p></div></div>`; return; }
   if (!S.unlocked) { applyPage(null); app.innerHTML = gateView(); return; }
-  if (REGPV || !S.me || !S.users[S.me]) { applyPage(null); app.innerHTML = onboardView(); restoreX(); zmApply(); if (document.querySelector('.obwear2')) { hslFit(); fitChk(); requestAnimationFrame(fixFit); } /* v1161: „Demnächst verfügbar“ so hoch wie die Kacheln wie in der Mall */ /* v1100: Zoom aufs Gesicht auch bei der Anmeldung (lief dort nie) */ return; }
+  if ((REGPV && !RPU) || !S.me || !S.users[S.me]) { applyPage(null); app.innerHTML = onboardView(); restoreX(); zmApply(); if (document.querySelector('.obwear2')) { hslFit(); fitChk(); requestAnimationFrame(fixFit); } /* v1161: „Demnächst verfügbar“ so hoch wie die Kacheln wie in der Mall */ /* v1100: Zoom aufs Gesicht auch bei der Anmeldung (lief dort nie) */ return; }
   { const u = S.users[S.me]; if (!u.lang) { u.lang = LANG; save(); } else if (u.lang !== LANG && LANGS[u.lang] && !I18N.re) { I18N.re = true; try { localStorage.setItem('nf-lang', u.lang); } catch {} location.reload(); return; } } // Sprache aus dem Konto (Inaya, 2026-10-15)
   if (birthProblem(S.users[S.me].birth)) { const rb = regBirth(); if (rb) { S.users[S.me].birth = rb; save(); } }
   if (tooYoung()) { applyPage(null); app.innerHTML = youngView(); return; }
@@ -24160,7 +24173,7 @@ const petPubOf = p => p?.k ? {k:p.k, n:p.n, lv:p.lv, d:{hat:p.d?.hat || '', neck
 /* seit v569: Die Wahl steht zusätzlich auf dem Gerät und in data/users/<uid>/nf-pet. Vorher kam nach dem Neuladen wieder die Auswahl,
    wenn die Kontosicherung den Begleiter noch nicht hatte und die neuen Regeln (pets/<uid>) noch nicht eingespielt waren. */
 const petLSK = () => 'nf-pet:' + (S.me || '');
-function petKeep(p, srv){ if (HE || !p?.k) return; try { localStorage.setItem(petLSK(), JSON.stringify(p)); } catch {} if (srv && social) social.db.doc(`data/users/${social.uid}/nf-pet`).set({p, ts:Date.now()}).catch(() => {}); }
+function petKeep(p, srv){ if (NOWR() || !p?.k) return; try { localStorage.setItem(petLSK(), JSON.stringify(p)); } catch {} if (srv && social) social.db.doc(`data/users/${social.uid}/nf-pet`).set({p, ts:Date.now()}).catch(() => {}); }
 function petRestore(){ const u = me(); if (!u || u.pet?.k) return; try { const x = JSON.parse(localStorage.getItem(petLSK()) || 'null'); if (x?.k && PET_KINDS[x.k]) { u.pet = x; save(); } } catch {} }
 function petSave(pub){ clearTimeout(PETS.saveT); PETS.saveT = setTimeout(() => { save(); petKeep(petMe(), pub); if (pub) publishProfile(); }, 900); }
 function petXP(n){ const p = petMe(); if (!p || n <= 0) return 0; const day = ncDay(); if (p.dx?.d !== day) p.dx = {d:day, x:0};
@@ -24175,7 +24188,7 @@ function petLvUp(p){ const news = Object.entries(PET_DECO).flatMap(([s, o]) => O
   setTimeout(async () => { if (!WAL.d || p.lv < 2) return; const before = {...WAL.d}, r = await xpGain('b', String(p.lv)); if (r?.ok) ncBar(r.w || before, {...(r.w || before), ...r.upd}, XPC.b, XPV.b); }, 4500); }
 
 /* Server: gewählte Art (für die Gruppen-Regeln), Owner legt die drei Gruppen an, man tritt der eigenen bei */
-async function petChk(){ if (HE || !social || PETS.chk || PETS.busy) return; PETS.busy = true; const u = me();
+async function petChk(){ if (NOWR() || !social || PETS.chk || PETS.busy) return; PETS.busy = true; const u = me();
   try { const d = await social.db.doc(`data/users/${social.uid}/nf-pet`).get(); const x = d.exists ? d.data().p : null; if (x?.k && PET_KINDS[x.k] && !(u.pet?.re >= 2 && !(x.re >= 2)) && (!u.pet?.k || (x.lv || 0) > (u.pet.lv || 0) || ((x.lv || 0) === (u.pet.lv || 0) && (x.xp || 0) > (u.pet.xp || 0)))) { u.pet = x; save(); } } catch {}
   petRe(); try { const d = await social.db.doc('pets/' + social.uid).get(), D = d.exists ? d.data() : {}, k = D.k || '';
     if (PET_KINDS[k] && D.re >= 2) { if (u.pet?.k !== k) { u.pet = {...(u.pet || petNew(k)), ...(u.pet ? {} : {lv:u.petOld?.lv || 1, xp:u.petOld?.xp || 0}), k}; delete u.petOld; save(); } PETS.chk = 'ok'; }
@@ -24187,7 +24200,7 @@ async function petChk(){ if (HE || !social || PETS.chk || PETS.busy) return; PET
 async function petSrvSave(){ const p = petMe(); if (!social || !p) return false;
   try { await social.db.doc('pets/' + social.uid).set({k:p.k, ts:p.ts || Date.now(), re:2}); PETS.chk = 'ok'; return true; }
   catch { try { const d = await social.db.doc('pets/' + social.uid).get(); const k = d.exists ? d.data().k : ''; if (PET_KINDS[k] && k !== p.k && d.data().re >= 2) { me().pet = petNew(k, p.n); save(); render(); } } catch {} return false; } }
-async function petGroups(){ if (HE || !social || PETS.joined) return; const p = petMe(); PETS.joined = true;
+async function petGroups(){ if (NOWR() || !social || PETS.joined) return; const p = petMe(); PETS.joined = true;
   /* v632: Begleiter-Gruppen sind raus (Inaya). Nur noch pets/<uid> sichern. */
   if (p) try { const pr = social.db.doc('pets/' + social.uid); if (p.re >= 2 && !(await pr.get()).exists) await pr.set({k:p.k, ts:Date.now(), re:2}); } catch {}
   return;
@@ -24208,7 +24221,7 @@ async function petGroupOpen(){ const p = petMe(); if (!p || !social) return; con
 function petRe(){ const u = me(); if (!u || u.helper) return; if (u.pet?.k && !(u.pet.re >= 2)) { let x = null; try { x = JSON.parse(localStorage.getItem(petLSK()) || 'null'); } catch {}
     if (x?.re >= 2 && PET_KINDS[x.k]) u.pet = x; else { u.petOld = u.pet; delete u.pet; PETS.chk = ''; try { localStorage.removeItem(petLSK()); } catch {} } save(); }
   if (u.pet?.re >= 2 && u.petOld) { delete u.petOld; save(); } }
-function petNeedPick(){ if (HE) return false; petRestore(); petRe(); const u = me(); if (u?.petOld && !u.pet?.k && !u.helper) { if (social) { petChk(); return PETS.chk === 'ok' && !PETS.busy; } return !!(cloud?.loaded); } if (!u || u.helper || u.pet?.k) return false; if (u.introPet) { if (social) petChk(); return true; } /* direkt nach der Einführung, ohne Umweg übers Profil */ if (cloud && !cloud.loaded) return false;
+function petNeedPick(){ if (NOWR()) return false; petRestore(); petRe(); const u = me(); if (u?.petOld && !u.pet?.k && !u.helper) { if (social) { petChk(); return PETS.chk === 'ok' && !PETS.busy; } return !!(cloud?.loaded); } if (!u || u.helper || u.pet?.k) return false; if (u.introPet) { if (social) petChk(); return true; } /* direkt nach der Einführung, ohne Umweg übers Profil */ if (cloud && !cloud.loaded) return false;
   if (social) { petChk(); return PETS.chk === 'none' || PETS.chk === 'err'; } return !PUB; }
 
 /* ---------- Auswahl wie bei Pokémon, danach epische Animation und Name ---------- */
@@ -25678,6 +25691,7 @@ document.addEventListener('submit', async e => {
     const n = val('s-name'); if (!n) return;
     me().name = n; setOpen = null; save(); render(); toast('Name gespeichert');
   } else if (t === 'design') {
+    if (RPU) { regPvIntro(); return; } /* v1200: Anmelde-Vorschau, Schritt 4 speichert nichts */
     const toAbout = () => { if (isMob()) { designTab = 'about'; const d = document.querySelector('.design'); if (d) d.dataset.tab = 'about'; } };
     const u = me(), nh = HE ? u.handle : normHandle(val('e-handle')); /* v1169: Nutzername von Andy/Juliet bleibt */
     if (nh !== u.handle) {
