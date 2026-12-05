@@ -216,11 +216,30 @@ const MU_ELCAT = {lidschatten: 'Lidschatten-Formen', eyeliner: 'Eyeliner', wimpe
 const MU_CAT_EL = {basis: [], wangen: ['rouge', 'kontur', 'highlight'], augen: ['lidschatten', 'eyeliner', 'wimpern'], lippen: ['lippenstift'], brauen: ['brauen'], details: ['sommersprossen', 'muttermale', 'glitzer', 'deko'], eigene: [], looks: []};
 
 /* ---------- Masken (Figur, Lippen, Augen) in Ebenen-Auflösung ---------- */
-let MUFIG = null, MUMASK = null, MUSH = {};
+let MUFIG = null, MUMASK = null, MUMASKE = null, MUSH = {};
+/* Augen schützen (05.12.2026, Inaya: „die Augen werden erkannt, beim Augen-Make-up kann ich nicht ins Innere vom Auge malen“).
+   Augeninneres = gemessene Augenöffnung (HA_EYE) plus alle hellen Stellen (Augenweiß), die innerhalb der dunklen Lidlinie liegen
+   (von außen nicht erreichbar, ohne über Dunkles zu gehen). Wirkt auf alle Ebenen beim Anzeigen und Exportieren; Gemaltes bleibt gespeichert. */
+if (MU.eyeProt === undefined) { try { MU.eyeProt = localStorage.getItem('nf-mu-eye') !== '0'; } catch (e) { MU.eyeProt = true; } }
+function muEyeInner(fig, g) { const W = FIG.W, H = FIG.H, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(fig, 0, 0); const d = x.getImageData(0, 0, W, H).data;
+ const pc = document.createElement('canvas'); pc.width = W; pc.height = H; const px = pc.getContext('2d'); px.fillStyle = '#fff'; px.strokeStyle = '#fff'; px.lineJoin = 'round';
+ const path = P => { px.beginPath(); P.forEach((p, i) => i ? px.lineTo(p[0], p[1]) : px.moveTo(p[0], p[1])); px.closePath(); };
+ for (const P of HA_EYE[g]) { path(P); px.lineWidth = 14; px.stroke(); px.fill(); } const near = px.getImageData(0, 0, W, H).data;   /* Öffnung + 7 px */
+ px.clearRect(0, 0, W, H); for (const P of HA_EYE[g]) { path(P); px.fill(); } const poly = px.getImageData(0, 0, W, H);
+ const L = i => d[i * 4 + 3] < 128 ? 255 : .3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2];
+ for (const P of HA_EYE[g]) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.max(1, Math.min(...xs) - 16), x1 = Math.min(W - 2, Math.max(...xs) + 16), y0 = Math.max(1, Math.min(...ys) - 16), y1 = Math.min(H - 2, Math.max(...ys) + 16);
+  const bw = x1 - x0 + 1, seen = new Uint8Array(bw * (y1 - y0 + 1)), st = [];
+  const push = (xx, yy) => { if (xx < x0 || xx > x1 || yy < y0 || yy > y1) return; const k = (yy - y0) * bw + xx - x0; if (seen[k]) return; if (L(yy * W + xx) < 60) return; seen[k] = 1; st.push(xx, yy); };
+  for (let xx = x0; xx <= x1; xx++) { push(xx, y0); push(xx, y1); } for (let yy = y0; yy <= y1; yy++) { push(x0, yy); push(x1, yy); }
+  while (st.length) { const yy = st.pop(), xx = st.pop(); push(xx + 1, yy); push(xx - 1, yy); push(xx, yy + 1); push(xx, yy - 1); }
+  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const i = yy * W + xx; if (!seen[(yy - y0) * bw + xx - x0] && near[i * 4 + 3] > 128 && L(i) > 150) poly.data[i * 4 + 3] = 255; } }
+ px.putImageData(poly, 0, 0); return pc; }
+
 async function muFigPrep() {
  const g = MU.g, fig = await figur(g), [bx, by, bw, bh] = muBox(), S = MU.S, W = muW(), H = muH();
  MUFIG = muCv(W, H); const fx = MUFIG.getContext('2d'); fx.imageSmoothingQuality = 'high'; fx.drawImage(fig, -bx * S, -by * S, fig.width * S, fig.height * S);
  MUMASK = muCv(W, H); const mx = MUMASK.getContext('2d'); mx.drawImage(MUFIG, 0, 0); mx.globalCompositeOperation = 'source-in'; mx.fillStyle = '#fff'; mx.fillRect(0, 0, W, H);
+ const eye = muEyeInner(fig, g); MUMASKE = muCv(W, H); const ex = MUMASKE.getContext('2d'); ex.drawImage(MUMASK, 0, 0); ex.globalCompositeOperation = 'destination-out'; muToLayer(ex); ex.filter = `blur(${.35 * S}px)`; ex.drawImage(eye, 0, 0); ex.filter = 'none'; ex.setTransform(1, 0, 0, 1, 0, 0);
  MUSH = {}; MU.fig = fig;
 }
 const muPolyFill = (x, P) => { x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); };
@@ -283,7 +302,7 @@ function muComposite() { const W = muW(), H = muH(); if (!MUCOMP || MUCOMP.width
   t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.filter = 'none'; t.clearRect(0, 0, W, H); t.drawImage(L.cv, 0, 0);
   if (MUST && MUST.L === L) muStrokePreview(t);
   if (MUFLOAT && MUFLOAT.L === L) t.drawImage(MUFLOAT.cv, MUFLOAT.x, MUFLOAT.y);
-  t.globalCompositeOperation = 'destination-in'; t.drawImage(MUMASK, 0, 0);
+  t.globalCompositeOperation = 'destination-in'; t.drawImage(MU.eyeProt && MUMASKE ? MUMASKE : MUMASK, 0, 0);
   c.globalAlpha = L.op; c.globalCompositeOperation = L.blend; c.drawImage(MUTMP, 0, 0); }
  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
 function muRender() { MURAF = 0; const cv = muQ('#mucv'); if (!cv || !MU.open || !MUFIG) return; const r = cv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1);
@@ -505,6 +524,7 @@ function muBar() { const b = muQ('#mubar'); if (!b) return; b.innerHTML = `<butt
   <button class="pill ico" data-mua="redo"${MU.redo.length ? '' : ' disabled'} title="Wiederholen">${muSvg('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>', 20)}</button><span class="musep2"></span>
   <button class="pill ico" data-mua="zo" title="Herauszoomen">${muSvg('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>', 20)}</button><span class="muz" id="mu-zoom"></span><button class="pill ico" data-mua="zi" title="Hineinzoomen">${muSvg('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/>', 20)}</button>
   ${['gesicht', 'augen', 'lippen'].map(z => `<button class="pill${MU.zoomPre === z ? ' on' : ''}" data-muz="${z}">${{gesicht: 'Gesicht', augen: 'Augen', lippen: 'Lippen'}[z]}</button>`).join('')}<span class="musep2"></span>
+  <button class="pill musym${MU.eyeProt ? ' on' : ''}" data-mua="eye" title="Augen schützen: ins Innere der Augen kommt kein Make-up">${muSvg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (MU.eyeProt ? '' : '<path d="M4 4l16 16"/>'), 18)} Augen ${MU.eyeProt ? 'geschützt' : 'frei'}</button>
   <button class="pill musym${MU.sym ? ' on' : ''}" data-mua="sym" title="Spiegeln: was du auf einer Gesichtshälfte malst, kommt gespiegelt auf die andere">${muSvg('<path d="M12 3v18"/><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', 18)} Spiegel ${MU.sym ? 'an' : 'aus'}</button>
   <button class="pill musave" data-mua="save">${MU.dirty ? '● ' : ''}Speichern</button><button class="pill" data-mua="exp">Export</button>`; const z = muQ('#mu-zoom'); if (z) z.textContent = Math.round(MU.view.k * 100) + ' %'; }
 /* Wimpern-Sticker (05.12.2026, Inaya: „wie bei PicsArt vorgefertigte Wimpern zum Draufsetzen, gratis aus dem Internet“). Dateien in assets/wimpern/,
@@ -615,6 +635,7 @@ async function muClick(e) { const t = e.target.closest('[data-mut],[data-mua],[d
  if (d.mulook) return muLookApply(d.mulook);
  const a = d.mua; if (!a) return; const L = muActL();
  if (a === 'undo') return muUndo(); if (a === 'redo') return muRedo(); if (a === 'zi') return muZoom(1.25); if (a === 'zo') return muZoom(.8);
+ if (a === 'eye') { MU.eyeProt = !MU.eyeProt; try { localStorage.setItem('nf-mu-eye', MU.eyeProt ? '1' : '0'); } catch (e) {} MU.need = 1; muBar(); muDraw(); return toast(MU.eyeProt ? 'Augen geschützt: ins Augeninnere kommt kein Make-up' : 'Augen frei: du kannst auch ins Auge malen (z. B. Linsen, Glanz)'); }
  if (a === 'sym') { MU.sym = !MU.sym; muBar(); muDraw(); return toast(MU.sym ? 'Spiegel an: alles kommt gespiegelt auf die andere Gesichtshälfte' : 'Spiegel aus'); }
  if (a === 'save') return muSave(); if (a === 'exp') return muExpMenu(t); if (a === 'listx') { MU.list = false; return muListHTML(); }
  if (a === 'new') { if (MU.dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return; muNew(); MU.list = false; muPanel(); return muFit('gesicht'); }
