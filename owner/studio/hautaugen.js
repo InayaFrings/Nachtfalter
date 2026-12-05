@@ -140,6 +140,7 @@ function haPanel() {
    <button class="pill ico" data-haundo="1" title="Rückgängig" aria-label="Rückgängig"${HA.undo.length ? '' : ' disabled'}>${haIco('undo')}</button>
    <button class="pill ico${HA.zeigen ? ' on' : ''}" data-hazeig="1" title="Bereich lila zeigen" aria-label="Bereich lila zeigen">${haIco('vorlage')}</button>
    <button class="pill" data-hastart="1" title="Bereich auf den Anfang zurücksetzen">Bereich zurücksetzen</button></div>
+  ${HA.mode === 'auge' ? '<div class="row"><button class="pill" data-hasym="1" title="Bereich des rechten Auges gespiegelt aufs linke Auge legen">Rechtes Auge auf das linke übertragen</button><button class="pill" data-hasym="0" title="Bereich des linken Auges gespiegelt aufs rechte Auge legen">Linkes auf das rechte</button></div>' : ''}
   <div class="row haend"><button class="btn" data-hasave="1">Speichern</button><button class="go" data-hapub="1">In Noctibat veröffentlichen</button></div>
   <p class="note">Veröffentlichen rechnet alle Hauttöne und Augenfarben für Frau und Mann neu und ersetzt sie in Noctibat.</p>`;
 }
@@ -176,6 +177,7 @@ document.addEventListener('click', async ev => {
  if (t.dataset.hat) { HA.tool = t.dataset.hat; return haPanel(); }
  if (t.dataset.hazeig) { HA.zeigen = !HA.zeigen; haPanel(); return haMalen(); }
  if (t.dataset.haundo) { const u = HA.undo.pop(); if (u) { u._neu = true; HA.m[HA.g][HA.mode] = u; HA.mm = null; HA.geaendert = true; } haPanel(); return haMalen(); }
+ if (t.dataset.hasym) { haSym(+t.dataset.hasym); haPanel(); return haMalen(); }
  if (t.dataset.hastart) { if (!confirm('Bereich auf den Anfang zurücksetzen?')) return; HA.undo.push(HA.m[HA.g][HA.mode]); const m = await haStartMaske(HA.g, HA.mode); m._neu = true; HA.m[HA.g][HA.mode] = m; HA.mm = null; HA.geaendert = true; haPanel(); return haMalen(); }
  if (t.dataset.hasave) return haSpeichern();
  if (t.dataset.hapub) { try { await haVeroeffentlichen(); } catch (e) { toast('Veröffentlichen hat nicht geklappt: ' + (e.message || e)); } }
@@ -185,6 +187,17 @@ document.addEventListener('input', ev => {
  if (t.id === 'ha-sz') { HA.size = +t.value; const n = $('ha-szn'); if (n) n.textContent = HA.size; }
  if (t.id === 'ha-col') { const k = HA.mode === 'haut' ? HA.ton : HA.auge; HA.farben[k] = t.value; HA.geaendert = true; clearTimeout(HA.ct); HA.ct = setTimeout(() => haMalen(), 60); }
 });
+/* Augen-Bereich spiegeln (05.12.2026, Inaya: „die rechte Seite, wie ich das beim Auge gemacht habe, auch auf die linke Seite“).
+   von = 1: Auge rechts im Bild → links. Gespiegelt um die Mitte der beiden Augenöffnungen (HA_EYE), Breite/Höhe auf die Zielöffnung gestreckt. */
+function haSym(von) { const g = HA.g, m = HA.m[g] && HA.m[g].auge; if (!m) return; const W = FIG.W, H = FIG.H;
+ const bx = P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)}; };
+ const S = bx(HA_EYE[g][von]), D = bx(HA_EYE[g][1 - von]), sx = (S.x1 - S.x0) / (D.x1 - D.x0), sy = (S.y1 - S.y0) / (D.y1 - D.y0), pad = 14;
+ HA.undo.push(m.slice()); if (HA.undo.length > 20) HA.undo.shift(); const n = m.slice();
+ for (let y = Math.max(0, D.y0 - pad); y <= Math.min(H - 1, D.y1 + pad); y++) for (let x = Math.max(0, D.x0 - pad); x <= Math.min(W - 1, D.x1 + pad); x++) {
+  const fx = S.x1 - (x - D.x0) * sx, fy = S.y0 + (y - D.y0) * sy, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  if (x0 < 0 || y0 < 0 || x0 >= W - 1 || y0 >= H - 1) { n[y * W + x] = 0; continue; }
+  const v = m[y0 * W + x0] * (1 - tx) * (1 - ty) + m[y0 * W + x0 + 1] * tx * (1 - ty) + m[(y0 + 1) * W + x0] * (1 - tx) * ty + m[(y0 + 1) * W + x0 + 1] * tx * ty; n[y * W + x] = Math.round(v); }
+ n._neu = true; HA.m[g].auge = n; HA.mm = null; HA.geaendert = true; toast(von ? 'Rechtes Auge aufs linke übertragen' : 'Linkes Auge aufs rechte übertragen'); }
 const haPos = ev => { const r = $('ha-cv').getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * FIG.W, (ev.clientY - r.top) / r.height * FIG.H]; };
 function haDab(a, b) {
  const m = HA.m[HA.g][HA.mode], v = HA.tool === 'plus' ? 255 : 0, r = HA.size / 2, B = HA.base[HA.g], W = FIG.W, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(.5, r * .4)));
