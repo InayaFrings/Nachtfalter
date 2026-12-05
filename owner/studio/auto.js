@@ -12,8 +12,9 @@ const autoOk = k => AUTO_KATS.includes(k);
 const AUTO_ITEM = {oberteil: 'the top', kleid: 'the dress', jacke: 'the jacket', unterteil: {hose: 'the pants', rock: 'the skirt', beine: 'the legwear (tights, socks or leg warmers)'},
  schuhe: 'the shoes', haare: 'all of the hair', kopf: 'the headwear', acc: 'the accessory', tasche: 'the bag', schmuck: 'the jewelry'};
 function autoItem(k, sub) { const v = AUTO_ITEM[k]; return typeof v === 'object' ? (v[sub] || Object.values(v)[0]) : (v || 'the new item'); }
-function autoMarkPrompt(k, sub) {
- return `Edit this image. Fill ${autoItem(k, sub)} completely with flat solid magenta #FF00FF, exactly inside its outline, covering it fully. ` +
+function autoMarkPrompt(k, sub) {   /* Teile wie Kragen, Spitze, Rüschen gehören dazu (sonst ließ die KI Spitzenkragen und Armloch-Rüschen ungefärbt, 05.12.2026) */
+ const teile = ['haare', 'kopf', 'schuhe'].includes(k) ? '' : ' including all of its parts: collar, lace, ruffles, frills, trims, straps, bows, buttons, prints and see-through parts';
+ return `Edit this image. Fill ${autoItem(k, sub)}${teile} completely with flat solid magenta #FF00FF, exactly inside its outline, covering it fully. ` +
   'Keep everything else exactly identical: background, face, skin, body, arms, legs and all other clothing unchanged. No shading on the magenta.';
 }
 
@@ -117,8 +118,17 @@ function autoMlsWarp(L, P, Q, step = 10) {   /* L: RGBA Float32; rückwärts (Zi
    const p = (y0 * W + x0) * 4, a00 = L[p + 3] * (1 - fx) * (1 - fy), a10 = L[p + 7] * fx * (1 - fy), a01 = L[p + W * 4 + 3] * (1 - fx) * fy, a11 = L[p + W * 4 + 7] * fx * fy, A = a00 + a10 + a01 + a11;
    if (A <= 0) continue; for (let c = 0; c < 3; c++) o[j + c] = (L[p + c] * a00 + L[p + 4 + c] * a10 + L[p + W * 4 + c] * a01 + L[p + W * 4 + 4 + c] * a11) / A; o[j + 3] = A; } }
  return o; }
-function autoFit(L, fa, FL, B, ok) {   /* ok(x, y, nx, ny): welche Randpunkte wandern dürfen (Haare nur am Kopf) */
+/* Arme der Figur: je Zeile ab der Achsel das äußerste linke und rechte Stück; wo der Arm am Körper liegt (weniger Stücke), wird die Innenkante
+   aus den Zeilen darüber und darunter ergänzt (seit 05.12.2026, gegen Kleider, die an die Arme gezogen wurden) */
+function autoArme(fa, B) { const W = AW(), H = AH(), ya = Math.round(B.achsel), y0 = Math.round(B.schulter + 30), y1 = Math.min(H - 1, Math.round(B.finger + 30)), al = new Float32Array(H).fill(NaN), ar = new Float32Array(H).fill(NaN);
+ for (let y = ya; y <= y1; y++) { const row = y * W, seg = []; let st = -1; for (let x = 0; x <= W; x++) { const on = x < W && fa[row + x]; if (on && st < 0) st = x; if (!on && st >= 0) { if (x - st > 2) seg.push([st, x]); st = -1; } }
+  if (seg.length >= 3) { al[y] = seg[0][1]; ar[y] = seg[seg.length - 1][0]; } }
+ for (const A of [al, ar]) { let last = -1; for (let y = y0; y <= y1; y++) if (!isNaN(A[y])) { if (last >= 0 && y - last > 1) for (let t = last + 1; t < y; t++) A[t] = A[last] + (A[y] - A[last]) * (t - last) / (y - last); else if (last < 0) for (let t = y0; t < y; t++) A[t] = A[y]; last = y; }
+  if (last >= 0) for (let t = last + 1; t <= y1; t++) A[t] = A[last]; }   /* über der Achsel (Arm liegt an der Brust): Innenkante senkrecht nach oben bis kurz unter die Schulter */
+ const m = new Uint8Array(W * H); for (let y = y0; y <= y1; y++) { if (isNaN(al[y])) continue; for (let x = 0; x < W; x++) if (fa[y * W + x] && (x < al[y] || x >= ar[y])) m[y * W + x] = 1; } return m; }
+function autoFit(L, fa, FL, B, ok, k, fd) {   /* ok(x, y, nx, ny): welche Randpunkte wandern dürfen (Haare nur am Kopf); k: Kategorie (Ärmel dürfen an den Arm) */
  const W = AW(), H = AH(), N = W * H, a = new Uint8Array(N); for (let i = 0; i < N; i++) a[i] = L[i * 4 + 3] > 128 ? 1 : 0;
+ const arm = ok ? null : autoArme(fa, B), aerm = ['oberteil', 'jacke', 'kleid'].includes(k);
  const notA = new Uint8Array(N); for (let i = 0; i < N; i++) notA[i] = a[i] ? 0 : 1; const dist = autoEdt(notA, W, H);   /* Abstand innen zum Rand */
  const neck = new Uint8Array(W); { const y = B.halsAnsatz - 35; for (let x = 0; x < W; x++) neck[x] = fa[y * W + x]; }
  const P = [], Q = [], seen = new Set(), MAXG = 34;
@@ -126,9 +136,14 @@ function autoFit(L, fa, FL, B, ok) {   /* ok(x, y, nx, ny): welche Randpunkte wa
   const cell = (y / 10 | 0) * 1000 + (x / 10 | 0); if (seen.has(cell)) continue; seen.add(cell);
   const x0 = Math.max(x - 3, 0), x1 = Math.min(x + 3, W - 1), y0 = Math.max(y - 3, 0), y1 = Math.min(y + 3, H - 1);
   let nx = -(dist[y * W + x1] - dist[y * W + x0]), ny = -(dist[y1 * W + x] - dist[y0 * W + x]); const nn = Math.hypot(nx, ny); P.push([x, y]); let tgt = [x, y];
-  if (nn > 1e-6 && fa[i] && (ok ? ok(x, y, nx / nn, ny / nn) : !(neck[x] && ny / nn < -.5))) { nx /= nn; ny /= nn; let best = 0, dark = 0;
+  const oben = aerm && y < B.taille + 20;   /* Oberkörper: altes Top der Figur ist kein Platz für Stoff (unten dürfen Rock/Hose die Shorts bedecken) */
+  const aufArm = arm && arm[i], darf = !aufArm || (aerm && y < B.ellbogen);   /* auf dem Arm: nur Ärmel (über dem Ellbogen) */
+  const seite = oben && y > B.schulter + 30 && Math.abs(nx / nn) > .6;   /* Oberkörper seitlich: nicht verbreitern (Brust/Arm der Figur liegt dort, die Form der KI bleibt) */
+  if (nn > 1e-6 && fa[i] && darf && !seite && (ok ? ok(x, y, nx / nn, ny / nn) : !(neck[x] && ny / nn < -.5))) { nx /= nn; ny /= nn; let best = 0, dark = 0;
    for (let t = 1; t <= MAXG; t++) { const xx = Math.round(x + nx * t), yy = Math.round(y + ny * t); if (xx < 0 || yy < 0 || xx >= W || yy >= H || !fa[yy * W + xx]) { best = dark || t > 1 ? t - 1 : 0; break; }
-    const j = yy * W + xx; if (a[j]) { best = 0; break; } if (FL[j] < 95) { dark++; best = t; } else if (dark) break; }
+    const j = yy * W + xx; if (a[j]) { best = 0; break; } if (arm && !aufArm && arm[j]) { if (!dark) best = 0; break; }   /* Rumpf des Teils nie auf den Arm ziehen */
+    if (FL[j] < 95) { dark++; best = t; if (oben && dark > 7) { best = 0; break; } } else if (dark) break;
+    else if (oben && fd && fd[j * 4] - fd[j * 4 + 2] < 10) { best = 0; break; } }   /* helle, nicht hautfarbene Stelle = Kleidung der Figur (altes Top): nicht dorthin ziehen */   /* breiter als eine Umrisslinie = Kleidung der Figur: nicht drüberziehen */
    if (best >= 2) tgt = [x + nx * (best + 1), y + ny * (best + 1)]; }
   Q.push(tgt); }
  if (P.length < 6) return L;
@@ -191,16 +206,19 @@ async function autoSchnitt(imgA, imgD, g, k, sub) {
  const LAB = autoLab(A), sk = [[], [], []]; for (let y = 250; y < 330; y++) for (let x = 330; x < 420; x++) { const i = y * W + x; if (keep[i] || bgA[i]) continue; for (let c = 0; c < 3; c++) sk[c].push(LAB[i * 3 + c]); }
  const skin = sk.map(autoMed), dsk = new Float32Array(N), dDA = new Float32Array(N), dbg = new Float32Array(N);
  for (let i = 0; i < N; i++) { dsk[i] = Math.hypot(LAB[i * 3] - skin[0], LAB[i * 3 + 1] - skin[1], LAB[i * 3 + 2] - skin[2]); dDA[i] = Math.max(Math.abs(D[i * 3] - A[i * 3]), Math.abs(D[i * 3 + 1] - A[i * 3 + 1]), Math.abs(D[i * 3 + 2] - A[i * 3 + 2])); dbg[i] = Math.hypot(A[i * 3] - bgc[0], A[i * 3 + 1] - bgc[1], A[i * 3 + 2] - bgc[2]); }
+ /* Hautton auch im Schatten (Achsel, Hals): warm, R > G > B, nicht zu bunt; zählt nie als Stoff */
+ const hautT = new Uint8Array(N); for (let i = 0; i < N; i++) { const r = A[i * 3], gg = A[i * 3 + 1], b = A[i * 3 + 2], d = r - b; hautT[i] = r > 55 && r >= gg && gg >= b - 4 && d > 8 && d < 85 && Math.max(r, gg, b) - Math.min(r, gg, b) < 100 ? 1 : 0; }
  const notK = new Uint8Array(N); for (let i = 0; i < N; i++) notK[i] = keep[i] ? 0 : 1;
  const outside = autoFloodBorder(notK, W, H), holes = new Uint8Array(N); for (let i = 0; i < N; i++) holes[i] = notK[i] && !outside[i] ? 1 : 0;
  const hl = autoLabel(holes, W, H), add = new Uint8Array(N), strict = k === 'jacke';   /* Jacke: durch die Öffnung sieht man andere Kleidung, nur echt Markiertes zählt */
  { const dl = Array.from({length: hl.n + 1}, () => []), dd = Array.from({length: hl.n + 1}, () => []); for (let i = 0; i < N; i++) { const l = hl.L[i]; if (!l) continue; if (dl[l].length < 4000) { dl[l].push(dsk[i]); dd[l].push(dDA[i]); } }
-  const fill = new Uint8Array(hl.n + 1); for (let l = 1; l <= hl.n; l++) fill[l] = hl.sizes[l] < 30 || (!strict && autoMed(dl[l]) > 14) || autoMed(dd[l]) > 28 ? 1 : 0;
+  const hn = new Float32Array(hl.n + 1); for (let i = 0; i < N; i++) if (hl.L[i] && hautT[i]) hn[hl.L[i]]++;
+  const fill = new Uint8Array(hl.n + 1); for (let l = 1; l <= hl.n; l++) fill[l] = hl.sizes[l] < 30 || (!strict && autoMed(dl[l]) > 14 && hn[l] < hl.sizes[l] * .5) || autoMed(dd[l]) > 28 ? 1 : 0;
   for (let i = 0; i < N; i++) if (hl.L[i] && fill[hl.L[i]]) add[i] = 1; }
  { const base = new Uint8Array(N); for (let i = 0; i < N; i++) base[i] = keep[i] || add[i] ? 1 : 0;
   const d1 = autoEdt(base, W, H), dil = new Uint8Array(N); for (let i = 0; i < N; i++) dil[i] = d1[i] <= 12 ? 0 : 1;   /* dil = außerhalb der Dehnung */
   const d2 = autoEdt(dil, W, H), dB = autoEdt(bgA, W, H);
-  for (let i = 0; i < N; i++) if (!base[i] && d2[i] > 12 && dB[i] > 1.5 && ((!strict && dsk[i] > 18) || dDA[i] > 28) && dbg[i] > 20) add[i] = 1; }
+  for (let i = 0; i < N; i++) if (!base[i] && d2[i] > 12 && dB[i] > 1.5 && ((!strict && dsk[i] > 18 && !hautT[i]) || dDA[i] > 28) && dbg[i] > 20) add[i] = 1; }
  const alpha = new Float32Array(N); { const kd = autoEdt(keep, W, H); for (let i = 0; i < N; i++) alpha[i] = keep[i] || add[i] ? 1 : (kd[i] <= 1.5 && !bgA[i] ? m[i] : 0); }
  /* 5) Randfarben: kein weißer Saum */
  const in5 = new Uint8Array(N); for (let i = 0; i < N; i++) in5[i] = alpha[i] > .5 ? 0 : 1; const dIn = autoEdt(in5, W, H);   /* Abstand innen zum Rand */
@@ -223,7 +241,25 @@ async function autoSchnitt(imgA, imgD, g, k, sub) {
   /* Kopf der Figur ganz bedecken: Haarrand wandert über Glatze und Ohren bis an den Kopfumriss (nicht über das Gesicht) */
   const G = B.gesicht; Lw = autoFit(Lw, fa, FL, B, (x, y, nx, ny) => y < B.kinn && ny < .4 && (y < B.brauen || ((x - G.cx) / G.rx) ** 2 + ((y - G.cy) / G.ry) ** 2 > .8));
   Lw = autoDock(Lw, fa, B);
- } else if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(k)) Lw = autoFit(Lw, fa, FL, B);
+ } else if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(k)) Lw = autoFit(Lw, fa, FL, B, null, k, fd);
+ /* 7a) Altes Top der Figur (Frau) schaut neben einem schmaleren Oberteil/Kleid heraus: dort wird Haut daraus (Haut aus dem ausgerichteten KI-Bild, an den
+    Hautton der Figur angeglichen; wo die KI dort dunkel ist, der Hautton der Figur). Nie Stoff hinziehen (sonst Beulen Richtung Arm, Inaya 05.12.2026) */
+ if (B.altesTop && ['oberteil', 'kleid', 'jacke'].includes(k)) {
+  const arm = autoArme(fa, B), op = new Uint8Array(N); for (let i = 0; i < N; i++) op[i] = Lw[i * 4 + 3] > 200 ? 1 : 0; const NI3 = new Int32Array(N), dT = autoEdt(op, W, H, NI3);
+  const ya = Math.round(B.halsAnsatz + 10), yb = Math.round(B.taille + 60), G = B.gesicht, fs = [[], [], []], ks = [[], [], []];   /* Hautton der KI an die Figur angleichen (Wangen) */
+  for (let y = Math.round(G.cy); y < G.cy + G.ry * .5; y += 2) for (let x = Math.round(G.cx - G.rx * .7); x < G.cx + G.rx * .7; x += 2) { const i = y * W + x; if (fd[i * 4 + 3] < 250 || FL[i] < 150) continue; for (let c = 0; c < 3; c++) { fs[c].push(fd[i * 4 + c]); ks[c].push(Aw[i * 3 + c]); } }
+  const tf = [0, 1, 2].map(c => fs[c].length > 50 ? autoMed(fs[c]) / Math.max(1, autoMed(ks[c])) : 1);
+  const skinF = [0, 1, 2].map(c => fs[c].length > 50 ? autoMed(fs[c]) * .9 : [205, 180, 165][c]);   /* wo die KI dort dunkel ist: Hautton der Figur, etwas schattiert */
+  /* nur dicke dunkle Flächen (altes Top, Träger), keine dünnen Umrisslinien der Figur */
+  const nd = new Uint8Array(N); for (let i = 0; i < N; i++) nd[i] = fa[i] && FL[i] <= 90 ? 0 : 1; const dD = autoEdt(nd, W, H), core = new Uint8Array(N); for (let i = 0; i < N; i++) core[i] = dD[i] > 2.6 ? 1 : 0; const dC = autoEdt(core, W, H);
+  /* Hautton aus der Umgebung (helle, warme Stellen der Figur, weich gemittelt) */
+  const sw = new Float32Array(N), sc = [0, 1, 2].map(() => new Float32Array(N)); for (let i = 0; i < N; i++) if (fa[i] && FL[i] > 140 && dC[i] > 4.5) { sw[i] = 1; for (let c = 0; c < 3; c++) sc[c][i] = fd[i * 4 + c]; }
+  const swb = autoBlur(sw, W, H, 7), scb = sc.map(a => autoBlur(a, W, H, 7));
+  for (let y = ya; y < yb; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (op[i] || arm[i] || dT[i] > 40 || fd[i * 4 + 3] < 60 || FL[i] > (dC[i] <= 3.5 ? 140 : 90) || dC[i] > 3.5) continue;   /* weicher Rand der Träger mit */
+   const lum = .299 * Aw[i * 3] + .587 * Aw[i * 3 + 1] + .114 * Aw[i * 3 + 2], hell = lum > 110, a0 = Lw[i * 4 + 3] / 255, j = NI3[i];
+   const lok = swb[i] > .02;
+   for (let c = 0; c < 3; c++) Lw[i * 4 + c] = (lok ? scb[c][i] / swb[i] : hell ? Math.min(255, Aw[i * 3 + c] * tf[c]) : skinF[c]) * (1 - a0) + Lw[i * 4 + c] * a0; Lw[i * 4 + 3] = Math.max(Lw[i * 4 + 3], fd[i * 4 + 3]); }
+ }
  /* 7b) Arme und Hände der Figur bleiben vorn (Röcke, Hosen, Kleider, Oberteile): die Figur liegt unter der Ebene, also wird die Ebene dort durchsichtig.
     Unter der Taille immer (Arme hängen vor dem Rock), darüber nur, wo die KI dort selbst Haut gemalt hat; Hände immer (außer Schmuck, Tasche, Accessoire). */
  if (!['haare', 'kopf', 'schuhe', 'schmuck', 'acc', 'tasche'].includes(k)) {

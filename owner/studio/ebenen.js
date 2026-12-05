@@ -83,7 +83,7 @@ const HF_PAL_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" 
 const hfDot = (k, f, x) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${esc(f.n)}" aria-label="Farbe ${esc(f.n)}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})">${x ? `<span class="hfx" data-hfdel="${esc(f.n)}" role="button" aria-label="Aus dem Ordner entfernen">×</span>` : ''}</button>`;
 function hfHTML() {
  const fest = Object.entries(HAARFARBEN).filter(([, f]) => !f.eigen), eig = HF_EIGEN.map(h => [hfKey(h), HAARFARBEN[hfKey(h)]]).filter(([, f]) => f);
- return `<div class="lhd">Farbfeld${WZ.sel ? ' · nur Auswahl' : ''}</div><div class="lhf">${fest.map(([k, f]) => hfDot(k, f)).join('')}
+ return `<div class="lhd">Farbfeld${WZ.sel ? ' · nur Auswahl' : ''}</div><div class="lhf"><button class="hfdot hforig${ST.vor && ST.vor.haarFarbe ? '' : ' on'}" data-hforig="1" title="Original: Farbe abwählen, zurück zu den Originalfarben" aria-label="Original, Farbe abwählen"></button>${fest.map(([k, f]) => hfDot(k, f)).join('')}
   <label class="hfdot hfplus" title="Weitere Farbe wählen (landet danach im Ordner)" aria-label="Weitere Farbe">+<input type="color" data-hfneu="1" value="#3c8a4a"></label>
   <button class="hfdot hfpal${HFOPEN ? ' on' : ''}" data-hfpal="1" title="Deine eigenen Farben" aria-label="Deine eigenen Farben">${HF_PAL_SVG}${eig.length ? `<span class="hfn">${eig.length}</span>` : ''}</button></div>
   ${HFOPEN ? `<div class="hfown"><div class="hfownh">Deine Farben</div>${eig.length ? `<div class="lhf">${eig.map(([k, f]) => hfDot(k, f, 1)).join('')}</div>` : '<p class="lnote">Noch keine. Mit dem Plus eine Farbe wählen, sie landet dann hier.</p>'}</div>` : ''}`;
@@ -98,6 +98,7 @@ document.addEventListener('pointerdown', e => { const c = e.target.closest && e.
 document.addEventListener('focusout', e => { if (FARBPICK && e.target === FARBPICK) setTimeout(() => { if (FARBPICK && document.activeElement !== FARBPICK) farbPickEnde(); }, 300); }, true);
 function farbPickEnde() { FARBPICK = null; if (HFPICK && HFPICK.k) { hfNeu(HAARFARBEN[HFPICK.k].n); toast('Farbe ' + HAARFARBEN[HFPICK.k].n + ' liegt jetzt in deinem Ordner (Paletten-Symbol)'); } HFPICK = null; setTimeout(() => { LAYPEND = 0; paintLay(); }, 350); }
 document.addEventListener('click', e => { const d = e.target.closest('[data-hfdel]'); if (d) { e.preventDefault(); e.stopPropagation(); const h = d.dataset.hfdel, i = HF_EIGEN.indexOf(h); if (i >= 0) { HF_EIGEN.splice(i, 1); hfMerk(); } return paintLay(); }
+ if (e.target.closest('[data-hforig]')) { e.preventDefault(); return farbeOriginal(); }
  const t = e.target.closest('[data-hfpal]'); if (t) { HFOPEN = !HFOPEN; paintLay(); } }, true);
 
 /* Ebenen-Leiste (rechts im Vollbild) */

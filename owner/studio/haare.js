@@ -236,6 +236,22 @@ function haarFarbeWerkzeug(k, weiter) { const V = ST.vor, f = HAARFARBEN[k]; if 
   if (!V.unterBasis) { const b = document.createElement('canvas'); b.width = FIG.W; b.height = FIG.H; b.getContext('2d').drawImage(V.unter, 0, 0); V.unterBasis = b; }
   const u = haarFaerben(V.unterBasis, f.p, V.haarLut), ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(u, 0, 0); }
  if (!weiter) toast((ST.k === 'haare' ? 'Haarfarbe: ' : 'Farbe: ') + f.n + (sel ? ' (nur die Auswahl)' : '')); draw(); paintTools(); sicherungBald(); }
+/* Farbe abwählen = Original (Inaya 05.12.2026: „Farbe lässt sich nicht mehr abwählen, Zurückholen malt dann in der Farbe“): erster Punkt im Farbfeld.
+   Ohne Auswahl: ganzes Teil (und Unterlage) zurück auf die Farben vor dem Einfärben, mit Auswahl nur dort. Danach malen KI-Bild-Pinsel, Farbstift usw. wieder ohne Farbe.
+   Wurde nach dem Einfärben schon gemalt (Grundlage weg), wird nur die Farbe abgewählt; die Pixel holt dann „Zurück“. */
+function farbeOriginal() { const V = ST.vor; if (!V) return; adjFest(); const sel = WZ.sel || null, mitU = !sel && V.haarBasis && V.unterBasis && V.unter;
+ if (mitU && typeof vlPush === 'function') vlPush(stand('zwei')); else snapshot();
+ let px = false;
+ if (V.haarBasis) { const x = V.ebene.getContext('2d');
+  if (sel) { const W = FIG.W, H = FIG.H, cur = x.getImageData(0, 0, W, H), b = V.haarBasis.getContext('2d').getImageData(0, 0, W, H).data;
+   for (let i = 0; i < sel.length; i++) if (sel[i] && cur.data[i * 4 + 3]) { cur.data[i * 4] = b[i * 4]; cur.data[i * 4 + 1] = b[i * 4 + 1]; cur.data[i * 4 + 2] = b[i * 4 + 2]; }
+   x.putImageData(cur, 0, 0); V.farbReg = (V.farbReg || []).filter(r => r.sel !== sel); }
+  else { x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(V.haarBasis, 0, 0); V.farbReg = [];
+   if (mitU) { const ux = V.unter.getContext('2d'); ux.clearRect(0, 0, FIG.W, FIG.H); ux.drawImage(V.unterBasis, 0, 0); V.unterBasis = null; } }
+  px = true; }
+ if (!sel || !(V.farbReg || []).length) { V.haarFarbe = null; V.haarLut = null; V.farbLetzt = null; V.kiFarbCv = null; V.farbReg = px && !sel ? null : V.farbReg; if (!sel) V.haarBasis = null; }
+ toast(px ? (sel ? 'Auswahl wieder in Originalfarbe' : 'Wieder Originalfarben, keine Farbe mehr ausgewählt') : 'Farbe abgewählt: neue Striche wieder in Originalfarbe (schon gemalte Stellen holt „Zurück“)');
+ draw(); paintTools(); if (typeof paintLay === 'function') paintLay(); sicherungBald(); }
 /* Alle Grundfarben als eigene Entwürfe (Varianten) speichern */
 async function haarVarianten() { if (typeof layNormal === 'function') layNormal(); const p = ST.cur, V = ST.vor; if (!p || !V) return; p.name = ($('e-name') || {}).value ?? p.name; adjFest();
  const basis = (p.name || 'Frisur').trim().replace(/\s+(Schwarz|Platinblond|Dunkelblond|Braun|Hellbraun|Rot|Weiß|Pink|Lila|Blau|Grün|Gelb)$/i, '') || 'Frisur', keys = ['schwarz', 'platinblond', 'dunkelblond', 'braun'];
