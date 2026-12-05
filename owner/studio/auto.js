@@ -7,6 +7,9 @@
       entmischen (kein weißer Saum), dann formtreu an den Körper anlegen (MLS starr: Kragen, Nähte und Druck bleiben in Form;
       Schultern und Seiten bis an die Umrisslinie der Figur). Haare: Lücke zu Hals und Schultern mit Haar dahinter füllen.
    Getestet als Python-Prototyp an Hose, Shirt, Haaren für Frau und Mann (Scratchpad ex/pipe.py), hier dieselben Schritte. */
+/* Nicht mehr formen (Inaya 05.12.2026: „nur erstellen und etwas größer machen, an den Avatar anpassen übernehme ich“): Teil wird nur freigestellt und in Größe
+   und Position auf die Figur gesetzt. Kein Anziehen an Kopf/Körper, kein Glatze-Auffüllen, kein Haut-Übermalen, keine Arm-Aussparungen, keine Schuh-Verlängerung. */
+const AUTO_FORMEN = false;
 const AUTO_KATS = ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'acc', 'tasche', 'schmuck'];
 const autoOk = k => AUTO_KATS.includes(k);
 const AUTO_ITEM = {oberteil: 'the top', kleid: 'the dress', jacke: 'the jacket', unterteil: {hose: 'the pants', rock: 'the skirt', beine: 'the legwear (tights, socks or leg warmers)'},
@@ -236,12 +239,12 @@ async function autoSchnitt(imgA, imgD, g, k, sub) {
   const mw = autoWarp(m, 1, al2, [0]), dF = autoEdt(fa, W, H);   /* dunkle Umrisslinie der KI-Figur weg, aber nur, wo die KI dort keine Haare markiert hat */
   for (let i = 0; i < N; i++) if (!fa[i] && dF[i] <= 12 && mw[i] < .5 && (.299 * Lw[i * 4] + .587 * Lw[i * 4 + 1] + .114 * Lw[i * 4 + 2]) < 95) Lw[i * 4 + 3] = 0;
   /* Kopf der Figur ganz bedecken: Haarrand wandert über Glatze und Ohren bis an den Kopfumriss (nicht über das Gesicht) */
-  const G = B.gesicht; Lw = autoFit(Lw, fa, FL, B, (x, y, nx, ny) => y < B.kinn && ny < .4 && (y < B.brauen || ((x - G.cx) / G.rx) ** 2 + ((y - G.cy) / G.ry) ** 2 > .8));
-  Lw = autoDock(Lw, fa, B);
- } else if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(k)) Lw = autoFit(Lw, fa, FL, B, null, k, fd);
+  const G = B.gesicht; if (AUTO_FORMEN) Lw = autoFit(Lw, fa, FL, B, (x, y, nx, ny) => y < B.kinn && ny < .4 && (y < B.brauen || ((x - G.cx) / G.rx) ** 2 + ((y - G.cy) / G.ry) ** 2 > .8));
+  if (AUTO_FORMEN) Lw = autoDock(Lw, fa, B);
+ } else if (AUTO_FORMEN && ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(k)) Lw = autoFit(Lw, fa, FL, B, null, k, fd);
  /* 7a) Altes Top der Figur (Frau) schaut neben einem schmaleren Oberteil/Kleid heraus: dort wird Haut daraus (Haut aus dem ausgerichteten KI-Bild, an den
     Hautton der Figur angeglichen; wo die KI dort dunkel ist, der Hautton der Figur). Nie Stoff hinziehen (sonst Beulen Richtung Arm, Inaya 05.12.2026) */
- if (B.altesTop && ['oberteil', 'kleid', 'jacke'].includes(k)) {
+ if (AUTO_FORMEN && B.altesTop && ['oberteil', 'kleid', 'jacke'].includes(k)) {
   const arm = autoArme(fa, B), op = new Uint8Array(N); for (let i = 0; i < N; i++) op[i] = Lw[i * 4 + 3] > 200 ? 1 : 0; const NI3 = new Int32Array(N), dT = autoEdt(op, W, H, NI3);
   const ya = Math.round(B.halsAnsatz + 10), yb = Math.round(B.taille + 60), G = B.gesicht, fs = [[], [], []], ks = [[], [], []];   /* Hautton der KI an die Figur angleichen (Wangen) */
   for (let y = Math.round(G.cy); y < G.cy + G.ry * .5; y += 2) for (let x = Math.round(G.cx - G.rx * .7); x < G.cx + G.rx * .7; x += 2) { const i = y * W + x; if (fd[i * 4 + 3] < 250 || FL[i] < 150) continue; for (let c = 0; c < 3; c++) { fs[c].push(fd[i * 4 + c]); ks[c].push(Aw[i * 3 + c]); } }
@@ -259,7 +262,7 @@ async function autoSchnitt(imgA, imgD, g, k, sub) {
  }
  /* 7b) Arme und Hände der Figur bleiben vorn (Röcke, Hosen, Kleider, Oberteile): die Figur liegt unter der Ebene, also wird die Ebene dort durchsichtig.
     Unter der Taille immer (Arme hängen vor dem Rock), darüber nur, wo die KI dort selbst Haut gemalt hat; Hände immer (außer Schmuck, Tasche, Accessoire). */
- if (!['haare', 'kopf', 'schuhe', 'schmuck', 'acc', 'tasche'].includes(k)) {
+ if (AUTO_FORMEN && !['haare', 'kopf', 'schuhe', 'schmuck', 'acc', 'tasche'].includes(k)) {
   const arm = new Uint8Array(N), lower = ['kleid', 'unterteil'].includes(k);
   for (let y = Math.round(B.achsel); y < Math.min(H, Math.round(B.finger + 30)); y++) { const row = y * W, seg = []; let st = -1;
    for (let x = 0; x <= W; x++) { const on = x < W && fa[row + x]; if (on && st < 0) st = x; if (!on && st >= 0) { if (x - st > 2) seg.push([st, x]); st = -1; } }
@@ -270,7 +273,7 @@ async function autoSchnitt(imgA, imgD, g, k, sub) {
    if (hand || (lower && y > B.taille) || skin) Lw[i * 4 + 3] *= 1 - fa8; }
  }
  /* 7c) Schuhe: Fuß der Figur ganz bedecken (Zehen, die unter der Sohle hervorschauen); Farbe vom nächsten Punkt des Schuhs */
- if (k === 'schuhe') {
+ if (AUTO_FORMEN && k === 'schuhe') {
   const op = new Uint8Array(N); for (let i = 0; i < N; i++) op[i] = Lw[i * 4 + 3] > 200 ? 1 : 0; const NI2 = new Int32Array(N), dS = autoEdt(op, W, H, NI2);
   for (let i = 0; i < N; i++) { const y = (i / W) | 0; if (y < B.knoechel - 40 || op[i] || dS[i] > 18 || fd[i * 4 + 3] < 10) continue; const j = NI2[i]; if (((j / W) | 0) >= y) continue;   /* nur unter dem Schuh, nie den Schaft nach oben verlängern */
    for (let c = 0; c < 3; c++) Lw[i * 4 + c] = Lw[j * 4 + c]; Lw[i * 4 + 3] = Math.max(Lw[i * 4 + 3], fd[i * 4 + 3]); }

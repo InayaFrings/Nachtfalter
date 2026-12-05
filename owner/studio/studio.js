@@ -381,13 +381,14 @@ function teilAusKi(genImg, fig, opt = {}) {
   try { const r = haarSchnitt(genImg, ST.g, opt.haarM || {}); const checks = pruefe(fig, r.ebene, z, ST.k); return {H: {ebene: r.ebene, gen: r.seite ? haarKiSpiegel(genImg, r.seite, ST.g) : null}, checks}; } catch (e) { console.warn('haarSchnitt', e); } }
  const H = herausloesen(ST.figData[ST.g], imageDataOf(genImg), z, {haut: ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe', 'haare', 'kopf', 'tasche', 'acc'].includes(ST.k), kat: ST.k, g: ST.g});
  const fremd = nurKategorie(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);   /* Sperre: nur Stücke, die zur Ebene gehören */
- aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
- if (['oberteil', 'kleid', 'jacke', 'unterteil'].includes(ST.k)) anliegen(H.ebene, ST.figData[ST.g], z);
+ const formen = typeof AUTO_FORMEN === 'undefined' || AUTO_FORMEN;   /* seit 05.12.2026 aus: nur freistellen, nicht formen */
+ if (formen) aermelRichten(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Ärmel der KI auf den echten Arm, Lücke unter der Achsel frei */
+ if (formen && ['oberteil', 'kleid', 'jacke', 'unterteil'].includes(ST.k)) anliegen(H.ebene, ST.figData[ST.g], z);
  aussenSauber(H.ebene, ST.figData[ST.g], ST.k, ST.sub, ST.g);
- armUeberstand(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Schnittmaske Oberkörper: kein Rumpf-Stoff auf dem Arm */
- anschmiegen(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);
- altesTopWeg(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);     /* erst nach den Schultern: sonst sperrt die Haut über dem Träger die Schulter-Füllung */
- if (['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(H.ebene, ST.figData[ST.g], z, ST.k, ST.sub, ST.g);
+ if (formen) armUeberstand(H.ebene, ST.figData[ST.g], ST.k, ST.g);   /* Schnittmaske Oberkörper: kein Rumpf-Stoff auf dem Arm */
+ if (formen) anschmiegen(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);
+ if (formen) altesTopWeg(H.ebene, ST.figData[ST.g], z, ST.k, ST.g);     /* erst nach den Schultern: sonst sperrt die Haut über dem Träger die Schulter-Füllung */
+ if (formen && ['oberteil', 'kleid', 'jacke', 'unterteil', 'schuhe'].includes(ST.k)) glaetten(H.ebene, ST.figData[ST.g], z, ST.k, ST.sub, ST.g);
  if (opt.alt && opt.maske) {                                       /* nur die markierte Stelle übernehmen (weicher Rand), alles andere bleibt wie vorher */
   const mc = document.createElement('canvas'); mc.width = FIG.W; mc.height = FIG.H; const mx = mc.getContext('2d'); mx.filter = 'blur(3px)'; mx.drawImage(opt.maske, 0, 0);
   const m = mx.getImageData(0, 0, FIG.W, FIG.H).data, a = opt.alt.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), ad = a.data, nd = H.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data;
@@ -400,6 +401,8 @@ function teilAusKi(genImg, fig, opt = {}) {
  if (fremd) checks.push({ok: true, text: `Nur ${katOf(ST.k).n}: ${fremd} Bildpunkte entfernt, die nicht dazugehören (lose Teile wie Schmuck oder Stoff)`});
  return {H, checks};
 }
+/* Ohne Formen (seit 05.12.2026) bleibt das Teil, wie die KI es gemalt hat: die Passform wächst mit, statt dass es zugeschnitten wird */
+function teilWachsen(fig) { if ((typeof AUTO_FORMEN === 'undefined' || AUTO_FORMEN) || !ST.vor || freiOf(ST.k) || katOf(ST.k).raum) return; zoneMitwachsen(); ST.vor.checks = pruefe(fig, ST.vor.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k); }
 async function generate(opt = {}) {
  const p = ST.cur; if ($('e-name')) { p.name = $('e-name').value; p.prompt = $('e-prompt').value; } if ($('e-vorlage')) p.vorlage = $('e-vorlage').checked;
  if (!p.prompt.trim() && !(p.refs || []).length && !opt.nachzeichnen && !opt.ausbessern && !opt.uebertrag) return toast('Schreib zuerst, was die KI gestalten soll, oder lade ein Foto als Vorlage hoch.');
@@ -414,8 +417,8 @@ async function generate(opt = {}) {
   }
   /* Objekt-Ablauf (Standard seit 05.12.2026, objfit.js): die KI malt nur das Teil allein, das Studio legt es an die Figur an */
   if (!opt.ausbessern && !opt.nachzeichnen && !opt.uebertrag && typeof objOk === 'function' && objOk(ST.k, ST.sub)) {
-   const r = await objRun(p, refs, setBusy); setBusy('Teil wird freigestellt und an deinen Avatar angelegt …');
-   await objUebernehmen(r.img, {seed: r.seed, prompt: r.prompt}); toast('Fertig: Teil allein gezeichnet und an deinen Avatar angelegt');
+   const r = await objRun(p, refs, setBusy); setBusy('Teil wird freigestellt und gesetzt …');
+   await objUebernehmen(r.img, {seed: r.seed, prompt: r.prompt}); toast('Fertig: Teil gezeichnet, freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
    ST.busy = null; draw(); return paintPanel();
   }
   if (katOf(ST.k).raum) {
@@ -428,11 +431,11 @@ async function generate(opt = {}) {
      Klappt das nicht, gilt der alte Weg darunter. */
   if (!opt.ausbessern && !opt.alt && KI.provider !== 'mac' && typeof autoOk === 'function' && autoOk(ST.k)) {
    try {
-    const A = await loadImg(r.img), D = await loadImg(await kiMark(r.img, p, setBusy)); setBusy('Teil wird freigestellt und angelegt …');
+    const A = await loadImg(r.img), D = await loadImg(await kiMark(r.img, p, setBusy)); setBusy('Teil wird freigestellt und gesetzt …');
     const au = await autoSchnitt(A, D, ST.g, ST.k, ST.sub);
     ST.vor = {ebene: au.ebene, genImg: au.gen, checks: [], seed: r.seed, prompt: r.prompt, kiId: null, ausr: au.info, auto: 1}; ST.show = au.ebene; ST.zone = false;
     zoneMitwachsen(); ST.vor.checks = pruefe(fig, au.ebene, zoneFor(ST.g, ST.k, ST.sub), ST.k);
-    paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); toast('Fertig: Teil freigestellt und an deinen Avatar angelegt');
+    paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); toast('Fertig: Teil freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
     ST.busy = null; draw(); return paintPanel();
    } catch (e) { console.warn('auto', e); toast('Automatik hat nicht geklappt (' + (e.message || e) + '), alter Weg …'); }
   }
@@ -441,7 +444,7 @@ async function generate(opt = {}) {
   if (!opt.alt && typeof kiAusgerichtet === 'function') { setBusy('KI-Bild wird an deinen Avatar angepasst …'); const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* Kopf/Körper der KI genau auf die Grundfigur (seit 01.12.2026) */
   if (ST.k === 'haare' && !opt.alt && typeof hgMaske === 'function') { setBusy('Haarkanten werden freigestellt …'); opt = {...opt, haarM: await hgMaske(genImg).catch(e => { console.warn('hgMaske', e); return null; })}; }   /* BiRefNet-Maske für die Außenkanten */
   const {H, checks} = teilAusKi(genImg, fig, opt); if (H.gen) genImg = H.gen;   /* Haare: KI-Bild wie die Haare gespiegelt */
-  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: ausr || H.gen ? null : (r.ki || null), ausr, kiSym: H.gen ? 1 : 0}; ST.show = H.ebene; ST.zone = false; paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); if (ausr) toast(ausr);   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
+  ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, kiId: ausr || H.gen ? null : (r.ki || null), ausr, kiSym: H.gen ? 1 : 0}; ST.show = H.ebene; ST.zone = false; teilWachsen(fig); paintKats(); kiMerken(p, ST.vor, r.img); sicherungBald(); if (ausr) toast(ausr);   /* Teil ansehen und bearbeiten statt Passform */ if (opt.alt && typeof markWeg === 'function') markWeg();
  } catch (e) { toast('KI-Entwurf hat nicht geklappt: ' + (e.message || e)); if (opt.nachzeichnen || opt.ausbessern || opt.uebertrag) { ST.vor = vorher.vor; ST.show = vorher.show; } }
  ST.busy = null; draw(); paintPanel();
 }
@@ -547,7 +550,7 @@ async function kiLaden(id) {
  if (typeof objOk === 'function' && objOk(ST.k, ST.sub) && objIstBild(genImg)) { if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); await figur(ST.g); await objUebernehmen(d, {oid: id}); draw(); paintPanel(); return toast('KI-Bild geladen und an deinen Avatar angelegt.'); } if (freiOf(ST.k)) genImg = await freiGen(genImg); const fig = await figur(ST.g);
  if (!freiOf(ST.k) && typeof kiAusgerichtet === 'function') { const a = await kiAusgerichtet(genImg, ST.g, ST.k, ST.sub); genImg = a.img; ausr = a.info; }   /* auch ältere KI-Bilder sitzen danach genau */
  const haarM = ST.k === 'haare' && typeof hgMaske === 'function' ? (toast('Haarkanten werden freigestellt …'), await hgMaske(genImg).catch(() => null)) : null, {H, checks, off} = teilAusKi(genImg, fig, haarM ? {haarM} : {}); if (H.gen) genImg = H.gen;
- if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: ausr || H.gen ? null : id, off: off || null, ausr, kiSym: H.gen ? 1 : 0}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; paintKats(); draw(); paintPanel(); sicherungBald();
+ if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.vor = {ebene: H.ebene, genImg, checks, seed: 0, prompt: '', kiId: ausr || H.gen ? null : id, off: off || null, ausr, kiSym: H.gen ? 1 : 0}; ST.show = H.ebene; ST.showV = null; ST.roh = null; ST.zone = false; teilWachsen(fig); paintKats(); draw(); paintPanel(); sicherungBald();
  toast(freiOf(ST.k) ? 'KI-Bild geladen und freigestellt.' : ausr ? 'KI-Bild geladen. ' + ausr : 'KI-Bild geladen. Mit „Objekt ausschneiden“ ganz freistellen, dann formen und speichern.');
 }
 /* ---------- Automatische Sicherung der ungespeicherten Arbeit (auf diesem Gerät, IndexedDB) ---------- */
@@ -829,7 +832,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a246b6f99d';
+const STUDIO_BUILD = 'a246bda610';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

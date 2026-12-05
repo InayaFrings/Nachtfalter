@@ -98,7 +98,7 @@ function haarSchnitt(genImg, g, opt = {}) {
  const symSeite = opt.sym === true ? haarSymmetrie(ebene, opt.seite, g) : null;   /* nur noch auf ausdrücklichen Wunsch (Inaya 02.12.2026: „nicht automatisch spiegeln, nur wenn ich es anklicke“), sonst über die Knöpfe „Symmetrisch“ */
  /* 4. Anlegen: die Glatze oberhalb des natürlichen Haaransatzes ist ganz bedeckt; fehlt dort Haar, kommt die Farbe vom nächsten Haar in derselben Zeile
     (nie Haut aus dem KI-Bild, sonst stünden auf dunkler Haut helle Flecken) */
- { const d = ox.getImageData(0, 0, W, H), dd = d.data, scalp = opt.ansatz || Math.round(B.kopfOben + (B.brauen - B.kopfOben) * .5);
+ if (opt.anlegen) { const d = ox.getImageData(0, 0, W, H), dd = d.data, scalp = opt.ansatz || Math.round(B.kopfOben + (B.brauen - B.kopfOben) * .5);
   for (let y = 0; y < scalp; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (FD[i * 4 + 3] < 90 || dd[i * 4 + 3] > 200) continue; let j = -1;
    for (let k = 1; k < 120 && j < 0; k++) { for (const xx of [x - k, x + k]) if (xx >= 0 && xx < W && dd[(y * W + xx) * 4 + 3] > 220) { j = y * W + xx; break; } }
    if (j < 0 && y > 0 && dd[((y - 1) * W + x) * 4 + 3] > 200) j = (y - 1) * W + x; if (j < 0) continue;
