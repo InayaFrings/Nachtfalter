@@ -35,11 +35,24 @@ function objFrei(img) {
  for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) { const q = f(xx, yy), j = yy * W + xx; let m = 0;
   for (let ch = 0; ch < 3; ch++) { let v = 0; for (let r = 0; r < 6; r++) v += K[ch][r] * q[r]; bg[j * 3 + ch] = v; m = Math.max(m, Math.abs(d[j * 4 + ch] - v)); } dd[j] = m; }
  const nahe = new Uint8Array(N); for (let j = 0; j < N; j++) nahe[j] = dd[j] < 16 ? 1 : 0;
- const bgm = autoFloodBorder(nahe, W, H), ob = new Uint8Array(N); for (let j = 0; j < N; j++) ob[j] = bgm[j] ? 0 : 1;
+ const bgm = autoFloodBorder(nahe, W, H);
+ /* Eingeschlossener Hintergrund (Lücke zwischen den Beinen, Schatten unter dem Saum zwischen den Ärmeln): nur große, gleichmäßige, graue Flächen nahe am Grund */
+ { const cand = new Uint8Array(N); for (let j = 0; j < N; j++) { if (bgm[j]) continue; const r = d[j * 4], g = d[j * 4 + 1], b = d[j * 4 + 2]; cand[j] = dd[j] < 30 && Math.max(r, g, b) - Math.min(r, g, b) < 14 ? 1 : 0; }
+  const {L: CL, sizes: CS} = autoLabel(cand, W, H), nC = CS.length, sl = new Float64Array(nC), sl2 = new Float64Array(nC);
+  for (let j = 0; j < N; j++) { const c = CL[j]; if (!c) continue; const l = (d[j * 4] + d[j * 4 + 1] + d[j * 4 + 2]) / 3; sl[c] += l; sl2[c] += l * l; }
+  const weg = new Uint8Array(nC); for (let c = 1; c < nC; c++) { const n = CS[c]; if (n < 300) continue; const ml = sl[c] / n, std = Math.sqrt(Math.max(0, sl2[c] / n - ml * ml)); weg[c] = std < (n > 5000 ? 14 : 10) ? 1 : 0; if (window.OBJDBG) OBJDBG.push({n, ml: Math.round(ml), std: +std.toFixed(1), weg: weg[c]}); }
+  for (let j = 0; j < N; j++) if (weg[CL[j]]) bgm[j] = 1; }
+ const ob = new Uint8Array(N); for (let j = 0; j < N; j++) ob[j] = bgm[j] ? 0 : 1;
  const {L, sizes} = autoLabel(ob, W, H); let best = 1; for (let k = 2; k < sizes.length; k++) if (sizes[k] > sizes[best]) best = k;
  const obj = new Uint8Array(N); for (let j = 0; j < N; j++) obj[j] = L[j] === best ? 1 : 0;
  const aus = new Uint8Array(N); for (let j = 0; j < N; j++) aus[j] = obj[j] ? 0 : 1; const drau = autoFloodBorder(aus, W, H);
- for (let j = 0; j < N; j++) if (!obj[j] && !drau[j] && dd[j] >= 16) obj[j] = 1;          /* eingeschlossen: nur Hintergrundfarbe bleibt frei */
+ /* Eingeschlossene Flächen (Inaya 05.12.2026: „nichts im Inneren wegschneiden, nur das Äußere“): bleiben Teil des Objekts, außer sie sind
+    eindeutig glatter Hintergrund (groß, gleichmäßig, in der Farbe des Grunds), z. B. die Lücke zwischen den Beinen oder unter dem Saum zwischen den Ärmeln */
+ { const enc = new Uint8Array(N); for (let j = 0; j < N; j++) enc[j] = !obj[j] && !drau[j] ? 1 : 0; const {L: EL, sizes: ES} = autoLabel(enc, W, H), nC = ES.length;
+  const sd = new Float64Array(nC), sl = new Float64Array(nC), sl2 = new Float64Array(nC);
+  for (let j = 0; j < N; j++) { const c = EL[j]; if (!c) continue; const l = (d[j * 4] + d[j * 4 + 1] + d[j * 4 + 2]) / 3; sd[c] += dd[j]; sl[c] += l; sl2[c] += l * l; }
+  const frei = new Uint8Array(nC); for (let c = 1; c < nC; c++) { const n = ES[c]; if (!n) continue; const md = sd[c] / n, ml = sl[c] / n, std = Math.sqrt(Math.max(0, sl2[c] / n - ml * ml)); frei[c] = n >= 300 && md < 24 && std < 8 ? 1 : 0; }
+  for (let j = 0; j < N; j++) { const c = EL[j]; if (c && !frei[c]) obj[j] = 1; } }
  const nicht = new Uint8Array(N); for (let j = 0; j < N; j++) nicht[j] = obj[j] ? 0 : 1; const din = autoEdt(nicht, W, H);
  const kern = new Uint8Array(N); for (let j = 0; j < N; j++) kern[j] = din[j] > 3 ? 1 : 0; const ni = new Int32Array(N); autoEdt(kern, W, H, ni);
  const o = new Float32Array(N * 4);
@@ -116,7 +129,7 @@ function objRumpf(G, g, k) {
  /* Ärmel frei neben dem Rumpf? Dann gilt die Breite des Rumpf-Stücks unter der Achsel */
  const drei = [], sb = s2 => s2[1] - s2[0] >= .03 * mx; for (let y = y0 + 5; y < y0 + (y1 - y0) * .55; y++) { const q = objSegs(G, y), m = q.find(s2 => s2[0] <= gcx && gcx <= s2[1]); if (m && q.some(s2 => s2[1] < m[0] && sb(s2)) && q.some(s2 => s2[0] > m[1] && sb(s2))) drei.push([y, m[1] - m[0] + 1]); }   /* nur oben, Spitzenlöcher am Saum zählen nicht */
  let yA = null, wA = 0; for (let n = 0; n + 5 < drei.length; n++) if (drei[n + 5][0] - drei[n][0] === 5) { yA = drei[n][0]; wA = drei.slice(n + 4, n + 12).reduce((a, v) => a + v[1], 0) / Math.min(8, drei.length - n - 4); break; }
- const nin = objInnenWeg(G, gcx, y0, yA != null ? yA : Math.round(y0 + (y1 - y0) * .25), k === 'jacke' ? .25 : .12); if (nin) Z = objZeilen(G);
+ /* objInnenWeg (Futter im Halsausschnitt) ist aus (Inaya 05.12.2026: „es wird immer ein Streifen vorne weggeschnitten, nur das Äußere ausschneiden“): es schnitt helle Flächen in der Mitte samt allem darüber weg */
  const kw = r => { const q = Math.max(r, ya); let w = BR[q] > 0 ? BR[q] - BL[q] + 1 : 2 * B.rumpf; if (tb[r]) w = Math.max(w, tb[r][1] - tb[r][0] + 5); return w; };
  let s, qy, zy;
  if (yA != null) { s = (kw(ya + 10) + 14) / Math.max(1, wA); qy = y0; zy = B.schulter - 8; }   /* mit Ärmeln: Rumpf unter der Achsel = Körper unter der Achsel */
@@ -128,7 +141,7 @@ function objRumpf(G, g, k) {
    const sp = y => Z.L[y] >= 0 ? Z.R[y] - Z.L[y] + 1 : 0, ziel = .8 * sp(Math.round(y0 + (y1 - y0) * .35));   /* Schulterlinie: erste Zeile mit 80 % der Breite auf 35 % Höhe (über Hals bzw. Kapuze hinweg) */
    let yJ = y0; while (yJ < y1 && sp(yJ) < ziel) yJ++;
    s = (a1 - a0 + 10) / Math.max(1, sp(Math.min(G.H - 1, yJ + 14))); qy = yJ + 4; zy = B.schulter - 4; } }
- const o = objSetzen(G, s, gcx, qy, B.cx, zy); return {o, voll: o, info: {aermel: yA != null, s: +s.toFixed(3), nin}};
+ const o = objSetzen(G, s, gcx, qy, B.cx, zy); return {o, voll: o, info: {aermel: yA != null, s: +s.toFixed(3)}};
 }
 /* ---------- Rock, Hose: Bund so breit wie die Taille (Hüfte), Bund auf die Taille ---------- */
 function objUnten(G, g, a) {
