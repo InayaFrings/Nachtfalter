@@ -259,6 +259,7 @@ function shopHTML(p) {
   <p class="note">${frei ? `Im Shop seit ${new Date(sh.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'})} (Version ${(p.versions || []).findIndex(x => x.id === sh.version) + 1}, ${sh.preis} Coins). Mit „Neu veröffentlichen“ ersetzt du es durch ${V ? 'den jetzigen Stand' : 'die gezeigte Version'} und den Preis oben.` : `Noch nicht im Shop. „Im Shop veröffentlichen“ stellt ${V ? 'den jetzigen Stand' : 'die ' + (ST.showV ? 'gezeigte' : 'neueste') + ' Version'} sofort in die Mall.`}</p>
   ${v && v.ok === false ? '<p class="note" style="color:#ff9a9a">Diese Version hat Prüffehler und kann nicht freigegeben werden.</p>' : ''}
   <div class="row"><button class="go" data-act="publish"${!v || v.ok === false || !p.name.trim() ? ' disabled' : ''}>${frei ? 'Neu veröffentlichen' : 'Im Shop veröffentlichen'}</button>${frei ? '<button class="btn red" data-act="unpublish">Aus dem Shop nehmen</button>' : ''}</div>
+  ${frei && typeof ffBtnHTML === 'function' && ffBtnHTML(p) ? `<div class="row">${ffBtnHTML(p)}</div>` : ''}
   ${!p.name.trim() ? '<p class="note">Zum Veröffentlichen braucht das Teil oben einen Namen.</p>' : ''}</div>`;
 }
 /* Shop-Platz: normalerweise die ID des Entwurfs; nach „Ersetzen“ übernimmt der neue Entwurf den Platz des alten (p.shop.sid), damit Gekauftes bleibt */
@@ -286,7 +287,9 @@ async function publishCur() {
  if (!istFrei(p) && ST.projects.some(q => q.id !== p.id && istFrei(q) && shopId(q) === shopId(p))) p.shop = {...(p.shop || {}), sid: 's' + uid('p').slice(1), paar: null, t0: null};
  const sh0 = p.shop || {}, t0 = sh0.t0 || (sh0.status === 'freigegeben' && sh0.ts) || Date.now(); /* t0 = erstes Veröffentlichen: Neu veröffentlichen schiebt das Teil im Shop nicht nach vorn */
  try { await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh0.sid ? (sh0.paar || null) : (p.paar || null), fam: p.fam || null, cfam: p.cfam || null, cf: p.cf || null, cfn: p.cfn || null, t0, preis, thumb}, layer, back);
-  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, ...(sh0.sid ? {sid: sh0.sid, paar: sh0.paar || null} : {})}; p.status = 'freigegeben'; p.shopTs = Date.now(); meinOrdner(p, true); await saveCur(true); toast('Ist jetzt im Shop und liegt im Ordner „Veröffentlichen“'); }   /* Veröffentlichtes liegt nur im Ordner „Veröffentlichen“; nimmt Inaya es wieder heraus, liegt es in ihrem Ordner „Owner“ (Inaya 03.12.2026) */
+  const altV = sh0.status === 'freigegeben' && sh0.version && sh0.version !== v.id ? sh0.version : (sh0.prev || null);   /* für „Form auf alle Farben übertragen“ (formfamilie.js) */
+  p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, ...(altV ? {prev: altV} : {}), ...(sh0.sid ? {sid: sh0.sid, paar: sh0.paar || null} : {})}; p.status = 'freigegeben'; p.shopTs = Date.now(); meinOrdner(p, true); await saveCur(true); toast('Ist jetzt im Shop und liegt im Ordner „Veröffentlichen“'); 
+  if (altV && altV !== v.id && typeof ffSiblings === 'function' && ffSiblings(p).length && confirm(`Die anderen Farben von „${p.name}“ auch an die neue Form anpassen? Du siehst vorher eine Vorschau.`)) setTimeout(() => ffOpen(p, altV, v.id), 50); }   /* Veröffentlichtes liegt nur im Ordner „Veröffentlichen“; nimmt Inaya es wieder heraus, liegt es in ihrem Ordner „Owner“ (Inaya 03.12.2026) */
  catch (e) { toast('Veröffentlichen hat nicht geklappt: ' + (e.message || e)); }
  paintPanel();
 }
@@ -832,7 +835,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a246d44377';
+const STUDIO_BUILD = 'a246e1ced9';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

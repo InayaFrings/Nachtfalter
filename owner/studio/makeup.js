@@ -251,7 +251,9 @@ function muElDraw(x, L) { const el = L.el, D = MU_EL[el.type] || (el.type === 'i
   else if (side) A = muElAnchor(D, 1);
   const gesp = side && (D.anchor === 'face' || el.type === 'img'), sgn = side && !gesp && (D.anchor === 'eye' || D.anchor === 'brow') ? -1 : 1;
   x.translate(A[0] + el.dx * sgn, A[1] + el.dy); x.rotate(el.rot * Math.PI / 180 * sgn); x.scale(el.sc, el.sc); x.translate(-A[0], -A[1]);
-  if (el.type === 'img') { const im = MUIMG[el.src]; if (im) { const w = (el.iw || 40), h = w * (im.height / im.width); x.globalAlpha = a; x.drawImage(im, A[0] - w / 2, A[1] - h / 2, w, h); } }
+  if (el.type === 'img') { const im = MUIMG[el.src]; if (im) { const w = (el.iw || 40), h = w * (im.height / im.width), src = el.tint ? muTint(im, el.c1) : im; x.globalAlpha = a;
+   if (el.stk) { const E = muEye(0), q = muAt(E.top, .5), bx = q[0] - A[0], by = q[1] - A[1]; x.translate(bx, by); if (el.fx) x.scale(-1, 1); x.drawImage(src, -w / 2, -h * (el.by ?? .9), w, h); }   /* Wimpern-Sticker: Unterkante am oberen Lidrand */
+   else { if (el.fx) { x.translate(A[0], 0); x.scale(-1, 1); x.translate(-A[0], 0); } x.drawImage(src, A[0] - w / 2, A[1] - h / 2, w, h); } } }
   else if (D.lip) muLipDraw(x, el, D.lip, a);
   else { D.f(x, D.anchor === 'brow' ? geo : (D.anchor === 'eye' ? geo : muEye(0)), el, a); }
   x.restore(); } }
@@ -427,13 +429,16 @@ function muPick(P) { const [bx, by] = muBox(), S = MU.S; muComposite(); const d 
 
 /* ---------- Farbe ---------- */
 function muSetColor(c) { MU.color = c; MU.recent = [c, ...MU.recent.filter(x => x !== c)].slice(0, 10); try { localStorage.setItem('nf-mu-rec', JSON.stringify(MU.recent)); } catch (e) {}
- const L = muActL(); if (L && L.type === 'el' && MU.tool !== 'brush') { muState(); L.el[MU.elC || 'c1'] = c; L.edirty = true; muDraw(); } }
+ const L = muActL(); if (L && L.type === 'el' && MU.tool !== 'brush') { muState(); L.el[MU.elC || 'c1'] = c; if (L.el.type === 'img') L.el.tint = 1; L.edirty = true; muDraw(); } }
 
 /* ---------- Speicher (Paletten, Looks, eigene Grafiken) ---------- */
 async function muStoreGet(k) { try { if (LOCAL) return (await kvGet('mu:' + k)) || null; const s = await fbDb.doc('studio/data/mu/' + k).get(); return s.exists ? s.data().v : null; } catch (e) { return null; } }
 async function muStorePut(k, v) { if (LOCAL) return kvPut('mu:' + k, v); return fbDb.doc('studio/data/mu/' + k).set({v, ts: Date.now()}); }
 const MUIMG = {};
-async function muImgLoad(id) { if (MUIMG[id]) return MUIMG[id]; const d = await STORE.loadImg(id); if (!d) return null; return MUIMG[id] = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = d; }); }
+const MUTINT = new Map();
+function muTint(im, c) { const k = (im.src || '').slice(-60) + c; if (MUTINT.has(k)) return MUTINT.get(k); const t = document.createElement('canvas'); t.width = im.naturalWidth || im.width; t.height = im.naturalHeight || im.height; const x = t.getContext('2d');
+ x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = c; x.globalAlpha = .9; x.fillRect(0, 0, t.width, t.height); if (MUTINT.size > 60) MUTINT.clear(); MUTINT.set(k, t); return t; }
+async function muImgLoad(id) { if (MUIMG[id]) return MUIMG[id]; const d = /^(\/|assets\/)/.test(id) ? id : await STORE.loadImg(id); if (!d) return null; return MUIMG[id] = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = d; }); }
 let MUPALS = [], MULOOKS = [], MUASSETS = [];
 async function muLibLoad() { [MUPALS, MULOOKS, MUASSETS] = await Promise.all(['pal', 'looks', 'assets'].map(k => muStoreGet(k).then(v => v || []))); for (const a of MUASSETS) muImgLoad(a.img).then(() => muPanel()); }
 
@@ -502,9 +507,16 @@ function muBar() { const b = muQ('#mubar'); if (!b) return; b.innerHTML = `<butt
   ${['gesicht', 'augen', 'lippen'].map(z => `<button class="pill${MU.zoomPre === z ? ' on' : ''}" data-muz="${z}">${{gesicht: 'Gesicht', augen: 'Augen', lippen: 'Lippen'}[z]}</button>`).join('')}<span class="musep2"></span>
   <button class="pill musym${MU.sym ? ' on' : ''}" data-mua="sym" title="Spiegeln: was du auf einer Gesichtshälfte malst, kommt gespiegelt auf die andere">${muSvg('<path d="M12 3v18"/><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', 18)} Spiegel ${MU.sym ? 'an' : 'aus'}</button>
   <button class="pill musave" data-mua="save">${MU.dirty ? '● ' : ''}Speichern</button><button class="pill" data-mua="exp">Export</button>`; const z = muQ('#mu-zoom'); if (z) z.textContent = Math.round(MU.view.k * 100) + ' %'; }
+/* Wimpern-Sticker (05.12.2026, Inaya: „wie bei PicsArt vorgefertigte Wimpern zum Draufsetzen, gratis aus dem Internet“). Dateien in assets/wimpern/,
+   Herkunft und Lizenz in assets/wimpern/LIZENZEN.txt. f = Außenwinkel liegt in der Datei rechts (wird fürs linke Auge gedreht), w = Breite × Augenbreite, by = Unterkante (0–1). */
+const MU_STK = [];
+function muStkPlace(k) { const S = MU_STK.find(x => x.id === k); if (!S || !MU.p) return; muImgLoad(S.src).then(im => { if (!im) return toast('Sticker nicht gefunden');
+ muState(); const E = muEye(0), L = muNewEl('img', {src: S.src, iw: Math.round(E.w * (S.w || 1.2)), stk: 1, by: S.by ?? .9, fx: !!S.f, mir: true, soft: 0, int: 1, c1: '#111111'}); L.name = S.n;
+ muAddLayer(L, muActL()); MU.tool = 'select'; MU.tab = 'element'; muPanel(); muDraw(); toast(`„${S.n}“ sitzt auf beiden Augen. Ziehen, drehen, Größe über die Griffe, Farbe antippen = einfärben.`); }); }
 function muLeft() { const c = MU.cat; const prods = MU_PROD[c] || [], els = (MU_CAT_EL[c] || []);
  let h = `<div class="mucats">${MU_CATS.map(([k, n, p]) => `<button class="mucat${c === k ? ' on' : ''}" data-mucat="${k}">${muSvg(p, 20)}<span>${n}</span></button>`).join('')}</div><div class="mulist2">`;
  if (prods.length) h += `<div class="muh">Produkte</div><div class="muprods">${prods.map(([k, n]) => `<button class="muprod${MU.prod === k ? ' on' : ''}" data-muprod="${k}">${n}</button>`).join('')}</div>`;
+ if (c === 'augen' && MU_STK.length) h += `<div class="muh">Wimpern-Sticker</div><div class="muels mustks">${MU_STK.map(S => `<button class="muel" data-mustk="${S.id}" title="${esc(S.n)}"><img alt="" src="${S.src}"><span>${esc(S.n)}</span></button>`).join('')}</div>`;
  for (const ec of els) { const list = Object.entries(MU_EL).filter(([, d]) => d.cat === ec); h += `<div class="muh">${MU_ELCAT[ec]}</div><div class="muels">${list.map(([k, d]) => `<button class="muel" data-muel="${k}" title="${d.n}">${muElThumb(k)}<span>${d.n}</span></button>`).join('')}</div>`; }
  if (c === 'augen') h += `<div class="muh">Paletten</div><div class="mupals">${Object.entries(MU_PAL).filter(([k]) => !['haut', 'lippen'].includes(k)).map(([k, [n, cs]]) => `<button class="mupal${MU.pal === k ? ' on' : ''}" data-mupal="${k}"><span class="mupalc">${cs.map(x => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div>`;
  if (c === 'eigene') h += `<div class="muh">Eigene Grafiken</div><p class="munote">PNG mit durchsichtigem Hintergrund oder SVG. Antippen legt sie aufs Gesicht, als Struktur werden sie zur Pinselstruktur.</p>
@@ -566,7 +578,7 @@ function muElHTML() { const L = muActL(); if (!L || L.type !== 'el') return ''; 
  ${muSl('sc', 'Größe', Math.round(el.sc * 100), 20, 300, 1, ' %', 'data-mue')}${muSl('rot', 'Drehung', Math.round(el.rot), -180, 180, 1, '°', 'data-mue')}${muSl('op', 'Deckkraft', Math.round(L.op * 100), 0, 100, 1, ' %', 'data-mue')}
  ${muSl('int', 'Intensität', Math.round(el.int * 100), 5, 150, 1, ' %', 'data-mue')}${muSl('soft', 'Weichheit', el.soft, 0, 12, .1, '', 'data-mue')}
  ${/^(li_|la_|br_|fr_|gl_|mm_|dk_)/.test(el.type) || el.type === 'lp_liner' ? muSl('w', /^la_/.test(el.type) ? 'Dicke' : /^(fr_|gl_)/.test(el.type) ? 'Menge' : 'Breite', Math.round(el.w * 100), 20, 300, 1, ' %', 'data-mue') : ''}${/^la_/.test(el.type) ? muSl('ln', 'Länge', Math.round(el.ln * 100), 40, 220, 1, ' %', 'data-mue') : ''}
- ${el.type === 'img' ? muSl('iw', 'Breite', Math.round(el.iw || 40), 4, 200, 1, '', 'data-mue') : ''}
+ ${el.type === 'img' ? muSl('iw', 'Breite', Math.round(el.iw || 40), 4, 200, 1, '', 'data-mue') + `<div class="murow2"><button class="pill" data-mua="elflip">Seitenverkehrt</button>${el.tint ? '<button class="pill" data-mua="eluntint">Originalfarbe</button>' : '<span class="munote">Farbe antippen = einfärben</span>'}</div>` : ''}
  <div class="murow2"><button class="pill ico" data-muen="0,-1" title="Hoch">↑</button><button class="pill ico" data-muen="0,1" title="Runter">↓</button><button class="pill ico" data-muen="-1,0" title="Links">←</button><button class="pill ico" data-muen="1,0" title="Rechts">→</button><span class="munote">Feinschieben (1 px)</span></div>
  ${D.nomir ? '' : `<label class="muchk"><input type="checkbox" data-muemir="1"${el.mir ? ' checked' : ''}> Auf der anderen Gesichtshälfte spiegeln</label>`}
  <div class="murow2"><button class="pill" data-mua="elreset">Lage zurücksetzen</button><button class="pill" data-mua="elpaint">In Malebene umwandeln</button></div>`; }
@@ -578,9 +590,10 @@ function muListHTML() { const el = muQ('#mulist'); if (!el) return; el.hidden = 
  for (const p of ps) { const v = (p.versions || []).slice(-1)[0]; if (!v) continue; STORE.loadImg(v.img).then(d => { if (!d) return; const s = el.querySelector(`[data-muth="${p.id}"]`); if (s) s.style.backgroundImage = `url("${d}")`; }).catch(() => {}); } }
 
 /* ---------- Klicks und Eingaben ---------- */
-async function muClick(e) { const t = e.target.closest('[data-mut],[data-mua],[data-mucat],[data-muprod],[data-muel],[data-mupal],[data-mutab],[data-mubr],[data-mucol],[data-mulay],[data-mulvis],[data-mulup],[data-muldn],[data-muelc],[data-muen],[data-muz],[data-muopen],[data-muasset],[data-muassetx],[data-mulook],[data-mulookx]'); if (!t) return; const d = t.dataset;
+async function muClick(e) { const t = e.target.closest('[data-mut],[data-mua],[data-mucat],[data-muprod],[data-muel],[data-mupal],[data-mutab],[data-mubr],[data-mucol],[data-mulay],[data-mulvis],[data-mulup],[data-muldn],[data-muelc],[data-muen],[data-muz],[data-muopen],[data-muasset],[data-muassetx],[data-mustk],[data-mulook],[data-mulookx]'); if (!t) return; const d = t.dataset;
  if (d.mulvis) { e.stopPropagation(); const L = MU.layers.find(l => l.id === d.mulvis); muState(); L.vis = !L.vis; muPanel(); return muDraw(); }
  if (d.mulup || d.muldn) { e.stopPropagation(); const id = d.mulup || d.muldn, i = MU.layers.findIndex(l => l.id === id), j = i + (d.mulup ? 1 : -1); if (j < 0 || j >= MU.layers.length) return; muState(); [MU.layers[i], MU.layers[j]] = [MU.layers[j], MU.layers[i]]; muPanel(); return muDraw(); }
+ if (d.mustk) return muStkPlace(d.mustk);
  if (d.muassetx) { e.stopPropagation(); if (!confirm('Diese Grafik aus der Bibliothek entfernen?')) return; MUASSETS = MUASSETS.filter(a => a.id !== d.muassetx); await muStorePut('assets', MUASSETS); return muPanel(); }
  if (d.mulookx) { e.stopPropagation(); if (!confirm('Diesen Look löschen?')) return; MULOOKS = MULOOKS.filter(a => a.id !== d.mulookx); await muStorePut('looks', MULOOKS); return muPanel(); }
  if (d.mut) { MU.tool = d.mut; if (d.mut === 'brush' || d.mut === 'erase' || d.mut === 'smudge') MU.tab = 'pinsel'; if (d.mut !== 'select' && d.mut !== 'move') MU.marq = MU.marq && ['erase', 'brush'].includes(d.mut) ? MU.marq : null; muPanel(); return muDraw(); }
@@ -612,6 +625,7 @@ async function muClick(e) { const t = e.target.closest('[data-mut],[data-mua],[d
  if (a === 'laymerge' && L) { const i = MU.layers.indexOf(L); if (i < 1) return toast('Darunter liegt keine Ebene.'); const B = MU.layers[i - 1]; if (B.type !== 'paint') return toast('Zusammenführen geht nur auf eine Malebene darunter.'); muState();
   const X = B.cv.getContext('2d'); muPush({k: 'paint', id: B.id, x: 0, y: 0, img: X.getImageData(0, 0, muW(), muH())}); if (L.type === 'el' && L.edirty) muElRender(L); X.globalAlpha = L.op; X.globalCompositeOperation = L.blend; X.drawImage(L.cv, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; B.dirty = true;
   MU.layers.splice(i, 1); MU.act = B.id; muPanel(); return muDraw(); }
+ if ((a === 'elflip' || a === 'eluntint') && L && L.type === 'el') { muState(); if (a === 'elflip') L.el.fx = !L.el.fx; else L.el.tint = 0; L.edirty = true; muPanel(); return muDraw(); }
  if (a === 'elreset' && L && L.type === 'el') { muState(); Object.assign(L.el, {sc: 1, rot: 0, dx: 0, dy: 0}); L.edirty = true; muPanel(); return muDraw(); }
  if (a === 'elpaint' && L && L.type === 'el') { muState(); if (L.edirty) muElRender(L); L.type = 'paint'; L.sym = false; L.dirty = true; const c = muCv(muW(), muH()); c.getContext('2d').drawImage(L.cv, 0, 0); L.cv = c; delete L.el; MU.tab = 'ebenen'; MU.tool = 'brush'; muPanel(); return muDraw(); }
  if (a === 'brreset') { const k = MU.tool === 'erase' ? 'erase' : MU.tool === 'smudge' ? 'smudge' : MU.brush; delete MU_SET[k]; try { localStorage.setItem('nf-mu-br', JSON.stringify(MU_SET)); } catch (e2) {} return muRight(); }
@@ -642,7 +656,7 @@ function muInput(e) { const t = e.target, d = t.dataset;
  if (d.mue && L && L.type === 'el') { if (!MU.lop) { muState(); MU.lop = 1; } const v = +t.value; if (d.mue === 'op') L.op = v / 100; else L.el[d.mue] = ['sc', 'int', 'w', 'ln'].includes(d.mue) ? v / 100 : v; L.edirty = true; const b = document.querySelector(`[data-muv="${d.mue}"]`); if (b) b.textContent = v + (d.mue === 'rot' ? '°' : ['soft', 'iw'].includes(d.mue) ? '' : ' %'); return muDraw(); }
  if (t.id === 'mu-hex') { const v = t.value.trim(); if (/^#?[0-9a-f]{6}$/i.test(v)) { muSetColor('#' + v.replace('#', '').toLowerCase()); const s = muQ('.mucolnow i'); if (s) s.style.background = MU.color; muDraw(); } return; }
  if (t.id === 'mu-colin') { muSetColor(t.value); const s = muQ('.mucolnow i'); if (s) s.style.background = t.value; const h = muQ('#mu-hex'); if (h) h.value = t.value; return muDraw(); }
- if (t.id === 'mu-elcol' && L && L.type === 'el') { if (!MU.lop) { muState(); MU.lop = 1; } L.el[MU.elC || 'c1'] = t.value; L.edirty = true; return muDraw(); }
+ if (t.id === 'mu-elcol' && L && L.type === 'el') { if (!MU.lop) { muState(); MU.lop = 1; } L.el[MU.elC || 'c1'] = t.value; if (L.el.type === 'img') L.el.tint = 1; L.edirty = true; return muDraw(); }
  if (t.id === 'mu-lname' && L) { L.name = t.value; MU.dirty = true; } }
 function muChange(e) { const t = e.target, d = t.dataset; MU.lop = 0; const L = muActL();
  if (d.mubs) { const k = MU.tool === 'erase' ? 'erase' : MU.tool === 'smudge' ? 'smudge' : MU.brush; if (d.mubs === 'tex' && t.value.startsWith('img:')) { muBSet(k, 'tex', 'puder'); muBSet(k, 'texImg', t.value.slice(4)); muImgLoad(t.value.slice(4)); } else { muBSet(k, d.mubs, t.value); if (d.mubs === 'tex') muBSet(k, 'texImg', ''); } return muRight(); }
