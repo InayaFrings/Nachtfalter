@@ -314,11 +314,13 @@ async function xferCur() {
    await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
    return toast(`Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen: dasselbe Teil, an die Figur angelegt.`); } }
  /* Ebenen mitnehmen (Inaya 01.12.2026): Vorderteil bleibt Vorderteil, Hinterhaare/Unterlage bleibt Unterlage, „unter dem Avatar“ bleibt unter dem Avatar */
- let gen0 = null; if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; tu = !!ST.vor.teilUnten; if (ST.vor.genImg && !(ST.vor.off && (ST.vor.off[0] || ST.vor.off[1] || (ST.vor.off[2] && ST.vor.off[2] !== 1)))) gen0 = ST.vor.genImg; }
+ /* KI-Bild genau so mitnehmen, wie es unter dem Teil liegt (auch verschoben/vergrößert), damit Zurückholen und KI-Bild-Pinsel auf der anderen Figur gehen (Inaya 06.12.2026) */
+ const genLage = (g, o) => { if (!g) return null; o = o || [0, 0]; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), a = o[2] || 1; x.setTransform(a, 0, 0, a, o[0] || 0, o[1] || 0); x.drawImage(g, 0, 0, FIG.W, FIG.H); return c; };
+ let gen0 = null; if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; tu = !!ST.vor.teilUnten; if (ST.vor.genImg) gen0 = genLage(ST.vor.genImg, ST.vor.off); }
  else { const v = (p.versions || []).find(x => x.id === ST.showV); if (v && (v.teil || v.unter)) {
   if (v.teil) { const T = await loadImg(await STORE.loadImg(v.teil)).catch(() => null); if (T) src = T; }
   if (v.unter) hinten = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); tu = !!v.tu; }
-  if (v && v.ki && !v.off) gen0 = await loadImg(await STORE.loadImg(v.ki)).catch(() => null); }
+  if (v && v.ki) gen0 = genLage(await loadImg(await STORE.loadImg(v.ki)).catch(() => null), v.off); }
  p.paar = p.paar || p.id; await saveCur(true);
  const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar};
  await figur(zu); const key = XFER_Y[p.k] || 'schulter', dy = Math.round((BODY[zu][key] || 0) - (BODY[p.g][key] || 0)), dx = Math.round(BODY[zu].cx - BODY[p.g].cx);
@@ -341,7 +343,7 @@ async function xferCur() {
  if (!hinten && p.k !== 'haare' && typeof autoOk === 'function' && autoOk(p.k) && KI.provider !== 'mac') {   /* Haare: immer der bearbeitete Stand, nie neu zeichnen */
   const ref = autoRefBild(src); await generate({uebertrag: true, refs: [ref]});
   if (ST.vor && ST.vor.auto) { ST.vor.xfer = 1; WZ.tool = 'hand'; paintTools(); return toast(`Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und angelegt.`); }
-  ST.vor = {ebene: c, genImg: null, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; draw(); paintPanel();
+  ST.vor = {ebene: c, genImg: gen2, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; draw(); paintPanel();
  }
  toast(`1:1 auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen${hinten ? ', mit Hinterhaaren' : ''}. Mit Verschieben, Größe und Formen zurechtrücken.`);
 }
@@ -847,7 +849,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a247e3a214';
+const STUDIO_BUILD = 'a24899a99f';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
