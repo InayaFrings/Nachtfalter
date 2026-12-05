@@ -118,7 +118,7 @@ function haarObjUmriss(G) {
  let n = 0; for (let i = 0; i < N; i++) { const c = L[i]; if (c && sizes[c] >= 40 && am[c] >= sizes[c] * .3) { d[i * 4 + 3] = 0; n++; } }
  return n;
 }
-/* Teilung am Kiefer (Inaya 05.12.2026: „bei den Vordergrundhaaren gibt es auch einen Teil, der eigentlich vom Hintergrund kommt“): vorne bleibt nur, was
+/* (seit dem Nachtrag am 05.12.2026 ungenutzt: Vorderpartie wird nicht mehr geteilt) Teilung am Kiefer (Inaya 05.12.2026: „bei den Vordergrundhaaren gibt es auch einen Teil, der eigentlich vom Hintergrund kommt“): vorne bleibt nur, was
    über dem Kiefer der Figur liegt (Gesichtsbreite: Kieferbogen bis zum Kinn, daneben ab Höhe Ohrläppchen). Strähnen unter dem Kiefer und neben dem Hals
    sind Nackenhaare und kommen zu den Hinterhaaren. Harte Kante wie bei haarTeilen. */
 function haarKiefer(g, x) { const E = BODY[g].gesicht, dx = (x - E.cx) / E.rx, ohr = E.cy + 22; return Math.abs(dx) < 1 ? Math.max(ohr, E.cy + E.ry * Math.sqrt(1 - dx * dx) - 4) : ohr; }
@@ -171,7 +171,7 @@ async function haarObjAnlegen(src, g, backSrc) {
  const lin = haarObjLinien(o, g) + um, ohr = haarObjOhren(o, g), haut = haarObjHaut(o, false);
  if (haarObjDunkel(o)) haarObjHaut(o);   /* schwarze Haare (Grundlage für die Shop-Farben): auch Hautstreifen am Haaransatz weg */
  const toCv = F32 => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), im = x.createImageData(FIG.W, FIG.H); for (let i = 0; i < F32.length; i++) im.data[i] = F32[i]; x.putImageData(im, 0, 0); return c; };
- const gen = toCv(o), ebene = toCv(o), unter = haarTeilenKiefer(ebene, g); let rueck = null;
+ const gen = toCv(o), ebene = toCv(o), unter = document.createElement('canvas'); unter.width = FIG.W; unter.height = FIG.H; let rueck = null;   /* Vorderpartie bleibt ganz vorne (Inaya 05.12.2026: „Vordergrundhaare sollen nur im Vordergrund sein, nicht gesplittet“) */
  if (backSrc) { const bimg = await loadImg(backSrc), GR0 = objFrei(bimg); haarObjGrau(GR0, bimg); const GR = haarObjRueck(G, GR0);
   if (GR && GR.v > .4) { haarObjUmriss(GR); const r = objSetzen(GR, P.s, P.qx, P.qy, P.zx, P.zy); haarObjOhren(r, g); haarObjHaut(r);
    { const NN = FIG.W * FIG.H, m = new Uint8Array(NN); for (let i = 0; i < NN; i++) m[i] = r[i * 4 + 3] > 60 ? 1 : 0; const {L, sizes} = autoLabel(m, FIG.W, FIG.H); let mx = 0; for (let c = 1; c < sizes.length; c++) mx = Math.max(mx, sizes[c]);
@@ -179,8 +179,7 @@ async function haarObjAnlegen(src, g, backSrc) {
    /* über der Halslinie: nichts über dem Oberkopf der vorderen Partie (je Spalte unter ihrer Oberkante), wo vorne nichts ist erst ab den Augen */
    const top = new Int32Array(W).fill(-1); for (let x = 0; x < W; x++) for (let y = 0; y < y0; y++) if (o[(y * W + x) * 4 + 3] > 100) { top[x] = y; break; }
    const B = BODY[g]; for (let y = 0; y < y0; y++) for (let x = 0; x < W; x++) { const tt = top[x]; if (tt >= 0 ? y < tt + 3 : y < B.augen) r[(y * W + x) * 4 + 3] = 0; }
-   rueck = toCv(r); const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.drawImage(rueck, 0, 0); cx.drawImage(unter, 0, 0);
-   unter.getContext('2d').clearRect(0, 0, W, H); unter.getContext('2d').drawImage(c, 0, 0); } }
+   rueck = toCv(r); unter.getContext('2d').drawImage(rueck, 0, 0); } }
  return {ebene, unter, gen, haut: haut.anteil, info: `${haut.anteil > .06 ? 'Achtung: die KI hat Haut gemalt, besser nochmal entwerfen. ' : ''}Haare gesetzt (Größe ${Math.round(P.s * 100)} %${rueck ? ', Hinterhaare aus der Rückansicht' : backSrc ? ', Rückansicht passte nicht' : ''}${lin ? ', Gesichtslinie entfernt' : ''}${ohr ? ', Ohr entfernt' : ''})`, P};
 }
 /* Haar-Objektbild übernehmen: anlegen, als offenes Teil mit Hinterhaar setzen, Objektbild merken (Wiederladen, Übertragen) */
