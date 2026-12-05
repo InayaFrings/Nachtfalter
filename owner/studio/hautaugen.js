@@ -3,10 +3,13 @@
    Farben je Ton / Augenfarbe frei wählbar. „In Noctibat veröffentlichen“ rechnet alle Varianten für Frau und Mann aus der Noctibat-Grundfigur
    (/pwa/av2/<g>.webp) und legt sie in shopv2/_haut_<g>_<ton> bzw. shopv2/_auge_<g>_<farbe> ab (k:'_ha'); Noctibat nimmt diese statt der festen Bilder.
    Stand (Farben, Masken als Bild) in studio/data/ha/stand bzw. lokal kv 'ha:stand'. */
-const HA_EYE = {frau: [[[296,281],[299,272],[306,264],[316,259],[328,258],[340,261],[348,268],[353,280],[355,291],[350,295],[340,297],[330,298],[320,298],[310,296],[301,290]],
-                      [[398,294],[401,284],[407,274],[415,266],[426,261],[437,260],[447,262],[456,268],[460,276],[460,284],[455,292],[446,296],[435,297],[424,297],[412,297],[403,296]]],
-                mann: [[[297,262],[300,250],[308,242],[318,238],[330,238],[340,242],[348,250],[353,262],[355,271],[350,274],[340,276],[330,277],[320,277],[310,275],[302,270]],
-                      [[397,272],[400,262],[406,252],[414,244],[424,240],[436,239],[446,242],[455,248],[459,256],[460,264],[456,272],[448,276],[436,277],[424,277],[412,277],[402,275]]]};
+/* Augenöffnungen der Figuren v5 (05.12.2026, Inayas neue Figuren; an der Lidlinie abgelesen) */
+const HA_EYE = {frau: [[[288,264],[297,259],[310,257],[322,257],[335,259],[344,264],[350,274],[354,283],[357,295],[357,297],[347,298],[335,300],[322,300],[310,298],[300,291],[292,280],[290,270]],
+                      [[402,296],[404,286],[409,274],[416,264],[427,258],[440,257],[452,258],[462,260],[469,262],[465,272],[461,285],[455,294],[446,299],[434,301],[421,300],[409,297]]],
+                mann: [[[290,248],[299,243],[310,240],[322,239],[335,241],[344,247],[349,254],[351,263],[354,273],[345,275],[335,278],[322,280],[310,278],[301,272],[296,262],[294,253]],
+                      [[400,274],[402,262],[409,249],[417,242],[430,239],[442,239],[452,242],[460,246],[456,254],[454,263],[449,272],[440,277],[427,279],[415,278],[405,275]]]};
+/* Masken, die vor den neuen Figuren gespeichert wurden, passen nicht mehr: dann gelten die Startmasken */
+const HA_FIG_TS = 1796482667000;
 const HA_F0 = {normal: '#ecc4a6', gebraeunt: '#c48c62', dunkel: '#784e34', blau: '#4682c8', gruen: '#469655', braun: '#7d4e2a'};
 const HA_TON = [['normal', 'Normal'], ['gebraeunt', 'Gebräunt'], ['dunkel', 'Dunkelbraun']], HA_AUG = [['blau', 'Blau'], ['gruen', 'Grün'], ['braun', 'Braun']];
 const HA = {g: 'frau', mode: 'haut', ton: 'normal', auge: 'blau', tool: 'minus', size: 6, zeigen: true, farben: {...HA_F0}, m: {}, base: {}, ids: {}, undo: [], view: {k: 1, x: 0, y: 0}, ptr: new Map(), offen: false, geaendert: false, mm: null};
@@ -14,7 +17,7 @@ const haHex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
 const haCanvas = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; };
 async function haBase(g) {
  if (HA.base[g]) return HA.base[g];
- const im = await loadImg('/pwa/av2/' + g + '.webp?v=1'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
+ const im = await loadImg('/pwa/av2/' + g + '.webp?v=2'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
  const d = x.getImageData(0, 0, FIG.W, FIG.H).data, L = new Float32Array(FIG.W * FIG.H);
  for (let i = 0; i < L.length; i++) L[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
  return (HA.base[g] = {d, L});
@@ -30,7 +33,7 @@ async function haStartMaske(g, art) {
   const e = x.getImageData(0, 0, FIG.W, FIG.H).data; for (let i = 0; i < m.length; i++) if (e[i * 4 + 3] > 127) m[i] = 0;
   return m;
  }
- try { const im = await loadImg('/pwa/av2/auge-' + g + '-blau.webp?v=1'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
+ try { const im = await loadImg('/pwa/av2/auge-' + g + '-blau.webp?v=2'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
   const e = x.getImageData(0, 0, FIG.W, FIG.H).data; for (let i = 0; i < m.length; i++) if (e[i * 4 + 3] > 8) m[i] = 255; } catch (e) { /* ohne Startmaske */ }
  return m;
 }
@@ -38,7 +41,7 @@ function haMaskZuBild(m) { const c = haCanvas(), x = c.getContext('2d'), im = x.
 async function haBildZuMask(url) { const im = await loadImg(url), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0); const e = x.getImageData(0, 0, FIG.W, FIG.H).data, m = new Uint8Array(FIG.W * FIG.H); for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3]; return m; }
 async function haStandLaden() {
  let s = null; try { s = LOCAL ? await kvGet('ha:stand') : ((await fbDb.doc('studio/data/ha/stand').get()).data() || null); } catch (e) { /* noch nichts gespeichert */ }
- if (s) { HA.farben = {...HA_F0, ...(s.farben || {})}; HA.ids = s.masken || {}; }
+ if (s) { HA.farben = {...HA_F0, ...(s.farben || {})}; HA.ids = (s.ts || 0) >= HA_FIG_TS ? s.masken || {} : {}; }
 }
 async function haMaske(g, art) {
  HA.m[g] = HA.m[g] || {}; if (HA.m[g][art]) return HA.m[g][art];

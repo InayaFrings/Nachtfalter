@@ -7,8 +7,8 @@
 const OBJ_GR = {W: 768, H: 1024};
 function objArt(k, sub) { if (['oberteil', 'kleid', 'jacke'].includes(k)) return 'rumpf'; if (k === 'unterteil' && (sub === 'rock' || sub === 'hose')) return sub; if (k === 'schuhe') return 'schuhe'; return null; }
 const objOk = (k, sub) => !!objArt(k, sub);
-/* alte Träger des Tops der Frau (oben, unten), gemessen an figuren/frau.png: darunter liegt die Breite des alten Tops (top_breite) */
-const OBJ_TR = {frau: {y0: 437, y1: 499, l: [311, 308], r: [444, 450]}};
+/* Oberkante des Tops der Frau (seit 05.12.2026 Bandeau, gemessen an figuren/frau.png v5): darunter liegt die Breite des alten Tops (top_breite) */
+const OBJ_TR = {frau: {y0: 517, y1: 520}};
 
 function objPrompt(p, mac) {
  const t = (p.prompt || '').trim(), a = objArt(p.k, p.sub), ref = (p.refs || []).length;

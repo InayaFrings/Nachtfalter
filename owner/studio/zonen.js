@@ -7,12 +7,12 @@
 const FIG = {W: 768, H: 1664, FH: 1600};
 
 /* Körpermaße je Figur (y-Werte, x-Mitte, halbe Rumpfbreite, Gesicht als Ellipse) */
-const BODY = {   /* v3 (30.11.2026, Inayas „Zwillingsfiguren“): neu gemessen; die alten Figuren liegen in figuren/v2/ */
- frau: {altesTop: true, cx: 381, kopfOben: 110, augen: 278, brauen: 241, kinn: 372, halsAnsatz: 426, schulter: 445, achsel: 582, brust: 520, taille: 670,
-  huefte: 720, schritt: 845, ellbogen: 700, handgelenk: 840, finger: 962, knie: 1080, knoechel: 1400, sohle: 1591, rumpf: 90,
+const BODY = {   /* v5 (05.12.2026, Inayas neue Figuren, Frau mit Bandeau): Kopf oben und Sohle wie v3, Augen, Schritt, Knie, Schultern neu gemessen; v3 in figuren/v3/, v2 in figuren/v2/ */
+ frau: {altesTop: true, cx: 381, kopfOben: 110, augen: 276, brauen: 241, kinn: 372, halsAnsatz: 426, schulter: 445, achsel: 582, brust: 520, taille: 670,
+  huefte: 720, schritt: 872, ellbogen: 700, handgelenk: 840, finger: 962, knie: 1083, knoechel: 1400, sohle: 1591, rumpf: 90,
   gesicht: {cx: 375, cy: 290, rx: 98, ry: 90}},
- mann: {cx: 381, kopfOben: 91, augen: 252, brauen: 217, kinn: 352, halsAnsatz: 406, schulter: 430, achsel: 562, brust: 500, taille: 650,
-  huefte: 710, schritt: 845, ellbogen: 690, handgelenk: 830, finger: 965, knie: 1065, knoechel: 1400, sohle: 1591, rumpf: 105,
+ mann: {cx: 381, kopfOben: 91, augen: 251, brauen: 217, kinn: 352, halsAnsatz: 402, schulter: 426, achsel: 560, brust: 500, taille: 642,
+  huefte: 710, schritt: 851, ellbogen: 690, handgelenk: 830, finger: 961, knie: 1077, knoechel: 1400, sohle: 1591, rumpf: 105,
   gesicht: {cx: 375, cy: 268, rx: 100, ry: 90}},
 };
 
