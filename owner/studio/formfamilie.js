@@ -67,17 +67,57 @@ function ffLut(pairs) { const N = 16 ** 3, cnt = new Float32Array(N), sb = new F
   if (j < 0 && filled.length) { let bd = 1e9; const kr = r >> 4, kg = g >> 4, kb = b >> 4; for (const f of filled) { const d = ((f >> 8) - kr) ** 2 + (((f >> 4) & 15) - kg) ** 2 + ((f & 15) - kb) ** 2; if (d < bd) { bd = d; j = f; } } near[k] = j; }
   if (j < 0) { if (!gc) return [r, g, b]; return [0, 1, 2].map(c => Math.max(0, Math.min(255, gs[c] / gc + ([r, g, b][c] - gb[c] / gc)))); }
   const n = cnt[j]; return [0, 1, 2].map(c => Math.max(0, Math.min(255, ss[j * 3 + c] / n + ([r, g, b][c] - sb[j * 3 + c] / n)))); }; }
+/* Genaue Verfolgung (05.12.2026, Inaya: „verzerrt das Oberteil ein bisschen, der Bund unten wird verzerrt, es soll 1:1 übernommen werden“):
+   Für jeden Bildpunkt der neuen Fassung wird gesucht, von welcher Stelle der alten Fassung er stammt (Blockvergleich über Helligkeit und
+   Deckkraft, grob nach fein über 4 Stufen, Start = Verschiebung/Größe des ganzen Teils, kleine Strafe für Abweichen vom Nachbarn, Median
+   gegen Ausreißer). Die anderen Farben liegen deckungsgleich auf der alten Fassung, darum kommt jeder Punkt genau von derselben Stelle. */
+function ffPyr(d) { const W = FIG.W, H = FIG.H, L0 = new Float32Array(W * H), A0 = new Float32Array(W * H), D = d.data;
+ for (let i = 0; i < W * H; i++) { const a = D[i * 4 + 3]; A0[i] = a; L0[i] = (.3 * D[i * 4] + .59 * D[i * 4 + 1] + .11 * D[i * 4 + 2]) * a / 255; }
+ const P = [{w: W, h: H, L: L0, A: A0}];
+ for (let k = 1; k < 4; k++) { const q = P[k - 1], w = q.w >> 1, h = q.h >> 1, L = new Float32Array(w * h), A = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = 2 * y * q.w + 2 * x; L[y * w + x] = (q.L[i] + q.L[i + 1] + q.L[i + q.w] + q.L[i + q.w + 1]) / 4; A[y * w + x] = (q.A[i] + q.A[i + 1] + q.A[i + q.w] + q.A[i + q.w + 1]) / 4; }
+  P.push({w, h, L, A}); }
+ return P; }
+function ffFlow(alt, neu) { const mo = ffMask(alt), mn = ffMask(neu), bo = ffBox(mo), bn = ffBox(mn); if (!bo || !bn) return null; const G = ffGlobal(mo, mn, bo, bn);
+ const PA = ffPyr(alt), PB = ffPyr(neu); let prev = null;
+ for (let lv = 3; lv >= 0; lv--) { const a = PA[lv], b = PB[lv], w = b.w, h = b.h, step = lv === 0 ? 3 : lv === 1 ? 2 : 1, gw = Math.ceil(w / step) + 1, gh = Math.ceil(h / step) + 1, f = 1 << lv;
+  const fx = new Float32Array(gw * gh), fy = new Float32Array(gw * gh), r = lv === 3 ? 6 : 2, ph = lv === 0 ? 3 : 2, pn = (2 * ph + 1) ** 2, lam = 6 * pn;
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const x = gx * step, y = gy * step, j = gy * gw + gx; let px, py;
+   if (!prev) { const X = x * f, Y = y * f; px = ((X - G.cn[0] - G.tx) / G.s + G.co[0] - X) / f; py = ((Y - G.cn[1] - G.ty) / G.s + G.co[1] - Y) / f; }
+   else { const u = x / 2 / prev.step, v = y / 2 / prev.step, u0 = Math.min(prev.gw - 2, Math.floor(u)), v0 = Math.min(prev.gh - 2, Math.floor(v)), tu = u - u0, tv = v - v0, k = v0 * prev.gw + u0;
+    px = 2 * ((prev.fx[k] * (1 - tu) + prev.fx[k + 1] * tu) * (1 - tv) + (prev.fx[k + prev.gw] * (1 - tu) + prev.fx[k + prev.gw + 1] * tu) * tv);
+    py = 2 * ((prev.fy[k] * (1 - tu) + prev.fy[k + 1] * tu) * (1 - tv) + (prev.fy[k + prev.gw] * (1 - tu) + prev.fy[k + prev.gw + 1] * tu) * tv); }
+   fx[j] = px; fy[j] = py;
+   let any = 0; for (let v = -ph; v <= ph && !any; v += ph) for (let u = -ph; u <= ph; u += ph) { const xx = Math.min(w - 1, Math.max(0, x + u)), yy = Math.min(h - 1, Math.max(0, y + v)); if (b.A[yy * w + xx] > 0) { any = 1; break; } }
+   if (!any) continue;
+   const bx = Math.round(x + px), by = Math.round(y + py); let best = 1e18, bdx = 0, bdy = 0;
+   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { let c = lam * (dx * dx + dy * dy); const sx = bx + dx, sy = by + dy;
+    for (let v = -ph; v <= ph && c < best; v++) { const yb = Math.min(h - 1, Math.max(0, y + v)), ya = Math.min(a.h - 1, Math.max(0, sy + v));
+     for (let u = -ph; u <= ph; u++) { const xb = Math.min(w - 1, Math.max(0, x + u)), xa = Math.min(a.w - 1, Math.max(0, sx + u)), ib = yb * w + xb, ia = ya * a.w + xa, dl = b.L[ib] - a.L[ia], da = (b.A[ib] - a.A[ia]) * .5; c += dl * dl + da * da; } }
+    if (c < best) { best = c; bdx = dx; bdy = dy; } }
+   fx[j] = bx + bdx - x; fy[j] = by + bdy - y; }
+  /* Median 3×3 gegen Ausreißer */
+  const mx = fx.slice(), my = fy.slice(), med = (A, i) => { const t = []; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const k = i + v * gw + u; if (k >= 0 && k < A.length) t.push(A[k]); } t.sort((p, q) => p - q); return t[t.length >> 1]; };
+  for (let gy = 1; gy < gh - 1; gy++) for (let gx = 1; gx < gw - 1; gx++) { const j = gy * gw + gx; mx[j] = med(fx, j); my[j] = med(fy, j); }
+  prev = {fx: mx, fy: my, gw, gh, step}; }
+ return prev; }
 function ffWarpOne(alt, neu, sib, lut) { if (!neu || ffEmpty(neu)) return null; if (!sib || ffEmpty(sib)) sib = null;
- const W = FIG.W, H = FIG.H, out = new ImageData(W, H), O = out.data, N = neu.data;
- let wd = null; if (sib && alt && !ffEmpty(alt)) { const pts = ffPoints(ffMask(alt), ffMask(neu));
-  if (pts) { const L = new Float32Array(W * H * 4), S = sib.data; for (let i = 0; i < S.length; i += 4) { const a = S[i + 3]; L[i + 3] = a; if (a) { L[i] = S[i]; L[i + 1] = S[i + 1]; L[i + 2] = S[i + 2]; } } wd = autoMlsWarp(L, pts.P, pts.Q, 8); } }
- else if (sib) { wd = new Float32Array(W * H * 4); const S = sib.data; for (let i = 0; i < S.length; i++) wd[i] = S[i]; }
- for (let i = 0; i < N.length; i += 4) { const a = N[i + 3]; if (!a) continue; O[i + 3] = a;
-  if (wd && wd[i + 3] > 24) { O[i] = wd[i]; O[i + 1] = wd[i + 1]; O[i + 2] = wd[i + 2]; }
-  else { const c = lut(N[i], N[i + 1], N[i + 2]); O[i] = c[0]; O[i + 1] = c[1]; O[i + 2] = c[2]; } }
+ const W = FIG.W, H = FIG.H, out = new ImageData(W, H), O = out.data, N = neu.data, S = sib && sib.data;
+ const fk = alt === (FF.alt || {}).layer ? 'fl' : 'fb'; const F = sib && alt && !ffEmpty(alt) ? (FF[fk] !== undefined ? FF[fk] : (FF[fk] = ffFlow(alt, neu))) : null;
+ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, a = N[i + 3]; if (!a) continue; O[i + 3] = a;
+  let done = false;
+  if (S) { let sx = x, sy = y; if (F) { const u = x / F.step, v = y / F.step, u0 = Math.min(F.gw - 2, Math.floor(u)), v0 = Math.min(F.gh - 2, Math.floor(v)), tu = u - u0, tv = v - v0, k = v0 * F.gw + u0;
+    sx = x + (F.fx[k] * (1 - tu) + F.fx[k + 1] * tu) * (1 - tv) + (F.fx[k + F.gw] * (1 - tu) + F.fx[k + F.gw + 1] * tu) * tv;
+    sy = y + (F.fy[k] * (1 - tu) + F.fy[k + 1] * tu) * (1 - tv) + (F.fy[k + F.gw] * (1 - tu) + F.fy[k + F.gw + 1] * tu) * tv; }
+   const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0;
+   if (x0 >= 0 && y0 >= 0 && x0 < W - 1 && y0 < H - 1) { const p = (y0 * W + x0) * 4, w00 = S[p + 3] * (1 - fx) * (1 - fy), w10 = S[p + 7] * fx * (1 - fy), w01 = S[p + W * 4 + 3] * (1 - fx) * fy, w11 = S[p + W * 4 + 7] * fx * fy, A = w00 + w10 + w01 + w11;
+    if (A > 24) { for (let c = 0; c < 3; c++) O[i + c] = (S[p + c] * w00 + S[p + 4 + c] * w10 + S[p + W * 4 + c] * w01 + S[p + W * 4 + 4 + c] * w11) / A; done = true; } } }
+  if (!done) { const c = lut(N[i], N[i + 1], N[i + 2]); O[i] = c[0]; O[i + 1] = c[1]; O[i + 2] = c[2]; } }
  return out; }
 /* Eine Farbe neu rechnen: {layer, back} als ImageData */
-async function ffRechnen(p, vAlt, vNeu, q) { const vq = (q.versions || []).find(x => x.id === (q.shop || {}).version) || (q.versions || []).at(-1); if (!vq) return null;
+async function ffRechnen(p, vAlt, vNeu, q) { const vs = q.versions || []; let vq = vs.find(x => x.id === (q.shop || {}).version) || vs.at(-1);
+ if (vq && vq.ff) vq = [...vs].reverse().find(x => !x.ff) || vq;   /* nie von einer schon übertragenen Fassung ausgehen, sondern von der letzten eigenen der Farbe */
+ if (!vq) return null;
  const [A, Nn, S] = [FF.alt || (FF.alt = await ffImgs(p, vAlt)), FF.neu || (FF.neu = await ffImgs(p, vNeu)), await ffImgs(q, vq)];
  const lut = ffLut([[A.layer, S.layer], [A.back, S.back]]);
  return {layer: ffWarpOne(A.layer, Nn.layer, S.layer, lut), back: Nn.back && !ffEmpty(Nn.back) ? ffWarpOne(A.back, Nn.back, S.back, lut) : null, vq}; }
@@ -93,7 +133,7 @@ async function ffOpen(p, vAltId, vNeuId) { if (FF.busy) return; p = p || ST.cur;
  if (!vAlt || !vNeu || vAlt.id === vNeu.id) return toast('Es fehlt die alte Fassung: erst das Teil anpassen und speichern.');
  FF.vNeu = vNeu;
  const sibs = ffSiblings(p); if (!sibs.length) return toast('Zu diesem Teil gibt es im Shop keine anderen Farben.');
- FF.busy = true; FF.alt = FF.neu = null; FF.res = {}; FF.p = p; FF.sel = new Set(sibs.map(q => q.id));
+ FF.busy = true; FF.alt = FF.neu = null; delete FF.fl; delete FF.fb; FF.res = {}; FF.p = p; FF.sel = new Set(sibs.map(q => q.id));
  let ov = $('ffov'); if (!ov) { ov = document.createElement('div'); ov.id = 'ffov'; ov.className = 'ffov'; document.body.appendChild(ov); }
  ov.hidden = false; ov.innerHTML = `<div class="ffbox"><div class="ffhd"><b>Form auf alle Farben übertragen</b><button class="pill ico" data-ffx title="Schließen">×</button></div>
   <p class="note">„${esc(p.name)}“ wurde angepasst${(p.shop || {}).version !== vNeu.id ? ' und wird mit neu veröffentlicht' : ''}. So sehen die anderen Farben mit der neuen Form aus. Abgewählte Farben bleiben, wie sie sind.</p>
