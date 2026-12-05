@@ -76,8 +76,8 @@ const MU_TEX = {puder: 'Puder', schwamm: 'Schwamm', kreide: 'Kreide', glanz: 'Sa
 const MU_LASHB = {natur: 'Natürlich', doll: 'Doll', wispy: 'Wispy', cat: 'Cat Eye', unten: 'Unten'};
 const MU_SH = {aus: 'Keine', lippen: 'Nur Lippen', augenAus: 'Augen frei lassen', augenpartie: 'Nur Augenpartie'};
 const MU_SET = (() => { try { return JSON.parse(localStorage.getItem('nf-mu-br') || '{}'); } catch (e) { return {}; } })();
-const muB = k => ({...MU_BR[k], ...(MU_SET[k] || {})});
-const muBSet = (k, f, v) => { MU_SET[k] = {...(MU_SET[k] || {}), [f]: v}; try { localStorage.setItem('nf-mu-br', JSON.stringify(MU_SET)); } catch (e) {} };
+var muB = k => ({...MU_BR[k], ...(MU_SET[k] || {})});
+var muBSet = (k, f, v) => { MU_SET[k] = {...(MU_SET[k] || {}), [f]: v}; try { localStorage.setItem('nf-mu-br', JSON.stringify(MU_SET)); } catch (e) {} };
 
 /* ---------- Produkte (linke Leiste): Pinsel + Palette + Ebene ---------- */
 const MU_CATS = [['basis', 'Basis', '<path d="M9 3h6v4H9z"/><path d="M8 7h8v13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z"/>'], ['wangen', 'Wangen', '<circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="13.5" r="1.8"/><circle cx="15.5" cy="13.5" r="1.8"/>'],
@@ -402,7 +402,7 @@ function muFit(pre) { const cv = muQ('#mucv'); if (!cv) return; const r = cv.get
  else if (pre === 'gesicht') { by += 10; bh = 280; }
  const k = Math.min(r.width / bw, r.height / bh) * .92; MU.view = {k, x: r.width / 2 - (bx + bw / 2) * k, y: r.height / 2 - (by + bh / 2) * k}; MU.zoomPre = pre; muDraw(); muBar(); }
 function muZoom(f, cx, cy) { const V = MU.view, cv = muQ('#mucv'), r = cv.getBoundingClientRect(); cx ??= r.width / 2; cy ??= r.height / 2; const k = muClamp(V.k * f, .3, 30), q = k / V.k; MU.view = {k, x: cx - (cx - V.x) * q, y: cy - (cy - V.y) * q}; MU.zoomPre = null; muDraw(); muBar(); }
-const muFigPt = ev => { const r = muQ('#mucv').getBoundingClientRect(), V = MU.view; return [(ev.clientX - r.left - V.x) / V.k, (ev.clientY - r.top - V.y) / V.k]; };
+var muFigPt = ev => { const r = muQ('#mucv').getBoundingClientRect(), V = MU.view; return [(ev.clientX - r.left - V.x) / V.k, (ev.clientY - r.top - V.y) / V.k]; };
 
 /* ---------- Zeiger ---------- */
 function muPointerDown(ev) { const cv = muQ('#mucv'); cv.setPointerCapture && cv.setPointerCapture(ev.pointerId); MU.ptr.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
@@ -482,7 +482,7 @@ function muOverlay(only) { const hi = muOverlayHi(only), c = muCv(FIG.W, FIG.H),
 async function muSave(asNew) { if (!MU.p) return; const nm = muQ('#mu-name'); MU.p.name = (nm && nm.value.trim()) || MU.p.name || 'Make-up ' + new Date().toLocaleDateString('de-DE');
  if (asNew) { MU.p = {...MU.p, id: uid('p'), versions: [], name: MU.p.name + ' (Variante)', shop: undefined, status: 'entwurf'}; delete MU.p.shop; MU.layers.forEach(L => L.dirty = true); }
  toast('Wird gespeichert …'); try {
-  const layers = []; for (const L of MU.layers) { const s = {id: L.id, name: L.name, type: L.type, vis: L.vis, op: L.op, blend: L.blend, sym: L.sym, lock: !!L.lock};
+  const layers = []; for (const L of MU.layers) { const s = {id: L.id, name: L.name, type: L.type, vis: L.vis, op: L.op, blend: L.blend, sym: L.sym, lock: !!L.lock, alock: !!L.alock, clip: !!L.clip};
    if (L.type === 'paint') { if (L.dirty || !L.img) { L.img = await STORE.saveImg(L.cv.toDataURL('image/png')); L.dirty = false; } s.img = L.img; } else s.el = {...L.el}; layers.push(s); }
   const ov = muOverlay(), img = await STORE.saveImg(ov.toDataURL('image/png'));
   MU.p.mu = {v: 1, S: MU.S, box: muBox(), ax: MU.axOff, layers}; MU.p.versions = [...(MU.p.versions || []), {id: uid('v'), img, ts: Date.now(), g: MU.g, k: 'gesicht', sub: 'makeup', ok: true, mu: 1}]; MU.p.ts = Date.now();
@@ -527,16 +527,9 @@ function muBar() { const b = muQ('#mubar'); if (!b) return; b.innerHTML = `<butt
   <button class="pill musym${MU.eyeProt ? ' on' : ''}" data-mua="eye" title="Augen schützen: ins Innere der Augen kommt kein Make-up">${muSvg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (MU.eyeProt ? '' : '<path d="M4 4l16 16"/>'), 18)} Augen ${MU.eyeProt ? 'geschützt' : 'frei'}</button>
   <button class="pill musym${MU.sym ? ' on' : ''}" data-mua="sym" title="Spiegeln: was du auf einer Gesichtshälfte malst, kommt gespiegelt auf die andere">${muSvg('<path d="M12 3v18"/><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', 18)} Spiegel ${MU.sym ? 'an' : 'aus'}</button>
   <button class="pill musave" data-mua="save">${MU.dirty ? '● ' : ''}Speichern</button><button class="pill" data-mua="exp">Export</button>`; const z = muQ('#mu-zoom'); if (z) z.textContent = Math.round(MU.view.k * 100) + ' %'; }
-/* Wimpern-Sticker (05.12.2026, Inaya: „wie bei PicsArt vorgefertigte Wimpern zum Draufsetzen, gratis aus dem Internet“). Dateien in assets/wimpern/,
-   Herkunft und Lizenz in assets/wimpern/LIZENZEN.txt. f = Außenwinkel liegt in der Datei rechts (wird fürs linke Auge gedreht), w = Breite × Augenbreite, by = Unterkante (0–1). */
-const MU_STK = [];
-function muStkPlace(k) { const S = MU_STK.find(x => x.id === k); if (!S || !MU.p) return; muImgLoad(S.src).then(im => { if (!im) return toast('Sticker nicht gefunden');
- muState(); const E = muEye(0), L = muNewEl('img', {src: S.src, iw: Math.round(E.w * (S.w || 1.2)), stk: 1, by: S.by ?? .9, fx: !!S.f, mir: true, soft: 0, int: 1, c1: '#111111'}); L.name = S.n;
- muAddLayer(L, muActL()); MU.tool = 'select'; MU.tab = 'element'; muPanel(); muDraw(); toast(`„${S.n}“ sitzt auf beiden Augen. Ziehen, drehen, Größe über die Griffe, Farbe antippen = einfärben.`); }); }
 function muLeft() { const c = MU.cat; const prods = MU_PROD[c] || [], els = (MU_CAT_EL[c] || []);
  let h = `<div class="mucats">${MU_CATS.map(([k, n, p]) => `<button class="mucat${c === k ? ' on' : ''}" data-mucat="${k}">${muSvg(p, 20)}<span>${n}</span></button>`).join('')}</div><div class="mulist2">`;
  if (prods.length) h += `<div class="muh">Produkte</div><div class="muprods">${prods.map(([k, n]) => `<button class="muprod${MU.prod === k ? ' on' : ''}" data-muprod="${k}">${n}</button>`).join('')}</div>`;
- if (c === 'augen' && MU_STK.length) h += `<div class="muh">Wimpern-Sticker</div><div class="muels mustks">${MU_STK.map(S => `<button class="muel" data-mustk="${S.id}" title="${esc(S.n)}"><img alt="" src="${S.src}"><span>${esc(S.n)}</span></button>`).join('')}</div>`;
  for (const ec of els) { const list = Object.entries(MU_EL).filter(([, d]) => d.cat === ec); h += `<div class="muh">${MU_ELCAT[ec]}</div><div class="muels">${list.map(([k, d]) => `<button class="muel" data-muel="${k}" title="${d.n}">${muElThumb(k)}<span>${d.n}</span></button>`).join('')}</div>`; }
  if (c === 'augen') h += `<div class="muh">Paletten</div><div class="mupals">${Object.entries(MU_PAL).filter(([k]) => !['haut', 'lippen'].includes(k)).map(([k, [n, cs]]) => `<button class="mupal${MU.pal === k ? ' on' : ''}" data-mupal="${k}"><span class="mupalc">${cs.map(x => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div>`;
  if (c === 'eigene') h += `<div class="muh">Eigene Grafiken</div><p class="munote">PNG mit durchsichtigem Hintergrund oder SVG. Antippen legt sie aufs Gesicht, als Struktur werden sie zur Pinselstruktur.</p>
@@ -610,10 +603,9 @@ function muListHTML() { const el = muQ('#mulist'); if (!el) return; el.hidden = 
  for (const p of ps) { const v = (p.versions || []).slice(-1)[0]; if (!v) continue; STORE.loadImg(v.img).then(d => { if (!d) return; const s = el.querySelector(`[data-muth="${p.id}"]`); if (s) s.style.backgroundImage = `url("${d}")`; }).catch(() => {}); } }
 
 /* ---------- Klicks und Eingaben ---------- */
-async function muClick(e) { const t = e.target.closest('[data-mut],[data-mua],[data-mucat],[data-muprod],[data-muel],[data-mupal],[data-mutab],[data-mubr],[data-mucol],[data-mulay],[data-mulvis],[data-mulup],[data-muldn],[data-muelc],[data-muen],[data-muz],[data-muopen],[data-muasset],[data-muassetx],[data-mustk],[data-mulook],[data-mulookx]'); if (!t) return; const d = t.dataset;
+async function muClick(e) { const t = e.target.closest('[data-mut],[data-mua],[data-mucat],[data-muprod],[data-muel],[data-mupal],[data-mutab],[data-mubr],[data-mucol],[data-mulay],[data-mulvis],[data-mulup],[data-muldn],[data-muelc],[data-muen],[data-muz],[data-muopen],[data-muasset],[data-muassetx],[data-mulook],[data-mulookx]'); if (!t) return; const d = t.dataset;
  if (d.mulvis) { e.stopPropagation(); const L = MU.layers.find(l => l.id === d.mulvis); muState(); L.vis = !L.vis; muPanel(); return muDraw(); }
  if (d.mulup || d.muldn) { e.stopPropagation(); const id = d.mulup || d.muldn, i = MU.layers.findIndex(l => l.id === id), j = i + (d.mulup ? 1 : -1); if (j < 0 || j >= MU.layers.length) return; muState(); [MU.layers[i], MU.layers[j]] = [MU.layers[j], MU.layers[i]]; muPanel(); return muDraw(); }
- if (d.mustk) return muStkPlace(d.mustk);
  if (d.muassetx) { e.stopPropagation(); if (!confirm('Diese Grafik aus der Bibliothek entfernen?')) return; MUASSETS = MUASSETS.filter(a => a.id !== d.muassetx); await muStorePut('assets', MUASSETS); return muPanel(); }
  if (d.mulookx) { e.stopPropagation(); if (!confirm('Diesen Look löschen?')) return; MULOOKS = MULOOKS.filter(a => a.id !== d.mulookx); await muStorePut('looks', MULOOKS); return muPanel(); }
  if (d.mut) { MU.tool = d.mut; if (d.mut === 'brush' || d.mut === 'erase' || d.mut === 'smudge') MU.tab = 'pinsel'; if (d.mut !== 'select' && d.mut !== 'move') MU.marq = MU.marq && ['erase', 'brush'].includes(d.mut) ? MU.marq : null; muPanel(); return muDraw(); }
@@ -708,8 +700,9 @@ async function muGender(g) { if (!MU.open || g === MU.g) return; if (MU.dirty &&
  s.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; b.dataset.mode === 'makeup' ? muOpen() : muClose(); });
  muQ('#gender').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && MU.open) setTimeout(() => muGender(b.dataset.g), 0); });
  document.addEventListener('keydown', e => { if (!MU.open) return; const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (typeof mkKey === 'function' && mkKey(e)) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); return e.shiftKey ? muRedo() : muUndo(); }
   if (e.key === ' ') { MU.space = true; e.preventDefault(); } const k = MU.tool === 'erase' ? 'erase' : MU.tool === 'smudge' ? 'smudge' : MU.brush;
   if (e.key === '[' || e.key === ']') { const b = muB(k); muBSet(k, 's', muClamp(+(b.s * (e.key === ']' ? 1.15 : .87)).toFixed(1), .5, 120)); muRight(); muDraw(); }
   const map = {b: 'brush', e: 'erase', s: 'smudge', i: 'pipette', v: 'move', m: 'select', h: 'hand'}; if (map[e.key]) { MU.tool = map[e.key]; muPanel(); muDraw(); } }, true);
- document.addEventListener('keyup', e => { if (e.key === ' ') MU.space = false; }, true); })();
+ document.addEventListener('keyup', e => { if (e.key === ' ') MU.space = false; if (typeof mkKeyUp === 'function') mkKeyUp(e); }, true); })();
