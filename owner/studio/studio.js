@@ -17,7 +17,7 @@ async function figur(g) {
  if (ST.fig[g]) return ST.fig[g];
  /* Grundfigur bearbeiten (Inaya 30.11.2026): eine selbst ausgebesserte Fassung liegt als Entwurf fig_<g> (k '_fig'), sonst die Datei */
  const ov = (ST.projects || []).find(p => p.id === 'fig_' + g && p.img), od = ov ? await STORE.loadImg(ov.img).catch(() => null) : null;
- const img = (od ? await loadImg(od).catch(() => null) : null) || await loadImg(`figuren/${g}.png?v=4`); if (img.width !== FIG.W || (img.height !== FIG.H && img.height !== FIG.FH)) throw new Error('Grundfigur hat eine falsche Größe');
+ const img = (od ? await loadImg(od).catch(() => null) : null) || await loadImg(`figuren/${g}.png?v=5`); if (img.width !== FIG.W || (img.height !== FIG.H && img.height !== FIG.FH)) throw new Error('Grundfigur hat eine falsche Größe');
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
  ST.figData[g] = x.getImageData(0, 0, FIG.W, FIG.H); return ST.fig[g] = img;
 }
@@ -104,7 +104,7 @@ async function draw() {
  if (V0 && V0.genImg && LV.ki && !ST.zone && typeof kiBild === 'function') { const kb = kiBild(); if (kb) { ga('ki'); cx.drawImage(kb, 0, 0); cx.globalAlpha = 1; } }   /* Ebene „KI-Bild“ ganz unten (ebenen.js), mit Verschiebung wie das Teil */
  if (UNb && LV.unter && !ST.zone) { ga('unter'); cx.drawImage(UNb, 0, 0); cx.globalAlpha = 1; }           /* Ebene „Unterlage“ unter dem Avatar (ebenen.js) */
  if (V0 && V0.teilUnten && TEb && LV.teil) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }          /* Teil unter den Avatar geschoben */
- if (!ST.figAus) { ga('fig'); cx.drawImage(img, 0, 0); cx.globalAlpha = 1; }
+ if (!ST.figAus) { ga('fig'); cx.drawImage(img, 0, 0); if (typeof gesichtMalen === 'function') gesichtMalen(cx, ST.g); cx.globalAlpha = 1; }   /* Standard-Gesicht über der Figur (gesicht.js) */
  if (ST.vor && ST.vor.cutSrc && WZ.tool === 'holen' && !ST.zone && typeof geistCut === 'function') { const gq = geistCut(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* Zurückholen nach der Schnittmaske: Vorlage blass lila */
  if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
  if (TEb && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }
@@ -784,7 +784,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a23b85a9ab';
+const STUDIO_BUILD = 'a2460c825c';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
@@ -837,7 +837,7 @@ document.addEventListener('toggle', e => { if (e.target.classList && e.target.cl
    danach überall diese Fassung (Passformen, Prüfung, KI-Vorlage). „Original“ löscht die Fassung wieder. */
 async function figEditStart() {
  if (ST.vor && !confirm('Das offene, ungespeicherte Teil wird dafür geschlossen. Weiter?')) return;
- const g = ST.g, cur = await figur(g), orig = await loadImg(`figuren/${g}.png?v=4`), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(cur, 0, 0);
+ const g = ST.g, cur = await figur(g), orig = await loadImg(`figuren/${g}.png?v=5`), c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(cur, 0, 0);
  if (typeof verlaufWechsel === 'function') verlaufWechsel(ST.vor); ST.figEdit = {g, cur: ST.cur, zone: ST.zone, bg: BGW, tool: WZ.tool, wz: {u: WZ.undo, r: WZ.redo}}; ST.cur = null; ST.zone = false; ST.roh = null; ST.showV = null; markWeg && markWeg();
  ST.vor = {ebene: c, genImg: orig, checks: [], seed: 0, prompt: '', figEdit: 1}; ST.show = c; WZ.undo = []; WZ.redo = []; WZ.sel = null; WZ.selMode = null; WZ.tool = 'radier';
  paintKats(); draw(); paintPanel(); paintTools();
