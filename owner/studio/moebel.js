@@ -3,8 +3,8 @@
 const RAUM = {W: 768, H: 768};
 function moebelPrompt(p, mac) {
  const sub = (katOf('moebel').subs.find(s => s[0] === p.sub) || [, 'furniture'])[1];
- return mac ? `${p.prompt.trim()}, single ${sub} furniture, isometric view from above, centered, isolated on plain light grey background, sticker style with dark outline, semi realistic illustration, high quality`
-  : `A single piece of furniture (${sub}): ${p.prompt.trim()}. Isometric 3/4 view from above, centered, fully visible with space around it, isolated on a plain light grey background, no room, no floor, no text. Sticker style with a dark outline, semi-realistic manga illustration.`;
+ return mac ? `${p.prompt.trim()}, single ${sub} furniture, isometric view from above, centered, isolated on plain light grey background, ${STIL_MAC}, high quality`
+  : `A single piece of furniture (${sub}): ${p.prompt.trim()}. Isometric 3/4 view from above, centered, fully visible with space around it, isolated on a plain light grey background, no room, no floor, no text. ${STIL}`;
 }
 async function moebelRun(p, refUrls, onStatus) { return bildRun(p, refUrls, onStatus, moebelPrompt(p, KI.provider === 'mac'), RAUM); }
 /* Ein ganzes Bild ohne Maske malen lassen (Möbel, Avatar- und Begleiter-Designs), Größe {W, H} */
@@ -58,8 +58,8 @@ function freiPrompt(p, mac) {
  const t = p.prompt.trim(), vl = p.vorlage !== false;
  if (p.k === 'avatar') return mac ? `${t}, full body character, standing straight, front view, arms slightly away from body, plain black tank top and black shorts, whole body from head to feet, centered, plain light grey background, manga illustration, clean dark outline, high quality`
   : `Full-body base character for a goth dress-up avatar game: ${t}. ${vl ? 'Keep the same pose, body proportions, size and position as the first reference image. ' : ''}Standing straight, front view, arms slightly away from the body, the whole figure from head to feet, centered, wearing a plain black tank top and black shorts. Isolated on a plain light grey background, no text, no props. Semi-realistic manga illustration with clean dark outlines.`;
- if (p.k === 'objekt') return mac ? `${t}, single small object, isolated, front view, centered, fully visible, plain light grey background, no person, no text, clean dark outline, semi-realistic goth illustration, high quality`
-  : `A single small object for a goth dress-up avatar game: ${t}. Only this one object, front view, centered, fully visible with space around it, isolated on a plain light grey background, no person, no body, no text. Semi-realistic illustration with soft shading and a clean dark outline.`;
+ if (p.k === 'objekt') return mac ? `${t}, single small object, isolated, front view, centered, fully visible, plain light grey background, no person, no text, ${STIL_MAC}, high quality`
+  : `A single small object for a goth dress-up avatar game: ${t}. Only this one object, front view, centered, fully visible with space around it, isolated on a plain light grey background, no person, no body, no text. ${STIL}`;
  const en = BEGL_EN[p.sub] || BEGL_EN.neu;
  if (p.k === 'bhut') return mac ? `${t}, single small hat accessory for a plush toy ${en}, only the hat, no animal, no head, front view, centered, plain light grey background, stitched fabric plush accessory, visible stitches, clean dark outline, high quality`
   : `A single small piece of headwear for a plush toy ${en}: ${t}. Only the accessory itself, no animal, no head, no face, front view, centered, fully visible, isolated on a plain light grey background, no text. Made of stitched fabric like a goth plush toy accessory, visible stitches, soft shading, clean dark outline, no white sticker border.`;

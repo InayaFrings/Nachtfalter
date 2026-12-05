@@ -2,6 +2,9 @@
    online: Auftrag in Firestore studio/data/j/<id>, die Cloud Function studioJob malt (Cloudflare oder Mac), Studio wartet live darauf.
    lokal (localhost): direkt über den Test-Worker von avatar-studio (http://localhost:8787/api/gen, Cloudflare Workers AI). */
 const KI = {provider: 'cloudflare', model: 'klein'};
+/* EIN Zeichenstil für alles, was die KI malt (Inaya 05.12.2026: „alle Sachen im selben Artstil, damit alles am Ende einheitlich ist“; so sah das Kleid aus, das ihr gefiel) */
+const STIL = 'Semi-realistic manga illustration with soft shading and a clean dark outline.';
+const STIL_MAC = 'semi realistic manga illustration, soft shading, clean dark outline';
 const WORKER = 'http://localhost:8787', MACHELFER = 'http://127.0.0.1:8790';
 
 /* Beschreibung für die KI: Inayas Text + feste Regeln je Kategorie (nur der Bereich ändert sich, Figur und Hintergrund bleiben) */
@@ -47,26 +50,26 @@ function kiPrompt0(p) {
  const b = BEREICH[p.k], area = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b;
  if (p.ausbessern) return `Edit this image. Some spots of ${area} are messy: rough or broken edges, smeared or unclean areas, parts not fitting the body. ` +
   `Redraw ${area} cleanly and neatly: keep exactly the same design, colors, print and material, clean edges, following the body shape. ${p.prompt.trim()}. ` +
-  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style.';
+  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. ' + STIL;
  if (p.nachzeichnen) return `Edit this image. The clothing on the character was roughly transferred from another body and has rough edges, gaps and seams. ` +
   `Redraw ONLY ${area} cleanly so it fits this body naturally: keep exactly the same design, colors, print and material, clean edges, clean neckline, sleeves following the arms, no gaps to the body. ${p.prompt.trim()}. ` +
-  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style.';
+  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. ' + STIL;
  if (p.uebertrag) return `Edit the first image. Change ONLY ${area}: exactly the same design, cut, length, width, colors, print, details and material as in the second image (an oversized item stays oversized), worn naturally on this body. ` +
-  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style, clean shapes, no text, no extra objects.';
+  'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, same position and size in the frame, same plain light grey background. ' + STIL + ' Clean shapes, no text, no extra objects.';
  const hatRef = (p.refs || []).length && !p.uebertrag, txt = p.prompt.trim();
  if (hatRef) return `Edit the first image. Change ONLY ${area}. New design: exactly the item shown in the other image (photo reference): copy its design, cut, colors, print, details and material as closely as possible, drawn in this illustration style and worn naturally on this body${txt ? '. Notes: ' + txt : ''}. ` +
   'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, ' +
-  'same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style, clean shapes, no text, no extra objects.';
+  'same position and size in the frame, same plain light grey background. ' + STIL + ' Clean shapes, no text, no extra objects.';
  return `Edit this image. Change ONLY ${area}. New design: ${p.prompt.trim()}. ` +
   'Keep everything else exactly identical: same face, same head, same body shape and proportions, same skin, same pose, same arms and hands, ' +
-  'same position and size in the frame, same plain light grey background. Semi-realistic manga illustration style, clean shapes, no text, no extra objects.';
+  'same position and size in the frame, same plain light grey background. ' + STIL + ' Clean shapes, no text, no extra objects.';
 }
 
 /* Mac (Stable Diffusion 1.5, malt nur in der Maske): kurze englische Stichworte statt Bearbeitungs-Anweisung */
 const KURZ = {gesicht: {augen: 'beautiful detailed eyes', brauen: 'eyebrows', lippen: 'lips', makeup: 'face make-up', bart: 'beard'}, haare: 'hairstyle, detailed hair strands, neutral medium ash grey hair color', kopf: 'headwear, hat',
  oberteil: 'top, upper body clothing', kleid: 'dress', jacke: 'jacket', unterteil: {beine: 'legwear (tights, socks or leg warmers)', hose: 'pants', rock: 'skirt', strumpf: 'tights', socke: 'socks', ok: 'over-knee socks', bstulpe: 'leg warmers'},
  schuhe: 'shoes', acc: 'accessory', tasche: 'bag', schmuck: {schmuck: 'jewelry', piercing: 'piercings', guertel: 'belt'}};
-function kiPromptMac(p) { const b = KURZ[p.k], k = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b; return `${p.prompt.trim()}, ${k}, semi realistic manga illustration, clean lines, detailed, high quality`; }
+function kiPromptMac(p) { const b = KURZ[p.k], k = typeof b === 'object' ? b[p.sub] || Object.values(b)[0] : b; return `${p.prompt.trim()}, ${k}, ${STIL_MAC}, detailed, high quality`; }
 function maskeBild(z) { const c = maskToCanvas(z.zone, [255, 255, 255, 255]), o = document.createElement('canvas'); o.width = FIG.W; o.height = FIG.H; const x = o.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, FIG.W, FIG.H); x.drawImage(c, 0, 0); return o.toDataURL('image/png'); }
 
 /* Zweiter Durchgang des automatischen Ablaufs (seit 05.12.2026, auto.js): die KI malt das fertige Teil flach magenta an.
