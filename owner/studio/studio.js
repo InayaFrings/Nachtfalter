@@ -305,19 +305,20 @@ async function xferCur() {
  const p = ST.cur; let src = ST.vor ? ST.vor.ebene : ST.show, hinten = null, tu = false; if (!src) return;
  /* Objekt-Ablauf (seit 05.12.2026): dasselbe Objekt-Bild wird an die andere Figur angelegt, ohne neue KI und ohne Nachbessern */
  const oid0 = ST.vor ? ST.vor.objId : ((p.versions || []).find(x => x.id === ST.showV) || {}).obj;
- if (oid0 && typeof objOk === 'function' && (objOk(p.k, p.sub) || (p.k === 'haare' && typeof haarObjUebernehmen === 'function'))) {
+ if (oid0 && typeof objOk === 'function' && objOk(p.k, p.sub)) {   /* Haare nicht: dort wird der bearbeitete Stand übertragen (unten), nicht das rohe KI-Bild (Inaya 05.12.2026) */
   const od = await STORE.loadImg(oid0);
   if (od) { p.paar = p.paar || p.id; await saveCur(true);
    const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar, kis: []};
    ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; ST.zone = false; if (typeof vlCheck === 'function') vlCheck(); WZ.tool = 'hand'; ST.lay = 'teil';
-   await figur(zu); if (p.k === 'haare') await haarObjUebernehmen(od, {oid: oid0, bid: (p.hob || {})[oid0] || null}); else await objUebernehmen(od, {oid: oid0}); ST.vor.xfer = 1;
+   await figur(zu); await objUebernehmen(od, {oid: oid0}); ST.vor.xfer = 1;
    await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
    return toast(`Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen: dasselbe Teil, an die Figur angelegt.`); } }
  /* Ebenen mitnehmen (Inaya 01.12.2026): Vorderteil bleibt Vorderteil, Hinterhaare/Unterlage bleibt Unterlage, „unter dem Avatar“ bleibt unter dem Avatar */
- if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; tu = !!ST.vor.teilUnten; }
+ let gen0 = null; if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; tu = !!ST.vor.teilUnten; if (ST.vor.genImg && !(ST.vor.off && (ST.vor.off[0] || ST.vor.off[1] || (ST.vor.off[2] && ST.vor.off[2] !== 1)))) gen0 = ST.vor.genImg; }
  else { const v = (p.versions || []).find(x => x.id === ST.showV); if (v && (v.teil || v.unter)) {
   if (v.teil) { const T = await loadImg(await STORE.loadImg(v.teil)).catch(() => null); if (T) src = T; }
-  if (v.unter) hinten = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); tu = !!v.tu; } }
+  if (v.unter) hinten = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); tu = !!v.tu; }
+  if (v && v.ki && !v.off) gen0 = await loadImg(await STORE.loadImg(v.ki)).catch(() => null); }
  p.paar = p.paar || p.id; await saveCur(true);
  const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar};
  await figur(zu); const key = XFER_Y[p.k] || 'schulter', dy = Math.round((BODY[zu][key] || 0) - (BODY[p.g][key] || 0)), dx = Math.round(BODY[zu].cx - BODY[p.g].cx);
@@ -329,13 +330,15 @@ async function xferCur() {
   const rd = rc.toDataURL('image/jpeg', 0.9), rid = await STORE.saveImg(rd); ST.refImgs[rid] = rd; q.refs = [rid]; }
  ST.g = zu; ST.cur = q; ST.showV = null; ST.view = null; ST.roh = null; ST.zone = false; if (typeof vlCheck === 'function') vlCheck();
  { const z = zoneFor(zu, p.k, p.sub); if (z.schutz) { const x = c.getContext('2d'), im = x.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i]) im.data[i * 4 + 3] = 0; x.putImageData(im, 0, 0); } }   /* Gesicht/Hände frei */
- ST.vor = {ebene: c, genImg: null, checks: [], seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; WZ.tool = 'verschieben'; ST.lay = 'teil';
+ /* KI-Bild um genauso viel verschoben mitnehmen (KI-Bild-Pinsel geht weiter), z. B. die ganze Frisur aus dem Haar-Ablauf */
+ let gen2 = null; if (gen0) { gen2 = document.createElement('canvas'); gen2.width = FIG.W; gen2.height = FIG.H; gen2.getContext('2d').drawImage(gen0, dx, dy); }
+ ST.vor = {ebene: c, genImg: gen2, checks: [], seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; WZ.tool = 'verschieben'; ST.lay = 'teil';
  if (hinten) unterCv().getContext('2d').drawImage(hinten, dx, dy);   /* Hinterhaare um genauso viel verschoben */
  zoneMitwachsen(); ST.vor.checks = pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k);   /* Passform wächst mit, „Behalten“ bleibt frei */
  await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
  /* Automatisch (seit 05.12.2026): die KI zieht genau dieses Teil der neuen Figur an (Referenz = nur das Teil), dann Markieren, Freistellen, Anlegen wie beim Entwurf.
     Klappt das nicht, bleibt die 1:1-Kopie zum Zurechtrücken. Frisuren mit eigenen Hinterhaaren bleiben bei der Kopie. */
- if (!hinten && typeof autoOk === 'function' && autoOk(p.k) && KI.provider !== 'mac') {
+ if (!hinten && p.k !== 'haare' && typeof autoOk === 'function' && autoOk(p.k) && KI.provider !== 'mac') {   /* Haare: immer der bearbeitete Stand, nie neu zeichnen */
   const ref = autoRefBild(src); await generate({uebertrag: true, refs: [ref]});
   if (ST.vor && ST.vor.auto) { ST.vor.xfer = 1; WZ.tool = 'hand'; paintTools(); return toast(`Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und angelegt.`); }
   ST.vor = {ebene: c, genImg: null, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; draw(); paintPanel();
@@ -844,7 +847,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a247cc6be6';
+const STUDIO_BUILD = 'a247e3a214';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
