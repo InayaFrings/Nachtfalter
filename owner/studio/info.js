@@ -23,9 +23,10 @@ const INFO_SECT = () => {
    [dom('b-fit'), 'Zoom', 'Auf den Bereich zoomen bzw. die ganze Figur zeigen.'],
    [dom('b-voll'), 'Großer Arbeitsbereich', 'Bild bildschirmfüllend, Werkzeuge links, Ebenen und Farben rechts. Oben in der Ebenen-Leiste wieder klein machen.'],
   ]],
-  ['Malen', ['hand', 'schminke', 'stift', 'pipette', 'radier', 'original', 'holen', 'vorhol', 'hinschieb'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
+  ['Malen', ['hand', 'schminke', 'stift', 'pipette', 'radier', 'zurueck', 'original', 'holen', 'vorhol', 'hinschieb', 'muster', 'fuellen', 'kante', 'markieren'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
    ['vorlage', 'KI-Bild im Hintergrund', 'Blendet bei Radierer, KI-Bild-Pinsel usw. das KI-Bild blass lila ein bzw. aus.'],
-   ['staerke', 'Deckkraft', 'Wie stark Stift und Radierer wirken (10–100 %).'], ['weich', 'Weicher Rand', 'Mitte voll, zum Rand hin weicher, wie bei PicsArt.']])],
+   ['staerke', 'Deckkraft', 'Wie stark Stift und Radierer wirken (10–100 %).'], ['weich', 'Weicher Rand', 'Mitte voll, zum Rand hin weicher, wie bei PicsArt.'],
+   ['ki', 'Markiertes neu zeichnen', 'Nach „Markieren“: die KI zeichnet nur die markierte Stelle neu.']])],
   ['Auswählen', ['zauber', 'lasso', 'farbbereich', 'stueck'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
    ['alle', 'Alles auswählen', 'Das ganze Teil ist ausgewählt.'], ['toleranz', 'Toleranz', 'Bei Zauberstab und Farbbereich: wie ähnlich die Farbe sein muss.'],
    ['dup', 'Duplizieren', 'Kopie der Auswahl daneben (danach verschieben).'], ['seite', 'Auf die andere Seite', 'Gespiegelte Kopie auf der anderen Körper- bzw. Gesichtshälfte, z. B. das zweite Auge.'],
@@ -35,13 +36,17 @@ const INFO_SECT = () => {
   ['Bewegen und Form', ['verschieben', 'anordnen', 'skalieren', 'formen', 'gitter'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
    ['spiegeln', 'Spiegeln', 'Spiegelt die Auswahl bzw. das ganze Teil.'], ['symL', 'Symmetrisch links → rechts', 'Linke Hälfte auf die rechte spiegeln (an der Mitte der Figur).'],
    ['symR', 'Symmetrisch rechts → links', 'Rechte Hälfte auf die linke spiegeln.']])],
-  ['Freistellen und Kanten', [
+  ['Ausschneiden und Säubern', [
+   ['ausschneiden', 'Objekt ausschneiden', 'Das Gemalte sauber aus dem KI-Bild freistellen.'],
    ['hg', 'Hintergrund entfernen', 'KI-Freistellung: das Objekt bleibt Pixel für Pixel, weicher Rand ohne Saum.'], ['hgorig', 'Original wiederherstellen', 'Stand vor dem Freistellen.'],
    ['haar', 'Haare sauber ausschneiden', 'Nur bei Haaren: nur die Haare aus dem KI-Bild, Gesicht frei, Glatze ganz bedeckt.'],
    ['hinterhaar', 'Hinterhaare ergänzen', 'Nur bei Haaren: Strähnen laufen hinter dem Körper durch, auf der Ebene Hinterhaare.'],
-   ['schnitt', 'Avatar als Schnittmaske', 'Nicht bei Kleidung: wo der Avatar liegt, fällt das Teil weg; danach mit „Zurückholen“ z. B. den Pony wieder hervormalen.'],
-   ['koerper', 'An den Körper', 'Alles weg, was über die Figur hinausragt.'],
-   ['kantev', 'Kante verbessern', 'Wie in Photoshop: Fenster mit Reglern. Glätten (Umriss ohne Zacken), Weiche Kante (Übergang in Pixeln), Kontrast (Übergang härter), Kante verschieben (Umriss nach innen oder außen), Farben dekontaminieren (kein heller oder dunkler Saum). Live-Vorschau, dann Übernehmen oder Abbrechen. Mit Auswahl nur dort.'],]],
+   ['schnitt', 'Avatar als Schnittmaske', 'Wo der Avatar liegt, fällt das Teil weg; danach mit „Zurückholen“ z. B. den Pony wieder hervormalen.'],
+   ['umriss', 'Umriss sauber ausschneiden', 'Nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt.'], ['koerper', 'An den Körper', 'Alles weg, was über die Figur hinausragt.'],
+   ['kantev', 'Kante verbessern', 'Wie in Photoshop: Fenster mit Reglern. Glätten (Umriss ohne Zacken), Weiche Kante (Übergang in Pixeln), Kontrast (Übergang härter), Kante verschieben (Umriss nach innen oder außen), Farben dekontaminieren (kein heller oder dunkler Saum). Live-Vorschau, dann Übernehmen oder Abbrechen. Mit Auswahl nur dort.'],
+   ['saeubern', 'Kanten säubern', 'Nur die Ränder glätten, nichts wird abgeschnitten.'], ['abtragen', 'Rand weich ausblenden', 'Weicher Verlauf an den Außenkanten, wie wenn du mit dem weichen Radierer am Rand entlangfährst. Innen bleibt alles. Öfter tippen = weicher.'],
+   ['scharf', 'Schärfer stellen', 'Ein Tipp macht das Teil etwas schärfer: Details und Linien klarer, ohne Pixelkanten und ohne bunte Säume. Öfter tippen = schärfer, mit Auswahl nur dort, Zurück nimmt es weg.'],
+   ['schleier', 'Weißen Schleier entfernen', 'Helle Reste vom KI-Hintergrund am Rand weg, weiße Teile bleiben weiß.']]],
   ['Speichern (Werkzeugleiste)', [['png', 'Als PNG', 'Mit durchsichtigem Hintergrund herunterladen.'], ['varianten', 'Vier Haarfarben', 'Nur bei Haaren: als vier Entwürfe speichern (Schwarz, Platinblond, Dunkelblond, Braun).'], ['farbreihe', 'In mehreren Farben speichern', 'Das eingefärbte Teil in allen Shop-Farben oder in deinen gewählten Farben (auch eigene) als eigene Entwürfe speichern, auf Wunsch gleich als Farbfamilie im Shop: eine Karte mit Farbfeld.']]],
   ['Ebenen und Farben (rechts im Bild)', [
    ['<b class="itxt">≡</b>', 'Ebenen', 'Teil (vorn), Avatar (gesperrt), Unterlage bzw. Hinterhaare (hinter dem Avatar) und KI-Bild (nur ansehen). Antippen wählt, worauf die Werkzeuge wirken.'],

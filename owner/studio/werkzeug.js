@@ -975,10 +975,11 @@ function paintTools() {
  /* Nach Funktion geordnet (Inaya 01.12.2026): Malen · Auswählen · Bewegen und Form · Ausschneiden und Säubern · Farbe · Speichern.
     Zurück/Vor stehen nicht hier, sondern oben links im Bild (#stageL, ebenen.js). */
  const grp = n => `<span class="tgrp" role="separator" aria-label="${n}"><b>${n}</b></span>`, sel = WZ.sel;
- el.innerHTML = grp('Malen') + ['hand', ...(ST.k === 'gesicht' && ST.vor && ICO.schminke ? ['schminke'] : []), 'stift', 'pipette', 'radier', 'original', ...(ST.vor && ST.vor.cutSrc ? ['holen'] : []), ...(typeof layOk === 'function' && layOk() ? ['vorhol', 'hinschieb'] : [])].map(btn).join('')
+ el.innerHTML = grp('Malen') + ['hand', ...(ST.k === 'gesicht' && ST.vor && ICO.schminke ? ['schminke'] : []), 'stift', 'pipette', 'radier', ...(ST.vor && ST.vor.genImg ? ['zurueck'] : []), 'original', ...(ST.vor && ST.vor.cutSrc ? ['holen'] : []), ...(typeof layOk === 'function' && layOk() ? ['vorhol', 'hinschieb'] : [])].map(btn).join('')
   + (ST.vor && ST.vor.genImg && GEIST_TOOLS.includes(WZ.tool) ? ib(GEIST_AUS ? 'vorlageAus' : 'vorlage', 'data-geist="1"', GEIST_AUS ? 'KI-Bild im Hintergrund einblenden' : 'KI-Bild im Hintergrund ausblenden', !GEIST_AUS) : '')
-  /* Aufgeräumt (Inaya 05.12.2026: „nur noch die Werkzeuge, die auch einen Nutzen haben“): Musterstift, Füllen, Kante, Markieren, Objekt ausschneiden, Umriss,
-     Kanten säubern, Rand ausblenden, Schärfer, Weißer Schleier sind aus der Leiste (Code bleibt). Kanten macht jetzt „Kante verbessern“, Freistellen der Objekt-Ablauf. */
+  /* Alle Werkzeuge wieder da (Inaya 05.12.2026 abends: „hol alle Werkzeuge zurück“), nach dem kurzen Aufräumen am Nachmittag; Zurückholen (KI-Bild) ebenfalls wieder. */
+  + (fk ? ['muster'] : ['muster', 'fuellen', 'kante', 'markieren']).map(btn).join('')
+  + (WZ.markN ? ib('ki', 'data-mark-go="1"', 'Markiertes von der KI neu zeichnen lassen', 1) + ib('aufheben', 'data-mark-weg="1"', 'Markierung weg') : '')
   + (WZ.tool === 'stift' || WZ.tool === 'pipette' ? stiftFarbeHTML() : '') + gr + (WZ.tool === 'radier' || WZ.tool === 'stift' ? pinselRegler() : '')
   + ib('undo', 'data-tool-undo="1"', 'Rückgängig', 0, !WZ.undo.length) + ib('redo', 'data-tool-redo="1"', 'Wiederholen', 0, !WZ.redo.length)
   + grp('Auswählen') + ['zauber', 'lasso', 'farbbereich', 'stueck'].map(btn).join('') + ib('alle', 'data-sel="alle"', 'Alles auswählen: das ganze Teil')
@@ -989,13 +990,17 @@ function paintTools() {
    + (typeof layOk === 'function' && layOk() ? (ST.vor && ST.vor.tausch ? ib('hoch', 'data-sel="hinten"', 'Vor den Avatar: Auswahl auf die vordere Ebene legen') : ib('runter', 'data-sel="hinten"', 'Hinter den Avatar: Auswahl auf die hintere Ebene legen (z. B. Haare zwischen Arm und Körper)')) : '') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : '')
   + grp('Bewegen und Form') + ['verschieben', 'anordnen', 'skalieren', 'formen', 'gitter'].map(btn).join('') + (WZ.tool === 'gitter' && typeof GT !== 'undefined' && GT.pins.length ? ib('aufheben', 'data-gt-weg="1"', 'Alle Pins entfernen') : '') + ib('spiegeln', 'data-sel="flip"', sel ? 'Auswahl spiegeln' : 'Ganzes Teil spiegeln')
   + ib('symL', 'data-tool-sym="l"', 'Symmetrisch: linke Hälfte auf die rechte spiegeln') + ib('symR', 'data-tool-sym="r"', 'Symmetrisch: rechte Hälfte auf die linke spiegeln')
-  + grp('Freistellen und Kanten') + ib('hg', 'data-tool-hg="1"', 'Hintergrund entfernen: KI-Freistellung (BiRefNet), das Objekt bleibt Pixel für Pixel wie im Bild, weicher Rand ohne Saum')
+  + grp('Ausschneiden und Säubern') + ib('hg', 'data-tool-hg="1"', 'Hintergrund entfernen: KI-Freistellung (BiRefNet), das Objekt bleibt Pixel für Pixel wie im Bild, weicher Rand ohne Saum')
   + (ST.vor && ST.vor.hgOrig ? ib('hgorig', 'data-tool-hgo="1"', 'Original wiederherstellen: Stand vor dem Freistellen') : '')
   + (ST.k === 'haare' && ST.vor && ST.vor.genImg ? ib('haar', 'data-tool-haar="1"', 'Haare sauber ausschneiden: nur die Haare aus dem KI-Bild, Gesicht frei, Haare im Nacken bleiben, Glatze ganz bedeckt (spiegeln nur über „Symmetrisch“)') : '')
   + (ST.k === 'haare' && ST.vor ? ib('hinterhaar', 'data-tool-hinter="1"', 'Hinterhaare ergänzen: die Strähnen links und rechts laufen hinter dem Körper durch (z. B. zwischen den Beinen), etwas dunkler, auf der Ebene Hinterhaare') : '')
-  + (fk || (typeof objOk === 'function' && objOk(ST.k, ST.sub)) ? '' : ib('schnitt', 'data-tool-schnitt="1"', 'Avatar als Schnittmaske: wo der Avatar liegt, fällt das Teil weg (z. B. Haare-Objekt auflegen), danach mit „Zurückholen“ Pony & Co. wieder hervormalen'))
+  + (ST.vor && ST.vor.genImg && !fk ? ib('ausschneiden', 'data-tool-cut="1"', 'Objekt ausschneiden: das Gemalte sauber aus dem KI-Bild freistellen') : '')
+  + (fk ? '' : ib('schnitt', 'data-tool-schnitt="1"', 'Avatar als Schnittmaske: wo der Avatar liegt, fällt das Teil weg (z. B. Haare-Objekt auflegen), danach mit „Zurückholen“ Pony & Co. wieder hervormalen'))
   + (kleid ? ib('koerper', 'data-tool-body="1"', 'An den Körper: alles abschneiden, was über die Figur hinausragt') : '')
+  + ib('umriss', 'data-tool-umriss="1"', 'Umriss sauber ausschneiden: wie „Motiv auswählen“, nur der äußere Umriss, Zacken und Krümel weg, kleine Löcher gefüllt')
   + ib('kantev', 'data-tool-kv="1"', 'Kante verbessern: wie in Photoshop, mit Reglern für Glätten, Weiche Kante, Kontrast, Kante verschieben und Farben dekontaminieren (Live-Vorschau)', typeof KV !== 'undefined' && KV.open)
+  + ib('saeubern', 'data-tool-clean="1"', 'Kanten säubern: nur die Ränder glätten, nichts wird abgeschnitten') + ib('abtragen', 'data-tool-abtr="1"', 'Rand weich ausblenden: weicher Verlauf an den Außenkanten, wie mit dem weichen Radierer (öfter tippen = weicher)')
+  + ib('scharf', 'data-tool-scharf="1"', 'Schärfer stellen: das Teil wird etwas schärfer (Details klarer, nicht pixelig), öfter tippen = schärfer, mit Auswahl nur dort') + ib('schleier', 'data-tool-saum="1"', 'Weißen Schleier entfernen: helle Reste vom KI-Hintergrund am Rand weg (weiße Teile bleiben weiß)')
   + (false && typeof HAARFARBEN !== 'undefined' ? grp(ST.k === 'haare' ? 'Haarfarbe' : 'Farbe') + `<span class="hfrow" role="group" aria-label="Farbe">${Object.entries(HAARFARBEN).map(([k, f]) => `<button class="hfdot${ST.vor && ST.vor.haarFarbe === k ? ' on' : ''}" data-hfarbe="${k}" title="${f.n}" aria-label="Farbe ${f.n}" style="background:linear-gradient(135deg,${f.p[3]},${f.p[1]} 55%,${f.p[0]})"></button>`).join('')}</span>` : '')
   + (ST.lay === 'unter' ? ib('weg', 'data-unter-weg="1"', (ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' ganz leeren') : '')
   + grp('Speichern') + ib('png', 'data-tool-png="1"', 'Als PNG mit durchsichtigem Hintergrund herunterladen') + (ST.k === 'haare' ? ib('varianten', 'data-tool-hvar="1"', 'Als vier Entwürfe speichern: Schwarz, Platinblond, Dunkelblond, Braun') : '')
