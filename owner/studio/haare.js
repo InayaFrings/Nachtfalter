@@ -24,6 +24,7 @@ const HAARFARBEN = {
  gruen: {n: 'Grün', p: ['#071c0e', '#1c5230', '#3f9a5a', '#a6e0b4']},
  gelb: {n: 'Gelb', p: ['#3a2c04', '#8a6a10', '#e0b62c', '#fff0a0']},
  neonpink: {n: 'Neonpink', p: ['#3d0026', '#b0006a', '#ff2fa8', '#ff9be0']},   /* 06.12.2026 (Inaya): Neonfarben, gleich mit HF_N in index.html */
+ neonrot: {n: 'Neonrot', p: ['#3a0004', '#c4001a', '#ff2a3d', '#ff9ea6']},
  neonorange: {n: 'Neonorange', p: ['#3a1200', '#c24400', '#ff7a00', '#ffc27a']},
  neongelb: {n: 'Neongelb', p: ['#2e3300', '#8c9c00', '#e6ff1a', '#f8ffa8']},
  neongruen: {n: 'Neongrün', p: ['#002e0c', '#00a334', '#2bff6a', '#b0ffc8']},

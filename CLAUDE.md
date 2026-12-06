@@ -79,6 +79,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 ## Neon-Haarfarben (v1204, 06.12.2026)
 
 - Inaya: „bei den Haarfarben auch noch Neonfarben“. `HF_N`/`HFP` haben am Ende Neonpink, Neonorange, Neongelb, Neongrün, Neonblau, Neonlila (zwei Reihen im Farbfeld), gilt für Haare, Linsen und Metall-Schmuck. `hfKeyOf` erkennt „neon…“ im Namen, `SV2_COL` nimmt `neon…` heraus. Studio gleich: `HAARFARBEN` (haare.js), `HFS_N`/`HFS_P`/`hfsKey`/`HFS_COL` (haarshop.js).
+- Seit v1205 (Inaya: „alle Pinktöne nebeneinander, alle Rottöne nebeneinander“): Farbfeld mit 4 Spalten (`.hfpal.hf4`), je Farbe eine Reihe Pastell, normal, dunkel, neon (dafür auch Neonrot); oben Schwarz/Grau/Weiß und Braun/Dunkelblond/Platinblond mit Lücke (`null` in `HFP`). Metall-Farbfeld genauso, darüber Silber allein.
 
 ## Namen und Owner-Zeichen (seit v382)
 
