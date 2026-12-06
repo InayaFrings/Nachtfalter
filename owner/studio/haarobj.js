@@ -12,21 +12,42 @@ const HAAR_OBJ = true;
 
 /* Vorderbild = nur die vordere Partie (Inaya 05.12.2026: „Frontfrisuren sollen nur die Ponypartie und die Vorderkopfpartie sein, die Hintergrundpartie soll gar
    nicht mitgeneriert werden“): Oberkopf, Pony, Strähnen am Gesicht und Zöpfe/Pferdeschwänze, die seitlich hängen. Lose Haare hinten macht die Rückansicht. */
+/* Deutsche Haar-Wörter für die KI ins Englische (das Modell verstand „kurze Haare“ nicht und malte lange) */
+const HAAR_EN = [[/schulterlang\w*/gi, 'shoulder-length'], [/kinnlang\w*/gi, 'chin-length'], [/sehr kurz\w*/gi, 'very short'], [/kurz\w*/gi, 'short'], [/lang\w*/gi, 'long'], [/glatt\w*/gi, 'straight'], [/lockig\w*|locken/gi, 'curly'], [/wellig\w*|wellen/gi, 'wavy'],
+ [/zerzaust\w*|strubbelig\w*|verwuschelt\w*/gi, 'messy'], [/zöpfe|zoepfe/gi, 'pigtails'], [/flechtzopf|geflochten\w*/gi, 'braid'], [/pferdeschwanz/gi, 'ponytail'], [/dutt/gi, 'bun'], [/irokese|iro\b/gi, 'mohawk'],
+ [/mittelscheitel/gi, 'middle part'], [/seitenscheitel/gi, 'side part'], [/ponys?\b|stirnfransen/gi, 'fringe (bangs)'], [/haare?\b/gi, 'hair'], [/jungen?|männer\w*|mann\b/gi, 'boy'], [/mädchen|frauen?\b/gi, 'girl'], [/für|fuer/gi, 'for'], [/mit\b/gi, 'with'], [/und\b/gi, 'and']];
+function haarEn(t) { if (!/[äöüß]|haar|kurz|lang|glatt|lock|zopf|zöpf|dutt|pony|scheitel/i.test(t)) return t; let e = t; for (const [r, w] of HAAR_EN) e = e.replace(r, w); return e.replace(/\s+/g, ' ').trim(); }
 function haarObjPrompt(p, mac) {
- const t = (p.prompt || '').trim(), ref = (p.refs || []).length;
+ const t = haarEn((p.prompt || '').trim()), ref = (p.refs || []).length;
  const was = ref ? `the hairstyle shown in the reference image (copy its cut, fringe, volume, color and details as closely as possible, redrawn in this style)${t ? '. Notes: ' + t : ''}` : t;
- if (mac) return `${t}, front part of a wig only, fringe and top of the head, face-framing strands, empty face area, no long hair at the back, no face, no person, isolated, plain light grey background, ${STIL_MAC}`;
- return `Product illustration of the FRONT PART of a wig for a dress-up avatar game, hairstyle: ${was}. Draw only the hair that lies in front of and on top of the head: the top of the head, the fringe or bangs, the strands framing the face down to about the jaw, and pigtails, braids or ponytails if the hairstyle has them. Do NOT draw any loose hair that hangs down behind the head, neck, shoulders or back (that part is drawn separately). Seen straight from the front, as if worn by an invisible head: the face area is completely empty and shows the plain background, no face, no face outline, no chin line, no head, no skin, no neck, no ears, no body, no person, no mannequin. Centered, fully visible with space around it, isolated on a plain flat light grey background, no shadow, no text. ${STIL}`;
+ /* Pony nur, wenn er gewünscht ist (Inaya 06.12.2026: „ich will nicht immer ein Pony haben“): sonst freie Stirn mit sichtbarem Haaransatz */
+ const pony = /pony|ponys|fransen|fringe|bangs|stirnhaar/i.test(t), pf = pony ? 'the fringe (bangs), ' : ref ? 'a fringe only if the reference has one, ' : '';
+ const kp = pony ? '' : ref ? ' If the reference has no fringe, draw no fringe: the forehead stays free and the hairline is visible.' : ' The forehead is open: the hair is parted and swept back and to the sides.';
+ if (mac) return `${t}, front part of a wig only, top of the head${pony ? ', fringe' : ', middle part, hair swept back, open forehead'}, face-framing strands, empty face area, no long hair at the back, no face, no person, isolated, plain light grey background, ${STIL_MAC}`;
+ const kurz = /\bshort\b/i.test(t) && !/shoulder|chin|bob/i.test(t) ? ' The hair is short like a boy cut: it ends above the ears, nothing hangs down beside the face.' : '';
+ return `Product illustration of the FRONT PART of a wig for a dress-up avatar game, hairstyle: ${was}${pony || ref ? '' : ' (styled away from the face: middle or side part, all hair swept back and to the sides, open forehead)'}.${kurz} Draw only the hair that lies in front of and on top of the head: the top of the head, ${pf}${kurz ? 'the short hair at the temples above the ears,' : 'the strands framing the face (only as long as this hairstyle is),'} and pigtails, braids or ponytails if the hairstyle has them. Do NOT draw any loose hair that hangs down behind the head, neck, shoulders or back (that part is drawn separately). Seen straight from the front, as if worn by an invisible head: the face area is completely empty and shows the plain background, no face, no face outline, no chin line, no head, no skin, no neck, no ears, no body, no person, no mannequin.${kp} Centered, fully visible with space around it, isolated on a plain flat light grey background, no shadow, no text. ${STIL}`;
 }
 /* Rückansicht = nur die hinteren Haare derselben Frisur (Vorderbild als Vorlage für Farbe und Stil, Länge aus der Beschreibung) */
 function haarObjRueckPrompt(p, mac) {
- const t = (p.prompt || '').trim();
+ const t = haarEn((p.prompt || '').trim());
  if (mac) return `${t}, back view of the same wig as reference, only the back hair, same color, symmetric, no head, no person, isolated, plain light grey background, ${STIL_MAC}`;
  return `The back part of the hairstyle "${t || 'as in the reference'}", seen from behind (back view), matching the reference image exactly in color, highlights, strand style and outline: the hair covering the back of the head and the loose hair hanging down at the back to the length of this hairstyle. If the hair is tied up (pigtails, buns, ponytails), there is almost no loose hair at the back: show only the back of the head with the hair pulled to the ties, and the nape stays free. Straight back view, centered, the head part at the same size and position as the hair in the reference, no head, no neck, no person, no mannequin, isolated on a plain flat light grey background, no shadow, no text. ${STIL}`;
 }
+/* Pony erkennen: wie weit reicht das Haar in der Mitte vom Scheitel nach unten, bevor das leere Gesicht beginnt (im Verhältnis zur Breite der Frisur).
+   gemessen: offene Stirn .22–.37, Pony .44–.67 */
+function haarObjPony(G) { const {d, W, H} = G, a = (x, y) => d[(y * W + x) * 4 + 3] > 128;
+ let top = -1, x0 = W, x1 = -1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a(x, y)) { if (top < 0) top = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } if (top < 0) return 0;
+ const br = x1 - x0 + 1, cx = (x0 + x1) >> 1, hw = Math.max(2, Math.round(br * .06)); let sum = 0, n = 0;
+ for (let x = cx - hw; x <= cx + hw; x++) { let y = 0; while (y < H && !a(x, y)) y++; const y0 = y; while (y < H && a(x, y)) y++; if (y0 < H) { sum += y - y0; n++; } }
+ return n ? sum / n / br : 0; }
 async function haarObjRun(p, refs, onStatus) {
- let r; for (let v = 0; v < 3; v++) { r = await bildRun(p, refs, t => onStatus(v ? `${t} (Versuch ${v + 1}, vorher war ein Gesicht dabei)` : t), haarObjPrompt(p, KI.provider === 'mac'), OBJ_GR);
-  try { const G = objFrei(await loadImg(r.img)); if (haarObjHaut(G.d, false, G.W, G.H).anteil <= .06) break; } catch (e) { break; } }   /* gemaltes Gesicht oder Hals: neu zeichnen */
+ const ohnePony = !/pony|ponys|fransen|fringe|bangs|stirnhaar/i.test(p.prompt || '') && !(refs || []).length; let r, best = null, warum = '';
+ for (let v = 0; v < 3; v++) { r = await bildRun(p, refs, t => onStatus(v ? `${t} (Versuch ${v + 1}, ${warum})` : t), haarObjPrompt(p, KI.provider === 'mac'), OBJ_GR);
+  let G; try { G = objFrei(await loadImg(r.img)); } catch (e) { break; }
+  if (haarObjHaut(G.d, false, G.W, G.H).anteil > .06) { warum = 'vorher war ein Gesicht dabei'; continue; }   /* gemaltes Gesicht oder Hals: neu zeichnen */
+  const pf = ohnePony ? haarObjPony(G) : 0; if (!best || pf < best.pf) best = {r, pf};   /* Pony, obwohl keiner gewünscht ist (Inaya 06.12.2026): nochmal, sonst der mit dem kleinsten */
+  if (pf < .42) break; warum = 'vorher war ein Pony dabei'; }
+ if (best) r = best.r;
  let back = null; try { const b = await bildRun(p, [r.img, ...refs.slice(0, 2)], t => onStatus('Hinterhaare: ' + t), haarObjRueckPrompt(p, KI.provider === 'mac'), OBJ_GR); back = b.img; } catch (e) { console.warn('Hinterhaare', e); }
  return {...r, back};
 }
