@@ -82,7 +82,12 @@ function haarObjLinien(o, g) {
  const dd = autoEdt(dick, W, H), duenn = new Uint8Array(N); for (let i = 0; i < N; i++) duenn[i] = !ob[i] && dd[i] > 4.2 ? 1 : 0;
  const {L, sizes} = autoLabel(duenn, W, H), drin = new Int32Array(sizes.length);
  for (let i = 0; i < N; i++) { const c = L[i]; if (!c) continue; const x = i % W, y = (i / W) | 0; if (y > B.brauen - 5 && y < B.halsAnsatz + 40 && Math.abs(x - E.cx) < E.rx * 1.15 && (ST.figData[g].data[i * 4 + 3] > 100 || ((x - E.cx) / (E.rx * 1.08)) ** 2 + ((y - E.cy) / (E.ry * 1.25)) ** 2 < 1)) drin[c]++; }
- const weg = new Uint8Array(N); let n = 0; for (let i = 0; i < N; i++) { const c = L[i]; if (c && sizes[c] >= 30 && drin[c] > sizes[c] * .6) { weg[i] = 1; n++; } }
+ /* Haarspitzen nicht (Inaya 06.12.2026: Lücken im Haar): eine Spitze wird vom dicken Haar weg immer dünner und ist kurz, die Umrisslinie bleibt gleich dick und ist lang */
+ const nS = new Float64Array(sizes.length), sN = new Float64Array(sizes.length), nF = new Float64Array(sizes.length), sF = new Float64Array(sizes.length), x0 = new Int32Array(sizes.length).fill(W), x1 = new Int32Array(sizes.length).fill(-1), y0 = new Int32Array(sizes.length).fill(H), y1 = new Int32Array(sizes.length).fill(-1);
+ for (let i = 0; i < N; i++) { const c = L[i]; if (!c) continue; const x = i % W, y = (i / W) | 0; if (x < x0[c]) x0[c] = x; if (x > x1[c]) x1[c] = x; if (y < y0[c]) y0[c] = y; if (y > y1[c]) y1[c] = y;
+  if (dd[i] < 8) { nS[c]++; sN[c] += din[i]; } else if (dd[i] > 14) { nF[c]++; sF[c] += din[i]; } }
+ const spitze = c => { const len = Math.hypot(x1[c] - x0[c], y1[c] - y0[c]); if (len < 40) return true; return nS[c] > 5 && nF[c] > 5 && (sF[c] / nF[c]) < (sN[c] / nS[c]) * .62; };
+ const sp = Uint8Array.from(sizes, (_, c) => c && spitze(c) ? 1 : 0); const weg = new Uint8Array(N); let n = 0; for (let i = 0; i < N; i++) { const c = L[i]; if (c && sizes[c] >= 30 && drin[c] > sizes[c] * .6 && !sp[c]) { weg[i] = 1; n++; } }
  if (!n) return 0; const nw = new Uint8Array(N); for (let i = 0; i < N; i++) nw[i] = weg[i] ? 1 : 0; const dw = autoEdt(nw, W, H);
  for (let i = 0; i < N; i++) if (dw[i] <= 2.5 && dd[i] > 4.2) o[i * 4 + 3] = 0;   /* samt weichem Rand, aber nichts am dicken Haar */
  return n;
@@ -99,12 +104,15 @@ function haarObjGrau(G, img) {
  /* nur Flächen, die am freien Hintergrund liegen (Hals, Kragen); helle Strähnen mitten im Haar bleiben */
  const tr = new Uint8Array(N); for (let i = 0; i < N; i++) tr[i] = d[i * 4 + 3] < 40 ? 1 : 0; const aus = autoFloodBorder(tr, W, H), dA = autoEdt(aus, W, H);
  const {L, sizes} = autoLabel(k, W, H), am = new Int32Array(sizes.length); for (let i = 0; i < N; i++) if (L[i] && dA[i] <= 3) am[L[i]]++;
- let w = 0; for (let i = 0; i < N; i++) { const c = L[i]; if (c && sizes[c] >= 300 && am[c] >= sizes[c] * .05) { d[i * 4 + 3] = 0; w++; } }
+ /* Glanzlichter im Haar grenzen fast nur an Haar, Hals/Kragen grenzen viel an den freien Grund (Inaya 06.12.2026: Lücken im Pony) */
+ const rT = new Int32Array(sizes.length), rH = new Int32Array(sizes.length); for (let i = 0; i < N; i++) { const c = L[i]; if (!c) continue; const x = i % W;
+  for (const j of [i - 1, i + 1, i - W, i + W]) { if (j < 0 || j >= N || (j === i - 1 && x === 0) || (j === i + 1 && x === W - 1) || L[j] === c) continue; if (d[j * 4 + 3] < 40) rT[c]++; else rH[c]++; } }
+ let w = 0; for (let i = 0; i < N; i++) { const c = L[i]; if (c && sizes[c] >= 300 && am[c] >= sizes[c] * .05 && rT[c] >= (rT[c] + rH[c]) * .35) { d[i * 4 + 3] = 0; w++; } }
  return w;
 }
 /* Angedeuteter Gesichtsumriss im Original-Bild (vor dem Verkleinern, dort ist die Linie noch 3–6 px breit): dünne, lange Linie am Rand des leeren
    Gesichts (Fläche ohne Haar, die nicht von oben, links oder rechts erreichbar ist, nach unten darf sie offen sein) */
-function haarObjUmriss(G) {
+function haarObjUmriss(G, P, g) {
  const {d, W, H} = G, N = W * H, ob = new Uint8Array(N); for (let i = 0; i < N; i++) ob[i] = d[i * 4 + 3] > 40 ? 1 : 0;
  const aus = new Uint8Array(N), st = new Int32Array(N); let sp = 0; const push = j => { if (!ob[j] && !aus[j]) { aus[j] = 1; st[sp++] = j; } };
  for (let x = 0; x < W; x++) push(x); for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
@@ -114,8 +122,11 @@ function haarObjUmriss(G) {
  const nob = new Uint8Array(N); for (let i = 0; i < N; i++) nob[i] = ob[i] ? 0 : 1; const din = autoEdt(nob, W, H);
  const dick = new Uint8Array(N); for (let i = 0; i < N; i++) dick[i] = din[i] > 4.5 ? 1 : 0; const dd = autoEdt(dick, W, H);
  const duenn = new Uint8Array(N); for (let i = 0; i < N; i++) duenn[i] = ob[i] && dd[i] > 5 ? 1 : 0;
- const {L, sizes} = autoLabel(duenn, W, H), am = new Int32Array(sizes.length); for (let i = 0; i < N; i++) if (L[i] && dL[i] <= 3) am[L[i]]++;
- let n = 0; for (let i = 0; i < N; i++) { const c = L[i]; if (c && sizes[c] >= 40 && am[c] >= sizes[c] * .3) { d[i * 4 + 3] = 0; n++; } }
+ const {L, sizes} = autoLabel(duenn, W, H), am = new Int32Array(sizes.length), fz = new Int32Array(sizes.length); for (let i = 0; i < N; i++) if (L[i] && dL[i] <= 3) am[L[i]]++;
+ /* nur im Gesicht der Figur (Wangen, Kinn, Hals); dünne Strähnen neben dem Gesicht und auf den Schultern bleiben (Inaya 06.12.2026: Lücken im Haar) */
+ if (P && g) { const B = BODY[g], E = B.gesicht; for (let i = 0; i < N; i++) { const c = L[i]; if (!c) continue; const fx = P.zx + (i % W - P.qx) * P.s, fy = P.zy + (((i / W) | 0) - P.qy) * P.s;
+  if (fy > B.brauen - 10 && fy < B.halsAnsatz + 70 && Math.abs(fx - E.cx) < E.rx * 1.12) fz[c]++; } } else fz.fill(1 << 30);
+ let n = 0; for (let i = 0; i < N; i++) { const c = L[i]; if (c && sizes[c] >= 40 && am[c] >= sizes[c] * .3 && fz[c] >= sizes[c] * .7) { d[i * 4 + 3] = 0; n++; } }
  return n;
 }
 /* (seit dem Nachtrag am 05.12.2026 ungenutzt: Vorderpartie wird nicht mehr geteilt) Teilung am Kiefer (Inaya 05.12.2026: „bei den Vordergrundhaaren gibt es auch einen Teil, der eigentlich vom Hintergrund kommt“): vorne bleibt nur, was
@@ -167,19 +178,22 @@ function haarObjHaut(o, weg = true, W = FIG.W, H = FIG.H) {
 }
 /* Objekt-Bild (data-URL) → {ebene (vorne), unter (Hinterhaar), gen (ganze Frisur für den KI-Bild-Pinsel), info} auf Figur g; backSrc = Rückansicht */
 async function haarObjAnlegen(src, g, backSrc) {
- await figur(g); const img = await loadImg(src), G = objFrei(img), grau = haarObjGrau(G, img), um = haarObjUmriss(G), P = haarObjSuchen(G, g), o = objSetzen(G, P.s, P.qx, P.qy, P.zx, P.zy);
+ await figur(g); const img = await loadImg(src), G = objFrei(img), G0 = {...G, d: new Uint8ClampedArray(G.d)}, grau = haarObjGrau(G, img), P1 = haarObjSuchen(G, g), um = haarObjUmriss(G, P1, g), P = haarObjSuchen(G, g), o = objSetzen(G, P.s, P.qx, P.qy, P.zx, P.zy);
+ /* KI-Bild = die ganze freigestellte Frisur ohne jede Reinigung (Inaya 06.12.2026: was weggeschnitten wurde, muss sich mit dem KI-Bild-Pinsel zurückholen lassen) */
+ const o0 = objSetzen(G0, P.s, P.qx, P.qy, P.zx, P.zy);
  const lin = haarObjLinien(o, g) + um, ohr = haarObjOhren(o, g), haut = haarObjHaut(o, false);
  if (haarObjDunkel(o)) haarObjHaut(o);   /* schwarze Haare (Grundlage für die Shop-Farben): auch Hautstreifen am Haaransatz weg */
  const toCv = F32 => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), im = x.createImageData(FIG.W, FIG.H); for (let i = 0; i < F32.length; i++) im.data[i] = F32[i]; x.putImageData(im, 0, 0); return c; };
- const gen = toCv(o), ebene = toCv(o), unter = document.createElement('canvas'); unter.width = FIG.W; unter.height = FIG.H; let rueck = null;   /* Vorderpartie bleibt ganz vorne (Inaya 05.12.2026: „Vordergrundhaare sollen nur im Vordergrund sein, nicht gesplittet“) */
+ const gen = toCv(o0), ebene = toCv(o), unter = document.createElement('canvas'); unter.width = FIG.W; unter.height = FIG.H; let rueck = null;   /* Vorderpartie bleibt ganz vorne (Inaya 05.12.2026: „Vordergrundhaare sollen nur im Vordergrund sein, nicht gesplittet“) */
  if (backSrc) { const bimg = await loadImg(backSrc), GR0 = objFrei(bimg); haarObjGrau(GR0, bimg); const GR = haarObjRueck(G, GR0);
-  if (GR && GR.v > .4) { haarObjUmriss(GR); const r = objSetzen(GR, P.s, P.qx, P.qy, P.zx, P.zy); haarObjOhren(r, g); haarObjHaut(r);
+  if (GR && GR.v > .4) { haarObjUmriss(GR, P, g); const r = objSetzen(GR, P.s, P.qx, P.qy, P.zx, P.zy); haarObjOhren(r, g); haarObjHaut(r);
    { const NN = FIG.W * FIG.H, m = new Uint8Array(NN); for (let i = 0; i < NN; i++) m[i] = r[i * 4 + 3] > 60 ? 1 : 0; const {L, sizes} = autoLabel(m, FIG.W, FIG.H); let mx = 0; for (let c = 1; c < sizes.length; c++) mx = Math.max(mx, sizes[c]);
     const nm = new Uint8Array(NN); for (let i = 0; i < NN; i++) nm[i] = L[i] && sizes[L[i]] >= mx * .15 ? 1 : 0; const dK = autoEdt(nm, FIG.W, FIG.H); for (let i = 0; i < NN; i++) if (dK[i] > 1.5) r[i * 4 + 3] = 0; }   /* lose Stücke (z. B. gemalter Kragen) weg */ const W = FIG.W, H = FIG.H, N = W * H, y0 = Math.round(haarKiefer(g, BODY[g].gesicht.cx));
    /* über der Halslinie: nichts über dem Oberkopf der vorderen Partie (je Spalte unter ihrer Oberkante), wo vorne nichts ist erst ab den Augen */
    const top = new Int32Array(W).fill(-1); for (let x = 0; x < W; x++) for (let y = 0; y < y0; y++) if (o[(y * W + x) * 4 + 3] > 100) { top[x] = y; break; }
    const B = BODY[g]; for (let y = 0; y < y0; y++) for (let x = 0; x < W; x++) { const tt = top[x]; if (tt >= 0 ? y < tt + 3 : y < B.augen) r[(y * W + x) * 4 + 3] = 0; }
-   rueck = toCv(r); unter.getContext('2d').drawImage(rueck, 0, 0); } }
+   rueck = toCv(r); unter.getContext('2d').drawImage(rueck, 0, 0);
+   { const gx = gen.getContext('2d'); gx.globalCompositeOperation = 'destination-over'; gx.drawImage(rueck, 0, 0); gx.globalCompositeOperation = 'source-over'; } } }   /* Hinterhaare (gesäubert, die rohe Rückansicht hat Hinterkopf über dem Gesicht und gemalten Hals) unter die Vorderpartie ins KI-Bild */
  return {ebene, unter, gen, haut: haut.anteil, info: `${haut.anteil > .06 ? 'Achtung: die KI hat Haut gemalt, besser nochmal entwerfen. ' : ''}Haare gesetzt (Größe ${Math.round(P.s * 100)} %${rueck ? ', Hinterhaare aus der Rückansicht' : backSrc ? ', Rückansicht passte nicht' : ''}${lin ? ', Gesichtslinie entfernt' : ''}${ohr ? ', Ohr entfernt' : ''})`, P};
 }
 /* Haar-Objektbild übernehmen: anlegen, als offenes Teil mit Hinterhaar setzen, Objektbild merken (Wiederladen, Übertragen) */
