@@ -305,7 +305,7 @@ async function xferCur() {
  const p = ST.cur; let src = ST.vor ? ST.vor.ebene : ST.show, hinten = null, tu = false; if (!src) return;
  /* Objekt-Ablauf (seit 05.12.2026): dasselbe Objekt-Bild wird an die andere Figur angelegt, ohne neue KI und ohne Nachbessern */
  const oid0 = ST.vor ? ST.vor.objId : ((p.versions || []).find(x => x.id === ST.showV) || {}).obj;
- if (oid0 && typeof objOk === 'function' && objOk(p.k, p.sub)) {   /* Haare nicht: dort wird der bearbeitete Stand übertragen (unten), nicht das rohe KI-Bild (Inaya 05.12.2026) */
+ if (false && oid0 && typeof objOk === 'function' && objOk(p.k, p.sub)) {   /* aus seit v1212 (Inaya 06.12.2026: „nimmt nicht das Original, was ich genommen habe“): immer der bearbeitete Stand */   /* Haare nicht: dort wird der bearbeitete Stand übertragen (unten), nicht das rohe KI-Bild (Inaya 05.12.2026) */
   const od = await STORE.loadImg(oid0);
   if (od) { p.paar = p.paar || p.id; await saveCur(true);
    const zu = p.g === 'frau' ? 'mann' : 'frau', q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), g: zu, versions: [], shop: null, status: 'entwurf', ts: Date.now(), name: p.name, paar: p.paar, kis: []};
@@ -316,8 +316,8 @@ async function xferCur() {
  /* Ebenen mitnehmen (Inaya 01.12.2026): Vorderteil bleibt Vorderteil, Hinterhaare/Unterlage bleibt Unterlage, „unter dem Avatar“ bleibt unter dem Avatar */
  /* KI-Bild genau so mitnehmen, wie es unter dem Teil liegt (auch verschoben/vergrößert), damit Zurückholen und KI-Bild-Pinsel auf der anderen Figur gehen (Inaya 06.12.2026) */
  const genLage = (g, o) => { if (!g) return null; o = o || [0, 0]; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), a = o[2] || 1; x.setTransform(a, 0, 0, a, o[0] || 0, o[1] || 0); x.drawImage(g, 0, 0, FIG.W, FIG.H); return c; };
- let gen0 = null; if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; tu = !!ST.vor.teilUnten; if (ST.vor.genImg) gen0 = genLage(ST.vor.genImg, ST.vor.off); }
- else { const v = (p.versions || []).find(x => x.id === ST.showV); if (v && (v.teil || v.unter)) {
+ let gen0 = null, aufs = null; if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; if (ST.vor.auf && typeof cvLeer === 'function' && !cvLeer(ST.vor.auf)) aufs = ST.vor.auf; tu = !!ST.vor.teilUnten; if (ST.vor.genImg) gen0 = genLage(ST.vor.genImg, ST.vor.off); }
+ else { const v = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; if (v && v.auf) aufs = await loadImg(await STORE.loadImg(v.auf)).catch(() => null); if (v && (v.teil || v.unter)) {
   if (v.teil) { const T = await loadImg(await STORE.loadImg(v.teil)).catch(() => null); if (T) src = T; }
   if (v.unter) hinten = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); tu = !!v.tu; }
   if (v && v.ki) gen0 = genLage(await loadImg(await STORE.loadImg(v.ki)).catch(() => null), v.off); }
@@ -336,16 +336,11 @@ async function xferCur() {
  let gen2 = null; if (gen0) { gen2 = document.createElement('canvas'); gen2.width = FIG.W; gen2.height = FIG.H; gen2.getContext('2d').drawImage(gen0, dx, dy); }
  ST.vor = {ebene: c, genImg: gen2, checks: [], seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; WZ.tool = 'verschieben'; ST.lay = 'teil';
  if (hinten) unterCv().getContext('2d').drawImage(hinten, dx, dy);   /* Hinterhaare um genauso viel verschoben */
+ if (aufs && typeof aufCv === 'function') aufCv().getContext('2d').drawImage(aufs, dx, dy);   /* Aufsatz (z. B. Nieten) genauso mitnehmen */
  zoneMitwachsen(); ST.vor.checks = pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k);   /* Passform wächst mit, „Behalten“ bleibt frei */
  await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
- /* Automatisch (seit 05.12.2026): die KI zieht genau dieses Teil der neuen Figur an (Referenz = nur das Teil), dann Markieren, Freistellen, Anlegen wie beim Entwurf.
-    Klappt das nicht, bleibt die 1:1-Kopie zum Zurechtrücken. Frisuren mit eigenen Hinterhaaren bleiben bei der Kopie. */
- if (!hinten && p.k !== 'haare' && typeof autoOk === 'function' && autoOk(p.k) && KI.provider !== 'mac') {   /* Haare: immer der bearbeitete Stand, nie neu zeichnen */
-  const ref = autoRefBild(src); await generate({uebertrag: true, refs: [ref]});
-  if (ST.vor && ST.vor.auto) { ST.vor.xfer = 1; WZ.tool = 'hand'; paintTools(); return toast(`Auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen und angelegt.`); }
-  ST.vor = {ebene: c, genImg: gen2, checks: pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k), seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; draw(); paintPanel();
- }
- toast(`1:1 auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen${hinten ? ', mit Hinterhaaren' : ''}. Mit Verschieben, Größe und Formen zurechtrücken.`);
+ /* Kein automatisches Neuzeichnen mehr (v1212, Inaya 06.12.2026): übertragen wird immer genau der bearbeitete Stand. Neu zeichnen nur über den Knopf „Von der KI neu zeichnen lassen“ (xferKi). */
+ toast(`1:1 auf ${zu === 'mann' ? 'Mann' : 'Frau'} übertragen${hinten ? ', mit Hinterhaaren' : ''}${aufs ? ', mit Aufsatz' : ''}. Mit Verschieben, Größe und Formen zurechtrücken.`);
 }
 /* Referenzbild fürs Übertragen: nur das Teil auf hellgrauem Grund, auf seinen Umriss zugeschnitten (+30 px) */
 function autoRefBild(src) {
@@ -850,7 +845,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a24c529ce3';
+const STUDIO_BUILD = 'a24c5d7aa2';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
