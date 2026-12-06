@@ -74,6 +74,11 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Inaya (Nieten-Choker): „einfärben können, aber es soll immer in dieser Metall-Optik sein“. Im Studio unter „Für den Shop“ bei Schmuck, Accessoires, Kopfbedeckung, Taschen das Häkchen „Metall: in allen Metallfarben einfärbbar“ (`e-mt`, Feld `mt` im Entwurf, beim Veröffentlichen nach `shopv2` mitgegeben). Gilt erst nach dem (Neu-)Veröffentlichen. Teil am besten in Silber malen.
 - Noctibat: `sv2Apply` setzt `it.mt`, `cfFamilies` macht daraus eine eigene Familie (`cfFk` = `'m:' + id`): Silber = Original, dazu Filter-Artikel `<id>_m_<farbe>` (`tint`, `mtt:1`, gleicher Preis) für Schwarz, Gold, Roségold, Bronze, Rot, Pink, Lila, Blau, Grün (`MT_K`, Verläufe `MT_PAL`, Punkte `MT_SW`, Namen `MT_N`). Gezeichnet über `av2MetalFilter` (Helligkeit → 5-stufiger Metallverlauf, Glanzlichter fast weiß). Mall: Farbfeld links wie bei Kleidung (`cfPalHTML`, Trennstrich vor Rot). Kaufbar, sobald Inayas App `site/prices` abgeglichen hat. Geprüft im Emulator mit dem echten Choker.
+- Seit v1204 (Inaya: „beim Choker dieselben Farben wie bei den Haaren“): `MT_K` = Silber (Original) + alle Haarfarben aus `HFP`, `MT_PAL` wird aus `HFPAL` gerechnet (dunkler Grund, die vier Töne, fast weißes Glanzlicht), Trennstrich vor Schwarz und vor Neonpink.
+
+## Neon-Haarfarben (v1204, 06.12.2026)
+
+- Inaya: „bei den Haarfarben auch noch Neonfarben“. `HF_N`/`HFP` haben am Ende Neonpink, Neonorange, Neongelb, Neongrün, Neonblau, Neonlila (zwei Reihen im Farbfeld), gilt für Haare, Linsen und Metall-Schmuck. `hfKeyOf` erkennt „neon…“ im Namen, `SV2_COL` nimmt `neon…` heraus. Studio gleich: `HAARFARBEN` (haare.js), `HFS_N`/`HFS_P`/`hfsKey`/`HFS_COL` (haarshop.js).
 
 ## Namen und Owner-Zeichen (seit v382)
 

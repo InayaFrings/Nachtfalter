@@ -23,6 +23,12 @@ const HAARFARBEN = {
  blau: {n: 'Blau', p: ['#07122a', '#163a74', '#3c72b8', '#9cc4ee']},
  gruen: {n: 'Grün', p: ['#071c0e', '#1c5230', '#3f9a5a', '#a6e0b4']},
  gelb: {n: 'Gelb', p: ['#3a2c04', '#8a6a10', '#e0b62c', '#fff0a0']},
+ neonpink: {n: 'Neonpink', p: ['#3d0026', '#b0006a', '#ff2fa8', '#ff9be0']},   /* 06.12.2026 (Inaya): Neonfarben, gleich mit HF_N in index.html */
+ neonorange: {n: 'Neonorange', p: ['#3a1200', '#c24400', '#ff7a00', '#ffc27a']},
+ neongelb: {n: 'Neongelb', p: ['#2e3300', '#8c9c00', '#e6ff1a', '#f8ffa8']},
+ neongruen: {n: 'Neongrün', p: ['#002e0c', '#00a334', '#2bff6a', '#b0ffc8']},
+ neonblau: {n: 'Neonblau', p: ['#001a3d', '#0060c9', '#00c8ff', '#a6f2ff']},
+ neonlila: {n: 'Neonlila', p: ['#1e0040', '#7000d6', '#b23bff', '#e5b0ff']},
 };
 function haarHsv(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx / 255, s = mx ? (mx - mn) / mx : 0; let h = 0;
  if (mx !== mn) { h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h *= 60; if (h < 0) h += 360; } return [h, s, v]; }
