@@ -16,13 +16,14 @@ const HAARFARBEN = {
  dunkelblond: {n: 'Dunkelblond', p: ['#3c2a12', '#7a5a30', '#b38f5c', '#e0c592']},
  braun: {n: 'Braun', p: ['#110904', '#2b170b', '#4d2f1b', '#76543a']},   /* seit 02.12.2026 dunkler (Inaya), wie die braunen Haare im Shop */
  hellbraun: {n: 'Hellbraun', p: ['#3a2212', '#7a5232', '#b0835a', '#dcb88e']},
- rot: {n: 'Rot', p: ['#2a0806', '#6e1a12', '#b2382a', '#e88a6a']},
+ anthrazit: {n: 'Anthrazit', p: ['#0a0a0c', '#26262b', '#4a4a52', '#8a8a94']},   /* v1206 */
+ rot: {n: 'Rot', p: ['#2a0306', '#6e0a14', '#b81a28', '#f07a76']},   /* v1206: klarer (wie HF_N in index.html) */
  weiss: {n: 'Weiß', p: ['#8a8a8e', '#c9c9cd', '#ececef', '#ffffff']},
- pink: {n: 'Pink', p: ['#3a0b24', '#8e2a5e', '#d65a98', '#ffb4d8']},
- lila: {n: 'Lila', p: ['#1c0b2e', '#4a2478', '#8058b8', '#c4a6ee']},
- blau: {n: 'Blau', p: ['#07122a', '#163a74', '#3c72b8', '#9cc4ee']},
- gruen: {n: 'Grün', p: ['#071c0e', '#1c5230', '#3f9a5a', '#a6e0b4']},
- gelb: {n: 'Gelb', p: ['#3a2c04', '#8a6a10', '#e0b62c', '#fff0a0']},
+ pink: {n: 'Pink', p: ['#380a26', '#8a1c58', '#cc3a82', '#f8a0cc']},
+ lila: {n: 'Lila', p: ['#1a0834', '#46208a', '#7a48cc', '#c8acf6']},
+ blau: {n: 'Blau', p: ['#05143a', '#164aa0', '#2f7fe0', '#a8d0ff']},
+ gruen: {n: 'Grün', p: ['#04210d', '#135c2a', '#2fae52', '#a8ecba']},
+ gelb: {n: 'Gelb', p: ['#3a2c02', '#9a7408', '#f2c418', '#fff2a0']},
  neonpink: {n: 'Neonpink', p: ['#3d0026', '#b0006a', '#ff2fa8', '#ff9be0']},   /* 06.12.2026 (Inaya): Neonfarben, gleich mit HF_N in index.html */
  neonrot: {n: 'Neonrot', p: ['#3a0004', '#c4001a', '#ff2a3d', '#ff9ea6']},
  neonorange: {n: 'Neonorange', p: ['#3a1200', '#c24400', '#ff7a00', '#ffc27a']},
