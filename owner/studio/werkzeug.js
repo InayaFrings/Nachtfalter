@@ -93,7 +93,7 @@ const layCv = lay => { const V = ST.vor; if (lay === 'unter' && typeof layOk ===
 const aktivCv = () => ST.vor.ebene;
 function snapshot() { const lay = ST.figEdit ? 'teil' : (ST.lay || 'teil'), s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; s.gi = ST.vor.genImg; WZ.undo.push(s); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
 function stand(lay = 'teil') { if (lay === 'zwei') return {lay, a: stand('teil'), b: stand('unter')}; const s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; if (lay === 'teil') s.gi = ST.vor.genImg; return s; }
-function standSetzen(s) { if (s.lay === 'zwei') { standSetzen(s.a); standSetzen(s.b); return; } layCv(s.lay || 'teil').getContext('2d').putImageData(s, 0, 0); if ('gi' in s && s.gi !== ST.vor.genImg) { const V = ST.vor; V.genImg = s.gi; V.kiCv = V.geist = V.quelle = null; } if ((s.lay || 'teil') === 'teil') kiOffSetzen(s.off); }
+function standSetzen(s) { if (s.lay === 'zwei') { standSetzen(s.a); standSetzen(s.b); if (s.c) standSetzen(s.c); return; } layCv(s.lay || 'teil').getContext('2d').putImageData(s, 0, 0); if ('gi' in s && s.gi !== ST.vor.genImg) { const V = ST.vor; V.genImg = s.gi; V.kiCv = V.geist = V.quelle = null; } if ((s.lay || 'teil') === 'teil') kiOffSetzen(s.off); }
 /* Rückgängig / Wiederholen (Wiederholen holt einen versehentlich zurückgenommenen Schritt wieder) */
 function wzUndo() { if (!WZ.undo.length || !ST.vor) return; const u = WZ.undo.pop(); WZ.redo.push(stand(u.lay)); standSetzen(u); nachBearbeiten(); }
 function wzRedo() { if (!WZ.redo.length || !ST.vor) return; const u = WZ.redo.pop(); WZ.undo.push(stand(u.lay)); standSetzen(u); nachBearbeiten(); }
@@ -690,7 +690,7 @@ function randSetzen(n) { const V = ST.vor; if (!V) return; V.adj = {...ADJ0, ...
    Nichts wird auf die alte Passform beschnitten (nur Gesicht/Hände bleiben frei), die Passform wächst stattdessen mit. */
 function moveStart() {
  const e = ST.vor.ebene, mk = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; };
- WZ.moveBase = mk(); WZ.moveRest = null; WZ.moveSel = WZ.sel ? WZ.sel.slice() : null; WZ.unterBase = null;
+ WZ.moveBase = mk(); WZ.moveRest = null; WZ.moveSel = WZ.sel ? WZ.sel.slice() : null; WZ.unterBase = null; aufMitStart(WZ.moveSel);
  if (!WZ.moveSel) { WZ.moveBase.getContext('2d').drawImage(e, 0, 0);
   /* ganzes Teil: Hinterhaare/Unterlage wandern mit (Inaya 01.12.2026, nach dem Übertragen zurechtrücken); Rückgängig nimmt beide Ebenen zurück */
   const V = ST.vor; if (ST.lay !== 'unter' && ST.lay !== 'auf' && V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) { WZ.unterBase = mk(); WZ.unterBase.getContext('2d').drawImage(V.unter, 0, 0);
@@ -700,8 +700,17 @@ function moveStart() {
  for (let i = 0; i < m.length; i++) if (m[i]) b.data[i * 4 + 3] = 0; else a.data[i * 4 + 3] = 0;
  WZ.moveBase.getContext('2d').putImageData(a, 0, 0); WZ.moveRest = mk(); WZ.moveRest.getContext('2d').putImageData(b, 0, 0);
 }
+/* Aufsatz (z. B. Nieten, Färbe-Markierung) wandert mit, wenn das Teil verschoben, vergrößert oder gedreht wird (v1214, Inaya: „dass sich die Auflage mit den Markierungen perfekt mit verschiebt“).
+   Ganzes Teil: der ganze Aufsatz; mit Auswahl nur der Aufsatz an dieser Stelle (Auswahl + 12 px). Rückgängig nimmt Teil, Unterlage und Aufsatz zusammen zurück. */
+function aufMitStart(sel) { WZ.aufP = WZ.aufR = null; const V = ST.vor; if (!V || V.tausch || V.tauschA || ST.lay === 'unter' || ST.lay === 'auf' || !V.auf || typeof cvLeer !== 'function' || cvLeer(V.auf)) return;
+ const mk = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; }; WZ.aufP = mk(); WZ.aufP.getContext('2d').drawImage(V.auf, 0, 0);
+ if (sel) { const r = typeof haarMorph === 'function' ? haarMorph(sel, 12, 'dil') : sel, px = WZ.aufP.getContext('2d'), a = px.getImageData(0, 0, FIG.W, FIG.H), b = new ImageData(new Uint8ClampedArray(a.data), FIG.W, FIG.H);
+  for (let i = 0; i < r.length; i++) if (r[i]) b.data[i * 4 + 3] = 0; else a.data[i * 4 + 3] = 0; px.putImageData(a, 0, 0); WZ.aufR = mk(); WZ.aufR.getContext('2d').putImageData(b, 0, 0); }
+ const t = WZ.undo[WZ.undo.length - 1]; if (t && (t.lay || 'teil') === 'teil') WZ.undo[WZ.undo.length - 1] = {lay: 'zwei', a: t, b: stand('unter'), c: stand('auf')}; }
+function aufMit(M) { if (!WZ.aufP || !ST.vor || !ST.vor.auf) return; const x = ST.vor.auf.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.aufR) x.drawImage(WZ.aufR, 0, 0);
+ x.imageSmoothingQuality = 'high'; x.setTransform(...M); x.drawImage(WZ.aufP, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); }
 function moveD() { return [Math.round(WZ.last[0] - WZ.start[0]), Math.round(WZ.last[1] - WZ.start[1])]; }
-function moveMalen() { const x = ST.vor.ebene.getContext('2d'), [dx, dy] = moveD(); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0); x.drawImage(WZ.moveBase, dx, dy);
+function moveMalen() { const x = ST.vor.ebene.getContext('2d'), [dx, dy] = moveD(); aufMit([1, 0, 0, 1, dx, dy]); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0); x.drawImage(WZ.moveBase, dx, dy);
  if (WZ.unterBase && ST.vor.unter) { const u = ST.vor.unter.getContext('2d'); u.clearRect(0, 0, FIG.W, FIG.H); u.drawImage(WZ.unterBase, dx, dy); } }
 function moveEnde() {
  moveMalen(); const [dx, dy] = moveD(), x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub);
@@ -710,7 +719,7 @@ function moveEnde() {
   if (dx || dy) kiStueck(WZ.moveSel, x2 => x2.translate(dx, dy));   /* das KI-Bild an dieser Stelle wandert mit */
   WZ.sel = selAusBild(x2 => x2.drawImage(WZ.moveBase, dx, dy)); WZ.selV = (WZ.selV || 0) + 1;   /* genau das verschobene Stück, auch der weiche Rand */
  } else if ((dx || dy) && !ST.vor.tausch && !ST.vor.tauschA) { const o = kiOff(); kiOffSetzen([o[0] + dx, o[1] + dy, o[2]]); }
- WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen();
+ WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; WZ.aufP = WZ.aufR = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen();
 }
 /* Größe (Inaya 30.11.2026: „das Objekt, z. B. einen Rock, größer oder kleiner machen“): Werkzeug „Größe“ wählen und im Bild ziehen,
    nach rechts oder oben = größer, nach links oder unten = kleiner (25 % bis 400 %), um die Mitte des Teils. Mit Zauberstab-Auswahl nur die
@@ -720,7 +729,7 @@ function scaleStart(ev) {
  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
  if (x1 < 0) return false; WZ.scC = [(x0 + x1) / 2, (y0 + y1) / 2]; WZ.scBox = [x0, y0, x1, y1]; WZ.sc0 = [ev.clientX, ev.clientY]; WZ.scS = 1; return true;
 }
-function scaleMalen() { const x = ST.vor.ebene.getContext('2d'), s = WZ.scS, [cx, cy] = WZ.scC; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0);
+function scaleMalen() { const x = ST.vor.ebene.getContext('2d'), s = WZ.scS, [cx, cy] = WZ.scC; aufMit([s, 0, 0, s, cx * (1 - s), cy * (1 - s)]); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0);
  x.imageSmoothingQuality = 'high'; x.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); x.drawImage(WZ.moveBase, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
  if (WZ.unterBase && ST.vor.unter) { const u = ST.vor.unter.getContext('2d'); u.setTransform(1, 0, 0, 1, 0, 0); u.clearRect(0, 0, FIG.W, FIG.H); u.imageSmoothingQuality = 'high'; u.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); u.drawImage(WZ.unterBase, 0, 0); u.setTransform(1, 0, 0, 1, 0, 0); } }
 function scaleEnde() {
@@ -730,7 +739,7 @@ function scaleEnde() {
   if (s !== 1) kiStueck(WZ.moveSel, x2 => x2.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)));
   WZ.sel = selAusBild(x2 => { x2.imageSmoothingQuality = 'high'; x2.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); x2.drawImage(WZ.moveBase, 0, 0); }); WZ.selV = (WZ.selV || 0) + 1;
  } else if (s !== 1 && !ST.vor.tausch && !ST.vor.tauschA) { const o = kiOff(); kiOffSetzen([s * o[0] + cx * (1 - s), s * o[1] + cy * (1 - s), s * o[2]]); }
- WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Größe ${Math.round(s * 100)} %`);
+ WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; WZ.aufP = WZ.aufR = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Größe ${Math.round(s * 100)} %`);
 }
 
 /* Lasso, Duplizieren, Spiegeln (Inaya 01.12.2026: „Artikel auswählen, duplizieren und spiegeln, damit ich z. B. nur ein Auge ausschneiden muss
@@ -1115,12 +1124,12 @@ async function objektTipp(p) {
 function drehGriff(b) { const k = viewMatrix().a || 1; return [(b[0] + b[2]) / 2, b[1] - 34 / k]; }
 function drehTreffer(p) { const b = selBox(WZ.sel); if (!b) return false; const k = viewMatrix().a || 1, [hx, hy] = drehGriff(b); return Math.hypot(p[0] - hx, p[1] - hy) < 22 / k; }
 const drehM = (a, cx, cy) => { const c = Math.cos(a), s = Math.sin(a); return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]; };
-function rotMalen() { const x = ST.vor.ebene.getContext('2d'), [cx, cy] = WZ.roC; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0);
+function rotMalen() { const x = ST.vor.ebene.getContext('2d'), [cx, cy] = WZ.roC; aufMit(drehM(WZ.roA, cx, cy)); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0);
  x.imageSmoothingQuality = 'high'; x.setTransform(...drehM(WZ.roA, cx, cy)); x.drawImage(WZ.moveBase, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0); }
 function rotEnde() { rotMalen(); const a = WZ.roA, [cx, cy] = WZ.roC, M = drehM(a, cx, cy);
  if (a) kiStueck(WZ.moveSel, x2 => x2.setTransform(...M));
  WZ.sel = selAusBild(x2 => { x2.imageSmoothingQuality = 'high'; x2.setTransform(...M); x2.drawImage(WZ.moveBase, 0, 0); }); WZ.selV = (WZ.selV || 0) + 1;
- WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Gedreht: ${Math.round(((a * 180 / Math.PI) % 360 + 360) % 360)}°`); }
+ WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; WZ.aufP = WZ.aufR = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Gedreht: ${Math.round(((a * 180 / Math.PI) % 360 + 360) % 360)}°`); }
 function anordnenEcke(p) { const b = selBox(WZ.sel); if (!b) return false; const k = viewMatrix().a || 1, r = 30 / k; return [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < r); }
 /* Rahmen beim Anordnen nur beim Berühren und kurz danach (Inaya 01.12.2026: „nervt, um zu sehen, ob es richtig liegt“); die Auswahl bleibt, ziehen verschiebt weiter */
 const rahmenAn = () => !['anordnen', 'stueck'].includes(WZ.tool) || !!WZ.stroke || Date.now() < (WZ.rahmenBis || 0);
