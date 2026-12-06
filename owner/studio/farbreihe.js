@@ -81,12 +81,12 @@ async function frLos() { const p = ST.cur, V = ST.vor, F = FR; if (!p || !V || !
    await STORE.saveProject(q); ST.projects.push(q); neu.push(q); } catch (e) { toast('Farbe ' + frName(k) + ' hat nicht geklappt: ' + (e.message || e)); } }
  if (!shop) { await saveCur(true); paintPanel(); return toast(`${neu.length} Farben gespeichert, im Ordner unter „${stamm}“.`); }
  /* Shop: das Original (falls nötig erst sichern und veröffentlichen) und alle neuen Farben als eine Familie */
- try { if (!istFrei(p)) { if (ST.vor) { await keepVersion(true); } const v = pubVersion(p); if (v && v.ok !== false) { const {layer, back, thumb} = await pubLayer(p, v);
-    await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: p.paar || null, fam: p.fam || null, cfam: root, cf: p.cf, ...(p.cfn ? {cfn: p.cfn} : {}), t0, preis, thumb}, layer, back);
+ try { if (!istFrei(p)) { if (ST.vor) { await keepVersion(true); } const v = pubVersion(p); if (v && v.ok !== false) { const {layer, back, thumb, ml} = await pubLayer(p, v);
+    await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: p.paar || null, fam: p.fam || null, cfam: root, cf: p.cf, ...(p.cfn ? {cfn: p.cfn} : {}), t0, preis, thumb}, layer, back, ml);
     p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0}; p.status = 'freigegeben'; p.shopTs = Date.now(); meinOrdner(p, true); } else toast(`„${p.name}“ selbst hat Prüffehler und kommt nicht in den Shop, die neuen Farben schon.`); }
   else await STORE.shopMeta(shopId(p), {cfam: root, cf: p.cf, cfn: p.cfn || null});
   await saveCur(true); } catch (e) { toast('Original: ' + (e.message || e)); }
  let ok = 0; for (const q of neu) { try { const v = q.versions[0], {layer, back, thumb} = await pubLayer(q, v);
-   await STORE.publish({id: q.id, name: q.name, k: q.k, sub: q.sub || null, g: q.g, paar: null, fam: q.fam || null, cfam: root, cf: q.cf, ...(q.cfn ? {cfn: q.cfn} : {}), t0: t0 + 1 + ok, preis, thumb}, layer, back);
+   await STORE.publish({id: q.id, name: q.name, k: q.k, sub: q.sub || null, g: q.g, paar: null, fam: q.fam || null, cfam: root, cf: q.cf, ...(q.cfn ? {cfn: q.cfn} : {}), t0: t0 + 1 + ok, preis, thumb}, layer, back, ml);
    q.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0}; q.status = 'freigegeben'; q.shopTs = Date.now(); meinOrdner(q, true); await STORE.saveProject(q); ok++; } catch (e) { toast('Veröffentlichen „' + q.name + '“: ' + (e.message || e)); } }
  paintPanel(); toast(`${ok} Farben im Shop, zusammen mit „${p.name}“ eine Farbfamilie. Alles liegt im Ordner „Veröffentlichen“ unter „${stamm}“.`); }

@@ -6,8 +6,8 @@
    können muss: was unter dem Avatar liegt, zählt nur dort, wo der Avatar durchsichtig ist (genau das, was man im Studio sieht).
    Teil und Unterlage werden zusätzlich getrennt in der Version gemerkt (v.teil, v.unter), damit „Diese Version bearbeiten“ wieder Ebenen hat. */
 const STIFT = {farbe: (() => { try { return localStorage.getItem('nf-studio-stift') || '#4a2c17'; } catch (e) { return '#4a2c17'; } })()};
-const LAYV = {teil: true, unter: true, ki: (() => { try { return localStorage.getItem('nf-studio-kiv') !== '0'; } catch (e) { return true; } })()};   /* sichtbar; ki = KI-Bild als unterste Ebene (Inaya 01.12.2026), gemerkt in localStorage */
-const LAYO = {teil: 100, fig: 100, unter: 100, ki: 100};   /* Deckkraft je Ebene, nur zum Ansehen beim Arbeiten (Inaya 01.12.2026: Teil runterstellen, um die Linien des Körpers zu sehen); gespeichert wird immer voll */
+const LAYV = {teil: true, unter: true, auf: true, ki: (() => { try { return localStorage.getItem('nf-studio-kiv') !== '0'; } catch (e) { return true; } })()};   /* sichtbar; ki = KI-Bild als unterste Ebene (Inaya 01.12.2026), gemerkt in localStorage */
+const LAYO = {teil: 100, fig: 100, unter: 100, auf: 100, ki: 100};   /* Deckkraft je Ebene, nur zum Ansehen beim Arbeiten (Inaya 01.12.2026: Teil runterstellen, um die Linien des Körpers zu sehen); gespeichert wird immer voll */
 ST.lay = 'teil';
 Object.assign(ICO, {
  schnitt: '<circle cx="9" cy="5.5" r="2.5"/><path d="M5.5 21v-8.5a3.5 3.5 0 0 1 7 0V21" stroke-dasharray="2.2 1.8"/><circle cx="17" cy="17" r="2"/><circle cx="17" cy="10" r="2"/><path d="M18.6 15.8L22 9M18.6 11.2L22 18"/>',
@@ -32,20 +32,26 @@ const layOk = () => !!(ST.vor && !ST.vor.raum && !freiOf(ST.k) && !ST.figEdit);
    also immer mit der echten Reihenfolge. Vor Speichern, Übertragen, Varianten geht es zurück auf das Teil (layNormal). */
 function ebTausch() { const V = ST.vor; if (!V || V.raum) return; unterCv(); const e = V.ebene; V.ebene = V.unter; V.unter = e; const hb = V.haarBasis || null; V.haarBasis = V.unterBasis || null; V.unterBasis = hb; V.farbReg = null;
  V.tausch = !V.tausch; if (ST.show === V.unter) ST.show = V.ebene; if (typeof WZ !== 'undefined') { WZ.sel = null; WZ.selMode = null; WZ.pts = null; } }
-function laySync() { const V = ST.vor; if (!V || V.raum) return; const soll = ST.lay === 'unter' && layOk(); if (!!V.tausch !== soll) ebTausch(); if (!soll && ST.lay === 'unter') ST.lay = 'teil'; }
-function layNormal() { const V = ST.vor; if (V && V.tausch) ebTausch(); if (ST.lay === 'unter') { ST.lay = 'teil'; if (typeof paintLay === 'function') paintLay(); } }
-const teilEb = V => V.tausch && V.unter ? V.unter : V.ebene, unterEb = V => V.tausch ? V.ebene : V.unter;
+/* Aufsatz (06.12.2026, Inaya: „Nieten und Oberteil auf demselben Design-Objekt, nur verschiedene Ebenen“): Ebene über dem Teil (V.auf), z. B. Nieten, Ketten, Ringe.
+   Wird beim Einfärben nicht mitgefärbt, im Shop als eigene Ebene über das (gefärbte) Teil gelegt. Bearbeiten wie bei der Unterlage über Canvas-Tausch (V.tauschA). */
+function aufCv() { const V = ST.vor; if (!V.auf) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; V.auf = c; } return V.auf; }
+function ebTauschA() { const V = ST.vor; if (!V || V.raum) return; aufCv(); const e = V.ebene; V.ebene = V.auf; V.auf = e; V.haarBasis = null; V.farbReg = null;
+ V.tauschA = !V.tauschA; if (ST.show === V.auf) ST.show = V.ebene; if (typeof WZ !== 'undefined') { WZ.sel = null; WZ.selMode = null; WZ.pts = null; } }
+function laySync() { const V = ST.vor; if (!V || V.raum) return; const ok = layOk(), su = ST.lay === 'unter' && ok, sa = ST.lay === 'auf' && ok;
+ if (V.tausch && !su) ebTausch(); if (V.tauschA && !sa) ebTauschA(); if (su && !V.tausch) ebTausch(); if (sa && !V.tauschA) ebTauschA(); if (!ok && (ST.lay === 'unter' || ST.lay === 'auf')) ST.lay = 'teil'; }
+function layNormal() { const V = ST.vor; if (V && V.tausch) ebTausch(); if (V && V.tauschA) ebTauschA(); if (ST.lay === 'unter' || ST.lay === 'auf') { ST.lay = 'teil'; if (typeof paintLay === 'function') paintLay(); } }
+const teilEb = V => V.tausch && V.unter ? V.unter : V.tauschA && V.auf ? V.auf : V.ebene, unterEb = V => V.tausch ? V.ebene : V.unter, aufEb = V => V.tauschA ? V.ebene : V.auf;
 function unterCv() { const V = ST.vor; if (!V.unter) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; V.unter = c; } return V.unter; }
 function cvLeer(c) { if (!c) return true; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i]) return false; return true; }
 /* Alles, was unter dem Avatar liegt, nur dort, wo der Avatar durchsichtig ist (so sieht man es auch im Studio) */
 function unterMaskiert(src, g) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'destination-out'; x.drawImage(ST.fig[g], 0, 0); return c; }
 /* Eine Ebene für Noctibat: Unterlage + (Teil oben oder unten) */
-function ebenenBild(V, g) {
- if (V.tausch) V = {...V, ebene: teilEb(V), unter: unterEb(V), tausch: false};
- const u = V.unter && !cvLeer(V.unter); if (!u && !V.teilUnten) return V.ebene;
+function ebenenBild(V, g, ohneAuf) {
+ if (V.tausch || V.tauschA) V = {...V, ebene: teilEb(V), unter: unterEb(V), auf: aufEb(V), tausch: false, tauschA: false};
+ const u = V.unter && !cvLeer(V.unter), a = !ohneAuf && V.auf && !cvLeer(V.auf); if (!u && !V.teilUnten && !a) return V.ebene;
  const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d');
  if (u) x.drawImage(unterMaskiert(V.unter, g), 0, 0);
- x.drawImage(V.teilUnten ? unterMaskiert(V.ebene, g) : V.ebene, 0, 0); return c;
+ x.drawImage(V.teilUnten ? unterMaskiert(V.ebene, g) : V.ebene, 0, 0); if (a) x.drawImage(V.auf, 0, 0); return c;
 }
 function stiftFarbeHTML() { return `<label class="pill ico farbe" title="Farbe des Stifts (antippen = jede Farbe)" aria-label="Farbe des Stifts"><span class="fdot" style="background:${STIFT.farbe}"></span><input type="color" data-stiftfarbe="1" value="${STIFT.farbe}"></label>`; }
 function stiftSetzen(c, still) { STIFT.farbe = c; try { localStorage.setItem('nf-studio-stift', c); } catch (e) {} document.querySelectorAll('.fdot').forEach(d => d.style.background = c); document.querySelectorAll('[data-stiftfarbe]').forEach(i => { if (i.value !== c) i.value = c; });
@@ -58,7 +64,8 @@ function pipette(x, y) {
  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= FIG.W || y >= FIG.H) return; const V = ST.vor, hex = d => '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
  const px = c => c ? c.getContext('2d').getImageData(x, y, 1, 1).data : null, F = ST.figData[ST.g] ? ST.figData[ST.g].data : null, fi = (y * FIG.W + x) * 4;
  const reihe = [];
- const TE = V ? teilEb(V) : null, UN = V ? unterEb(V) : null;
+ const TE = V ? teilEb(V) : null, UN = V ? unterEb(V) : null, AU = V ? aufEb(V) : null;
+ if (V && AU && LAYV.auf) reihe.push(px(AU));
  if (V && LAYV.teil && !V.teilUnten) reihe.push(px(TE));
  if (F && !ST.figAus && !freiOf(ST.k)) reihe.push([F[fi], F[fi + 1], F[fi + 2], F[fi + 3]]);
  if (V && LAYV.teil && V.teilUnten) reihe.push(px(TE));
@@ -121,9 +128,10 @@ function paintLay() {
  const teilRow = row('teil', esc(kat.n || 'Teil'), V && V.teilUnten ? 'liegt unter dem Avatar' : 'liegt über dem Avatar', ST.lay === 'teil', eyeBtn('teil', LAYV.teil), ok ? `<button class="pill ico lk" data-lmove="1" title="${V.teilUnten ? 'Über den Avatar legen' : 'Aufteilen: was neben dem Avatar liegt, nach hinten; was über dem Avatar liegt, bleibt vorn'}" aria-label="Reihenfolge">${svgI(V.teilUnten ? 'hoch' : 'runter')}</button>` : '', 'teil');
  const figRow = row('', 'Avatar', 'Grundfigur, bleibt unverändert', false, eyeBtn('fig', !ST.figAus), `<span class="lk lock">${svgI('schloss')}</span>`, 'fig');
  const unterRow = ST.k === 'haare' ? row('unter', 'Hinterhaare', 'hinter dem Körper, in Noctibat liegt Kleidung davor', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter') : row('unter', 'Unterlage', 'hinter dem Avatar, in Noctibat liegt Kleidung davor', ST.lay === 'unter', eyeBtn('unter', LAYV.unter), '', 'unter');
+ const aufRow = row('auf', 'Aufsatz', 'über dem Teil, z. B. Nieten; wird nicht eingefärbt', ST.lay === 'auf', eyeBtn('auf', LAYV.auf), '', 'auf');
  const kiRow = V && V.genImg && !V.raum ? row('', 'KI-Bild', 'so hat die KI es gemalt, nur zum Ansehen', false, eyeBtn('ki', LAYV.ki), `<span class="lk lock">${svgI('schloss')}</span>`, 'ki') : '';
  const H = `<div class="lbar"><span class="lhd">Ebenen</span>${document.body.classList.contains('vollbild') ? `<button class="pill ico" data-voll="0" title="Arbeitsbereich verkleinern" aria-label="Verkleinern">${svgI('klein')}</button>` : `<button class="pill ico" data-voll="1" title="Arbeitsbereich groß: ganzer Bildschirm" aria-label="Arbeitsbereich groß">${svgI('voll')}</button>`}</div>
-  ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) + kiRow : teilRow + kiRow}
+  ${!V ? '<p class="lnote">Erst einen Entwurf mit Teil öffnen, dann gibt es hier Ebenen.</p>' : ok ? aufRow + (V.teilUnten ? figRow + teilRow + unterRow : teilRow + figRow + unterRow) + kiRow : teilRow + kiRow}
   ${V ? `<div class="lhd">Stift</div><div class="lfarbe">${stiftFarbeHTML()}<button class="pill ico${WZ.tool === 'stift' ? ' on' : ''}" data-tool="stift" title="Stift" aria-label="Stift">${svgI('stift')}</button><button class="pill ico${WZ.tool === 'pipette' ? ' on' : ''}" data-tool="pipette" title="Pipette: Farbe im Bild antippen" aria-label="Pipette">${svgI('pipette')}</button>${typeof farbPinselHTML === 'function' ? farbPinselHTML() : ''}</div><div class="lpr">${pinselRegler()}</div>` : ''}
   ${V && typeof HAARFARBEN !== 'undefined' ? hfHTML() + `<p class="lnote">${WZ.sel ? 'Nur die Auswahl wird umgefärbt (z. B. nur das Grüne oder nur der Aufdruck).' : 'Nur einen Teil umfärben: erst mit „Farbbereich“, Zauberstab oder Lasso auswählen.'}</p>` : ''}
   ${V && !V.raum ? farbAnpHTML() : ''}`;
@@ -149,7 +157,7 @@ document.addEventListener('click', e => {
  if (t.dataset.lv) { e.stopPropagation(); const k = t.dataset.lv; if (k === 'fig') ST.figAus = !ST.figAus; else LAYV[k] = !LAYV[k]; if (k === 'ki') try { localStorage.setItem('nf-studio-kiv', LAYV.ki ? '1' : '0'); } catch (e) {} draw(); paintLay(); if (typeof paintKats === 'function') paintKats(); return; }
  if (t.dataset.lmove && !ST.vor.teilUnten && layOk()) { e.stopPropagation(); return teilAufteilen(); }   /* v02.12.2026: am Umriss des Avatars aufteilen */
  if (t.dataset.lmove) { e.stopPropagation(); ST.vor.teilUnten = !ST.vor.teilUnten; toast(ST.vor.teilUnten ? 'Teil liegt jetzt unter dem Avatar' : 'Teil liegt wieder über dem Avatar'); draw(); paintLay(); sicherungBald(); return; }
- if (t.dataset.lsel) { if (!layOk() && t.dataset.lsel === 'unter') return; if (typeof adjFest === 'function') adjFest(); ST.lay = t.dataset.lsel; laySync(); if (ST.lay === 'unter') { LAYV.unter = true; toast((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' gewählt: alle Werkzeuge wirken jetzt auf diese Ebene'); } paintTools(); paintLay(); draw(); }
+ if (t.dataset.lsel) { if (!layOk() && (t.dataset.lsel === 'unter' || t.dataset.lsel === 'auf')) return; if (typeof adjFest === 'function') adjFest(); ST.lay = t.dataset.lsel; laySync(); if (ST.lay === 'unter') { LAYV.unter = true; toast((ST.k === 'haare' ? 'Hinterhaare' : 'Unterlage') + ' gewählt: alle Werkzeuge wirken jetzt auf diese Ebene'); } if (ST.lay === 'auf') { LAYV.auf = true; toast('Aufsatz gewählt: alle Werkzeuge wirken jetzt auf diese Ebene'); } paintTools(); paintLay(); draw(); }
 });
 /* Vollbild: nur Arbeitsbereich, Werkzeuge links, Ebenen rechts */
 function vbSetzen(on) {

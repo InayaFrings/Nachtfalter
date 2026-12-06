@@ -13,17 +13,18 @@ const vlCv = () => { const c = document.createElement('canvas'); c.width = FIG.W
 const vlPid = () => (ST.cur && !ST.figEdit) ? ST.cur.id : null;
 function vlE(lay) { const V = ST.vor, c = layCv(lay); return {lay, img: c.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null, off: kiOff().slice(), gi: lay === 'teil' ? V.genImg : undefined, gid: null}; }
 stand = function (lay = 'teil') { if (lay === 'zwei') return {lay, a: vlE('teil'), b: vlE('unter')}; if (lay === 'voll') return vollStand(ST.vor); return vlE(lay); };
-function vollStand(V) { if (!V || !V.ebene || V.raum) return null; if (V.tausch) V = {...V, ebene: V.unter || V.ebene, unter: V.unter ? V.ebene : null, tausch: false};   /* echte Reihenfolge */
+function vollStand(V) { if (!V || !V.ebene || V.raum) return null; if (V.tausch) V = {...V, ebene: V.unter || V.ebene, unter: V.unter ? V.ebene : null, tausch: false}; if (V.tauschA) V = {...V, ebene: V.auf || V.ebene, auf: V.auf ? V.ebene : null, tauschA: false};   /* echte Reihenfolge */
  const t = {lay: 'teil', img: V.ebene.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null, off: (V.off ? [V.off[0] || 0, V.off[1] || 0, V.off[2] || 1] : [0, 0, 1]), gi: V.genImg, gid: null};
  const u = V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter) ? {lay: 'unter', img: V.unter.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null} : null;
- return {lay: 'voll', t, u, tu: V.teilUnten ? 1 : 0, kiId: V.kiId || null}; }
+ const au = V.auf && typeof cvLeer === 'function' && !cvLeer(V.auf) ? {lay: 'auf', img: V.auf.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), k: null} : null;   /* Aufsatz */
+ return {lay: 'voll', t, u, au, tu: V.teilUnten ? 1 : 0, kiId: V.kiId || null}; }
 snapshot = function () { if (!ST.vor) return; const lay = ST.figEdit ? 'teil' : (ST.lay || 'teil'); vlPush(stand(lay)); };
 /* Ganzen Stand merken, bevor er ersetzt wird (neuer KI-Entwurf, KI-Bild laden, Version bearbeiten, Hochladen, Verwerfen, Speichern) */
 function verlaufWechsel(alt, sv) { if (ST.figEdit) return; vlCheck(); const s = vollStand(alt); if (s && vlPid()) { if (sv) s.sv = 1; vlPush(s); } }
 function vlPush(e) { if (!e) return; vlCheck(); WZ.undo.push(e); vlRedoWeg(); vlKappen(); vlSichern(); }
 function vlKappen() { while (WZ.undo.length > VL_MAX) vlWeg(WZ.undo.shift()); }
 function vlRedoWeg() { for (const e of WZ.redo) vlWeg(e); WZ.redo = []; }
-function vlTeile(e) { return e.lay === 'zwei' ? [e.a, e.b] : e.lay === 'voll' ? [e.t, e.u].filter(Boolean) : [e]; }
+function vlTeile(e) { return e.lay === 'zwei' ? [e.a, e.b] : e.lay === 'voll' ? [e.t, e.u, e.au].filter(Boolean) : [e]; }
 function vlWeg(e) { if (!e || ST.figEdit) return; for (const x of vlTeile(e)) if (x.k) kvPut(x.k, undefined).catch(() => {}); }
 /* Entwurf gewechselt (öffnen, neu, schließen, übertragen): alten Verlauf speichern, neuen laden. Nicht beim Bearbeiten der Grundfigur. */
 function vlCheck() {
@@ -46,13 +47,13 @@ async function vlSchreiben1(pid, U, R, weg) {
   for (const x of vlTeile(e)) if (!x.k && x.img) { const k = 'vb:' + pid + ':' + (++VLV.seq) + Date.now().toString(36); await kvPut(k, await vlBlob(x.img)); x.k = k; } }
  /* nur die letzten VL_MEM Schritte (und Wiederholen) behalten ihre Bilder im Arbeitsspeicher; beim Wechsel des Entwurfs gar keine */
  U.forEach((e, i) => { if (weg || i < U.length - VL_MEM) for (const x of vlTeile(e)) if (x.k) { x.img = null; if (x.gid) x.gi = undefined; } });
- const m = e => e.lay === 'zwei' ? {lay: 'zwei', a: m(e.a), b: m(e.b)} : e.lay === 'voll' ? {lay: 'voll', t: m(e.t), u: e.u ? m(e.u) : null, tu: e.tu, kiId: e.kiId, sv: e.sv || 0} : {lay: e.lay, k: e.k, off: e.off, gid: e.gid || null};
+ const m = e => e.lay === 'zwei' ? {lay: 'zwei', a: m(e.a), b: m(e.b)} : e.lay === 'voll' ? {lay: 'voll', t: m(e.t), u: e.u ? m(e.u) : null, au: e.au ? m(e.au) : null, tu: e.tu, kiId: e.kiId, sv: e.sv || 0} : {lay: e.lay, k: e.k, off: e.off, gid: e.gid || null};
  await kvPut('verlauf:' + pid, {u: U.map(m), r: R.map(m), ts: Date.now()});
 }
 /* Verlauf eines Entwurfs aus dem Gerätespeicher holen (was inzwischen schon dazukam, bleibt oben drauf) */
 async function vlLaden(pid) {
  await VLV.q; const d = await kvGet('verlauf:' + pid).catch(() => null); if (VLV.pid !== pid) return; if (!d) return paintTools();
- const z = m => m.lay === 'zwei' ? {lay: 'zwei', a: z(m.a), b: z(m.b)} : m.lay === 'voll' ? {lay: 'voll', t: z(m.t), u: m.u ? z(m.u) : null, tu: m.tu, kiId: m.kiId, sv: m.sv || 0} : {lay: m.lay, k: m.k, img: null, off: m.off, gid: m.gid, gi: undefined};
+ const z = m => m.lay === 'zwei' ? {lay: 'zwei', a: z(m.a), b: z(m.b)} : m.lay === 'voll' ? {lay: 'voll', t: z(m.t), u: m.u ? z(m.u) : null, au: m.au ? z(m.au) : null, tu: m.tu, kiId: m.kiId, sv: m.sv || 0} : {lay: m.lay, k: m.k, img: null, off: m.off, gid: m.gid, gi: undefined};
  const neu = WZ.undo.length; WZ.undo = (d.u || []).map(z).concat(WZ.undo); if (!neu && !WZ.redo.length) WZ.redo = (d.r || []).map(z); vlKappen(); paintTools();
 }
 /* Bilder eines Schritts bei Bedarf aus dem Gerätespeicher holen */
@@ -64,9 +65,9 @@ standSetzen = function (s) {
  if (s.lay === 'zwei') { standSetzen(s.a); standSetzen(s.b); return; }
  if (s.lay === 'voll') { const c = vlCv(); c.getContext('2d').putImageData(s.t.img, 0, 0); const alt = ST.vor || {}, o = s.t.off;
   let checks = alt.checks; if (!checks) try { checks = pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k); } catch (e) { checks = []; }
-  ST.vor = {seed: 0, prompt: '', ...alt, ebene: c, genImg: s.t.gi !== undefined ? s.t.gi : alt.genImg || null, off: o && (o[0] || o[1] || o[2] !== 1) ? o.slice() : null, teilUnten: !!s.tu, unter: null,
+  ST.vor = {seed: 0, prompt: '', ...alt, ebene: c, genImg: s.t.gi !== undefined ? s.t.gi : alt.genImg || null, off: o && (o[0] || o[1] || o[2] !== 1) ? o.slice() : null, teilUnten: !!s.tu, unter: null, auf: null, tauschA: false,
    kiCv: null, geist: null, quelle: null, hgM: null, haarBasis: null, unterBasis: null, farbReg: null, kiAdj: null, kiId: s.kiId || null, checks, tausch: false};
-  if (s.u) unterCv().getContext('2d').putImageData(s.u.img, 0, 0); ST.show = c; ST.showV = null; ST.roh = null; if (ST.lay === 'unter' && typeof ebTausch === 'function' && typeof layOk === 'function' && layOk()) ebTausch(); return; }
+  if (s.u) unterCv().getContext('2d').putImageData(s.u.img, 0, 0); if (s.au && typeof aufCv === 'function') aufCv().getContext('2d').putImageData(s.au.img, 0, 0); ST.show = c; ST.showV = null; ST.roh = null; if (ST.lay === 'unter' && typeof ebTausch === 'function' && typeof layOk === 'function' && layOk()) ebTausch(); if (ST.lay === 'auf' && typeof ebTauschA === 'function' && typeof layOk === 'function' && layOk()) ebTauschA(); return; }
  const V = ST.vor; layCv(s.lay || 'teil').getContext('2d').putImageData(s.img, 0, 0);
  if ((s.lay || 'teil') === 'teil') { if (s.gi !== undefined && s.gi !== V.genImg) { V.genImg = s.gi; V.kiCv = V.geist = V.quelle = null; } kiOffSetzen(s.off); }
 };
@@ -93,7 +94,7 @@ wzRedo = async function () {
  if (u.lay === 'voll') paintPanel(); paintTools(); if (typeof sicherungBald === 'function') sicherungBald();
 };
 /* Entwurf gelöscht: Verlauf mit löschen */
-async function verlaufLoeschen(pid) { const d = await kvGet('verlauf:' + pid).catch(() => null); if (d) for (const m of [...(d.u || []), ...(d.r || [])]) for (const x of (m.lay === 'zwei' ? [m.a, m.b] : m.lay === 'voll' ? [m.t, m.u] : [m])) if (x && x.k) kvPut(x.k, undefined).catch(() => {}); kvPut('verlauf:' + pid, undefined).catch(() => {}); }
+async function verlaufLoeschen(pid) { const d = await kvGet('verlauf:' + pid).catch(() => null); if (d) for (const m of [...(d.u || []), ...(d.r || [])]) for (const x of (m.lay === 'zwei' ? [m.a, m.b] : m.lay === 'voll' ? [m.t, m.u, m.au] : [m])) if (x && x.k) kvPut(x.k, undefined).catch(() => {}); kvPut('verlauf:' + pid, undefined).catch(() => {}); }
 /* Wechsel des Entwurfs erkennen (nach jedem Zeichnen der Spalte); ohne offenes Teil (nach dem Speichern) Zurück trotzdem oben links zeigen */
 { const pp = paintPanel; paintPanel = async function () { const r = await pp.apply(this, arguments); vlCheck(); return r; }; }
 { const pt = paintTools; paintTools = function () { pt.apply(this, arguments); const L = $('stageL'); if (!L || ST.figEdit || ST.zone || !ST.cur || ST.vor || !WZ.undo.length || !$('tools').hidden) return;

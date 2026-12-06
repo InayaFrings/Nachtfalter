@@ -38,7 +38,7 @@ const gtEnde = ev => {
  const i = GT.drag;
  if (!GT.moved) { GT.pins.splice(i, 1); WZ.undo.pop(); GT.drag = -1; GT.base = null; draw(); paintTools(); return; }   /* nur angetippt: Pin weg */
  const P = GT.p0, Q = gtQ(); gtPut(teilEb(ST.vor), autoMlsWarp(GT.base, P, Q, 6));
- if (ST.vor.genImg && !ST.vor.tausch) kiNeu(K => { const kx = K.getContext('2d'), im = kx.getImageData(0, 0, FIG.W, FIG.H), F = gtFloat(im); for (let j = 3; j < F.length; j += 4) F[j] = 255;
+ if (ST.vor.genImg && !ST.vor.tausch && !ST.vor.tauschA) kiNeu(K => { const kx = K.getContext('2d'), im = kx.getImageData(0, 0, FIG.W, FIG.H), F = gtFloat(im); for (let j = 3; j < F.length; j += 4) F[j] = 255;
   const o = autoMlsWarp(F, P, Q, 6); for (let j = 0; j < o.length; j += 4) if (!o[j + 3]) { o[j] = im.data[j]; o[j + 1] = im.data[j + 1]; o[j + 2] = im.data[j + 2]; o[j + 3] = 255; } gtPut(K, o); });
  GT.pins = Q.map(q => q.slice()); GT.drag = -1; GT.base = null; zoneMitwachsen(); nachBearbeiten(); draw();
 };

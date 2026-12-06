@@ -109,15 +109,20 @@ const STORE = {
   return fbDb.doc('studio/data/pf/' + f.id).delete();
  },
  /* Shop: freigegebene Teile liegen öffentlich lesbar in shopv2/<id> (Ebene in Stücken c/<i>); nur die Owner darf schreiben */
- async publish(item, layerDataUrl, backDataUrl) {
+ async publish(item, layerDataUrl, backDataUrl, mlDataUrl) {
   STORE._sid = null;
   /* Hinterteil (z. B. Hinterhaare, liegt in Noctibat hinter der Figur) als eigenes Dokument shopv2/_hb_<id>, im Artikel als hb */
   if (istHelfer()) throw new Error('Veröffentlichen kann nur die Owner.');
-  if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl, back: backDataUrl || null}); return; }
+  if (LOCAL) { await kvPut('shop:' + item.id, {item, layer: layerDataUrl, back: backDataUrl || null, ml: mlDataUrl || null}); return; }
   { const hid = '_hb_' + item.id, href = fbDb.doc('shopv2/' + hid), old = await href.collection('c').get(), b2 = fbDb.batch(); old.docs.forEach(d => b2.delete(d.ref));
    if (backDataUrl) { const bp = []; for (let i = 0; i < backDataUrl.length; i += CHUNK) bp.push(backDataUrl.slice(i, i + CHUNK)); bp.forEach((d, i) => b2.set(href.collection('c').doc(String(i)), {d})); b2.set(href, {k: '_hb', n: bp.length, ts: Date.now()}); item = {...item, hb: hid}; }
    else b2.delete(href);
    await b2.commit(); }
+  /* Aufsatz (z. B. Nieten auf Leder) als eigenes Dokument shopv2/_ml_<id>, im Artikel als ml: Noctibat legt ihn ungefärbt über das eingefärbte Teil */
+  { const mid = '_ml_' + item.id, mref = fbDb.doc('shopv2/' + mid), old = await mref.collection('c').get(), b3 = fbDb.batch(); old.docs.forEach(d => b3.delete(d.ref));
+   if (mlDataUrl) { const mp = []; for (let i = 0; i < mlDataUrl.length; i += CHUNK) mp.push(mlDataUrl.slice(i, i + CHUNK)); mp.forEach((d, i) => b3.set(mref.collection('c').doc(String(i)), {d})); b3.set(mref, {k: '_ml', n: mp.length, ts: Date.now()}); item = {...item, ml: mid}; }
+   else b3.delete(mref);
+   await b3.commit(); }
   const ref = fbDb.doc('shopv2/' + item.id), parts = []; for (let i = 0; i < layerDataUrl.length; i += CHUNK) parts.push(layerDataUrl.slice(i, i + CHUNK));
   const old = await ref.collection('c').get(), b = fbDb.batch(); old.docs.forEach(d => b.delete(d.ref));
   parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {...item, n: parts.length, ts: Date.now()});
@@ -144,6 +149,7 @@ const STORE = {
   if (istHelfer()) throw new Error('Aus dem Shop nehmen kann nur die Owner.');
   if (LOCAL) return kvPut('shop:' + id, undefined);
   const ref = fbDb.doc('shopv2/' + id), c = await ref.collection('c').get(), b = fbDb.batch(); c.docs.forEach(d => b.delete(d.ref)); b.delete(ref);
-  const href = fbDb.doc('shopv2/_hb_' + id), hc = await href.collection('c').get(); hc.docs.forEach(d => b.delete(d.ref)); b.delete(href); return b.commit();
+  const href = fbDb.doc('shopv2/_hb_' + id), hc = await href.collection('c').get(); hc.docs.forEach(d => b.delete(d.ref)); b.delete(href);
+  const mref = fbDb.doc('shopv2/_ml_' + id), mc = await mref.collection('c').get(); mc.docs.forEach(d => b.delete(d.ref)); b.delete(mref); return b.commit();
  },
 };

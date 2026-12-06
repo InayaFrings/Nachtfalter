@@ -89,7 +89,7 @@ function zoneMitwachsen() {
 /* Ebenen (seit 01.12.2026, ebenen.js): Pinsel arbeiten auf der gewählten Ebene (Teil oder Unterlage unter dem Avatar); Rückgängig merkt, welche */
 /* Hinterhaare/Unterlage mit allen Werkzeugen (Inaya 01.12.2026): Ist die Ebene „Unterlage“ gewählt, sind die beiden Canvas getauscht (V.tausch,
    ebTausch in ebenen.js): V.ebene ist dann die Unterlage, V.unter das Teil. Alle Werkzeuge arbeiten auf V.ebene; layCv liefert immer die echte Ebene. */
-const layCv = lay => { const V = ST.vor; if (lay === 'unter' && typeof layOk === 'function' && layOk()) return V.tausch ? V.ebene : unterCv(); return V.tausch && V.unter ? V.unter : V.ebene; };
+const layCv = lay => { const V = ST.vor; if (lay === 'unter' && typeof layOk === 'function' && layOk()) return V.tausch ? V.ebene : unterCv(); if (lay === 'auf' && typeof layOk === 'function' && layOk()) return V.tauschA ? V.ebene : aufCv(); return V.tausch && V.unter ? V.unter : V.tauschA && V.auf ? V.auf : V.ebene; };
 const aktivCv = () => ST.vor.ebene;
 function snapshot() { const lay = ST.figEdit ? 'teil' : (ST.lay || 'teil'), s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; s.gi = ST.vor.genImg; WZ.undo.push(s); if (WZ.undo.length > 20) WZ.undo.shift(); WZ.redo = []; }
 function stand(lay = 'teil') { if (lay === 'zwei') return {lay, a: stand('teil'), b: stand('unter')}; const s = layCv(lay).getContext('2d').getImageData(0, 0, FIG.W, FIG.H); s.off = kiOff().slice(); s.lay = lay; if (lay === 'teil') s.gi = ST.vor.genImg; return s; }
@@ -531,7 +531,7 @@ async function objektAusschneiden() {
     Gesicht, Haut, die eigene Hose und der Hintergrund die Punkte „gehört nicht dazu“. Klappt das nicht, bleibt die grobe Erkennung. */
  try { if (window.SAM) { toast('KI schneidet das Objekt aus … (beim ersten Mal lädt das Modell, etwas Geduld)'); const sm = await samSchnitt(V, x, H.bg); if (sm) { x.clearRect(0, 0, FIG.W, FIG.H); x.drawImage(sm, 0, 0); } } }
  catch (err) { console.warn('SAM', err); toast('Feinschnitt nicht möglich, grob ausgeschnitten.'); }
- const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); saumCanvas(V.ebene); V.quelle = null; if (!V.tausch) kiOffSetzen([0, 0]);   /* frisch ausgeschnitten = wieder an der Stelle des KI-Bilds */
+ const ex = V.ebene.getContext('2d'); ex.clearRect(0, 0, FIG.W, FIG.H); ex.drawImage(H.ebene, 0, 0); saumCanvas(V.ebene); V.quelle = null; if (!V.tausch && !V.tauschA) kiOffSetzen([0, 0]);   /* frisch ausgeschnitten = wieder an der Stelle des KI-Bilds */
  zoneMitwachsen(); nachBearbeiten(); toast('Objekt aus dem KI-Bild ausgeschnitten. Jetzt verschieben, formen oder „An den Körper“.');
 }
 /* Punkte für Segment Anything aus der groben Erkennung bestimmen und das Objekt fein ausschneiden. Gibt ein Canvas mit dem Objekt zurück. */
@@ -650,7 +650,7 @@ function adjPx(r0, g0, b0, A, th) { let [h, s2, l] = rgb2hsl(r0, g0, b0);
 function adjAktiv(a) { return a && Object.keys(ADJ0).some(k => a[k] !== ADJ0[k]); }
 function adjAnwenden() {
  const V = ST.vor; if (!V) return; const A = V.adj = {...ADJ0, ...(V.adj || {})}, x = V.ebene.getContext('2d');
- if (!V.basis) { snapshot(); V.basis = x.getImageData(0, 0, FIG.W, FIG.H); V.adjSel = WZ.sel ? WZ.sel.slice() : null; V.adjSig = adjSig(); V.kiAdj = V.genImg && !ST.figEdit && !V.tausch ? (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(kiBild(), 0, 0); return c; })() : null; }
+ if (!V.basis) { snapshot(); V.basis = x.getImageData(0, 0, FIG.W, FIG.H); V.adjSel = WZ.sel ? WZ.sel.slice() : null; V.adjSig = adjSig(); V.kiAdj = V.genImg && !ST.figEdit && !V.tausch && !V.tauschA ? (() => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(kiBild(), 0, 0); return c; })() : null; }
  const z = zoneFor(ST.g, ST.k, ST.sub), N = FIG.W * FIG.H;
  /* Lage: Basis verschoben und skaliert um die Mitte des Bereichs */
  /* Farbe (seit 02.12.2026 vor der Lage, auf dem Stand vor dem Anpassen: so passt die Auswahl genau; mit Auswahl nur dort, Inaya: „nur bestimmte Stellen einfärben“) */
@@ -693,7 +693,7 @@ function moveStart() {
  WZ.moveBase = mk(); WZ.moveRest = null; WZ.moveSel = WZ.sel ? WZ.sel.slice() : null; WZ.unterBase = null;
  if (!WZ.moveSel) { WZ.moveBase.getContext('2d').drawImage(e, 0, 0);
   /* ganzes Teil: Hinterhaare/Unterlage wandern mit (Inaya 01.12.2026, nach dem Übertragen zurechtrücken); Rückgängig nimmt beide Ebenen zurück */
-  const V = ST.vor; if (ST.lay !== 'unter' && V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) { WZ.unterBase = mk(); WZ.unterBase.getContext('2d').drawImage(V.unter, 0, 0);
+  const V = ST.vor; if (ST.lay !== 'unter' && ST.lay !== 'auf' && V.unter && typeof cvLeer === 'function' && !cvLeer(V.unter)) { WZ.unterBase = mk(); WZ.unterBase.getContext('2d').drawImage(V.unter, 0, 0);
    const t = WZ.undo[WZ.undo.length - 1]; if (t && (t.lay || 'teil') === 'teil') WZ.undo[WZ.undo.length - 1] = {lay: 'zwei', a: t, b: stand('unter')}; }
   return; }
  const src = e.getContext('2d').getImageData(0, 0, FIG.W, FIG.H), a = new ImageData(new Uint8ClampedArray(src.data), FIG.W, FIG.H), b = new ImageData(new Uint8ClampedArray(src.data), FIG.W, FIG.H), m = WZ.moveSel;
@@ -709,7 +709,7 @@ function moveEnde() {
  if (WZ.moveSel) {                                                 /* Auswahl wandert mit */
   if (dx || dy) kiStueck(WZ.moveSel, x2 => x2.translate(dx, dy));   /* das KI-Bild an dieser Stelle wandert mit */
   WZ.sel = selAusBild(x2 => x2.drawImage(WZ.moveBase, dx, dy)); WZ.selV = (WZ.selV || 0) + 1;   /* genau das verschobene Stück, auch der weiche Rand */
- } else if ((dx || dy) && !ST.vor.tausch) { const o = kiOff(); kiOffSetzen([o[0] + dx, o[1] + dy, o[2]]); }
+ } else if ((dx || dy) && !ST.vor.tausch && !ST.vor.tauschA) { const o = kiOff(); kiOffSetzen([o[0] + dx, o[1] + dy, o[2]]); }
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen();
 }
 /* Größe (Inaya 30.11.2026: „das Objekt, z. B. einen Rock, größer oder kleiner machen“): Werkzeug „Größe“ wählen und im Bild ziehen,
@@ -729,7 +729,7 @@ function scaleEnde() {
  if (WZ.moveSel) {                                                 /* Auswahl wächst mit */
   if (s !== 1) kiStueck(WZ.moveSel, x2 => x2.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)));
   WZ.sel = selAusBild(x2 => { x2.imageSmoothingQuality = 'high'; x2.setTransform(s, 0, 0, s, cx * (1 - s), cy * (1 - s)); x2.drawImage(WZ.moveBase, 0, 0); }); WZ.selV = (WZ.selV || 0) + 1;
- } else if (s !== 1 && !ST.vor.tausch) { const o = kiOff(); kiOffSetzen([s * o[0] + cx * (1 - s), s * o[1] + cy * (1 - s), s * o[2]]); }
+ } else if (s !== 1 && !ST.vor.tausch && !ST.vor.tauschA) { const o = kiOff(); kiOffSetzen([s * o[0] + cx * (1 - s), s * o[1] + cy * (1 - s), s * o[2]]); }
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Größe ${Math.round(s * 100)} %`);
 }
 
@@ -987,7 +987,7 @@ function paintTools() {
   + (sel ? ib('dup', 'data-sel="dup"', 'Duplizieren: Kopie der Auswahl daneben') + ib('seite', 'data-sel="seite"', 'Auf die andere Seite: gespiegelte Kopie auf der anderen Körper- bzw. Gesichtshälfte')
    + ib('sperren', 'data-sel="zu"', 'Auswahl sperren: Pinsel ändern die Auswahl nicht, nur das drum herum', WZ.selMode === 'zu') + ib('innen', 'data-sel="in"', 'Nur in der Auswahl: Pinsel ändern nur die Auswahl, drum herum bleibt', WZ.selMode === 'in')
    + ib('weg', 'data-sel="weg"', 'Auswahl entfernen', 1) + ib('nur', 'data-sel="nur"', 'Nur Auswahl behalten')
-   + (typeof layOk === 'function' && layOk() ? (ST.vor && ST.vor.tausch ? ib('hoch', 'data-sel="hinten"', 'Vor den Avatar: Auswahl auf die vordere Ebene legen') : ib('runter', 'data-sel="hinten"', 'Hinter den Avatar: Auswahl auf die hintere Ebene legen (z. B. Haare zwischen Arm und Körper)')) : '') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : '')
+   + (typeof layOk === 'function' && layOk() && !(ST.vor && ST.vor.tauschA) ? (ST.vor && ST.vor.tausch ? ib('hoch', 'data-sel="hinten"', 'Vor den Avatar: Auswahl auf die vordere Ebene legen') : ib('runter', 'data-sel="hinten"', 'Hinter den Avatar: Auswahl auf die hintere Ebene legen (z. B. Haare zwischen Arm und Körper)')) : '') + ib('aufheben', 'data-sel="auf"', 'Auswahl aufheben') : '')
   + grp('Bewegen und Form') + ['verschieben', 'anordnen', 'skalieren', 'formen', 'gitter'].map(btn).join('') + (WZ.tool === 'gitter' && typeof GT !== 'undefined' && GT.pins.length ? ib('aufheben', 'data-gt-weg="1"', 'Alle Pins entfernen') : '') + ib('spiegeln', 'data-sel="flip"', sel ? 'Auswahl spiegeln' : 'Ganzes Teil spiegeln')
   + ib('symL', 'data-tool-sym="l"', 'Symmetrisch: linke Hälfte auf die rechte spiegeln') + ib('symR', 'data-tool-sym="r"', 'Symmetrisch: rechte Hälfte auf die linke spiegeln')
   + grp('Ausschneiden und Säubern') + ib('hg', 'data-tool-hg="1"', 'Hintergrund entfernen: KI-Freistellung (BiRefNet), das Objekt bleibt Pixel für Pixel wie im Bild, weicher Rand ohne Saum')
@@ -1166,7 +1166,7 @@ function kiPinselQuelle() {
   if (figGleich || hg) { d[i] = r; d[i + 1] = g; d[i + 2] = bl; } }
  x.putImageData(D, 0, 0); c._b = b; c._f = V.haarFarbe; c._l = V.haarLut; return V.kiFarbCv = c;
 }
-function kiNeu(f) { const V = ST.vor, k = kiBild(); if (!k || V.tausch) return;   /* auf der Unterlage bleibt das KI-Bild, wie es ist (gehört zum Teil) */ const K = document.createElement('canvas'); K.width = FIG.W; K.height = FIG.H; K.getContext('2d').drawImage(k, 0, 0); f(K);
+function kiNeu(f) { const V = ST.vor, k = kiBild(); if (!k || V.tausch || V.tauschA) return;   /* auf der Unterlage bleibt das KI-Bild, wie es ist (gehört zum Teil) */ const K = document.createElement('canvas'); K.width = FIG.W; K.height = FIG.H; K.getContext('2d').drawImage(k, 0, 0); f(K);
  V.genImg = K; V.off = null; V.kiCv = K; V.geist = V.quelle = null; V.kiId = null; V.hgM = null; }
 function kiStueckMaske(m) { const r = typeof haarMorph === 'function' ? haarMorph(m, 12, 'dil') : m, k = kiBild(), P = document.createElement('canvas'); P.width = FIG.W; P.height = FIG.H; const px = P.getContext('2d'); px.drawImage(k, 0, 0);
  const im = px.getImageData(0, 0, FIG.W, FIG.H); for (let i = 0; i < r.length; i++) if (!r[i]) im.data[i * 4 + 3] = 0; px.putImageData(im, 0, 0); return P; }
