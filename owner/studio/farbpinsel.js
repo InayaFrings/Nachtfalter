@@ -21,7 +21,7 @@ function farbStart() {
  if (!F.radier) {
   if (L.art === 'hf') { const f = HAARFARBEN[L.k]; if (!f || !L.lohi) { toast('Diese Farbe ist nicht mehr da. Bitte noch einmal im Farbfeld wählen.'); return false; }
    const P = f.p.map(hexRgb), st = [0, .38, .72, 1], lut = L.lohi.lut;
-   F.src = rd(V.haarBasis); F.ziel = (r, g, b) => { const t = lut[Math.round(.299 * r + .587 * g + .114 * b)]; let k = 0; while (k < 2 && t > st[k + 1]) k++; const u = (t - st[k]) / (st[k + 1] - st[k]); return [0, 1, 2].map(c => P[k][c] + (P[k + 1][c] - P[k][c]) * u); };
+   F.src = rd(V.haarBasis); F.ziel = (r, g, b) => { const t = lut[hfIdx(L.lohi, r, g, b)]; let k = 0; while (k < 2 && t > st[k + 1]) k++; const u = (t - st[k]) / (st[k + 1] - st[k]); return [0, 1, 2].map(c => P[k][c] + (P[k + 1][c] - P[k][c]) * u); };
    F.sel = L.reg && L.reg.sel; }
   else { const A = L.A, th = A.tint ? rgb2hsl(...hexRgb(A.tint)) : null; F.src = rd(V.farbBasisAdj); F.ziel = (r, g, b) => adjPx(r, g, b, A, th); }
  } else F.sel = L && L.art === 'hf' && L.reg && L.reg.sel;

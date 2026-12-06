@@ -174,16 +174,29 @@ function haarRand(cv, FDm) {   /* FDm: Figur; mit Hintergrund-Maske bleibt die w
 /* Umfärben (seit 01.12.2026 unabhängig von der Farbe, in der die KI gemalt hat, Inaya: „Blau auf braunen und auf blonden Haaren muss gleich aussehen“):
    jede Helligkeit wird nach ihrem Rang in der Frisur eingeordnet (Histogramm-Ausgleich, 80 %, dazu 20 % linear), dann über den Verlauf pal (4 Farben dunkel → hell) gefärbt.
    So hat jede Frisur in jeder Farbe dieselbe Verteilung aus Schatten, Mitte und Glanz. ref: Zuordnung einer anderen Ebene (die Unterlage färbt sich wie die Haare). */
+/* Index in die Zuordnung: Haare nach Helligkeit (Luma), Kleidung nach dem hellsten Kanal (Wert V): sonst sind dunkles Weinrot und kräftiges Rot fast gleich hell */
+const hfIdx = (lo, r, g, b) => lo && lo.key === 'v' ? Math.max(r, g, b) : Math.round(.299 * r + .587 * g + .114 * b);
 function haarFaerben(cv, pal, ref) { const W = cv.width, H = cv.height, o = document.createElement('canvas'); o.width = W; o.height = H; const ox = o.getContext('2d'); ox.drawImage(cv, 0, 0); const D = ox.getImageData(0, 0, W, H), d = D.data;
- let lut = ref && ref.lut;
+ let lut = ref && ref.lut, key = ref && ref.key;
+ /* Kleidung (Inaya 06.12.2026: „dunkle Stellen ein dunklerer Ton, helle ein hellerer“): Abstände in der Helligkeit bleiben wie im Original. Die mittlere Helligkeit
+    der Stelle wird die gewählte Farbe (pal[2]), jede andere liegt um genauso viel heller oder dunkler im Verlauf. Kein Histogramm-Ausgleich (der machte aus einem
+    glatten Stoff harte Kontraste); Haare bleiben beim Rang-Verfahren, damit jede Frisur in jeder Farbe gleich aussieht. */
+ if (!lut && typeof ST === 'object' && ST.k && ST.k !== 'haare') { const hv = new Float64Array(256); let sw = 0; key = 'v';
+  /* Bezug = die eigentliche Farbe der Stelle: Helligkeit gewichtet nach Buntheit (das kräftige Rot zählt, nicht die fast schwarzen Schatten) */
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), w = .05 + ((mx - mn) / 255) ** 2; hv[mx] += w; sw += w; } if (!sw) return o;
+  let vm = 128, q = 0; for (let v = 0; v < 256; v++) { q += hv[v]; if (q >= sw / 2) { vm = Math.max(8, Math.min(247, v)); break; } }
+  /* Schwarz bleibt schwarz, Weiß bleibt weiß, die Farbe der Stelle wird pal[2]; dazwischen gleichmäßig (dunkler bleibt dunkler, heller bleibt heller) */
+  const Pp = pal.map(x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16))), Lp = Pp.map(c => .299 * c[0] + .587 * c[1] + .114 * c[2]), st = [0, .38, .72, 1];
+  lut = new Float32Array(256); for (let v = 0; v < 256; v++) { const y = v <= vm ? Lp[2] * v / vm : Lp[2] + (v - vm) * (255 - Lp[2]) / (255 - vm);
+   if (y <= Lp[0]) { lut[v] = 0; continue; } if (y >= Lp[3]) { lut[v] = 1; continue; } let k = 0; while (k < 2 && y > Lp[k + 1]) k++; lut[v] = st[k] + (y - Lp[k]) / Math.max(1, Lp[k + 1] - Lp[k]) * (st[k + 1] - st[k]); } }
  if (!lut) { const h = new Float64Array(256); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { h[Math.round(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2])]++; n++; } if (!n) return o;
   const c = new Float64Array(256); let a = 0; for (let v = 0; v < 256; v++) { c[v] = (a + h[v] / 2) / n; a += h[v]; }
   let lo = 0, hi = 255, q = 0; for (let v = 0; v < 256; v++) { q += h[v]; if (q / n <= .02) lo = v; if (q / n <= .985) hi = v; }
   lut = new Float32Array(256); for (let v = 0; v < 256; v++) lut[v] = .8 * c[v] + .2 * Math.max(0, Math.min(1, (v - lo) / Math.max(1, hi - lo))); }
  const P = pal.map(x => [1, 3, 5].map(k => parseInt(x.slice(k, k + 2), 16))), stops = [0, .38, .72, 1];
- for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const t = lut[Math.round(.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2])]; let k = 0; while (k < stops.length - 2 && t > stops[k + 1]) k++;
+ const LO = {key}; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const t = lut[hfIdx(LO, d[i], d[i + 1], d[i + 2])]; let k = 0; while (k < stops.length - 2 && t > stops[k + 1]) k++;
   const u = (t - stops[k]) / (stops[k + 1] - stops[k]); for (let c = 0; c < 3; c++) d[i + c] = Math.round(P[k][c] + (P[k + 1][c] - P[k][c]) * u); }
- ox.putImageData(D, 0, 0); o.lohi = {lut}; return o; }
+ ox.putImageData(D, 0, 0); o.lohi = key ? {lut, key} : {lut}; return o; }
 
 /* ---------- Werkzeuge im Studio (Kategorie Haare) ---------- */
 /* Haare sauber ausschneiden: aus dem KI-Bild neu (ersetzt die Ebene), mit Rückgängig */
