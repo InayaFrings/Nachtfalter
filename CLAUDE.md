@@ -76,6 +76,11 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Noctibat: `sv2Apply` setzt `it.mt`, `cfFamilies` macht daraus eine eigene Familie (`cfFk` = `'m:' + id`): Silber = Original, dazu Filter-Artikel `<id>_m_<farbe>` (`tint`, `mtt:1`, gleicher Preis) für Schwarz, Gold, Roségold, Bronze, Rot, Pink, Lila, Blau, Grün (`MT_K`, Verläufe `MT_PAL`, Punkte `MT_SW`, Namen `MT_N`). Gezeichnet über `av2MetalFilter` (Helligkeit → 5-stufiger Metallverlauf, Glanzlichter fast weiß). Mall: Farbfeld links wie bei Kleidung (`cfPalHTML`, Trennstrich vor Rot). Kaufbar, sobald Inayas App `site/prices` abgeglichen hat. Geprüft im Emulator mit dem echten Choker.
 - Seit v1204 (Inaya: „beim Choker dieselben Farben wie bei den Haaren“): `MT_K` = Silber (Original) + alle Haarfarben aus `HFP`, `MT_PAL` wird aus `HFPAL` gerechnet (dunkler Grund, die vier Töne, fast weißes Glanzlicht), Trennstrich vor Schwarz und vor Neonpink.
 
+## Leder in allen Farben (v1210, 06.12.2026)
+
+- Inaya (Nieten-Oberteil): „in jeder Farbe einfärben, aber in Lederoptik“. Studio: Häkchen „Leder“ unter „Für den Shop“ (`e-ld`, Feld `ld`, für Kleidung, Schuhe, Taschen, Accessoires, Schmuck, Kopfbedeckung). Gilt erst nach (Neu-)Veröffentlichen, Teil am besten schwarz malen.
+- Noctibat: Familie `'l:' + id` in `cfFamilies`, Schwarz = Original, alle übrigen Haarfarben (`HFP`) als Filter-Artikel `<id>_l_<farbe>` (`ldt:1`). `av2LeatherFilter`: Dunkles wird die Farbe, hellere Stellen Glanz in einem hellen Ton. Darüber liegen die Metallteile ungefärbt: `av2LeatherMetal` erkennt sie einmal je Ebene (hell und heller als das Umfeld im 7-px-Umkreis, 3 px gewachsen, weiche Glanzstreifen mit wenig Kantenschärfe und unter Helligkeit 140 fallen raus, Rand weich ab Helligkeit 38) und legt das Original nur dort als Bild über das gefärbte (`LDMET`). Farbfeld wie bei den Haaren (`LD_SW`). Geprüft im Emulator mit dem echten Nieten-Oberteil.
+
 ## Neon-Haarfarben (v1204, 06.12.2026)
 
 - Inaya: „bei den Haarfarben auch noch Neonfarben“. `HF_N`/`HFP` haben am Ende Neonpink, Neonorange, Neongelb, Neongrün, Neonblau, Neonlila (zwei Reihen im Farbfeld), gilt für Haare, Linsen und Metall-Schmuck. `hfKeyOf` erkennt „neon…“ im Namen, `SV2_COL` nimmt `neon…` heraus. Studio gleich: `HAARFARBEN` (haare.js), `HFS_N`/`HFS_P`/`hfsKey`/`HFS_COL` (haarshop.js).
