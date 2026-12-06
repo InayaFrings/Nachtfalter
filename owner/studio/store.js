@@ -64,7 +64,9 @@ const STORE = {
   /* Shop-Angaben ändern nur bewusste Aktionen (Veröffentlichen, Ersetzen, Abgleich …), die shopTs setzen. Ist der Stand auf dem Server neuer
      (z. B. anderes Gerät oder offener Editor mit alter Kopie), werden diese Felder nicht zurückgedreht (Inaya 02.12.2026: Ersetztes sprang zurück) */
   try { const s0 = await fbDb.doc('studio/data/p/' + p.id).get(), d = s0.exists ? s0.data() : null;
-   if (d && (d.shopTs || 0) > (p.shopTs || 0)) for (const f of ['shop', 'status', 'von', 'inaya', 'shopTs']) { if (f in d) p[f] = d[f]; else delete p[f]; } } catch (e) { /* ohne Prüfung speichern */ }
+   if (d && (d.shopTs || 0) > (p.shopTs || 0)) for (const f of ['shop', 'status', 'von', 'inaya', 'shopTs']) { if (f in d) p[f] = d[f]; else delete p[f]; }
+   /* Versionen werden nie gelöscht: Versionen, die inzwischen auf dem Server dazugekommen sind (anderes Gerät, Korrektur per Skript), bleiben erhalten (06.12.2026: Emo Mann sprang auf Pink zurück) */
+   if (d && Array.isArray(d.versions)) { const have = new Set((p.versions || []).map(v => v.id)), neu = d.versions.filter(v => v && !have.has(v.id)); if (neu.length) p.versions = [...(p.versions || []), ...neu].sort((a, b) => (a.ts || 0) - (b.ts || 0)); } } catch (e) { /* ohne Prüfung speichern */ }
   const {id, ...rest} = p; return fbDb.doc('studio/data/p/' + id).set(rest);
  },
  async deleteProject(p) {
