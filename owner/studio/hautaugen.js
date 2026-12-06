@@ -33,6 +33,8 @@ async function haStartMaske(g, art) {
   const e = x.getImageData(0, 0, FIG.W, FIG.H).data; for (let i = 0; i < m.length; i++) if (e[i * 4 + 3] > 127) m[i] = 0;
   return m;
  }
+ if (art === 'linse') {   /* Linsen-Bereich (06.12.2026, Inaya: „die Vermessung der Augen säubern“): Start = Augeninneres aus HA_EYE + Augenweiß (muEyeInner) */
+  const e = muEyeInner(await figur(g), g).getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data; for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 127 ? 255 : 0; return m; }
  try { const im = await loadImg('/pwa/av2/auge-' + g + '-blau.webp?v=2'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
   const e = x.getImageData(0, 0, FIG.W, FIG.H).data; for (let i = 0; i < m.length; i++) if (e[i * 4 + 3] > 8) m[i] = 255; } catch (e) { /* ohne Startmaske */ }
  return m;
@@ -110,13 +112,15 @@ async function haMalen(rect) {
  const g = HA.g, B = await haBase(g), mh = await haMaske(g, 'haut'), ma = await haMaske(g, 'auge'), c = $('ha-cv'); if (!c) return; const x = c.getContext('2d');
  if (!HAIMG) { HAIMG = x.createImageData(FIG.W, FIG.H); HATMP = new Uint8ClampedArray(FIG.W * FIG.H * 4); }
  const o = HAIMG.data, R = rect ? rect.map(Math.round) : [0, 0, FIG.W, FIG.H], X0 = Math.max(0, R[0]), Y0 = Math.max(0, R[1]), X1 = Math.min(FIG.W, R[2]), Y1 = Math.min(FIG.H, R[3]); if (X1 <= X0 || Y1 <= Y0) return;
+ const ml = HA.mode === 'linse' ? await haMaske(g, 'linse') : null;
  if (HA.mode === 'haut') haHaut(B, haEff(g, mh, B, rect), haHex(HA.farben[HA.ton]), o, X0, Y0, X1, Y1);
+ else if (ml) { for (let y = Y0; y < Y1; y++) for (let xx = X0; xx < X1; xx++) { const k = (y * FIG.W + xx) * 4; o[k] = B.d[k]; o[k + 1] = B.d[k + 1]; o[k + 2] = B.d[k + 2]; o[k + 3] = B.d[k + 3]; } }
  else {
   for (let y = Y0; y < Y1; y++) for (let xx = X0; xx < X1; xx++) { const k = (y * FIG.W + xx) * 4; o[k] = B.d[k]; o[k + 1] = B.d[k + 1]; o[k + 2] = B.d[k + 2]; o[k + 3] = B.d[k + 3]; }
   if (HA.mm == null) HA.mm = haMitte(B, ma); haAuge(B, ma, haHex(HA.farben[HA.auge]), HA.mm, HATMP, X0, Y0, X1, Y1);
   for (let y = Y0; y < Y1; y++) for (let xx = X0; xx < X1; xx++) { const k = (y * FIG.W + xx) * 4, a = HATMP[k + 3] / 255; if (a) for (let q = 0; q < 3; q++) o[k + q] = o[k + q] * (1 - a) + HATMP[k + q] * a; }
  }
- if (HA.zeigen) { const m = HA.mode === 'haut' ? mh : ma, op = HA.mode === 'haut' ? .3 : .55;
+ if (HA.zeigen || ml) { const m = ml || (HA.mode === 'haut' ? mh : ma), op = HA.mode === 'haut' ? .3 : .55;
   for (let y = Y0; y < Y1; y++) for (let xx = X0; xx < X1; xx++) { const i = y * FIG.W + xx, k = i * 4; if (!m[i]) continue; const a = op * m[i] / 255;
    o[k] = o[k] * (1 - a) + 170 * a; o[k + 1] = o[k + 1] * (1 - a) + 110 * a; o[k + 2] = o[k + 2] * (1 - a) + 255 * a; if (!o[k + 3]) o[k + 3] = Math.round(255 * a); } }
  x.putImageData(HAIMG, 0, 0, X0, Y0, X1 - X0, Y1 - Y0);
@@ -124,25 +128,25 @@ async function haMalen(rect) {
 function haView() { const c = $('ha-cv'), v = HA.view; if (c) c.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`; }
 function haFit() {
  const st = $('ha-stage'); if (!st) return; const r = st.getBoundingClientRect(), H = HA.g === 'mann' ? 252 : 278;
- const box = HA.mode === 'auge' ? [265, H - 55, 495, H + 45] : [180, 60, 590, 1600], k = Math.min(r.width / (box[2] - box[0]), r.height / (box[3] - box[1])) * .95;
+ const box = HA.mode !== 'haut' ? [265, H - 55, 495, H + 45] : [180, 60, 590, 1600], k = Math.min(r.width / (box[2] - box[0]), r.height / (box[3] - box[1])) * .95;
  HA.view = {k, x: r.width / 2 - (box[0] + box[2]) / 2 * k, y: r.height / 2 - (box[1] + box[3]) / 2 * k}; haView();
 }
 function haIco(k) { return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`; }
 function haPanel() {
- const P = $('ha-p'); if (!P) return; const F = HA.mode === 'haut' ? HA_TON : HA_AUG, cur = HA.mode === 'haut' ? HA.ton : HA.auge, col = HA.farben[cur], nm = F.find(f => f[0] === cur)[1];
- P.innerHTML = `<div class="row">${[['haut', 'Hautfarbe'], ['auge', 'Augenfarbe']].map(([k, n]) => `<button class="chip${HA.mode === k ? ' on' : ''}" data-ham="${k}">${n}</button>`).join('')}</div>
-  <p class="note">${HA.mode === 'haut' ? 'Lila = hier wirkt der Hautton. Mit dem Radierer Stellen herausnehmen, mit dem Pinsel dazunehmen. Gilt für alle Hauttöne. Linien und Kleidung bleiben auch im Lila dunkel.' : 'Lila = hier wirkt die Augenfarbe. Überall, wo du malst, wird gefärbt (Helles heller, Dunkles dunkler). Den Glanzpunkt am besten mit dem Radierer frei lassen. Gilt für alle Augenfarben.'}</p>
-  <label class="halbl">Farbe ansehen</label><div class="row">${F.map(([k, n]) => `<button class="chip${cur === k ? ' on' : ''}" data-hav="${k}">${n}</button>`).join('')}</div>
-  <label class="halbl">Farbe für „${nm}“</label><div class="row"><input type="color" id="ha-col" value="${col}"><button class="btn" data-haf="1">Standardfarbe</button></div>
+ const P = $('ha-p'); if (!P) return; const F = HA.mode === 'haut' ? HA_TON : HA_AUG, cur = HA.mode === 'haut' ? HA.ton : HA.auge, col = HA.farben[cur], nm = F.find(f => f[0] === cur)[1], li = HA.mode === 'linse';
+ P.innerHTML = `<div class="row">${[['haut', 'Hautfarbe'], ['auge', 'Augenfarbe'], ['linse', 'Linsen-Bereich']].map(([k, n]) => `<button class="chip${HA.mode === k ? ' on' : ''}" data-ham="${k}">${n}</button>`).join('')}</div>
+  <p class="note">${li ? 'Lila = hier dürfen Kontaktlinsen liegen: das ganze Innere des Auges bis an die Lidlinie (Iris und Augenweiß). Mit dem Radierer wegnehmen, was über die Lidlinie oder die Wimpern geht, mit dem Pinsel Lücken füllen. Speichern, dann passt Claude die Linsen daran an.' : HA.mode === 'haut' ? 'Lila = hier wirkt der Hautton. Mit dem Radierer Stellen herausnehmen, mit dem Pinsel dazunehmen. Gilt für alle Hauttöne. Linien und Kleidung bleiben auch im Lila dunkel.' : 'Lila = hier wirkt die Augenfarbe. Überall, wo du malst, wird gefärbt (Helles heller, Dunkles dunkler). Den Glanzpunkt am besten mit dem Radierer frei lassen. Gilt für alle Augenfarben.'}</p>
+  ${li ? '' : `<label class="halbl">Farbe ansehen</label><div class="row">${F.map(([k, n]) => `<button class="chip${cur === k ? ' on' : ''}" data-hav="${k}">${n}</button>`).join('')}</div>
+  <label class="halbl">Farbe für „${nm}“</label><div class="row"><input type="color" id="ha-col" value="${col}"><button class="btn" data-haf="1">Standardfarbe</button></div>`}
   <label class="halbl">Bereich zuschneiden</label>
   <div class="row hatools">${[['hand', 'hand', 'Ansicht verschieben'], ['plus', 'zplus', 'Pinsel: Bereich dazu'], ['minus', 'radier', 'Radierer: Bereich weg']].map(([t, i, n]) => `<button class="pill ico${HA.tool === t ? ' on' : ''}" data-hat="${t}" title="${n}" aria-label="${n}">${haIco(i)}</button>`).join('')}
    <label class="pill sz" title="Größe">${haIco('groesse')}<input type="range" min="1" max="60" value="${HA.size}" id="ha-sz" aria-label="Größe"><span class="szn" id="ha-szn">${HA.size}</span></label>
    <button class="pill ico" data-haundo="1" title="Rückgängig" aria-label="Rückgängig"${HA.undo.length ? '' : ' disabled'}>${haIco('undo')}</button>
    <button class="pill ico${HA.zeigen ? ' on' : ''}" data-hazeig="1" title="Bereich lila zeigen" aria-label="Bereich lila zeigen">${haIco('vorlage')}</button>
    <button class="pill" data-hastart="1" title="Bereich auf den Anfang zurücksetzen">Bereich zurücksetzen</button></div>
-  ${HA.mode === 'auge' ? '<div class="row"><button class="pill" data-hasym="1" title="Bereich des rechten Auges gespiegelt aufs linke Auge legen">Rechtes Auge auf das linke übertragen</button><button class="pill" data-hasym="0" title="Bereich des linken Auges gespiegelt aufs rechte Auge legen">Linkes auf das rechte</button></div>' : ''}
-  <div class="row haend"><button class="btn" data-hasave="1">Speichern</button><button class="go" data-hapub="1">In Noctibat veröffentlichen</button></div>
-  <p class="note">Veröffentlichen rechnet alle Hauttöne und Augenfarben für Frau und Mann neu und ersetzt sie in Noctibat.</p>`;
+  ${HA.mode !== 'haut' ? '<div class="row"><button class="pill" data-hasym="1" title="Bereich des rechten Auges gespiegelt aufs linke Auge legen">Rechtes Auge auf das linke übertragen</button><button class="pill" data-hasym="0" title="Bereich des linken Auges gespiegelt aufs rechte Auge legen">Linkes auf das rechte</button></div>' : ''}
+  <div class="row haend"><button class="btn" data-hasave="1">Speichern</button>${li ? '' : '<button class="go" data-hapub="1">In Noctibat veröffentlichen</button>'}</div>
+  ${li ? '<p class="note">Der Linsen-Bereich wird nur gespeichert, nicht veröffentlicht. Frau und Mann haben je einen eigenen Bereich (oben umschalten).</p>' : '<p class="note">Veröffentlichen rechnet alle Hauttöne und Augenfarben für Frau und Mann neu und ersetzt sie in Noctibat.</p>'}`;
 }
 async function haAuf() {
  HA.offen = true; const el = $('ha'); el.hidden = false; document.body.style.overflow = 'hidden'; HA.g = ST.g === 'mann' ? 'mann' : 'frau'; await haStandLaden();
@@ -167,7 +171,7 @@ async function haVeroeffentlichen() {
 }
 /* ---------- Bedienung ---------- */
 document.addEventListener('click', async ev => {
- const t = ev.target.closest('#b-ha,[data-hazu],[data-hag],[data-ham],[data-hav],[data-haf],[data-hat],[data-haundo],[data-hazeig],[data-hastart],[data-hasave],[data-hapub]'); if (!t) return;
+ const t = ev.target.closest('#b-ha,[data-hazu],[data-hag],[data-ham],[data-hav],[data-haf],[data-hat],[data-haundo],[data-hazeig],[data-hastart],[data-hasave],[data-hapub],[data-hasym]'); if (!t) return;
  if (t.id === 'b-ha') return haAuf();
  if (t.dataset.hazu) return haZu();
  if (t.dataset.hag) { HA.g = t.dataset.hag; HA.mm = null; HA.undo = []; document.querySelectorAll('[data-hag]').forEach(b => b.classList.toggle('on', b.dataset.hag === HA.g)); haFit(); return haMalen(); }
@@ -189,7 +193,7 @@ document.addEventListener('input', ev => {
 });
 /* Augen-Bereich spiegeln (05.12.2026, Inaya: „die rechte Seite, wie ich das beim Auge gemacht habe, auch auf die linke Seite“).
    von = 1: Auge rechts im Bild → links. Gespiegelt um die Mitte der beiden Augenöffnungen (HA_EYE), Breite/Höhe auf die Zielöffnung gestreckt. */
-function haSym(von) { const g = HA.g, m = HA.m[g] && HA.m[g].auge; if (!m) return; const W = FIG.W, H = FIG.H;
+function haSym(von) { const g = HA.g, art = HA.mode === 'linse' ? 'linse' : 'auge', m = HA.m[g] && HA.m[g][art]; if (!m) return; const W = FIG.W, H = FIG.H;
  const bx = P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)}; };
  const S = bx(HA_EYE[g][von]), D = bx(HA_EYE[g][1 - von]), sx = (S.x1 - S.x0) / (D.x1 - D.x0), sy = (S.y1 - S.y0) / (D.y1 - D.y0), pad = 14;
  HA.undo.push(m.slice()); if (HA.undo.length > 20) HA.undo.shift(); const n = m.slice();
@@ -197,7 +201,7 @@ function haSym(von) { const g = HA.g, m = HA.m[g] && HA.m[g].auge; if (!m) retur
   const fx = S.x1 - (x - D.x0) * sx, fy = S.y0 + (y - D.y0) * sy, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
   if (x0 < 0 || y0 < 0 || x0 >= W - 1 || y0 >= H - 1) { n[y * W + x] = 0; continue; }
   const v = m[y0 * W + x0] * (1 - tx) * (1 - ty) + m[y0 * W + x0 + 1] * tx * (1 - ty) + m[(y0 + 1) * W + x0] * (1 - tx) * ty + m[(y0 + 1) * W + x0 + 1] * tx * ty; n[y * W + x] = Math.round(v); }
- n._neu = true; HA.m[g].auge = n; HA.mm = null; HA.geaendert = true; toast(von ? 'Rechtes Auge aufs linke übertragen' : 'Linkes Auge aufs rechte übertragen'); }
+ n._neu = true; HA.m[g][art] = n; HA.mm = null; HA.geaendert = true; toast(von ? 'Rechtes Auge aufs linke übertragen' : 'Linkes Auge aufs rechte übertragen'); }
 const haPos = ev => { const r = $('ha-cv').getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * FIG.W, (ev.clientY - r.top) / r.height * FIG.H]; };
 function haDab(a, b) {
  const m = HA.m[HA.g][HA.mode], v = HA.tool === 'plus' ? 255 : 0, r = HA.size / 2, B = HA.base[HA.g], W = FIG.W, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(.5, r * .4)));
