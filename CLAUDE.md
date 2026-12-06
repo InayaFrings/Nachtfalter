@@ -62,6 +62,12 @@ Die Content-Security-Policy steht als `<meta>` im `<head>`. Wer ein neues extern
 
 Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu einen kleinen Server, der `index.html` ausliefert und im Shim nach `const auth = app.auth(), fs = app.firestore();` die Aufrufe `auth.useEmulator(...)` und `fs.useEmulator(...)` einsetzt. So entstehen nie Daten im echten Projekt.
 
+## Kontaktlinsen in allen Haarfarben (06.12.2026)
+
+- Inaya: „verschiedene Kontaktlinsen, nur im Inneren vom Auge, alles einfärbbar, dieselben Farben wie bei den Haaren“. 14 Linsen (Volle, Totenkopf, Herz, Stern, Katzenaugen, Hypno, Kreuz, Mond, Fledermaus, Puppenaugen, Dämonen, Geister, Galaxie, Schachbrett) als Claude-Entwürfe (Gesicht → Augen, Frau + Mann), gezeichnet ohne KI, zugeschnitten auf das Augeninnere (`muEyeInner` aus makeup.js mit `HA_EYE`), Feld `lt: 1`.
+- Regel für Linsen-Ebenen: Grautöne (Helligkeit 40–216) werden zur gewählten Farbe (die vier Töne der Haar-Palette), reines Schwarz (bis 20) und reines Weiß (ab 236) bleiben. Neue Linsen genauso malen: Fläche in Grau, Motive in reinem Weiß, Pupillen/Ränder in reinem Schwarz.
+- Noctibat: Studio-Teile mit `lt` (shopv2-Feld, `sv2Start` liest es, das Studio gibt es beim Veröffentlichen mit) bilden wie Frisuren eine Familie (`hfFamilies`, Abteilung `eyeform`), Grundteil = Schwarz (Name ohne Farbwort), alle 27 Farben als `tint`-Artikel. Gezeichnet über `av2LensFilter` (linear, nicht die Rang-Tabelle der Haare). Farbfeld links im Spiegel auch im Augen-Reiter (`hfPalHTML` mit `slot`), eigene Auswahl `HFSELE` (Start Schwarz, `hfSelOf`/`hfSelSet`). Getestet im Emulator (Mall, Anprobe, Farbfeld, Mann-Figur).
+
 ## Namen und Owner-Zeichen (seit v382)
 
 - `handles/<uid>` = `{h: Nutzername, n: Anzeigename}` (immer mit `merge`). Alle hören live auf die ganze Sammlung (`nmWatch`), Umbenennungen sind sofort überall sichtbar. Namen über `chatWho`/`nmOf` holen, nie gespeicherte Kopien anzeigen.

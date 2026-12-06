@@ -286,7 +286,7 @@ async function publishCur() {
  /* Ist der eigene Shop-Platz inzwischen von einem anderen Teil übernommen (nach „Ersetzen“), bekommt dieses Teil einen neuen Platz, statt das andere zu überschreiben */
  if (!istFrei(p) && ST.projects.some(q => q.id !== p.id && istFrei(q) && shopId(q) === shopId(p))) p.shop = {...(p.shop || {}), sid: 's' + uid('p').slice(1), paar: null, t0: null};
  const sh0 = p.shop || {}, t0 = sh0.t0 || (sh0.status === 'freigegeben' && sh0.ts) || Date.now(); /* t0 = erstes Veröffentlichen: Neu veröffentlichen schiebt das Teil im Shop nicht nach vorn */
- try { await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh0.sid ? (sh0.paar || null) : (p.paar || null), fam: p.fam || null, cfam: p.cfam || null, cf: p.cf || null, cfn: p.cfn || null, t0, preis, thumb}, layer, back);
+ try { await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh0.sid ? (sh0.paar || null) : (p.paar || null), fam: p.fam || null, cfam: p.cfam || null, cf: p.cf || null, cfn: p.cfn || null, lt: p.lt || null, t0, preis, thumb}, layer, back);
   const altV = sh0.status === 'freigegeben' && sh0.version && sh0.version !== v.id ? sh0.version : (sh0.prev || null);   /* für „Form auf alle Farben übertragen“ (formfamilie.js) */
   p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, ...(altV ? {prev: altV} : {}), ...(sh0.sid ? {sid: sh0.sid, paar: sh0.paar || null} : {})}; p.status = 'freigegeben'; p.shopTs = Date.now(); meinOrdner(p, true); await saveCur(true); toast('Ist jetzt im Shop und liegt im Ordner „Veröffentlichen“'); 
   if (altV && altV !== v.id && typeof ffSiblings === 'function' && ffSiblings(p).length && confirm(`Die anderen Farben von „${p.name}“ auch an die neue Form anpassen? Du siehst vorher eine Vorschau.`)) setTimeout(() => ffOpen(p, altV, v.id), 50); }   /* Veröffentlichtes liegt nur im Ordner „Veröffentlichen“; nimmt Inaya es wieder heraus, liegt es in ihrem Ordner „Owner“ (Inaya 03.12.2026) */
@@ -849,7 +849,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a24bac2ac9';
+const STUDIO_BUILD = 'a24be57b0c';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
