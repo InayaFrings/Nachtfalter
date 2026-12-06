@@ -24,7 +24,10 @@ function objPrompt(p, mac) {
 async function objRun(p, refs, onStatus) { return bildRun(p, refs, onStatus, objPrompt(p, KI.provider === 'mac'), OBJ_GR); }
 
 /* ---------- Freistellen (Hintergrund als glatte Fläche aus dem Rand, Verlauf/Vignette erlaubt) ---------- */
-function objFrei(img) {
+function objFrei(img, opt) {
+ /* opt.haar (06.12.2026, Inaya: Lücken in den Haaren, die sich nicht zurückholen ließen): umschlossene Flächen sind bei Haaren nur Hintergrund, wenn sie wirklich in der Farbe des Grunds sind
+    (Lücken zwischen Locken: höchstens 5 Stufen Abweichung). Glanzlichter und helle Haarflächen weichen mehr ab und bleiben Teil der Frisur. */
+ const eng = !!(opt && opt.haar);
  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, N = W * H, c = document.createElement('canvas'); c.width = W; c.height = H;
  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, W, H).data;
  const f = (xx, yy) => { const u = xx / W - .5, v = yy / H - .5; return [1, u, v, u * u, v * v, u * v]; };
@@ -40,9 +43,9 @@ function objFrei(img) {
  const bgm = autoFloodBorder(nahe, W, H);
  /* Eingeschlossener Hintergrund (Lücke zwischen den Beinen, Schatten unter dem Saum zwischen den Ärmeln): nur große, gleichmäßige, graue Flächen nahe am Grund */
  { const cand = new Uint8Array(N); for (let j = 0; j < N; j++) { if (bgm[j]) continue; const r = d[j * 4], g = d[j * 4 + 1], b = d[j * 4 + 2]; cand[j] = dd[j] < 30 && Math.max(r, g, b) - Math.min(r, g, b) < 14 ? 1 : 0; }
-  const {L: CL, sizes: CS} = autoLabel(cand, W, H), nC = CS.length, sl = new Float64Array(nC), sl2 = new Float64Array(nC);
-  for (let j = 0; j < N; j++) { const c = CL[j]; if (!c) continue; const l = (d[j * 4] + d[j * 4 + 1] + d[j * 4 + 2]) / 3; sl[c] += l; sl2[c] += l * l; }
-  const weg = new Uint8Array(nC); for (let c = 1; c < nC; c++) { const n = CS[c]; if (n < 300) continue; const ml = sl[c] / n, std = Math.sqrt(Math.max(0, sl2[c] / n - ml * ml)); weg[c] = std < (n > 5000 ? 14 : 10) ? 1 : 0; if (window.OBJDBG) OBJDBG.push({n, ml: Math.round(ml), std: +std.toFixed(1), weg: weg[c]}); }
+  const {L: CL, sizes: CS} = autoLabel(cand, W, H), nC = CS.length, sl = new Float64Array(nC), sl2 = new Float64Array(nC), sb = new Float64Array(nC);
+  for (let j = 0; j < N; j++) { const c = CL[j]; if (!c) continue; const l = (d[j * 4] + d[j * 4 + 1] + d[j * 4 + 2]) / 3; sl[c] += l; sl2[c] += l * l; sb[c] += l - (bg[j * 3] + bg[j * 3 + 1] + bg[j * 3 + 2]) / 3; }
+  const weg = new Uint8Array(nC); for (let c = 1; c < nC; c++) { const n = CS[c]; if (n < 300) continue; const ml = sl[c] / n, std = Math.sqrt(Math.max(0, sl2[c] / n - ml * ml)); weg[c] = std < (n > 5000 ? 14 : 10) && (!eng || Math.abs(sb[c] / n) < 5) ? 1 : 0; if (window.OBJDBG) OBJDBG.push({n, ml: Math.round(ml), std: +std.toFixed(1), db: +(sb[c] / n).toFixed(1), weg: weg[c]}); }
   for (let j = 0; j < N; j++) if (weg[CL[j]]) bgm[j] = 1; }
  const ob = new Uint8Array(N); for (let j = 0; j < N; j++) ob[j] = bgm[j] ? 0 : 1;
  const {L, sizes} = autoLabel(ob, W, H); let best = 1; for (let k = 2; k < sizes.length; k++) if (sizes[k] > sizes[best]) best = k;
@@ -53,7 +56,7 @@ function objFrei(img) {
  { const enc = new Uint8Array(N); for (let j = 0; j < N; j++) enc[j] = !obj[j] && !drau[j] ? 1 : 0; const {L: EL, sizes: ES} = autoLabel(enc, W, H), nC = ES.length;
   const sd = new Float64Array(nC), sl = new Float64Array(nC), sl2 = new Float64Array(nC);
   for (let j = 0; j < N; j++) { const c = EL[j]; if (!c) continue; const l = (d[j * 4] + d[j * 4 + 1] + d[j * 4 + 2]) / 3; sd[c] += dd[j]; sl[c] += l; sl2[c] += l * l; }
-  const frei = new Uint8Array(nC); for (let c = 1; c < nC; c++) { const n = ES[c]; if (!n) continue; const md = sd[c] / n, ml = sl[c] / n, std = Math.sqrt(Math.max(0, sl2[c] / n - ml * ml)); frei[c] = n >= 300 && md < 24 && std < 8 ? 1 : 0; }
+  const frei = new Uint8Array(nC); for (let c = 1; c < nC; c++) { const n = ES[c]; if (!n) continue; const md = sd[c] / n, ml = sl[c] / n, std = Math.sqrt(Math.max(0, sl2[c] / n - ml * ml)); frei[c] = n >= 300 && md < (eng ? 8 : 24) && std < 8 ? 1 : 0; }
   for (let j = 0; j < N; j++) { const c = EL[j]; if (c && !frei[c]) obj[j] = 1; } }
  const nicht = new Uint8Array(N); for (let j = 0; j < N; j++) nicht[j] = obj[j] ? 0 : 1; const din = autoEdt(nicht, W, H);
  const kern = new Uint8Array(N); for (let j = 0; j < N; j++) kern[j] = din[j] > 3 ? 1 : 0; const ni = new Int32Array(N); autoEdt(kern, W, H, ni);
