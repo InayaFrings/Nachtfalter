@@ -156,7 +156,7 @@ async function ffApply() { const ov = $('ffov'), p = FF.p, ids = [...FF.sel].fil
    q.shop = {...sh, prev: sh.version, version: v.id, ts: Date.now()}; q.shopTs = Date.now(); q.ts = Date.now(); await STORE.saveProject(q); ok++; }
   catch (e) { toast(`${q.name}: ${e.message || e}`); } }
  if (p.shop && p.shop.version !== FF.vNeu.id) { try { st.textContent = `Veröffentlicht „${p.name}“ neu …`; const v = FF.vNeu, L = await pubLayer(p, v), sh = p.shop;
-   await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh.sid ? (sh.paar || null) : (p.paar || null), fam: p.fam || null, cfam: p.cfam || null, cf: p.cf || null, cfn: p.cfn || null, lt: p.lt || null, t0: sh.t0 || sh.ts || Date.now(), preis: sh.preis ?? PREIS[p.k] ?? 200, thumb: L.thumb}, L.layer, L.back);
+   await STORE.publish({id: shopId(p), name: p.name, k: p.k, sub: p.sub || null, g: p.g, paar: sh.sid ? (sh.paar || null) : (p.paar || null), fam: p.fam || null, cfam: p.cfam || null, cf: p.cf || null, cfn: p.cfn || null, lt: p.lt || null, mt: p.mt || null, t0: sh.t0 || sh.ts || Date.now(), preis: sh.preis ?? PREIS[p.k] ?? 200, thumb: L.thumb}, L.layer, L.back);
    p.shop = {...sh, prev: sh.version, version: v.id, ts: Date.now()}; p.shopTs = Date.now(); p.ts = Date.now(); await STORE.saveProject(p); if (ST.cur && ST.cur.id === p.id) ST.cur.shop = p.shop; } catch (e) { toast(`${p.name}: ${e.message || e}`); } }
  ov.hidden = true; toast(`${ok} ${ok === 1 ? 'Farbe hat' : 'Farben haben'} die neue Form und sind neu im Shop`); if (typeof paintPanel === 'function') paintPanel(); }
 function ffBtnHTML(p) { if (!p || !istFrei(p) || (!ffVers(p) && !ST.vor)) return ''; const n = ffSiblings(p).length; if (!n) return '';
