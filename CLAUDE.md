@@ -70,6 +70,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Noctibat: Studio-Teile mit `lt` (shopv2-Feld, `sv2Start` liest es, das Studio gibt es beim Veröffentlichen mit) bilden wie Frisuren eine Familie (`hfFamilies`, Abteilung `eyeform`), Grundteil = Schwarz (Name ohne Farbwort), alle 27 Farben als `tint`-Artikel. Gezeichnet über `av2LensFilter` (linear, nicht die Rang-Tabelle der Haare). Farbfeld links im Spiegel auch im Augen-Reiter (`hfPalHTML` mit `slot`), eigene Auswahl `HFSELE` (Start Schwarz, `hfSelOf`/`hfSelSet`). Getestet im Emulator (Mall, Anprobe, Farbfeld, Mann-Figur).
 - Grundteil Schwarz (v1202, Inaya: „schwarz ist grau“): Die Linse ohne Farbwort wird immer mit `av2LensFilter('schwarz')` gezeichnet (`tk` in `av2SVG` = `tint` oder bei `lt` 'schwarz'), also im selben Schwarz wie die Haare; vorher war es das graue Rohbild.
 
+- Seit v1222 (Inaya: „Der Scull-Rock soll bei Schwarz auch schwarz eingefärbt sein“): Leder-Teile, deren Original nicht schwarz ist (Scull `pmxaq587ste0h`: schwarz mit rotem Karo), stehen in `LD_BLK` (Shop-ID); ihr Grundteil (= Farbe Schwarz) wird mit `av2LeatherFilter('schwarz')` gezeichnet statt als Original. Das rote Karo gibt es damit nicht mehr als Farbe.
+
 ## Metallfarben für Schmuck (v1203, 06.12.2026)
 
 - Inaya (Nieten-Choker): „einfärben können, aber es soll immer in dieser Metall-Optik sein“. Im Studio unter „Für den Shop“ bei Schmuck, Accessoires, Kopfbedeckung, Taschen das Häkchen „Metall: in allen Metallfarben einfärbbar“ (`e-mt`, Feld `mt` im Entwurf, beim Veröffentlichen nach `shopv2` mitgegeben). Gilt erst nach dem (Neu-)Veröffentlichen. Teil am besten in Silber malen.
