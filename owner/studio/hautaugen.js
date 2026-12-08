@@ -6,8 +6,7 @@
 /* Augenöffnungen der Figuren v5 (05.12.2026, Inayas neue Figuren; an der Lidlinie abgelesen) */
 const HA_EYE = {frau: [[[288,264],[297,259],[310,257],[322,257],[335,259],[344,264],[350,274],[354,283],[357,295],[357,297],[347,298],[335,300],[322,300],[310,298],[300,291],[292,280],[290,270]],
                       [[402,296],[404,286],[409,274],[416,264],[427,258],[440,257],[452,258],[462,260],[469,262],[465,272],[461,285],[455,294],[446,299],[434,301],[421,300],[409,297]]],
-                mann: [[[290,248],[299,243],[310,240],[322,239],[335,241],[344,247],[349,254],[351,263],[354,273],[345,275],[335,278],[322,280],[310,278],[301,272],[296,262],[294,253]],
-                      [[400,274],[402,262],[409,249],[417,242],[430,239],[442,239],[452,242],[460,246],[456,254],[454,263],[449,272],[440,277],[427,279],[415,278],[405,275]]]};
+                mann: [[[287,245],[296,240],[309,238],[320,238],[333,240],[342,245],[347,254],[351,263],[354,275],[354,277],[344,278],[333,280],[320,280],[309,278],[299,271],[291,260],[289,250]],[[398,276],[400,266],[405,254],[411,245],[422,239],[435,238],[446,239],[456,241],[463,243],[459,252],[455,265],[449,274],[440,279],[429,281],[416,280],[405,277]]]}; /* v1220: Augen der Frau auf den Mann übertragen (Größe .9694, an seinen alten Augenmitten) */
 /* Masken, die vor den neuen Figuren gespeichert wurden, passen nicht mehr: dann gelten die Startmasken */
 const HA_FIG_TS = 1796482667000;
 const HA_F0 = {normal: '#ecc4a6', gebraeunt: '#c48c62', dunkel: '#784e34', blau: '#4682c8', gruen: '#469655', braun: '#7d4e2a'};
@@ -17,7 +16,7 @@ const haHex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
 const haCanvas = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; };
 async function haBase(g) {
  if (HA.base[g]) return HA.base[g];
- const im = await loadImg('/pwa/av2/' + g + '.webp?v=2'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
+ const im = await loadImg('/pwa/av2/' + g + '.webp?v=3'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
  const d = x.getImageData(0, 0, FIG.W, FIG.H).data, L = new Float32Array(FIG.W * FIG.H);
  for (let i = 0; i < L.length; i++) L[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
  return (HA.base[g] = {d, L});
@@ -35,7 +34,7 @@ async function haStartMaske(g, art) {
  }
  if (art === 'linse') {   /* Linsen-Bereich (06.12.2026, Inaya: „die Vermessung der Augen säubern“): Start = Augeninneres aus HA_EYE + Augenweiß (muEyeInner) */
   const e = muEyeInner(await figur(g), g).getContext('2d').getImageData(0, 0, FIG.W, FIG.H).data; for (let i = 0; i < m.length; i++) m[i] = e[i * 4 + 3] > 127 ? 255 : 0; return m; }
- try { const im = await loadImg('/pwa/av2/auge-' + g + '-blau.webp?v=2'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
+ try { const im = await loadImg('/pwa/av2/auge-' + g + '-blau.webp?v=3'), c = haCanvas(), x = c.getContext('2d'); x.drawImage(im, 0, 0);
   const e = x.getImageData(0, 0, FIG.W, FIG.H).data; for (let i = 0; i < m.length; i++) if (e[i * 4 + 3] > 8) m[i] = 255; } catch (e) { /* ohne Startmaske */ }
  return m;
 }

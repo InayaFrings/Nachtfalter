@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='97748b78987f';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='97dba0d3f5a5';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -8389,18 +8389,18 @@ function avatarI(o0, view='full', pose='', lite=false){
    per Skript zurück (site/refundv2). Shop-Teile kommen aus shopv2/<entwurf> (Studio „Freigeben“), siehe Block „Shop v2“ vor NC_FREE.
    Der alte Zeichner (avatarI) bleibt im Code, wird aber nicht mehr benutzt. */
 const AV2 = true;
-const AV2_FIG = {w:'/pwa/av2/frau.webp?v=2', m:'/pwa/av2/mann.webp?v=2'};
+const AV2_FIG = {w:'/pwa/av2/frau.webp?v=2', m:'/pwa/av2/mann.webp?v=3'};
 /* Hautfarbe (v1112, Inaya: „blass wie die Vorlage, normal, gebräunt, dunkelbraun; keine Farbflecke, sondern die Avatare in der Farbe“):
    je Ton eine fertig eingefärbte Figur (pwa/av2/<frau|mann>-<ton>.webp, Licht, Schatten, Linien und Augen bleiben), Feld o.ton */
 const AV2_TONE = [['blass', 'Blass'], ['normal', 'Normal'], ['gebraeunt', 'Gebräunt'], ['dunkel', 'Dunkelbraun']];
 /* v1116: Hauttöne und Augenfarben, die Inaya im Studio unter „Haut & Augen“ veröffentlicht, liegen in shopv2/_haut_<frau|mann>_<ton> bzw. _auge_…; die gehen vor, sonst die festen Bilder */
 const AV2_FIG_TS = 1796482667000; /* seit 05.12.2026 neue Grundfiguren: Hauttöne/Augenfarben, die vorher aus dem Studio veröffentlicht wurden, gehören zur alten Figur */
 const av2Pub = id => SV2.d[id] && (SV2.d[id].ts || 0) >= AV2_FIG_TS ? sv2Url(id) : '';
-const av2Fig = (g, ton) => ton && ton !== 'blass' && AV2_TONE.some(([k]) => k === ton) ? (av2Pub(`_haut_${g === 'm' ? 'mann' : 'frau'}_${ton}`) || `/pwa/av2/${g === 'm' ? 'mann' : 'frau'}-${ton}.webp?v=3`) : AV2_FIG[g];
+const av2Fig = (g, ton) => ton && ton !== 'blass' && AV2_TONE.some(([k]) => k === ton) ? (av2Pub(`_haut_${g === 'm' ? 'mann' : 'frau'}_${ton}`) || `/pwa/av2/${g === 'm' ? 'mann' : 'frau'}-${ton}.webp?v=4`) : AV2_FIG[g];
 /* Augenfarbe (v1115, Inaya: „grau wie jetzt, blau, grün, braun“): Feld o.auge; nur die Iris ist eingefärbt, als durchsichtige Ebene
    pwa/av2/auge-<frau|mann>-<farbe>.webp über der Figur (passt zu jedem Hautton, Augen sind dort unverändert). Auswahl nur als Bilder. */
 const AV2_AUGE = [['grau', 'Grau'], ['blau', 'Blau'], ['gruen', 'Grün'], ['braun', 'Braun']];
-const av2Auge = (g, a) => a && a !== 'grau' && AV2_AUGE.some(([k]) => k === a) ? (av2Pub(`_auge_${g === 'm' ? 'mann' : 'frau'}_${a}`) || `/pwa/av2/auge-${g === 'm' ? 'mann' : 'frau'}-${a}.webp?v=2`) : '';
+const av2Auge = (g, a) => a && a !== 'grau' && AV2_AUGE.some(([k]) => k === a) ? (av2Pub(`_auge_${g === 'm' ? 'mann' : 'frau'}_${a}`) || `/pwa/av2/auge-${g === 'm' ? 'mann' : 'frau'}-${a}.webp?v=3`) : '';
 const av2AugeHTML = (o, act) => `<div class="av2ton av2aug">${AV2_AUGE.map(([v, l]) => `<button type="button" class="av2t" data-act="${act}" data-k="auge" data-v="${v}" aria-pressed="${(o.auge || 'grau') === v}" aria-label="${l}"><span class="av2tp">${av2SVG({body:o.body, ton:o.ton, auge:v}, 'augen')}</span></button>`).join('')}</div>`;
 const av2TonHTML = (o, act) => `<div class="av2ton">${AV2_TONE.map(([v, l]) => `<button type="button" class="av2t" data-act="${act}" data-k="ton" data-v="${v}" aria-pressed="${(o.ton || 'blass') === v}" aria-label="${l}"><span class="av2tp">${av2SVG({body:o.body, ton:v, auge:o.auge}, 'head')}</span></button>`).join('')}</div>`; /* v1114 (Inaya): nur die Bilder, kein Text */
 const AV2_TINT = false; /* v1113 (Inaya): Klamotten lassen sich nicht mehr umfärben, sie veröffentlicht Farbvarianten als eigene Teile. Code bleibt. */
