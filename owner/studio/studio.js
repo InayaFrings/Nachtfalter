@@ -246,7 +246,7 @@ let EINT = null;
 document.addEventListener('input', e => { const p = ST.cur, id = e.target.id; if (!p || !['e-name', 'e-prompt', 'e-vorlage'].includes(id)) return;
  if (id === 'e-name') p.name = e.target.value; else if (id === 'e-prompt') p.prompt = e.target.value; else p.vorlage = e.target.checked;
  clearTimeout(EINT); EINT = setTimeout(() => saveCur(true), 1500); });
-document.addEventListener('change', e => { if (e.target.id === 'e-vorlage' && ST.cur) { ST.cur.vorlage = e.target.checked; saveCur(true); } if (e.target.id === 'e-mk' && ST.cur) { ST.cur.mk = e.target.checked ? 1 : null; saveCur(true); toast('Gilt im Shop ab dem nächsten Veröffentlichen.'); } if (e.target.id === 'e-ld' && ST.cur) { ST.cur.ld = e.target.checked ? 1 : null; saveCur(true); paintPanel(); toast(e.target.checked ? 'Leder-Farben an. Gilt im Shop ab dem nächsten Veröffentlichen.' : 'Leder-Farben aus. Gilt im Shop ab dem nächsten Veröffentlichen.'); } if (e.target.id === 'e-mt' && ST.cur) { ST.cur.mt = e.target.checked ? 1 : null; saveCur(true); toast(e.target.checked ? 'Metallfarben an. Gilt im Shop ab dem nächsten Veröffentlichen.' : 'Metallfarben aus. Gilt im Shop ab dem nächsten Veröffentlichen.'); } });
+document.addEventListener('change', e => { if (e.target.id === 'e-vorlage' && ST.cur) { ST.cur.vorlage = e.target.checked; saveCur(true); } if (e.target.id === 'e-lt' && ST.cur) { ST.cur.lt = e.target.checked ? 1 : null; saveCur(true); toast('Gilt im Shop ab dem nächsten Veröffentlichen.'); } if (e.target.id === 'e-mk' && ST.cur) { ST.cur.mk = e.target.checked ? 1 : null; saveCur(true); toast('Gilt im Shop ab dem nächsten Veröffentlichen.'); } if (e.target.id === 'e-ld' && ST.cur) { ST.cur.ld = e.target.checked ? 1 : null; saveCur(true); paintPanel(); toast(e.target.checked ? 'Leder-Farben an. Gilt im Shop ab dem nächsten Veröffentlichen.' : 'Leder-Farben aus. Gilt im Shop ab dem nächsten Veröffentlichen.'); } if (e.target.id === 'e-mt' && ST.cur) { ST.cur.mt = e.target.checked ? 1 : null; saveCur(true); toast(e.target.checked ? 'Metallfarben an. Gilt im Shop ab dem nächsten Veröffentlichen.' : 'Metallfarben aus. Gilt im Shop ab dem nächsten Veröffentlichen.'); } });
 /* ---------- Shop-Übergabe ---------- */
 const PREIS = {gesicht: 120, haare: 300, kopf: 200, oberteil: 250, kleid: 350, jacke: 350, unterteil: 250, schuhe: 220, acc: 150, tasche: 200, schmuck: 120, moebel: 300};
 /* Veröffentlichen (Inaya 01.12.2026: „auf Veröffentlichen drücken und es landet automatisch im Shop“): offenes Teil wird erst als Version gespeichert,
@@ -258,6 +258,7 @@ function shopHTML(p) {
  return `<div class="shopbox"><h2>Für den Shop</h2>
   <label>Preis in Nocti-Coins<input type="text" inputmode="numeric" id="e-preis" value="${esc(sh.preis ?? PREIS[p.k] ?? 200)}"></label>
   ${['schmuck', 'acc', 'kopf', 'tasche'].includes(p.k) ? `<label class="vlchk"><input type="checkbox" id="e-mt"${p.mt ? ' checked' : ''}> Metall: in allen Metallfarben einfärbbar (Silber, Schwarz, Gold, Roségold, Bronze, Rot, Pink, Lila, Blau, Grün). Glanz und Schatten bleiben. Am besten in Silber malen.</label>` : ''}
+  ${p.k === 'gesicht' && p.sub !== 'augen' ? `<label class="vlchk"><input type="checkbox" id="e-lt"${p.lt ? ' checked' : ''}> Einfärbbar: nur der graue Teil bekommt die Farbe (alle Haarfarben), reines Schwarz und reines Weiß bleiben. Grau ist das Original.</label>` : ''}
   ${!['gesicht', 'haare', 'objekt', 'moebel', 'avatar', 'begleiter', 'bhut', 'bhals'].includes(p.k) ? `<label class="vlchk"><input type="checkbox" id="e-ld"${p.ld ? ' checked' : ''}> Leder: in allen Haarfarben einfärbbar. Das Leder bekommt die Farbe samt Glanz, Nieten, Ketten und Ringe bleiben silbern. Am besten in Schwarz malen.</label>${p.ld ? `<label class="vlchk"><input type="checkbox" id="e-mk"${p.mk ? ' checked' : ''}> Aufsatz passt sich an: auf hellen Farben schwarz, auf dunklen weiß (z. B. ein Logo). Den Aufsatz dafür weiß malen.</label>` : ''}` : ''}
   <p class="note">${frei ? `Im Shop seit ${new Date(sh.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'})} (Version ${(p.versions || []).findIndex(x => x.id === sh.version) + 1}, ${sh.preis} Coins). Mit „Neu veröffentlichen“ ersetzt du es durch ${V ? 'den jetzigen Stand' : 'die gezeigte Version'} und den Preis oben.` : `Noch nicht im Shop. „Im Shop veröffentlichen“ stellt ${V ? 'den jetzigen Stand' : 'die ' + (ST.showV ? 'gezeigte' : 'neueste') + ' Version'} sofort in die Mall.`}</p>
   ${v && v.ok === false ? '<p class="note" style="color:#ff9a9a">Diese Version hat Prüffehler und kann nicht freigegeben werden.</p>' : ''}
@@ -277,7 +278,7 @@ async function pubLayer(p, v) { let layer = await STORE.loadImg(v.img), back = n
   if (T || U || A) { layer = f.toDataURL('image/png'); back = U || v.tu ? b.toDataURL('image/png') : null; } }
  return {layer, back, thumb, ml}; }
 async function publishCur() {
- const p = ST.cur; p.name = $('e-name').value.trim(); if ($('e-mt')) p.mt = $('e-mt').checked ? 1 : null; if ($('e-ld')) p.ld = $('e-ld').checked ? 1 : null; if ($('e-mk')) p.mk = $('e-mk').checked ? 1 : null; /* 06.12.2026: Leder */ /* 06.12.2026 (Inaya): Metallteile in allen Metallfarben */ const preis = Math.max(1, Math.min(100000, parseInt($('e-preis').value, 10) || 0));
+ const p = ST.cur; p.name = $('e-name').value.trim(); if ($('e-mt')) p.mt = $('e-mt').checked ? 1 : null; if ($('e-ld')) p.ld = $('e-ld').checked ? 1 : null; if ($('e-mk')) p.mk = $('e-mk').checked ? 1 : null; if ($('e-lt')) p.lt = $('e-lt').checked ? 1 : null; /* v1224: Make-up, grauer Teil einfärbbar */ /* 06.12.2026: Leder */ /* 06.12.2026 (Inaya): Metallteile in allen Metallfarben */ const preis = Math.max(1, Math.min(100000, parseInt($('e-preis').value, 10) || 0));
  if (!p.name) return toast('Bitte zuerst oben einen Namen eintragen.');
  if (!confirm(`„${p.name}“ für ${preis} Nocti-Coins im Shop veröffentlichen?`)) return;
  if (ST.vor) { await keepVersion(true); if (ST.vor) return; } /* offenes Teil zuerst als Version speichern */
@@ -845,7 +846,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a256444dd6';
+const STUDIO_BUILD = 'a256f613de';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
