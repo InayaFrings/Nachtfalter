@@ -108,7 +108,7 @@ async function draw() {
  if (ST.vor && ST.vor.cutSrc && WZ.tool === 'holen' && !ST.zone && typeof geistCut === 'function') { const gq = geistCut(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* Zurückholen nach der Schnittmaske: Vorlage blass lila */
  if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
  if (TEb && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }
- if (AUb && LV.auf !== false && !ST.zone) { ga('auf'); cx.drawImage(AUb, 0, 0); cx.globalAlpha = 1; }   /* Aufsatz (z. B. Nieten) ganz oben */
+ if (typeof exMalen === 'function') { if (!ST.zone) exMalen(cx, ga, LV, V0); } else if (AUb && LV.auf !== false && !ST.zone) { ga('auf'); cx.drawImage(AUb, 0, 0); cx.globalAlpha = 1; }   /* Aufsatz (z. B. Nieten) ganz oben */
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
  if (typeof WZ !== 'undefined' && WZ.sel && ST.vor && !ST.zone && (typeof rahmenAn !== 'function' || rahmenAn()) && WZ.stroke !== 'rot2') cx.drawImage(selBild(), 0, 0);   /* beim Anordnen nur beim Berühren getönt */
  if (typeof lassoMalen === 'function' && ST.vor && !ST.zone) lassoMalen(cx);              /* Lasso beim Ziehen */
@@ -317,7 +317,8 @@ async function xferCur() {
  /* Ebenen mitnehmen (Inaya 01.12.2026): Vorderteil bleibt Vorderteil, Hinterhaare/Unterlage bleibt Unterlage, „unter dem Avatar“ bleibt unter dem Avatar */
  /* KI-Bild genau so mitnehmen, wie es unter dem Teil liegt (auch verschoben/vergrößert), damit Zurückholen und KI-Bild-Pinsel auf der anderen Figur gehen (Inaya 06.12.2026) */
  const genLage = (g, o) => { if (!g) return null; o = o || [0, 0]; const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; const x = c.getContext('2d'), a = o[2] || 1; x.setTransform(a, 0, 0, a, o[0] || 0, o[1] || 0); x.drawImage(g, 0, 0, FIG.W, FIG.H); return c; };
- let gen0 = null, aufs = null; if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; if (ST.vor.auf && typeof cvLeer === 'function' && !cvLeer(ST.vor.auf)) aufs = ST.vor.auf; tu = !!ST.vor.teilUnten; if (ST.vor.genImg) gen0 = genLage(ST.vor.genImg, ST.vor.off); }
+ let gen0 = null, aufs = null, exs0 = []; if (ST.vor && typeof exListe === 'function') exs0 = exListe(ST.vor).filter(e => !cvLeer(e.cv)).map(e => ({n: e.n, t: e.t, h: e.h, src: e.cv})); else { const v1 = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; for (const e of (v1 && v1.ex) || []) { const I = await loadImg(await STORE.loadImg(e.img)).catch(() => null); if (I) exs0.push({n: e.n, t: e.t, h: e.h, src: I}); } }   /* weitere Ebenen (mehrebenen.js) */
+ if (ST.vor) { if (ST.vor.unter && typeof cvLeer === 'function' && !cvLeer(ST.vor.unter)) hinten = ST.vor.unter; if (ST.vor.auf && typeof cvLeer === 'function' && !cvLeer(ST.vor.auf)) aufs = ST.vor.auf; tu = !!ST.vor.teilUnten; if (ST.vor.genImg) gen0 = genLage(ST.vor.genImg, ST.vor.off); }
  else { const v = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; if (v && v.auf) aufs = await loadImg(await STORE.loadImg(v.auf)).catch(() => null); if (v && (v.teil || v.unter)) {
   if (v.teil) { const T = await loadImg(await STORE.loadImg(v.teil)).catch(() => null); if (T) src = T; }
   if (v.unter) hinten = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); tu = !!v.tu; }
@@ -338,6 +339,7 @@ async function xferCur() {
  ST.vor = {ebene: c, genImg: gen2, checks: [], seed: 0, prompt: 'übertragen', xfer: 1, teilUnten: tu}; ST.show = c; WZ.tool = 'verschieben'; ST.lay = 'teil';
  if (hinten) unterCv().getContext('2d').drawImage(hinten, dx, dy);   /* Hinterhaare um genauso viel verschoben */
  if (aufs && typeof aufCv === 'function') aufCv().getContext('2d').drawImage(aufs, dx, dy);   /* Aufsatz (z. B. Nieten) genauso mitnehmen */
+ if (exs0.length) { ST.vor.ex = exs0.map(e => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(e.src, dx, dy); return {n: e.n, cv: c, t: e.t ? 1 : 0, h: e.h ? 1 : 0}; }); ST.vor.exM = -1; }   /* weitere Ebenen genauso */
  zoneMitwachsen(); ST.vor.checks = pruefe(ST.fig[zu], c, zoneFor(zu, p.k, p.sub), p.k);   /* Passform wächst mit, „Behalten“ bleibt frei */
  await STORE.saveProject(q); ST.projects.push(q); paintKats(); draw(); await paintPanel(); paintTools();
  /* Kein automatisches Neuzeichnen mehr (v1212, Inaya 06.12.2026): übertragen wird immer genau der bearbeitete Stand. Neu zeichnen nur über den Knopf „Von der KI neu zeichnen lassen“ (xferKi). */
@@ -469,6 +471,7 @@ async function versionBearbeiten() {
   ST.vor = {ebene: c, genImg, off: v.off || null, checks: pruefe(ST.fig[ST.g], c, zoneFor(ST.g, ST.k, ST.sub), ST.k), seed: v.seed, prompt: '', teilUnten: !!v.tu, ...(v.obj ? {objId: v.obj, objFit: 1} : {})}; ST.show = c; ST.zone = false;
   if (v.unter) { const U = await loadImg(await STORE.loadImg(v.unter)).catch(() => null); if (U) unterCv().getContext('2d').drawImage(U, 0, 0); }
   if (v.auf && typeof aufCv === 'function') { const A = await loadImg(await STORE.loadImg(v.auf)).catch(() => null); if (A) aufCv().getContext('2d').drawImage(A, 0, 0); }   /* Aufsatz */
+  if (v.ex && typeof exLaden === 'function') await exLaden(v.ex);   /* weitere Ebenen (mehrebenen.js) */
   if (v.cut) { const C = await loadImg(await STORE.loadImg(v.cut)).catch(() => null); if (C) { const cc = document.createElement('canvas'); cc.width = FIG.W; cc.height = FIG.H; cc.getContext('2d').drawImage(C, 0, 0); ST.vor.cutSrc = cc; } }   /* „Zurückholen“ geht weiter */
   paintKats(); draw(); return paintPanel();
 }
@@ -479,9 +482,10 @@ async function keepVersion(still, mo) {
  const p = ST.cur, V = ST.vor; if (!V) return; mo = meinOrdner(p) || mo; toast('Wird gespeichert …');
  const EB = typeof ebenenBild === 'function' && !V.raum && !freiOf(ST.k) ? ebenenBild(V, ST.g) : V.ebene, mehr = EB !== V.ebene;   /* Unterlage/Teil unter dem Avatar: zu einer Ebene zusammengesetzt */
  const id = await STORE.saveImg(EB.toDataURL('image/png')), tid = mehr ? await STORE.saveImg(V.ebene.toDataURL('image/png')) : null, uid2 = mehr && V.unter && !cvLeer(V.unter) ? await STORE.saveImg(V.unter.toDataURL('image/png')) : null, aid = mehr && V.auf && !cvLeer(V.auf) ? await STORE.saveImg(V.auf.toDataURL('image/png')) : null;   /* aid: Aufsatz */
+ const exs = typeof exSpeichern === 'function' ? await exSpeichern(V) : null;   /* weitere Ebenen (mehrebenen.js) */
  const cutId = V.cutSrc ? await STORE.saveImg(V.cutSrc.toDataURL('image/png')) : null;   /* Stand vor der Schnittmaske, damit „Zurückholen“ immer geht (Inaya 02.12.2026) */
  let kid = null; if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); kid = await STORE.saveImg(V.upl || V.objFit ? kc.toDataURL('image/png') : kc.toDataURL('image/jpeg', 0.9)); }
- const v = {id: uid('v'), img: id, ki: kid, off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok), ...(mehr ? {teil: tid, unter: uid2, tu: V.teilUnten ? 1 : 0, ...(aid ? {auf: aid} : {})} : {}), ...(cutId ? {cut: cutId} : {}), ...(V.objId ? {obj: V.objId} : {})};
+ const v = {id: uid('v'), img: id, ki: kid, off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok), ...(mehr ? {teil: tid, unter: uid2, tu: V.teilUnten ? 1 : 0, ...(aid ? {auf: aid} : {}), ...(exs ? {ex: exs} : {})} : {}), ...(cutId ? {cut: cutId} : {}), ...(V.objId ? {obj: V.objId} : {})};
  VL[v.id] = await loadImg(EB.toDataURL('image/png'));
  p.versions = [...(p.versions || []), v]; ST.showV = v.id; if (typeof verlaufWechsel === 'function') verlaufWechsel(V, 1); ST.vor = null; ST.roh = null; ST.show = VL[v.id]; await saveCur(true); sicherungWeg(p.id); toast(mo ? 'Gespeichert und in deinen Ordner „Owner“ verschoben' : 'Gespeichert: Teil und KI-Bild sind als Version im Entwurf'); draw(); paintPanel();
 }
@@ -572,8 +576,8 @@ function sicherungBald() { clearTimeout(SICH_T); SICH_T = setTimeout(sicherungSc
 async function sicherungSchreiben() {
  const p = ST.cur, V = ST.vor; if (!p || !V || V.raum) return;
  try { const g = V.kiId || !V.genImg ? null : (() => {   /* ohne KI-Bild (z. B. eingefügtes Objekt) scheiterte die Sicherung vorher still */ const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(V.genImg, 0, 0, FIG.W, FIG.H); return V.objFit ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9); })();
-  const TE = typeof teilEb === 'function' ? teilEb(V) : V.ebene, UN = typeof unterEb === 'function' ? unterEb(V) : V.unter, AU = typeof aufEb === 'function' ? aufEb(V) : null;
-  await kvPut('arbeit:' + p.id, {ts: Date.now(), auf: AU && !cvLeer(AU) ? AU.toDataURL('image/png') : null, layer: TE.toDataURL('image/png'), kiId: V.kiId || null, ki: g, off: V.off || null, unter: UN && typeof cvLeer === 'function' && !cvLeer(UN) ? UN.toDataURL('image/png') : null, tu: V.teilUnten ? 1 : 0, cut: V.cutSrc ? V.cutSrc.toDataURL('image/png') : null, objId: V.objId || null}); } catch (e) { /* Speicher voll o. ä. */ }
+  const TE = typeof teilEb === 'function' ? teilEb(V) : V.ebene, UN = typeof unterEb === 'function' ? unterEb(V) : V.unter, AU = typeof exAuf === 'function' ? exAuf(V) : typeof aufEb === 'function' ? aufEb(V) : null, EXS = typeof exListe === 'function' ? exListe(V).filter(e => !cvLeer(e.cv)).map(e => ({n: e.n, t: e.t ? 1 : 0, h: e.h ? 1 : 0, img: e.cv.toDataURL('image/png')})) : [];
+  await kvPut('arbeit:' + p.id, {ts: Date.now(), ex: EXS.length ? EXS : null, auf: AU && !cvLeer(AU) ? AU.toDataURL('image/png') : null, layer: TE.toDataURL('image/png'), kiId: V.kiId || null, ki: g, off: V.off || null, unter: UN && typeof cvLeer === 'function' && !cvLeer(UN) ? UN.toDataURL('image/png') : null, tu: V.teilUnten ? 1 : 0, cut: V.cutSrc ? V.cutSrc.toDataURL('image/png') : null, objId: V.objId || null}); } catch (e) { /* Speicher voll o. ä. */ }
 }
 function sicherungWeg(pid) { kvPut('arbeit:' + pid, undefined).catch(() => {}); }
 async function sicherungLaden(still) {
@@ -812,9 +816,10 @@ async function varianteSpeichern() {
   const EB = typeof ebenenBild === 'function' && !freiOf(ST.k) ? ebenenBild(V, ST.g) : V.ebene, mehr = EB !== V.ebene;
   const img = await STORE.saveImg(EB.toDataURL('image/png')), tid = mehr ? await STORE.saveImg(V.ebene.toDataURL('image/png')) : null, uid2 = mehr && V.unter && !cvLeer(V.unter) ? await STORE.saveImg(V.unter.toDataURL('image/png')) : null, aid = mehr && V.auf && !cvLeer(V.auf) ? await STORE.saveImg(V.auf.toDataURL('image/png')) : null; let ki = null;
   if (V.genImg) { const kc = document.createElement('canvas'); kc.width = V.ebene.width; kc.height = V.ebene.height; kc.getContext('2d').drawImage(V.genImg, 0, 0, kc.width, kc.height); ki = await STORE.saveImg(V.objFit ? kc.toDataURL('image/png') : kc.toDataURL('image/jpeg', 0.9)); }
-  v = {id: uid('v'), img, ki, ...(V.objId ? {obj: V.objId} : {}), off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok), ...(mehr ? {teil: tid, unter: uid2, tu: V.teilUnten ? 1 : 0, ...(aid ? {auf: aid} : {})} : {}), ...(V.cutSrc ? {cut: await STORE.saveImg(V.cutSrc.toDataURL('image/png'))} : {})};
+  v = {id: uid('v'), img, ki, ...(V.objId ? {obj: V.objId} : {}), off: V.off && (V.off[0] || V.off[1] || (V.off[2] && V.off[2] !== 1)) ? V.off.slice() : null, ts: Date.now(), seed: V.seed, g: ST.g, k: ST.k, sub: ST.sub, ok: !V.checks.some(c => c.hart && !c.ok), ...(mehr ? {teil: tid, unter: uid2, tu: V.teilUnten ? 1 : 0, ...(aid ? {auf: aid} : {}), ...(typeof exSpeichern === 'function' && await exSpeichern(V) ? {ex: await exSpeichern(V)} : {})} : {}), ...(V.cutSrc ? {cut: await STORE.saveImg(V.cutSrc.toDataURL('image/png'))} : {})};
  } else { const sv = (p.versions || []).find(x => x.id === ST.showV) || (p.versions || []).slice(-1)[0]; if (!sv) return toast('Erst etwas entwerfen und behalten.'); v = {...sv, id: uid('v'), ts: Date.now()};
-  for (const f of ['img', 'ki', 'teil', 'unter', 'cut', 'auf']) if (sv[f]) { try { const d = await STORE.loadImg(sv[f]); if (d) v[f] = await STORE.saveImg(d); } catch (e) { /* dann geteilt */ } } }   /* eigene Kopien aller Ebenen, auch der Hinterhaare */
+  for (const f of ['img', 'ki', 'teil', 'unter', 'cut', 'auf']) if (sv[f]) { try { const d = await STORE.loadImg(sv[f]); if (d) v[f] = await STORE.saveImg(d); } catch (e) { /* dann geteilt */ } }
+  if (sv.ex) { v.ex = []; for (const e of sv.ex) { let img = e.img; try { const d = await STORE.loadImg(e.img); if (d) img = await STORE.saveImg(d); } catch (er) {} v.ex.push({...e, img}); } } }   /* weitere Ebenen eigene Kopien */   /* eigene Kopien aller Ebenen, auch der Hinterhaare */
  const refs = []; for (const r of p.refs || []) { try { const d = await STORE.loadImg(r); if (d) refs.push(await STORE.saveImg(d)); } catch (e) {} }
  const q = {...JSON.parse(JSON.stringify(p)), id: uid('p'), name: name.trim() || basis, refs, versions: [v], shop: null, status: 'entwurf', paar: null, fam: p.fam || p.id, ts: Date.now()}; delete q.cfam; delete q.cf; delete q.cfn; delete q.alt; meinOrdner(q, true);   /* eigene Variante gehört in ihren Ordner */ /* fam: Varianten stehen im Shop nebeneinander */
  try { await STORE.saveProject(q); ST.projects.push(q); } catch (e) { return toast('Speichern hat nicht geklappt: ' + (e.message || e)); }
@@ -846,7 +851,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a256f613de';
+const STUDIO_BUILD = 'a25828d4c1';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();

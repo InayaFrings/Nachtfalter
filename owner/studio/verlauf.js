@@ -47,13 +47,13 @@ async function vlSchreiben1(pid, U, R, weg) {
   for (const x of vlTeile(e)) if (!x.k && x.img) { const k = 'vb:' + pid + ':' + (++VLV.seq) + Date.now().toString(36); await kvPut(k, await vlBlob(x.img)); x.k = k; } }
  /* nur die letzten VL_MEM Schritte (und Wiederholen) behalten ihre Bilder im Arbeitsspeicher; beim Wechsel des Entwurfs gar keine */
  U.forEach((e, i) => { if (weg || i < U.length - VL_MEM) for (const x of vlTeile(e)) if (x.k) { x.img = null; if (x.gid) x.gi = undefined; } });
- const m = e => e.lay === 'zwei' ? {lay: 'zwei', a: m(e.a), b: m(e.b), c: e.c ? m(e.c) : null} : e.lay === 'voll' ? {lay: 'voll', t: m(e.t), u: e.u ? m(e.u) : null, au: e.au ? m(e.au) : null, tu: e.tu, kiId: e.kiId, sv: e.sv || 0} : {lay: e.lay, k: e.k, off: e.off, gid: e.gid || null};
+ const m = e => e.lay === 'zwei' ? {lay: 'zwei', a: m(e.a), b: m(e.b), c: e.c ? m(e.c) : null} : e.lay === 'voll' ? {lay: 'voll', t: m(e.t), u: e.u ? m(e.u) : null, au: e.au ? m(e.au) : null, tu: e.tu, kiId: e.kiId, sv: e.sv || 0, x: e.x ? e.x.map(q => ({lay: 'ex', n: q.n, t: q.t, h: q.h, k: q.k})) : null} : {lay: e.lay, k: e.k, off: e.off, gid: e.gid || null, ...(e.x >= 0 ? {x: e.x} : {})};
  await kvPut('verlauf:' + pid, {u: U.map(m), r: R.map(m), ts: Date.now()});
 }
 /* Verlauf eines Entwurfs aus dem Gerätespeicher holen (was inzwischen schon dazukam, bleibt oben drauf) */
 async function vlLaden(pid) {
  await VLV.q; const d = await kvGet('verlauf:' + pid).catch(() => null); if (VLV.pid !== pid) return; if (!d) return paintTools();
- const z = m => m.lay === 'zwei' ? {lay: 'zwei', a: z(m.a), b: z(m.b), ...(m.c ? {c: z(m.c)} : {})} : m.lay === 'voll' ? {lay: 'voll', t: z(m.t), u: m.u ? z(m.u) : null, au: m.au ? z(m.au) : null, tu: m.tu, kiId: m.kiId, sv: m.sv || 0} : {lay: m.lay, k: m.k, img: null, off: m.off, gid: m.gid, gi: undefined};
+ const z = m => m.lay === 'zwei' ? {lay: 'zwei', a: z(m.a), b: z(m.b), ...(m.c ? {c: z(m.c)} : {})} : m.lay === 'voll' ? {lay: 'voll', t: z(m.t), u: m.u ? z(m.u) : null, au: m.au ? z(m.au) : null, tu: m.tu, kiId: m.kiId, sv: m.sv || 0, ...(m.x ? {x: m.x.map(q => ({lay: 'ex', n: q.n, t: q.t, h: q.h, k: q.k, img: null}))} : {})} : {lay: m.lay, k: m.k, img: null, off: m.off, gid: m.gid, gi: undefined, ...(m.x >= 0 ? {x: m.x} : {})};
  const neu = WZ.undo.length; WZ.undo = (d.u || []).map(z).concat(WZ.undo); if (!neu && !WZ.redo.length) WZ.redo = (d.r || []).map(z); vlKappen(); paintTools();
 }
 /* Bilder eines Schritts bei Bedarf aus dem Gerätespeicher holen */
