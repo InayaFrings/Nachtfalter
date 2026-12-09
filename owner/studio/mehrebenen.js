@@ -40,7 +40,7 @@ async function exLaden(L, dx = 0, dy = 0) { const V = ST.vor; if (!V) return; V.
 { const sl = sicherungLaden; sicherungLaden = async function (still) { const r = await sl.apply(this, arguments); const p = ST.cur; if (p && ST.vor) { const s = await kvGet('arbeit:' + p.id).catch(() => null); if (s && s.ex) { await exLaden(s.ex); paintLay(); draw(); } } return r; }; }
 /* Ebenen-Leiste: Zeilen der weiteren Ebenen (über dem Aufsatz, oberste zuerst) und „+ Ebene“ */
 function exRowsHTML() { const V = ST.vor; if (!V || !V.ex || !V.ex.length) return '';
- const ld = ST.cur && ST.cur.ld; return V.ex.map((e, i) => ({e, i})).reverse().map(({e, i}) => `<div class="lrow exrow${ST.lay === 'auf' && ST.exSel === i ? ' on' : ''}" data-lsel="auf" data-ex="${i}">
+ const ld = ST.cur && (ST.cur.ld || ST.cur.mt); return V.ex.map((e, i) => ({e, i})).reverse().map(({e, i}) => `<div class="lrow exrow${ST.lay === 'auf' && ST.exSel === i ? ' on' : ''}" data-lsel="auf" data-ex="${i}">
   <button class="pill ico lk" data-exeye="${i}" title="${e.h ? 'Einblenden' : 'Ausblenden (wird dann auch nicht gespeichert und nicht veröffentlicht)'}" aria-label="${e.h ? 'Einblenden' : 'Ausblenden'}">${svgI(e.h ? 'augeZu' : 'auge')}</button>
   <span class="lname"><b>${esc(e.n)}</b><small>${ld ? (e.t ? 'färbt sich mit' : 'bleibt immer gleich') : 'Ebene über dem Teil'}</small></span>
   <span class="exbtns">${ld ? `<button class="pill exb${e.t ? ' on' : ''}" data-ext="${i}" title="${e.t ? 'Färbt sich im Shop mit, antippen: bleibt immer gleich' : 'Bleibt im Shop immer gleich, antippen: färbt sich mit'}">${e.t ? 'Farbe' : 'fest'}</button>` : ''}
@@ -66,6 +66,6 @@ document.addEventListener('click', e => {
 { const pl = pubLayer; pubLayer = async function (p, v) { const r = await pl.apply(this, arguments); const L = (v.ex || []).filter(e => !e.h && e.img); if (!L.length) return r;
   const im = async id => loadImg(await STORE.loadImg(id)).catch(() => null), f = exCvNeu(), fx = f.getContext('2d'); let m = null;
   const getrennt = v.unter || v.tu || v.auf, T = !getrennt && v.teil ? await im(v.teil) : null; fx.drawImage(T || await loadImg(r.layer), 0, 0);   /* sonst wäre r.layer schon das ganze Bild samt Ebenen */
-  if (p.ld) { m = exCvNeu(); if (r.ml) m.getContext('2d').drawImage(await loadImg(r.ml), 0, 0); }
-  for (const e of L) { const I = await im(e.img); if (!I) continue; if (p.ld && !e.t) m.getContext('2d').drawImage(I, 0, 0); else fx.drawImage(I, 0, 0); }
+  if (p.ld || p.mt) { m = exCvNeu(); if (r.ml) m.getContext('2d').drawImage(await loadImg(r.ml), 0, 0); }
+  for (const e of L) { const I = await im(e.img); if (!I) continue; if ((p.ld || p.mt) && !e.t) m.getContext('2d').drawImage(I, 0, 0); else fx.drawImage(I, 0, 0); }
   return {...r, layer: f.toDataURL('image/png'), ml: m && !cvLeer(m) ? m.toDataURL('image/png') : r.ml}; }; }

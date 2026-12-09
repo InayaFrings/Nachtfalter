@@ -274,7 +274,7 @@ async function pubLayer(p, v) { let layer = await STORE.loadImg(v.img), back = n
   const cv = () => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; return c; }, f = cv(), b = cv();
   if (U) b.getContext('2d').drawImage(U, 0, 0); if (T) (v.tu ? b : f).getContext('2d').drawImage(T, 0, 0);
   /* Aufsatz (06.12.2026, Inaya: Nieten auf eigener Ebene): bei Leder eigene Ebene im Shop, die nicht eingefärbt wird; sonst gehört er zum Vorderteil */
-  if (A) { if (p.ld) { const m = cv(); m.getContext('2d').drawImage(A, 0, 0); ml = m.toDataURL('image/png'); } else f.getContext('2d').drawImage(A, 0, 0); }
+  if (A) { if (p.ld || p.mt) { const m = cv(); m.getContext('2d').drawImage(A, 0, 0); ml = m.toDataURL('image/png'); } else f.getContext('2d').drawImage(A, 0, 0); }
   if (T || U || A) { layer = f.toDataURL('image/png'); back = U || v.tu ? b.toDataURL('image/png') : null; } }
  return {layer, back, thumb, ml}; }
 async function publishCur() {
@@ -851,7 +851,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a25828d4c1';
+const STUDIO_BUILD = 'a258399083';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
