@@ -406,6 +406,9 @@ service cloud.firestore {
         // v945: Kaufen mit Premium-Rabatt (20 %), sonst wie 'buy'
         || (N().op.t == 'buyp' && premOk() && N().op.its is list && N().op.its.size() >= 1 && N().op.its.size() <= 12 && N().op.its.toSet().size() == N().op.its.size()
           && allP(N().op.its) && invAdded(N().op.its) && buyD(N().op.its) && N().c >= 0 && N().diff(W()).affectedKeys().hasOnly(['c', 'inv', 'op']))
+        // 23.12.2026: Tattoo stechen (Tattoo-Studio in der Mall): genau ein neuer Eintrag im Inventar, ts_<id> = vorgegebenes Motiv 300 Coins, tt_<id> = eigenes Bild 600 Coins
+        || (N().op.t == 'tat' && N().op.i is string && N().op.i.matches('t[ts]_[a-z0-9]{6,30}') && invAdded([N().op.i]) && N().c == W().c - (N().op.i.matches('ts_.*') ? 300 : 600) && N().c >= 0
+          && N().diff(W()).affectedKeys().hasOnly(['c', 'inv', 'op']))
         // v945: Premium-Monatsteil: genau die Einträge aus site/abo.p[<JJJJMM>] für den laufenden Monat (UTC)
         || (N().op.t == 'abomp' && premOk() && N().op.m is string && N().op.m == string(request.time.year() * 100 + request.time.month())
           && invAdded(get(/databases/$(database)/documents/site/abo).data.p[N().op.m]) && N().diff(W()).affectedKeys().hasOnly(['inv', 'op'])));
