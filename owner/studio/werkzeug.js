@@ -809,9 +809,11 @@ stage.addEventListener('pointerdown', ev => {
  if (edit && WZ.tool === 'skalieren') { adjFest(); snapshot(); if (!scaleStart(ev)) { WZ.undo.pop(); WZ.moveBase = WZ.moveRest = WZ.moveSel = null; return toast('Hier ist nichts zum Vergrößern.'); } WZ.stroke = 'scale'; return; }
  if (edit && WZ.tool === 'verschieben') { adjFest(); snapshot(); WZ.stroke = 'move'; const p = toFig(ev); WZ.start = p; WZ.last = p; moveStart(); return; }
  if (edit && WZ.tool === 'pipette') { const p = toFig(ev); pipette(p[0], p[1]); return; }
- if (edit && WZ.tool === 'stueck') { const p = toFig(ev); if (stueck(p[0], p[1])) { WZ.tool = 'anordnen'; rahmenKurz(); toast('Stück ausgewählt: jetzt ziehen = verschieben, an einer Ecke ziehen = größer/kleiner. Weitere Stücke: nochmal „Stück wählen“.'); } draw(); paintTools(); return; }
+ if (edit && WZ.tool === 'stueck') { const p = toFig(ev); if (stueck(p[0], p[1])) { WZ.tool = 'anordnen'; rahmenKurz(); toast('Stück ausgewählt: jetzt ziehen = verschieben, Ecke = größer/kleiner, Seitenmitte = verzerren. Weitere Stücke: nochmal „Stück wählen“.'); } draw(); paintTools(); return; }
  if (edit && WZ.tool === 'farbbereich') { const p = toFig(ev); if (farbbereich(p[0], p[1])) toast('Alle Stellen in dieser Farbe sind ausgewählt. Jetzt einen Farbpunkt antippen: nur diese Stellen werden umgefärbt.'); draw(); paintTools(); return; }
  if (edit && WZ.tool === 'anordnen') { const p = toFig(ev), ecke = WZ.sel && rahmenAn() && anordnenEcke(p);
+  const seite = !ecke && WZ.sel && rahmenAn() ? anordnenSeite(p) : null;
+  if (seite) { adjFest(); snapshot(); moveStart(); WZ.stB = selBox(WZ.sel); WZ.stS = seite; WZ.scM = [1, 0, 0, 1, 0, 0]; WZ.stroke = 'stretch'; return; }
   if (!ecke && WZ.sel && rahmenAn() && drehTreffer(p)) { adjFest(); snapshot(); moveStart(); const b = selBox(WZ.sel); WZ.roC = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; WZ.roA0 = Math.atan2(p[1] - WZ.roC[1], p[0] - WZ.roC[0]); WZ.roA = 0; WZ.stroke = 'rot2'; return; }
   if (!ecke && !(WZ.sel && selTreffer(p))) { if (!stueckAn(p)) { WZ.sel = null; WZ.selMode = null; draw(); paintTools(); const m = viewMatrix(); WZ.pan = {x: ev.clientX, y: ev.clientY, ox: m.e, oy: m.f, k: m.a}; WZ.panPunkte = true; return; } rahmenKurz(); paintTools(); }   /* anderes Stück antippen = dieses wählen, ins Leere = Auswahl weg (Inaya 01.12.2026) */
   adjFest(); snapshot(); WZ.start = p; WZ.last = p;
@@ -839,6 +841,7 @@ stage.addEventListener('pointermove', ev => {
  if (WZ.stroke === 'punkt') { WZ.last = toFig(ev); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; ziehen(WZ.last); const s0 = WZ.start, R = WZ.zR * .6; let dx = WZ.last[0] - s0[0], dy = WZ.last[1] - s0[1]; const m = Math.hypot(dx, dy); if (m > R) { dx *= R / m; dy *= R / m; } WZ.pts[WZ.pIdx] = [s0[0] + dx, s0[1] + dy]; draw(); }); return; }
  if (WZ.pan && WZ.panPunkte && !WZ.nachPinch) { setView(WZ.pan.k, WZ.pan.ox + ev.clientX - WZ.pan.x, WZ.pan.oy + ev.clientY - WZ.pan.y); return; }
  if (WZ.stroke === 'rot2') { const p = toFig(ev); let a = Math.atan2(p[1] - WZ.roC[1], p[0] - WZ.roC[0]) - WZ.roA0; const q = Math.PI / 2, n = Math.round(a / q); if (Math.abs(a - n * q) < .05) a = n * q; WZ.roA = a; if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; rotMalen(); draw(); }); return; }
+ if (WZ.stroke === 'stretch') { WZ.scM = streckM(toFig(ev)); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; trMalen(WZ.scM); draw(); }); return; }
  if (WZ.stroke === 'scale2') { const p = toFig(ev); WZ.scS = Math.max(.15, Math.min(6, Math.hypot(p[0] - WZ.scC[0], p[1] - WZ.scC[1]) / WZ.scD0)); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; scaleMalen(); draw(); }); return; }
  if (WZ.stroke === 'scale') { WZ.scS = Math.max(.25, Math.min(4, Math.exp(((ev.clientX - WZ.sc0[0]) - (ev.clientY - WZ.sc0[1])) / 260))); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; scaleMalen(); draw(); $('zinfo').textContent = `Größe ${Math.round(WZ.scS * 100)} % (nach rechts/oben größer, nach links/unten kleiner)`; }); return; }
  if (WZ.stroke === 'lasso') { const p = toFig(ev), q = WZ.lasP[WZ.lasP.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 2) WZ.lasP.push(p); if (!WZ.raf) WZ.raf = requestAnimationFrame(() => { WZ.raf = 0; draw(); }); return; }
@@ -856,7 +859,8 @@ const ende = ev => {
  WZ.panPunkte = false;
  if (WZ.stroke === 'punkt') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } ziehen(WZ.last); WZ.base = null; WZ.zR = 0; WZ.stroke = false; if (ST.vor) ST.vor.quelle = null; punkteBerechnen(); nachBearbeiten(); return; }
  if (WZ.stroke === 'lasso') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } WZ.stroke = false; lassoEnde(); return; }
- if (WZ.tool === 'anordnen' && (WZ.stroke === 'move' || WZ.stroke === 'scale2' || WZ.stroke === 'rot2')) rahmenKurz();
+ if (WZ.tool === 'anordnen' && (WZ.stroke === 'move' || WZ.stroke === 'scale2' || WZ.stroke === 'rot2' || WZ.stroke === 'stretch')) rahmenKurz();
+ if (WZ.stroke === 'stretch') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } trEnde(WZ.scM); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'rot2') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } rotEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'scale' || WZ.stroke === 'scale2') { if (WZ.raf) { cancelAnimationFrame(WZ.raf); WZ.raf = 0; } scaleEnde(); WZ.stroke = false; nachBearbeiten(); return; }
  if (WZ.stroke === 'move') {                                      /* am Ende auf die Passform beschneiden */
@@ -943,7 +947,7 @@ const TOOLINFO = {
  vorhol: ['Nach vorn holen', 'malt über Hinterhaar bzw. die Unterlage: genau das, was dort hinten liegt, kommt an derselben Stelle nach vorn (vor den Avatar)'],
  hinschieb: ['Nach hinten schieben', 'malt über das Teil: genau das, was dort vorn liegt, wandert an derselben Stelle nach hinten (hinter den Avatar)'],
  holen: ['Zurückholen', 'malt den Stand vor „Avatar als Schnittmaske“ wieder hervor, z. B. den Pony über der Stirn (blass lila im Hintergrund zu sehen)'],
- hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], stift: ['Stift', 'in der gewählten Farbe malen (auf der gewählten Ebene, z. B. Lücken in der Unterlage unter dem Avatar zumalen)'], pipette: ['Pipette', 'Farbe im Bild antippen: wird die Farbe des Stifts'], stueck: ['Stück wählen', 'ein loses Stück antippen (z. B. eine Haarsträhne): wird ganz ausgewählt, dann verschieben und an den Ecken größer/kleiner ziehen'], anordnen: ['Anordnen', 'Auswahl ziehen = verschieben, an einer Ecke ziehen = größer/kleiner, runder Griff oben = drehen (wie ein Baukasten)'], farbbereich: ['Farbbereich', 'eine Farbe antippen (z. B. das Rote im Rock): alle Stellen in diesem Farbton werden ausgewählt, dunkle und helle, Schwarz und Weiß nicht; dann einen Farbpunkt antippen, dunkle Stellen werden dunkel, helle hell'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], skalieren: ['Größe', 'im Bild ziehen: nach rechts/oben größer, nach links/unten kleiner (mit Zauberstab-Auswahl nur die Auswahl)'], verschieben: ['Teil verschieben', 'das Teil frei mit dem Finger verschieben (mit Zauberstab-Auswahl nur die ausgewählte Stelle); das KI-Bild wandert mit'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
+ hand: ['Ansicht', 'Bild verschieben (zwei Finger zoomen)'], stift: ['Stift', 'in der gewählten Farbe malen (auf der gewählten Ebene, z. B. Lücken in der Unterlage unter dem Avatar zumalen)'], pipette: ['Pipette', 'Farbe im Bild antippen: wird die Farbe des Stifts'], stueck: ['Stück wählen', 'ein loses Stück antippen (z. B. eine Haarsträhne): wird ganz ausgewählt, dann verschieben und an den Ecken größer/kleiner ziehen'], anordnen: ['Anordnen', 'Auswahl ziehen = verschieben, an einer Ecke ziehen = größer/kleiner, an einem Griff in der Seitenmitte ziehen = schmaler/breiter bzw. kürzer/länger (verzerren), runder Griff oben = drehen (wie ein Baukasten)'], farbbereich: ['Farbbereich', 'eine Farbe antippen (z. B. das Rote im Rock): alle Stellen in diesem Farbton werden ausgewählt, dunkle und helle, Schwarz und Weiß nicht; dann einen Farbpunkt antippen, dunkle Stellen werden dunkel, helle hell'], punkte: ['Vektorpunkte', 'Punkte am Rand greifen und ziehen: das Teil schmiegt sich weich an, wie in Illustrator'], skalieren: ['Größe', 'im Bild ziehen: nach rechts/oben größer, nach links/unten kleiner (mit Zauberstab-Auswahl nur die Auswahl)'], verschieben: ['Teil verschieben', 'das Teil frei mit dem Finger verschieben (mit Zauberstab-Auswahl nur die ausgewählte Stelle); das KI-Bild wandert mit'], radier: ['Radierer', 'Teil wegradieren'], zurueck: ['Zurückholen', 'Stoff aus dem KI-Bild wieder hineinmalen, überall'],
  original: ['KI-Bild-Pinsel', 'malt das KI-Bild genau so zurück, wie es ist (blass lila im Hintergrund zu sehen)'], formen: ['Formen', 'an der Kante greifen und ziehen: das Teil verformt sich weich'], gitter: ['Formgitter', 'wie in Photoshop: Pins aufs Teil tippen, an einem Pin ziehen, die anderen halten fest; Kragen, Nähte und Aufdruck bleiben in Form (Pin antippen = entfernen)'], kante: ['Kante', 'radiert nur, was über die Linie der Figur hinausragt'],
  fuellen: ['Füllen', 'Lücken am Körper schließen: Stoff aus dem KI-Bild, sonst von nebenan'], muster: ['Musterstift', 'im Stoff anfangen und weiterziehen: malt das Muster weiter (ohne KI)'],
  markieren: ['Markieren', 'Stelle markieren, dann zeichnet die KI nur dort neu'], zauber: ['Zauberstab', 'Fläche antippen: wählt alles Zusammenhängende in ähnlicher Farbe'],
@@ -1118,7 +1122,7 @@ async function objektTipp(p) {
  if (ST.zone || ST.roh || ST.figEdit || !ST.cur || katOf(ST.k).raum) return;
  if (!ST.vor) { if (!ST.show || !stueckAn(p, ST.show)) return; await versionBearbeiten(); if (!ST.vor) return; }
  if (!stueckAn(p)) return; WZ.tool = 'anordnen'; rahmenKurz(); draw(); paintTools();
- toast('Ausgewählt: ziehen = verschieben, an einer Ecke ziehen = größer/kleiner');
+ toast('Ausgewählt: ziehen = verschieben, Ecke = größer/kleiner, Seitenmitte = verzerren');
 }
 /* Drehen beim Anordnen: Griff über dem Rahmen ziehen, rastet bei 0/90/180/270 Grad ein */
 function drehGriff(b) { const k = viewMatrix().a || 1; return [(b[0] + b[2]) / 2, b[1] - 34 / k]; }
@@ -1130,18 +1134,44 @@ function rotEnde() { rotMalen(); const a = WZ.roA, [cx, cy] = WZ.roC, M = drehM(
  if (a) kiStueck(WZ.moveSel, x2 => x2.setTransform(...M));
  WZ.sel = selAusBild(x2 => { x2.imageSmoothingQuality = 'high'; x2.setTransform(...M); x2.drawImage(WZ.moveBase, 0, 0); }); WZ.selV = (WZ.selV || 0) + 1;
  WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; WZ.aufP = WZ.aufR = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen(); toast(`Gedreht: ${Math.round(((a * 180 / Math.PI) % 360 + 360) % 360)}°`); }
+/* Verzerren beim Anordnen (Inaya 23.12.2026: „nicht nur die Größe, auch verzerren, unten ein Punkt zum Hochziehen, schmaler oder breiter, Passform komplett individuell“):
+   Griffe in der Mitte jeder Seite. Ziehen verschiebt nur diese Seite, die gegenüberliegende bleibt stehen; das KI-Bild an der Stelle wird genauso verzerrt. */
+const seitenPunkte = b => [['t', (b[0] + b[2]) / 2, b[1]], ['b', (b[0] + b[2]) / 2, b[3]], ['l', b[0], (b[1] + b[3]) / 2], ['r', b[2], (b[1] + b[3]) / 2]];
+function anordnenSeite(p) { const b = selBox(WZ.sel); if (!b) return null; const k = viewMatrix().a || 1; let best = null, bd = 24 / k;
+ for (const [s0, x, y] of seitenPunkte(b)) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = s0; } }
+ if (best === 't') { const [hx, hy] = drehGriff(b); if (Math.hypot(p[0] - hx, p[1] - hy) < bd) return null; }   /* näher am Dreh-Griff: drehen */
+ return best; }
+function streckM(p) { const b = WZ.stB, s0 = WZ.stS, w0 = Math.max(1, b[2] - b[0]), h0 = Math.max(1, b[3] - b[1]), cl = v => Math.max(.1, Math.min(8, v));
+ if (s0 === 'r') { const f = cl(Math.max(2, p[0] - b[0]) / w0); return [f, 0, 0, 1, b[0] * (1 - f), 0]; }
+ if (s0 === 'l') { const f = cl(Math.max(2, b[2] - p[0]) / w0); return [f, 0, 0, 1, b[2] * (1 - f), 0]; }
+ if (s0 === 'b') { const f = cl(Math.max(2, p[1] - b[1]) / h0); return [1, 0, 0, f, 0, b[1] * (1 - f)]; }
+ const f = cl(Math.max(2, b[3] - p[1]) / h0); return [1, 0, 0, f, 0, b[3] * (1 - f)]; }
+function trMalen(M) { const x = ST.vor.ebene.getContext('2d'); aufMit(M); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, FIG.W, FIG.H); if (WZ.moveRest) x.drawImage(WZ.moveRest, 0, 0);
+ x.imageSmoothingQuality = 'high'; x.setTransform(...M); x.drawImage(WZ.moveBase, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
+ if (WZ.unterBase && ST.vor.unter) { const u = ST.vor.unter.getContext('2d'); u.setTransform(1, 0, 0, 1, 0, 0); u.clearRect(0, 0, FIG.W, FIG.H); u.imageSmoothingQuality = 'high'; u.setTransform(...M); u.drawImage(WZ.unterBase, 0, 0); u.setTransform(1, 0, 0, 1, 0, 0); } }
+function trEnde(M) {
+ trMalen(M); const x = ST.vor.ebene.getContext('2d'), z = zoneFor(ST.g, ST.k, ST.sub), gleich = M[0] === 1 && M[3] === 1;
+ if (z.schutz) { const img = x.getImageData(0, 0, FIG.W, FIG.H); let n = 0; for (let i = 0; i < z.schutz.length; i++) if (z.schutz[i] && img.data[i * 4 + 3]) { img.data[i * 4 + 3] = 0; n++; } if (n) x.putImageData(img, 0, 0); }
+ if (WZ.moveSel) {
+  if (!gleich) kiStueck(WZ.moveSel, x2 => x2.setTransform(...M));
+  WZ.sel = selAusBild(x2 => { x2.imageSmoothingQuality = 'high'; x2.setTransform(...M); x2.drawImage(WZ.moveBase, 0, 0); }); WZ.selV = (WZ.selV || 0) + 1;
+ } else if (!gleich) kiNeu(K => { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(K, 0, 0); const k2 = K.getContext('2d'); k2.clearRect(0, 0, FIG.W, FIG.H); k2.imageSmoothingQuality = 'high'; k2.setTransform(...M); k2.drawImage(c, 0, 0); k2.setTransform(1, 0, 0, 1, 0, 0); });
+ WZ.moveBase = null; WZ.moveRest = null; WZ.moveSel = null; WZ.aufP = WZ.aufR = null; WZ.stB = null; if (ST.vor) ST.vor.quelle = null; zoneMitwachsen();
+ toast(M[0] !== 1 ? `Breite ${Math.round(M[0] * 100)} %` : `Höhe ${Math.round(M[3] * 100)} %`); }
 function anordnenEcke(p) { const b = selBox(WZ.sel); if (!b) return false; const k = viewMatrix().a || 1, r = 30 / k; return [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].some(([x, y]) => Math.hypot(p[0] - x, p[1] - y) < r); }
 /* Rahmen beim Anordnen nur beim Berühren und kurz danach (Inaya 01.12.2026: „nervt, um zu sehen, ob es richtig liegt“); die Auswahl bleibt, ziehen verschiebt weiter */
 const rahmenAn = () => !['anordnen', 'stueck'].includes(WZ.tool) || !!WZ.stroke || Date.now() < (WZ.rahmenBis || 0);
 function rahmenKurz(ms = 2500) { WZ.rahmenBis = Date.now() + ms; clearTimeout(WZ.rahT); WZ.rahT = setTimeout(() => { if (typeof draw === 'function') draw(); }, ms + 60); }
 function anordnenMalen(cx) {
- if (!ST.vor || !WZ.sel || !['anordnen', 'stueck'].includes(WZ.tool) || WZ.stroke === 'move' || WZ.stroke === 'scale2' || WZ.stroke === 'rot2' || !rahmenAn()) return; const b = selBox(WZ.sel); if (!b) return; const k = viewMatrix().a || 1;
+ if (!ST.vor || !WZ.sel || !['anordnen', 'stueck'].includes(WZ.tool) || WZ.stroke === 'move' || WZ.stroke === 'scale2' || WZ.stroke === 'rot2' || WZ.stroke === 'stretch' || !rahmenAn()) return; const b = selBox(WZ.sel); if (!b) return; const k = viewMatrix().a || 1;
  cx.save(); cx.lineWidth = 2 / k; cx.setLineDash([8 / k, 6 / k]); cx.strokeStyle = '#ffffff'; cx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); cx.setLineDash([]);
  { const [hx, hy] = drehGriff(b); cx.beginPath(); cx.moveTo((b[0] + b[2]) / 2, b[1]); cx.lineTo(hx, hy); cx.lineWidth = 2 / k; cx.strokeStyle = '#ffffff'; cx.stroke();   /* Dreh-Griff über dem Rahmen (Inaya 02.12.2026) */
   cx.beginPath(); cx.arc(hx, hy, 13 / k, 0, Math.PI * 2); cx.fillStyle = '#ffffff'; cx.fill(); cx.lineWidth = 2.5 / k; cx.strokeStyle = '#141218'; cx.stroke();
   cx.beginPath(); cx.arc(hx, hy, 6.5 / k, -Math.PI * .9, Math.PI * .55); cx.lineWidth = 2 / k; cx.stroke(); const ea = Math.PI * .55, ex = hx + Math.cos(ea) * 6.5 / k, ey = hy + Math.sin(ea) * 6.5 / k;
   cx.beginPath(); cx.moveTo(ex + 3.5 / k, ey - 1 / k); cx.lineTo(ex, ey); cx.lineTo(ex - .5 / k, ey - 4 / k); cx.stroke(); }
  for (const [x, y] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) { cx.beginPath(); cx.arc(x, y, 11 / k, 0, Math.PI * 2); cx.fillStyle = '#ffffff'; cx.fill(); cx.lineWidth = 2.5 / k; cx.strokeStyle = '#141218'; cx.stroke(); }
+ for (const [s0, x, y] of seitenPunkte(b)) { const q = s0 === 't' || s0 === 'b', w = (q ? 26 : 10) / k, h = (q ? 10 : 26) / k;   /* Seitengriffe: Pillen, quer bzw. hochkant */
+  cx.beginPath(); if (cx.roundRect) cx.roundRect(x - w / 2, y - h / 2, w, h, 5 / k); else cx.rect(x - w / 2, y - h / 2, w, h); cx.fillStyle = '#ffffff'; cx.fill(); cx.lineWidth = 2.5 / k; cx.strokeStyle = '#141218'; cx.stroke(); }
  cx.restore();
 }
 function selHinten() {
