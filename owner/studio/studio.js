@@ -12,6 +12,12 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false
 /* Bilder in alter Figurgröße (768 × 1600) kommen als Canvas in der neuen Arbeitsfläche (768 × FIG.H) zurück, oben bündig, unten leer (seit 02.12.2026) */
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => { if (i.naturalWidth === FIG.W && i.naturalHeight === FIG.FH && FIG.H !== FIG.FH) { const c = document.createElement('canvas'); c.width = FIG.W; c.height = FIG.H; c.getContext('2d').drawImage(i, 0, 0); c.src = src; return res(c); } res(i); }; i.onerror = rej; i.src = src; });
 
+/* Schalter „Nur das Teil / Auf dem Avatar“ (Inaya 23.12.2026: Kleidung wie die Haare getrennt vom Avatar generieren, aber wählbar): Feld p.objw je Entwurf,
+   sonst die zuletzt gewählte Art (localStorage nf-studio-objw), sonst wie OBJ_STD (objfit.js) */
+/* objfit.js lädt nach studio.js, darum hier dieselbe Liste wie objArt (sonst fehlt der Schalter beim ersten Zeichnen) */
+const objKann = p => !!p && (['oberteil', 'kleid', 'jacke', 'schuhe'].includes(p.k) || (p.k === 'unterteil' && (p.sub === 'rock' || p.sub === 'hose')));
+function objWeg(p) { if (!objKann(p)) return 'av'; if (p.objw === 'obj' || p.objw === 'av') return p.objw;
+ let l = null; try { l = localStorage.getItem('nf-studio-objw'); } catch (e) {} return l === 'obj' || l === 'av' ? l : (typeof OBJ_STD !== 'undefined' && OBJ_STD ? 'obj' : 'av'); }
 /* ---------- Figuren ---------- */
 async function figur(g) {
  if (ST.fig[g]) return ST.fig[g];
@@ -224,6 +230,7 @@ async function paintPanel() { if (ST.figEdit) return figEditPanel(); queueMicrot
    <label>Referenzbilder (höchstens 3${fk ? '' : ', die Grundfigur geht immer mit'})</label>
    <div class="refs">${p.refs.map((r, i) => `<div class="ref"><img alt="" src="${thumbs[i]}"><button data-rmref="${r}" aria-label="Entfernen">×</button></div>`).join('')}${p.refs.length < 3 ? '<div class="ref add" data-act="addref">+</div>' : ''}</div>
    ${fk && !kat.pet && p.k !== 'objekt' ? `<label class="vlchk"><input type="checkbox" id="e-vorlage"${p.vorlage !== false ? ' checked' : ''}> ${p.k === 'avatar' ? 'Deine Grundfigur als Vorlage mitschicken (Pose und Maße bleiben ähnlich, dann passt die Kleidung später besser)' : 'Den Begleiter aus Noctibat als Vorlage mitschicken (bei Fledermaus, Katze, Hase, Rabe)'}</label>` : ''}
+   ${!fk && objKann(p) ? `<label>So zeichnet die KI</label><div class="seg2 objw">${[['obj', 'Nur das Teil'], ['av', 'Auf dem Avatar']].map(([v, n]) => `<button class="chip${objWeg(p) === v ? ' on' : ''}" data-objw="${v}">${n}</button>`).join('')}</div><p class="note">${objWeg(p) === 'obj' ? 'Das Teil wird allein gemalt, ohne Avatar: sauberer Schnitt, Größe und Lage automatisch, die Form passt du selbst an.' : 'Das Teil wird direkt auf deinem Avatar gemalt und automatisch an den Körper angelegt.'}</p>` : ''}
    <label>KI</label><div class="seg3">${[['cloudflare|klein', 'Schnell'], ['cloudflare|klein9', 'Genauer'], ['mac|lokal', 'Mac (kostenlos)']].map(([v, n]) => `<button class="chip${KI.provider + '|' + KI.model === v ? ' on' : ''}" data-ki="${v}">${n}</button>`).join('')}</div>
    <button class="go" data-act="gen"${ST.busy ? ' disabled' : ''}>${ST.busy ? esc(ST.busy) : 'Mit KI entwerfen'}</button>
    ${kat.raum ? '' : '<button class="btn" data-act="upl">oder eigenes Bild hochladen und freistellen</button>'}
@@ -421,8 +428,8 @@ async function generate(opt = {}) {
    const r = await freiRun(p, refs, setBusy), genImg = await freiGen(await loadImg(r.img)), {H, checks, off} = freiAusKi(genImg);
    ST.vor = {ebene: H.ebene, genImg, checks, seed: r.seed, prompt: r.prompt, off}; ST.show = H.ebene; ST.busy = null; kiMerken(p, ST.vor, genImg.src); sicherungBald(); draw(); return paintPanel();
   }
-  /* Objekt-Ablauf (objfit.js, nur mit OBJ_STD): die KI malt nur das Teil allein, das Studio legt es an die Figur an */
-  if (typeof OBJ_STD !== 'undefined' && OBJ_STD && !opt.ausbessern && !opt.nachzeichnen && !opt.uebertrag && typeof objOk === 'function' && objOk(ST.k, ST.sub)) {
+  /* Objekt-Ablauf (objfit.js): die KI malt nur das Teil allein, das Studio legt es an die Figur an. Seit 23.12.2026 je Entwurf wählbar (Schalter „Nur das Teil / Auf dem Avatar“, objWeg) */
+  if (objWeg(p) === 'obj' && !opt.ausbessern && !opt.nachzeichnen && !opt.uebertrag && typeof objOk === 'function' && objOk(ST.k, ST.sub)) {
    const r = await objRun(p, refs, setBusy); setBusy('Teil wird freigestellt und gesetzt …');
    await objUebernehmen(r.img, {seed: r.seed, prompt: r.prompt}); toast('Fertig: Teil gezeichnet, freigestellt und in Größe und Position gesetzt. Anpassen machst du.');
    ST.busy = null; draw(); return paintPanel();
@@ -503,10 +510,11 @@ async function shrink(file) {
 
 /* ---------- Bedienung ---------- */
 document.addEventListener('click', async e => {
- const t = e.target.closest('[data-kiload],[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-vers],#b-zone,#b-fit,#b-fig,#b-figed,#b-bg'); if (!t) return;
+ const t = e.target.closest('[data-kiload],[data-k],[data-sub],[data-g],[data-act],[data-open],[data-rmref],[data-ki],[data-objw],[data-vers],#b-zone,#b-fit,#b-fig,#b-figed,#b-bg'); if (!t) return;
  if (ST.figEdit && !t.closest('#b-figed,#b-bg,#panel,#tools')) return toast('Erst die Grundfigur speichern oder abbrechen.');
  if (t.dataset.kiload) { if (ST.vor && !confirm('Das aktuelle, ungespeicherte Teil wird ersetzt. Weiter?')) return; return kiLaden(t.dataset.kiload); }
  if (t.dataset.ki) { [KI.provider, KI.model] = t.dataset.ki.split('|'); return paintPanel(); }
+ if (t.dataset.objw && ST.cur) { ST.cur.objw = t.dataset.objw; try { localStorage.setItem('nf-studio-objw', t.dataset.objw); } catch (e) {} saveCur(true); return paintPanel(); }
  if (t.dataset.vers) { const v = ST.cur.versions.find(x => x.id === t.dataset.vers); ST.vor = null; ST.roh = null; ST.showV = v.id; ST.show = await versLayer(v); draw(); return paintPanel(); }
  if (t.id === 'b-zone') { ST.zone = !ST.zone; paintKats(); return draw(); }
  if (t.id === 'b-fig') { ST.figAus = !ST.figAus; paintKats(); return draw(); }
@@ -851,7 +859,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a258399083';
+const STUDIO_BUILD = 'a2a3de2d43';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
