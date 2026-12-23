@@ -34,6 +34,7 @@ const INFO_SECT = () => {
    ['weg', 'Auswahl entfernen', 'Löscht die ausgewählte Stelle.'], ['nur', 'Nur Auswahl behalten', 'Löscht alles außer der Auswahl.'],
    ['runter', 'Hinter den Avatar', 'Legt die Auswahl auf die hintere Ebene (z. B. Haare zwischen Arm und Körper).'], ['aufheben', 'Auswahl aufheben', 'Auswahl weg, nichts wird gelöscht.']])],
   ['Bewegen und Form', ['verschieben', 'anordnen', 'skalieren', 'formen', 'gitter'].map(k => [k, (TOOLINFO[k] || [k])[0], T(k)]).concat([
+   ['eckfrei', 'Ecken frei verzerren', 'Nur bei „Anordnen“: an = jede Ecke des Rahmens einzeln ziehen (z. B. Rock unten breiter), aus = Ecken vergrößern gleichmäßig. Die Griffe in der Seitenmitte machen schmaler/breiter bzw. kürzer/länger.'],
    ['spiegeln', 'Spiegeln', 'Spiegelt die Auswahl bzw. das ganze Teil.'], ['symL', 'Symmetrisch links → rechts', 'Linke Hälfte auf die rechte spiegeln (an der Mitte der Figur).'],
    ['symR', 'Symmetrisch rechts → links', 'Rechte Hälfte auf die linke spiegeln.']])],
   ['Ausschneiden und Säubern', [
