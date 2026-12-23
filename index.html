@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='4aee216eab89';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='7bdff1316bf2';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5068,7 +5068,7 @@ body.hemode .pconly,body.hemode [data-act="fab-post"],body.hemode .pstkb{display
 .awr .awsvg{transform:none}
 
 /* Tattoo-Studio (23.12.2026) */
-.tatmode .mirror svg{touch-action:none;-webkit-user-select:none;user-select:none}
+.tatmode .mirror,.tatmode .mirror *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tatmode{position:relative}
 .tatbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:6px;white-space:nowrap} /* liegt über dem Spiegel, der Avatar bleibt so groß wie in jedem Reiter */
 .tatbar .btn{display:inline-flex!important;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;font-size:13px;box-shadow:0 4px 14px #0008}
@@ -8860,7 +8860,7 @@ function tatSnap(t, g){ const a = tatMaskData(g); if (!a) return; const on = (x,
 const tatG = () => me()?.outfit?.body === 'm' ? 'm' : 'w';
 /* Zoom im Tattoo-Spiegel (Inaya: „ranzoomen, damit man ordentlicher platzieren kann“): zwei Finger, Mausrad, Plus/Minus; gezoomt verschiebt ein Finger auf freier Fläche die Ansicht */
 const TATZ = {s:1, cx:0, cy:0};
-function tatVB(){ const f = AV2_VIEWS[tatG()].full, [x, y, w, h] = f.split(' ').map(Number); if (TATZ.s <= 1.01) { TATZ.s = 1; return f; } const W2 = w / TATZ.s, H2 = h / TATZ.s, cl = (v, a, b) => Math.min(b, Math.max(a, v));
+function tatVB(){ const f = AV2_VIEWS[tatG()].full, [x, y, w, h] = f.split(' ').map(Number); if (TATZ.s <= 1.01) { TATZ.s = 1; TATZ.cx = x + w / 2; TATZ.cy = y + h / 2; return f; } const W2 = w / TATZ.s, H2 = h / TATZ.s, cl = (v, a, b) => Math.min(b, Math.max(a, v));
   TATZ.cx = cl(TATZ.cx || x + w / 2, x + W2 / 2, x + w - W2 / 2); TATZ.cy = cl(TATZ.cy || y + h / 2, y + H2 / 2, y + h - H2 / 2); return `${Math.round(TATZ.cx - W2 / 2)} ${Math.round(TATZ.cy - H2 / 2)} ${Math.round(W2)} ${Math.round(H2)}`; }
 function tatZoom(f, p){ const s0 = TATZ.s, s1 = Math.min(6, Math.max(1, s0 * f)); if (s1 === s0) return; const [x, y, w, h] = AV2_VIEWS[tatG()].full.split(' ').map(Number), cx = TATZ.cx || x + w / 2, cy = TATZ.cy || y + h / 2;
   if (p) { TATZ.cx = p.x + (cx - p.x) * s0 / s1; TATZ.cy = p.y + (cy - p.y) * s0 / s1; } else { TATZ.cx = cx; TATZ.cy = cy; } TATZ.s = s1; tatMirror(); }
@@ -8913,30 +8913,38 @@ document.addEventListener('change', e => { if (e.target?.id !== 'tat-file') retu
 let TATD = null;
 const tatPt = (svg, ev) => { const m = svg.getScreenCTM(); if (!m) return null; const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse()); return {x:p.x, y:p.y}; };
 const tatIn = (t, p) => { const q = -t.r * Math.PI / 180, dx = p.x - t.x, dy = p.y - t.y, x = dx * Math.cos(q) - dy * Math.sin(q), y = dx * Math.sin(q) + dy * Math.cos(q); return Math.abs(x) <= t.w / 2 + 14 && Math.abs(y) <= t.h / 2 + 14; };
-const TATP = new Map(); let TATPZ = null;
-document.addEventListener('pointerdown', ev => { const svg = ev.target.closest?.('.tatmode .mirror svg'); if (!svg) return; const p = tatPt(svg, ev); if (!p) return; ev.preventDefault(); TATP.set(ev.pointerId, {x:ev.clientX, y:ev.clientY}); svg.setPointerCapture?.(ev.pointerId);
-  if (TATP.size === 2) { const [a, b] = [...TATP.values()], m = {clientX:(a.x + b.x) / 2, clientY:(a.y + b.y) / 2}; TATD = null; TATPZ = {d0:Math.hypot(a.x - b.x, a.y - b.y) || 1, s0:TATZ.s, p:tatPt(svg, m), m0:m}; return; } if (TATP.size > 2) return;
+/* Finger im Spiegel (v1229, Inaya: „perfekt hin und her zoomen mit den Fingern“): Finger zählen überall im Spiegel (nicht nur auf der Figur), während Zoom und Verschieben wird nur der viewBox gesetzt (kein Neuzeichnen),
+   beim Zoomen bleibt die Stelle zwischen den Fingern unter den Fingern (absolut vom Start aus gerechnet, nicht schrittweise) */
+const TATP = new Map(); let TATPZ = null, TATR = 0;
+const tatSvg = () => document.querySelector('.tatmode .mirror svg.av2');
+function tatGeo(svg){ const r = svg.getBoundingClientRect(), [x, y, w, h] = AV2_VIEWS[tatG()].full.split(' ').map(Number), Wv = w / TATZ.s, Hv = h / TATZ.s; return {r, k:Math.max(Wv / r.width, Hv / r.height), cx:r.left + r.width / 2, cy:r.top + r.height / 2}; }
+function tatVBset(){ const svg = tatSvg(); if (svg) svg.setAttribute('viewBox', tatVB()); const z = document.querySelector('.tatzoom [data-act="tat-zout"]'); if (z) z.disabled = TATZ.s <= 1; }
+const tatFrame = f => { if (!TATR) TATR = requestAnimationFrame(() => { TATR = 0; f(); }); };
+function tatPinchStart(){ const svg = tatSvg(); if (!svg) return; const [a, b] = [...TATP.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, G = tatGeo(svg), [x, y, w, h] = AV2_VIEWS[tatG()].full.split(' ').map(Number), cx = TATZ.cx || x + w / 2, cy = TATZ.cy || y + h / 2;
+  TATD = null; TATPZ = {d0:Math.hypot(a.x - b.x, a.y - b.y) || 1, s0:TATZ.s, px:cx + (mx - G.cx) * G.k, py:cy + (my - G.cy) * G.k}; }
+document.addEventListener('pointerdown', ev => { const mir = ev.target.closest?.('.tatmode .mirror'); if (!mir || ev.target.closest('button')) return; const svg = tatSvg(); if (!svg) return; ev.preventDefault(); TATP.set(ev.pointerId, {x:ev.clientX, y:ev.clientY}); try { mir.setPointerCapture(ev.pointerId); } catch {}
+  if (TATP.size === 2) return tatPinchStart(); if (TATP.size > 2) return; const p = tatPt(svg, ev); if (!p) return;
   const h = ev.target.closest('[data-tth]')?.dataset.tth, t = TAT.d[TAT.sel];
-  if (h && t) { if (h === 'del') { try { URL.revokeObjectURL(t.src); } catch {} TAT.d.splice(TAT.sel, 1); TAT.sel = TAT.d.length - 1; render(); return; } if (h === 'flip') { t.f = t.f ? 0 : 1; tatMirror(); return; }
-    TATD = {k:h, t, svg, p0:p, a0:Math.atan2(p.y - t.y, p.x - t.x), r0:t.r, d0:Math.hypot(p.x - t.x, p.y - t.y) || 1, w0:t.w, h0:t.h}; return; }
+  if (h && t) { if (h === 'del') { try { URL.revokeObjectURL(t.src); } catch {} TAT.d.splice(TAT.sel, 1); TAT.sel = TAT.d.length - 1; TATP.clear(); render(); return; } if (h === 'flip') { t.f = t.f ? 0 : 1; tatMirror(); return; }
+    TATD = {k:h, t, p0:p, a0:Math.atan2(p.y - t.y, p.x - t.x), r0:t.r, d0:Math.hypot(p.x - t.x, p.y - t.y) || 1, w0:t.w, h0:t.h}; return; }
   let k = -1; for (let j = TAT.d.length - 1; j >= 0; j--) if (tatIn(TAT.d[j], p)) { k = j; break; }
-  if (k < 0) { const m = svg.getScreenCTM(); TATD = {k:'pan', svg, sx:ev.clientX, sy:ev.clientY, c0:[TATZ.cx, TATZ.cy], u:m ? 1 / m.a : 1, moved:false}; return; }
-  TAT.sel = k; const t2 = TAT.d[k]; TATD = {k:'mv', t:t2, svg, p0:p, x0:t2.x, y0:t2.y}; tatMirror(); }, {passive:false});
-let TATR = 0;
-document.addEventListener('pointermove', ev => { if (!TATP.has(ev.pointerId)) return; TATP.set(ev.pointerId, {x:ev.clientX, y:ev.clientY}); ev.preventDefault(); const svg = document.querySelector('.tatmode .mirror svg'); if (!svg) return;
-  if (TATPZ && TATP.size >= 2) { const [a, b] = [...TATP.values()], f = Math.hypot(a.x - b.x, a.y - b.y) / TATPZ.d0, s1 = Math.min(6, Math.max(1, TATPZ.s0 * f)), [x, y, w, h] = AV2_VIEWS[tatG()].full.split(' ').map(Number), mx = (a.x + b.x) / 2 - TATPZ.m0.clientX, my = (a.y + b.y) / 2 - TATPZ.m0.clientY, m = svg.getScreenCTM(), u = m ? 1 / m.a : 1;
-    const sp = TATZ.s, cx = TATZ.cx || x + w / 2, cy = TATZ.cy || y + h / 2; TATZ.s = s1; TATZ.cx = TATPZ.p.x + (cx - TATPZ.p.x) * sp / s1 - mx * u; TATZ.cy = TATPZ.p.y + (cy - TATPZ.p.y) * sp / s1 - my * u; TATPZ.m0 = {clientX:(a.x + b.x) / 2, clientY:(a.y + b.y) / 2};
-    if (!TATR) TATR = requestAnimationFrame(() => { TATR = 0; tatMirror(); }); return; }
+  if (k < 0) { TATD = {k:'pan', sx:ev.clientX, sy:ev.clientY, c0:[TATZ.cx, TATZ.cy], kk:tatGeo(svg).k, moved:false}; return; }
+  TAT.sel = k; const t2 = TAT.d[k]; TATD = {k:'mv', t:t2, p0:p, x0:t2.x, y0:t2.y}; tatMirror(); }, {passive:false});
+document.addEventListener('pointermove', ev => { if (!TATP.has(ev.pointerId)) return; TATP.set(ev.pointerId, {x:ev.clientX, y:ev.clientY}); ev.preventDefault(); const svg = tatSvg(); if (!svg) return;
+  if (TATPZ && TATP.size >= 2) { const [a, b] = [...TATP.values()], s1 = Math.min(6, Math.max(1, TATPZ.s0 * Math.hypot(a.x - b.x, a.y - b.y) / TATPZ.d0)); TATZ.s = s1; const G = tatGeo(svg), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    TATZ.cx = TATPZ.px - (mx - G.cx) * G.k; TATZ.cy = TATPZ.py - (my - G.cy) * G.k; tatFrame(tatVBset); return; }
   if (!TATD) return; const D = TATD, t = D.t;
-  if (D.k === 'pan') { const dx = ev.clientX - D.sx, dy = ev.clientY - D.sy; if (Math.abs(dx) + Math.abs(dy) > 4) D.moved = true; if (TATZ.s > 1 && D.moved) { TATZ.cx = D.c0[0] - dx * D.u; TATZ.cy = D.c0[1] - dy * D.u; } }
-  else { const p = tatPt(svg, ev); if (!p) return;
-    if (D.k === 'mv') { t.x = Math.round(D.x0 + p.x - D.p0.x); t.y = Math.round(D.y0 + p.y - D.p0.y); } else if (D.k === 'rot') { let r = D.r0 + (Math.atan2(p.y - t.y, p.x - t.x) - D.a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; for (const s of [-180, -90, 0, 90, 180]) if (Math.abs(r - s) < 5) r = s; t.r = Math.round(r); }
-    else if (D.k === 'scl') { const f = Math.min(6, Math.max(.15, Math.hypot(p.x - t.x, p.y - t.y) / D.d0)); t.w = Math.round(Math.max(16, Math.min(700, D.w0 * f))); t.h = Math.round(t.w * D.h0 / D.w0); } }
-  if (!TATR) TATR = requestAnimationFrame(() => { TATR = 0; tatMirror(); }); }, {passive:false});
-const tatUp = ev => { if (!TATP.has(ev.pointerId)) return; TATP.delete(ev.pointerId); if (TATP.size < 2) TATPZ = null; if (!TATD) return; const D = TATD; TATD = null; if (D.k === 'mv') tatSnap(D.t, tatG()); if (D.k === 'pan' && !D.moved && TAT.sel >= 0) TAT.sel = -1; tatMirror(); };
+  if (D.k === 'pan') { const dx = ev.clientX - D.sx, dy = ev.clientY - D.sy; if (Math.abs(dx) + Math.abs(dy) > 5) D.moved = true; if (TATZ.s > 1 && D.moved) { TATZ.cx = D.c0[0] - dx * D.kk; TATZ.cy = D.c0[1] - dy * D.kk; tatFrame(tatVBset); } return; }
+  const p = tatPt(svg, ev); if (!p) return;
+  if (D.k === 'mv') { t.x = Math.round(D.x0 + p.x - D.p0.x); t.y = Math.round(D.y0 + p.y - D.p0.y); } else if (D.k === 'rot') { let r = D.r0 + (Math.atan2(p.y - t.y, p.x - t.x) - D.a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; for (const s of [-180, -90, 0, 90, 180]) if (Math.abs(r - s) < 5) r = s; t.r = Math.round(r); }
+  else if (D.k === 'scl') { const f = Math.min(6, Math.max(.15, Math.hypot(p.x - t.x, p.y - t.y) / D.d0)); t.w = Math.round(Math.max(16, Math.min(700, D.w0 * f))); t.h = Math.round(t.w * D.h0 / D.w0); }
+  tatFrame(tatMirror); }, {passive:false});
+const tatUp = ev => { if (!TATP.has(ev.pointerId)) return; TATP.delete(ev.pointerId); const wasPinch = !!TATPZ; if (TATP.size < 2) TATPZ = null;
+  if (wasPinch) { TATD = null; if (TATP.size === 1) { const [q] = [...TATP.values()], svg = tatSvg(); if (svg) TATD = {k:'pan', sx:q.x, sy:q.y, c0:[TATZ.cx, TATZ.cy], kk:tatGeo(svg).k, moved:true}; } if (!TATP.size) tatMirror(); return; }   /* nach dem Zoomen verschiebt der übrige Finger nur noch die Ansicht */
+  if (!TATD) return; const D = TATD; TATD = null; if (D.k === 'mv') tatSnap(D.t, tatG()); if (D.k === 'pan' && !D.moved && TAT.sel >= 0) TAT.sel = -1; tatMirror(); };
 document.addEventListener('pointerup', tatUp); document.addEventListener('pointercancel', tatUp);
-document.addEventListener('wheel', ev => { const svg = ev.target.closest?.('.tatmode .mirror svg'); if (!svg) return; ev.preventDefault(); tatZoom(ev.deltaY < 0 ? 1.15 : 1 / 1.15, tatPt(svg, ev)); }, {passive:false});
-document.addEventListener('gesturestart', ev => { if (ev.target.closest?.('.tatmode')) ev.preventDefault(); });
+document.addEventListener('wheel', ev => { const svg = ev.target.closest?.('.tatmode .mirror') && tatSvg(); if (!svg) return; ev.preventDefault(); tatZoom(ev.deltaY < 0 ? 1.12 : 1 / 1.12, tatPt(svg, ev)); }, {passive:false});
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, ev => { if (ev.target.closest?.('.tatmode')) ev.preventDefault(); }, {passive:false}));
 function av2SVG(o0, view = 'full', pose = ''){ const o = o0 || {}, g = o.body === 'm' ? 'm' : 'w', V = AV2_VIEWS[g], vb = V[view] || (/^-?\d+ -?\d+ \d+ \d+$/.test(view) ? view : V.full); let defs = ''; const HFIDS = {}, HFB = {};
   const L = av2Layers(o, g).map(([pid, id]) => { const u = sv2Url(pid); if (!u) return null; { const tk = item(id)?.tint || ((item(id)?.lt && item(id).cat === 'eyeform') || ldBlk(pid) ? 'schwarz' : null), fb = tk && (item(id)?.ldt || ldBlk(pid) ? av2LeatherFilter(tk, pid) : item(id)?.mtt ? av2MetalFilter(tk, pid) : item(id)?.lt ? av2LensFilter(tk) : av2HairFilter(pid, tk)); /* 06.12.2026 (Inaya): Grundteil der Linsen = Schwarz, im selben Schwarz wie die Haare statt grau */ if (tk) { if (!fb) return null; const fid = 'ai' + (++avN) + 'h'; defs += `<filter id="${fid}" color-interpolation-filters="sRGB">${fb}</filter>`; HFIDS[pid] = fid; const mlu = SV2.d[pid]?.ml ? sv2Url(SV2.d[pid].ml) : ''; if (SV2.d[pid]?.ml && !mlu) return null; /* v1213: erst zeichnen, wenn der Aufsatz geladen ist, sonst blitzt das ganz gefärbte Teil auf */ const lm = mlu || null; /* v1215 (Inaya: Wedges färbten sich fleckig): ohne Aufsatz wird das ganze Teil gefärbt, die automatische Metall-Erkennung av2LeatherMetal hielt Glanzlichter für Metall */ /* v1211: Aufsatz aus dem Studio (Nieten) ungefärbt darüber */ HFB[pid] = fb; const lmf = lm && SV2.d[pid]?.mk && av2LdLight(tk) ? ' filter="url(#' + fid + 'k)"' : ''; if (lmf) defs += `<filter id="${fid}k" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .08 0 0 0 0 .063 0 0 0 0 .09 0 0 0 1 0"/></filter>`; /* v1219 (Inaya): Aufsatz mit mk (Logo) wird auf hellen Farben schwarz */ if (AV2_CVT) { const cu = av2CvTint(u, fb); if (!cu) return null; return {h:`<image href="${cu}" ${AV2_IM}/>` + (lm ? `<image href="${esc(lm)}" ${AV2_IM}${lmf}/>` : ''), cat:item(id)?.cat, dress:false, u:null}; } return {h:`<image href="${u}" ${AV2_IM} filter="url(#${fid})"/>` + (lm ? `<image href="${esc(lm)}" ${AV2_IM}${lmf}/>` : ''), cat:item(id)?.cat, dress:false, u:null}; } } /* v1176/v1180: Haarfarbe aus dem Shop als Filter, sofort */ const c = AV2_TINT && o.v2c && /^#[0-9a-f]{6}$/i.test(o.v2c[id] || '') ? o.v2c[id] : null; let h;
     if (!c) h = `<image href="${u}" ${AV2_IM}/>` + (SV2.d[pid]?.ml && sv2Url(SV2.d[pid].ml) ? `<image href="${sv2Url(SV2.d[pid].ml)}" ${AV2_IM}/>` : ''); else { const fid = 'ai' + (++avN) + 'v'; defs += av2TintDef(fid, c, SV2.med[pid]); h = `<image href="${u}" ${AV2_IM} filter="url(#${fid})"/>`; }
