@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='856ed4a5bf23';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='d1791a9fd400';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -11250,7 +11250,7 @@ async function cloudPostsMerge(last){ if (!Array.isArray(S.posts)) return false;
     if (add.length) { S.trash.push(...add); ch = true; } } } catch {}
   try { const cu = await cloudAreaGet(last, 'users'); const x = cu?.[S.me]; if (x && lookTake(me(), x, x.lookTs)) { ch = true; setTimeout(() => softRender(), 0); } } catch {} /* v724: neueren Look eines anderen Geräts nicht überschreiben */
   if (!ch) return false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} setTimeout(() => { try { publishProfile(); } catch {} }, 0); return true; }
-async function cloudWrite(){ if (NOWR()) return;
+async function cloudWrite(){ if (NOWR()) return; if (S.uid && cloud?.uid && S.uid !== cloud.uid) return;   /* v1249: nie den Stand eines anderen Kontos sichern */
   if (!cloud || !cloud.loaded) return; // erst nach erfolgreichem Laden (vorher konnte ein leerer Start den echten Stand überschreiben)
   let last = CLAST || {}; // mit dem Stand in der Cloud vergleichen, nicht mit dem eigenen letzten: ein anderes Gerät kann dazwischen gespeichert haben
   let cur = {}; try { const cm = await cloud.col.doc('nf-meta').get(); cur = cm.exists && cm.data().v === 2 ? cm.data().h || {} : {}; } catch {}
@@ -11351,6 +11351,11 @@ async function cloudInit(){
     const meta = await col.doc('nf-meta').get();
     try { amOwner = await user.isOwner(); } catch {}
     try { if ((await db.collection('banned').doc(uid).get()).exists) { BANNED = true; render(); setTimeout(() => doLogout(), 6000); return; } } catch {}
+    /* v1249 (Inaya: „was ich auf einem Konto mache, darf nie auf dem anderen landen“): Der Gerätestand gehört genau einem Konto (S.uid). Meldet sich auf diesem Platz ein anderes Konto an
+       (z. B. nach abgelaufener Anmeldung), wird der alte Stand verworfen statt als Sicherung des neuen Kontos geschrieben. Ältere Stände ohne S.uid: fremd, wenn der Nutzername nicht zum Konto passt. */
+    let foreign = !!S.uid && S.uid !== uid;
+    if (!foreign && !S.uid && me()?.handle && !me().obOpen) { try { const d = await db.collection('handles').doc(uid).get(), h = d.exists ? d.data().h : ''; foreign = !!h && h !== me().handle && !((+me().handleTs || 0) > (+d.data().ht || 0)); } catch {} }
+    if (foreign) { S = ensureHelpers(seed()); CLAST = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} try { sessionStorage.removeItem('nf-view'); } catch {} }
     cloud = {col, ok:false, uid, db, handles: db.collection('handles'), loaded:!meta.exists}; if (meta.exists && meta.data().v === 2) CLAST = meta.data().h || null;
     const localEmpty = !Object.values(S.users || {}).some(u => !u.helper && !u.remote);
     if (meta.exists && (localEmpty || (meta.data().ts || 0) > (S.savedAt || 0))) {
@@ -11361,10 +11366,10 @@ async function cloudInit(){
       if (!st) { toast(`Dein Konto ließ sich gerade nicht laden${why ? ' (' + why + ')' : ''}. Bitte lade die Seite neu.`); return; } // nichts speichern: sonst ginge der echte Stand verloren
       st.notifSeen = Math.max(+st.notifSeen || 0, +S.notifSeen || 0) || st.notifSeen; st.seen = seenMax(st.seen, S.seen); st.stSeen = seenMax(st.stSeen, S.stSeen); st.delP = seenMax(st.delP, S.delP); if (Array.isArray(st.posts)) st.posts = st.posts.filter(p => !(st.delP[p.id] && !p.remote && (p.author === st.me || p.author === S.me))); if (Array.isArray(st.posts) && !localEmpty && st.me === S.me && Array.isArray(S.posts)) { const have = new Set(st.posts.map(p => p.id)); st.trashM = absMax(st.trashM, S.trashM); st.archM = absMax(st.archM, S.archM); st.trash = (Array.isArray(st.trash) ? st.trash : []).filter(p => !st.delP[p.id]); for (const p of (S.trash || [])) if (!st.delP[p.id] && !st.trash.some(x => x.id === p.id)) st.trash.push(p); for (const p of S.posts) if (p?.id && p.author === S.me && !p.remote && !have.has(p.id) && !st.delP[p.id] && !((st.trashM || {})[p.id] > 0)) { st.posts.push(p); setTimeout(cloudQueue, 0); } } /* v720: eigene Beiträge, die nur auf diesem Gerät sind, nicht verwerfen */ if (!localEmpty && st.hnew) for (const k of Object.keys(st.hnew)) if (!(S.hnew || {})[k]) delete st.hnew[k]; // Gelesenes vom Gerät nicht zurückdrehen
       if (!localEmpty && st.me === S.me && st.users?.[S.me] && S.users?.[S.me]) { const a = S.users[S.me]; if (lookTake(st.users[S.me], a, a.lookTs)) setTimeout(cloudQueue, 0); } /* v724: neueren Look vom Gerät behalten */
-      S = ensureHelpers(st); cloud.ok = true; cloud.loaded = true; try { if (postsFix()) setTimeout(cloudQueue, 0); } catch {} /* v895: Gelöschtes und Archiviertes aus einer älteren Sicherung sofort wieder richtig */
+      S = ensureHelpers(st); S.uid = uid; cloud.ok = true; cloud.loaded = true; try { if (postsFix()) setTimeout(cloudQueue, 0); } catch {} /* v895: Gelöschtes und Archiviertes aus einer älteren Sicherung sofort wieder richtig */
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
       softRender(); if (CBAD.length) { cloudQueue(); toast('Deine Kontosicherung war durcheinander und wurde repariert.'); }
-    } else if (S.me || S.pending || meta.exists) { cloud.loaded = true; cloudQueue(); }
+    } else if (S.me || S.pending || meta.exists) { if (S.me || S.pending) S.uid = uid; cloud.loaded = true; cloudQueue(); }
     else { cloud.ok = true; }
     if (me()?.handle && !me().obOpen) claimHandle(me().handle);
     cSnapU(); cloudLive(); /* v961: Änderungen anderer Geräte live übernehmen */
@@ -11394,7 +11399,7 @@ document.addEventListener('input', e => {
     if (await handleTaken(h) && normHandle(document.getElementById('uhandle')?.value) === h) { const x = document.getElementById('uhandle-err'); if (x) { x.textContent = 'Dieser Nutzername ist bereits vergeben.'; x.hidden = false; } }
   }, 450);
 });
-async function claimHandle(h){ if (NOWR()) return;
+async function claimHandle(h){ if (NOWR()) return; if (S.uid && cloud?.uid && S.uid !== cloud.uid) return; /* v1249 */
   if (!cloud?.handles || me()?.obOpen) return;
   let old = null;
   let oldN = null; try { const d = await cloud.handles.doc(cloud.uid).get(); old = d.exists ? d.data().h : null; oldN = d.exists ? d.data().n : null; } catch {}
@@ -16072,7 +16077,7 @@ async function profPostsMerge(){ if (!social || !Array.isArray(S.posts)) return 
     if (x.img) p.img = x.img; else if (x.bigimg) { try { const g = await social.db.doc('chats/pimg_' + social.uid + '/m/' + x.id).get(); if (g.exists && g.data().img) p.img = g.data().img; } catch {} if (!p.img) p.bigimg = 1; }
     add.push(p); }
   if (!add.length) return false; S.posts.push(...add); postsFix(); return true; }
-function publishProfile(){ if (NOWR()) return; authNameSync();
+function publishProfile(){ if (NOWR()) return; if (S.uid && social?.uid && S.uid !== social.uid) return; /* v1249 */ authNameSync();
   if (!social || deleting) return; acctRemember();
   clearTimeout(pubTimer);
   pubTimer = setTimeout(async () => {
