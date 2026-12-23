@@ -315,6 +315,8 @@ service cloud.firestore {
           : (N().fx == W().fx && N().gx == W().gx && xdOk(k, k + ':' + (k == 'm' ? op.d : ref)))); }
     // Preise: site/prices = {p: {<item>: Coins}}; was dort fehlt, ist gratis oder nicht käuflich
     function price(i) { return get(/databases/$(database)/documents/site/prices).data.p.get(i, 0); }
+    // v1234: Tattoos (ts_ = Standardmotiv 300, tt_ = eigenes Bild 600) haben keinen Eintrag in site/prices, zählen beim Verschenken mit ihrem festen Preis
+    function itemPrice(i) { return i.matches('t[ts]_[a-z0-9]{6,30}') ? (i.matches('ts_.*') ? 300 : 600) : price(i); }
     // Einkaufstasche: bis zu 12 Teile auf einmal
     function pAt(l, n) { return l.size() > n ? price(l[n]) : 0; }
     function sumP(l) { return pAt(l, 0) + pAt(l, 1) + pAt(l, 2) + pAt(l, 3) + pAt(l, 4) + pAt(l, 5) + pAt(l, 6) + pAt(l, 7) + pAt(l, 8) + pAt(l, 9) + pAt(l, 10) + pAt(l, 11); }
@@ -373,7 +375,7 @@ service cloud.firestore {
           && N().c == W().c - price(N().op.i) && N().c >= 0 && N().diff(W()).affectedKeys().hasOnly(['c', 'op'])
           && !exists(giftDoc(N().op.g)) && existsAfter(giftDoc(N().op.g)))
         // Aus dem eigenen Bestand verschenken: das Teil verlässt das Inventar und liegt im Geschenk, bis es angenommen wird
-        || (N().op.t == 'give' && N().op.i is string && N().op.i in W().inv && price(N().op.i) > 0 && giftId(N().op.g, uid, N().op.to, N().op.i)
+        || (N().op.t == 'give' && N().op.i is string && N().op.i in W().inv && itemPrice(N().op.i) > 0 && giftId(N().op.g, uid, N().op.to, N().op.i)
           && N().inv.diff(W().inv).removedKeys() == [N().op.i].toSet() && N().inv.diff(W().inv).addedKeys().size() == 0 && N().inv.diff(W().inv).changedKeys().size() == 0
           && N().diff(W()).affectedKeys().hasOnly(['inv', 'op']) && !exists(giftDoc(N().op.g)) && existsAfter(giftDoc(N().op.g)))
         // Geschenk annehmen: Teil ins Inventar; hat man es schon, gibt es den Preis als Coins
@@ -381,7 +383,7 @@ service cloud.firestore {
           && getAfter(giftDoc(N().op.g)).data.st == 'taken' && N().diff(W()).affectedKeys().hasOnly(['c', 'inv', 'op'])
           && (!(get(giftDoc(N().op.g)).data.i in W().inv)
             ? (N().c == W().c && invAdded([get(giftDoc(N().op.g)).data.i]))
-            : (N().inv == W().inv && N().c == W().c + price(get(giftDoc(N().op.g)).data.i))))
+            : (N().inv == W().inv && N().c == W().c + itemPrice(get(giftDoc(N().op.g)).data.i))))
         // v928: Monats-Coins im Abo, je bezahltem Zeitraum (ps) einmal: Plus 1200, Premium 2200
         || (N().op.t == 'abo' && exists(subP()) && get(subP()).data.e > request.time.toMillis() && N().ab == get(subP()).data.ps && W().get('ab', 0) != N().ab
           && N().c == W().c + (get(subP()).data.p == 'premium' ? 2200 : 1200) && N().diff(W()).affectedKeys().hasOnly(['c', 'ab', 'op']))
@@ -425,7 +427,7 @@ service cloud.firestore {
       allow list: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
       allow create: if signedIn() && N().from == request.auth.uid && N().to is string && N().to != request.auth.uid
         && giftId(g, request.auth.uid, N().to, N().i) && N().st == 'open' && N().k in ['buy', 'inv'] && N().keys().hasOnly(['from', 'to', 'i', 'st', 'ts', 'k'])
-        && price(N().i) > 0 && friendsWith(N().to) && !hasItem(N().to, N().i)
+        && itemPrice(N().i) > 0 && friendsWith(N().to) && !hasItem(N().to, N().i)
         && getAfter(/databases/$(database)/documents/wallet/$(request.auth.uid)).data.op.t == (N().k == 'buy' ? 'gift' : 'give')
         && getAfter(/databases/$(database)/documents/wallet/$(request.auth.uid)).data.op.g == g;
       // Empfänger: öffnen (gesehen) und annehmen
