@@ -113,6 +113,7 @@ async function draw() {
  if (!ST.figAus) { ga('fig'); cx.drawImage(img, 0, 0); cx.globalAlpha = 1; }
  if (ST.vor && ST.vor.cutSrc && WZ.tool === 'holen' && !ST.zone && typeof geistCut === 'function') { const gq = geistCut(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* Zurückholen nach der Schnittmaske: Vorlage blass lila */
  if (typeof GEIST_TOOLS !== 'undefined' && ST.vor && ST.vor.genImg && !ST.zone && geistSichtbar()) { const gq = geist(); if (gq) { cx.globalAlpha = .3; cx.drawImage(gq, 0, 0); cx.globalAlpha = 1; } }   /* blasse lila Vorlage aus dem KI-Bild */
+ if (typeof exMalenUnter === 'function' && !ST.zone) exMalenUnter(cx, V0);   /* weitere Ebenen unter dem Teil (mehrebenen.js) */
  if (TEb && LV.teil && !(V0 && V0.teilUnten)) { ga('teil'); cx.drawImage(TEb, 0, 0); cx.globalAlpha = 1; }
  if (typeof exMalen === 'function') { if (!ST.zone) exMalen(cx, ga, LV, V0); } else if (AUb && LV.auf !== false && !ST.zone) { ga('auf'); cx.drawImage(AUb, 0, 0); cx.globalAlpha = 1; }   /* Aufsatz (z. B. Nieten) ganz oben */
  if (typeof punkteMalen === 'function') punkteMalen(cx);                 /* Griffe der Vektorpunkte */
@@ -859,7 +860,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2a4457dc0';
+const STUDIO_BUILD = 'a2a4edcbb0';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
