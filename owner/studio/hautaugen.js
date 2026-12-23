@@ -79,11 +79,12 @@ function haStoff(g, B) { if (HA_STOFF[g]) return HA_STOFF[g]; const W = FIG.W, H
  const pass = (src, r, op) => { const t = new Uint8Array(N), o = new Uint8Array(N);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = op ? 0 : 1; for (let k = -r; k <= r; k++) { const xx = x + k; const q = xx < 0 || xx >= W ? 0 : src[y * W + xx]; v = op ? (v | q) : (v & q); } t[y * W + x] = v; }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = op ? 0 : 1; for (let k = -r; k <= r; k++) { const yy = y + k; const q = yy < 0 || yy >= H ? 0 : t[yy * W + x]; v = op ? (v | q) : (v & q); } o[y * W + x] = v; } return o; };
- a = pass(pass(a, 3, 0), 3, 1);
+ a = pass(pass(a, 5, 1), 5, 0); a = pass(pass(a, 4, 0), 4, 1);   /* 23.12.2026 (Inaya: Top und Shorts wurden an hellen Stellen mitgefärbt): erst schließen (Glanzlichter im Stoff), dann öffnen */
  const seen = new Uint8Array(N), keep = new Uint8Array(N);                        /* nur große Flächen (Top, Shorts), keine Stücke von Umriss oder Wimpern */
  for (let s0 = 0; s0 < N; s0++) { if (!a[s0] || seen[s0]) continue; const st = [s0], comp = []; seen[s0] = 1;
   while (st.length) { const j = st.pop(); comp.push(j); const x = j % W; for (const k of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) if (k >= 0 && k < N && a[k] && !seen[k]) { seen[k] = 1; st.push(k); } }
-  if (comp.length > 3000) for (const j of comp) keep[j] = 1; }
+  if (comp.length > 9000) for (const j of comp) keep[j] = 1; }
+ for (let i = 0; i < N; i++) if (keep[i] && (!d[i * 4 + 3] || (B.L[i] > 165 && d[i * 4] - d[i * 4 + 2] >= 8))) keep[i] = 0;   /* helle warme Haut daneben bleibt Haut */
  return (HA_STOFF[g] = keep); }
 function haEff(g, m, B, rect) {
  const W = FIG.W, H = FIG.H, E = haEyeMask(g), full = !m._eff || !rect; if (!full && m._effV === m._v) return m._eff;
