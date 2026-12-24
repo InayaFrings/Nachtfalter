@@ -1296,3 +1296,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Animierter Name überall: `handles/<uid>.gl`, `nmG(u, text)` hinter `hmarkL`. Neue Stellen mit Namen: `hmarkL(u) + nmG(u, name) + hmark(u)` statt `esc(name)`. Farbe wird mit der Schriftfarbe gemischt (`.nglit`).
 - Rabatt von 20 % auch auf Tattoos und Geschenke (op `tat`/`gift` mit `d:1`, braucht die Regeln v1260; ohne sie wird der Kauf abgelehnt, darum Regeln immer zuerst einspielen).
 - Abo-Liste: oben sechs Punkte (`ABO_TOP`), der Rest zum Aufklappen. Nur eintragen, was wirklich geht; bei Änderungen auch `aobSteps`, den Beitrag `n-abo` und `abo-bedingungen.html` anpassen.
+
+## Markierte im Beitrag als @ (v1261, 24.12.2026)
+
+- Inaya: „nicht ‚mit …‘ darunter, sondern einfach als @“. Unter Beiträgen stehen markierte Leute als `@nutzername` (`.pwith` in `postHTML`, aktueller Nutzername aus `NM`, sonst der gespeicherte Name), antippbar zum Profil. Auf dem Foto Markierte und im Text schon mit @ Genannte stehen dort weiter nicht noch einmal.
