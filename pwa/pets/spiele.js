@@ -7,6 +7,9 @@ const W = 360, IM = {}, R = Math.random, cl = (v, a, b) => Math.max(a, Math.min(
 const NEED = {moth:['s_motte', 's_spinne'], treat:['ess_beeren', 'ess_fisch', 'ess_nuesse', 'ess_keks', 'ess_torte', 's_spinne'], jump:['s_wolke', 's_wolke2', 's_mond', 's_k3'], run:['s_grab', 's_k3', 's_spinne', 's_mond'], fly:['s_dorn', 's_mond'],
   pop:['s_k1', 's_k2', 's_k3', 's_k5', 's_k4'], stack:['s_kiste', 's_mond'], sim:['s_kerze'], hats:['s_hut', 'ess_keks']};
 let css = 0;
+/* v1317 (Inaya: beim langen Drücken wollte das iPhone markieren und nachschlagen): im Spiel ist nichts auswählbar, auch nicht die Seite dahinter */
+const WAHLZU = '.pspiel,.pspiel *,html.pspielzu body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}';
+const wahlZu = el => { for (const n of ['selectstart', 'contextmenu', 'dragstart', 'gesturestart', 'dblclick']) el.addEventListener(n, e => e.preventDefault()); for (const n of ['touchstart', 'touchmove']) el.addEventListener(n, e => { if (e.cancelable && !e.target.closest('button,.tafel')) e.preventDefault(); }, {passive:false}); document.activeElement?.blur?.(); getSelection()?.removeAllRanges(); document.documentElement.classList.add('pspielzu'); };
 const CSS = `.pspiel{position:fixed;inset:0;z-index:3500;display:grid;place-items:stretch center;background:#0b0a10;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:var(--f-body,Inter,sans-serif);color:#f3efe8}
 .pspiel .fld{position:relative;width:min(100vw,calc(100dvh*.62));height:100dvh;overflow:hidden}.pspiel canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pspiel .tier{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transform-origin:50% 60%}.pspiel .tier svg{display:block;width:100%;height:100%;overflow:visible}
@@ -17,10 +20,10 @@ const CSS = `.pspiel{position:fixed;inset:0;z-index:3500;display:grid;place-item
 .pspiel .los{width:100%;min-height:50px;border:0;border-radius:12px;background:#f3efe8;color:#141217;font:700 17px var(--f-body,Inter,sans-serif);cursor:pointer}.pspiel .los.zw{background:none;color:#f3efe8;border:1px solid #ffffff55}.pspiel .minit{width:120px;height:120px}.pspiel .minit svg{width:100%;height:100%;overflow:visible}`;
 const lade = (C, id) => Promise.all((NEED[id] || []).map(n => IM[n]?.complete ? 0 : new Promise(r => { const i = IM[n] = new Image(); i.onload = i.onerror = r; i.src = C.bild(n); })));
 function start(id, C){
-  if (!css) { css = 1; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+  if (!css) { css = 1; const s = document.createElement('style'); s.textContent = WAHLZU + CSS; document.head.appendChild(s); }
   const T = C.tr, el = document.createElement('div'); el.className = 'pspiel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', C.titel);
   el.innerHTML = `<div class="fld"><canvas></canvas><div class="tier" hidden></div><div class="kopf"><button type="button" class="x" aria-label="${T('Schließen')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>0</b><span></span></div></div>`;
-  document.body.appendChild(el); const fld = el.firstChild, cv = fld.querySelector('canvas'), g = cv.getContext('2d'), tier = fld.querySelector('.tier'), sc = fld.querySelector('.kopf b'), ti = fld.querySelector('.kopf span');
+  document.body.appendChild(el); wahlZu(el); const fld = el.firstChild, cv = fld.querySelector('canvas'), g = cv.getContext('2d'), tier = fld.querySelector('.tier'), sc = fld.querySelector('.kopf b'), ti = fld.querySelector('.kopf span');
   let H = 640, k = 1, S = null, raf = 0, tot = false, keys = {};
   const mass = () => { const r = fld.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); k = r.width / W; H = r.height / k; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); g.setTransform(k * d, 0, 0, k * d, 0, 0); }; mass(); addEventListener('resize', mass);
   /* Hilfen für die Spiele */
@@ -31,7 +34,7 @@ function start(id, C){
     punkte(n){ S.n = n; sc.textContent = Math.floor(n); }, zeit(t){ ti.textContent = t == null ? '' : Math.ceil(t) + ' s'; },
     funken(x, y, c = '#ffe28a', m = 7){ for (let i = 0; i < m; i++) S.fx.push({x, y, vx:(R() - .5) * 200, vy:-R() * 170, t:.6, c}); },
     text(x, y, s, c = '#fff'){ S.fx.push({x, y, vx:0, vy:-46, t:.8, s, c}); }, aus(){ if (!S.aus) S.aus = 1; }};
-  const zu = () => { if (tot) return; tot = true; cancelAnimationFrame(raf); removeEventListener('resize', mass); document.removeEventListener('keydown', kd, true); document.removeEventListener('keyup', ku, true); document.removeEventListener('visibilitychange', vis); el.remove(); C.zu(); };
+  const zu = () => { if (tot) return; tot = true; document.documentElement.classList.remove('pspielzu'); cancelAnimationFrame(raf); removeEventListener('resize', mass); document.removeEventListener('keydown', kd, true); document.removeEventListener('keyup', ku, true); document.removeEventListener('visibilitychange', vis); el.remove(); C.zu(); };
   const pos = e => { const r = fld.getBoundingClientRect(); return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
   el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); if (S?.lauf && !S.aus) { S.halt = true; const [x, y] = pos(e); S.spiel.tipp?.(x, y); } });
   el.addEventListener('pointermove', e => { if (S?.lauf && !S.aus) { const [x, y] = pos(e); S.spiel.zieh?.(x, y, S.halt); } }); el.addEventListener('pointerup', () => { if (S) S.halt = false; });

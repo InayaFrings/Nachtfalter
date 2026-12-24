@@ -115,12 +115,15 @@ service cloud.firestore {
     function mayRead(cid) { return isDm(cid) ? inDm(cid) : isGroup(cid) ? (inGroup(cid) || (groupOpen(cid) && !petG(cid))) : true; }
     function mayWrite(cid) { return isDm(cid) ? inDm(cid) : isGroup(cid) ? inGroup(cid) : true; }
 
+    function petOpen(uid) { return get(/databases/$(database)/documents/profiles/$(uid)).data.get('priv', false) != true; }
+
     match /chats/{cid}/m/{mid} {
       allow read: if invited() && mayRead(cid);
       allow create: if invited() && !inAuszeit() && (cid.matches('wall_.+')
         ? (request.resource.data.from == request.auth.uid && friendsWith(cid.split('_')[1]))
-        // v754: Begleiter von Freunden besuchen: chats/pv_<besitzer>/m/<besucher>_<tag>_<pet|feed> = {by, a, d, ts} (v769: Streicheln und Leckerli je einmal am Tag, alte Form <besucher>_<tag> bleibt erlaubt)
-        : cid.matches('pv_.+') ? (request.resource.data.by == request.auth.uid && cid.split('_')[1] != request.auth.uid && friendsWith(cid.split('_')[1])
+        // v1317 (Inaya, 24.12.2026): Streicheln und Füttern dürfen alle, bei privaten Profilen nur Freunde.
+        // v754: Begleiter besuchen: chats/pv_<besitzer>/m/<besucher>_<tag>_<pet|feed> = {by, a, d, ts} (v769: Streicheln und Leckerli je einmal am Tag, alte Form <besucher>_<tag> bleibt erlaubt)
+        : cid.matches('pv_.+') ? (request.resource.data.by == request.auth.uid && cid.split('_')[1] != request.auth.uid && (petOpen(cid.split('_')[1]) || friendsWith(cid.split('_')[1]))
           && (mid == request.auth.uid + '_' + dayS() || mid == request.auth.uid + '_' + dayS() + '_' + request.resource.data.a) && request.resource.data.d == today() && request.resource.data.a in ['pet', 'feed']
           && request.resource.data.keys().hasOnly(['by', 'a', 'd', 'ts']))
         : (isDm(cid) || isGroup(cid)) ? (mayWrite(cid) && request.resource.data.from == request.auth.uid) : true);
