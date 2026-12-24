@@ -1265,3 +1265,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Postfach info@noctibat.com bei netcup (`mxe86c.netcup.net:587`), Absender noreply@ (wird er abgelehnt: info@), Antworten an info@. Passwort als Secret `SMTP_PASS`: `firebase functions:secrets:set SMTP_PASS`, danach die drei Functions neu einspielen.
 - App: `NF_AUTH.mail()` im Shim (beide Kopien). Klappt der eigene Versand nicht, geht es wie vorher über Firebase (dort ist dasselbe Postfach als SMTP eingetragen, altes Design). Der Hinweis „E-Mail-Adresse geändert“ an die alte Adresse kommt immer von Firebase.
 - DNS bei netcup: MX `mxe86c.netcup.net`, SPF mit `_spf.webhosting.systems` und `_spf.firebasemail.com`, DKIM `key1`/`key2._domainkey`.
+
+## Helfer-Beitrag mit Video (v1256, 24.12.2026)
+
+- Gemeinsamer Beitrag von Juliet und Andy `n-stores` (oben): Noctibat kommt bald in den App Store und den Play Store, mit Video, ohne Knopf. Feld `show.vid` = Dateiname in `pwa/post/` (`<name>.mp4` ohne Ton, mit `faststart`, dazu `<name>.jpg` als Vorschau), `vr` = Seitenverhältnis, `va` = Beschreibung für Screenreader. Startet stumm von selbst über `VAUTO` (`video[data-nvid]`), hält außerhalb des Bildschirms an.
+- Sobald die Apps da sind: Text ändern (auch in `I18N_EN`) bzw. Knöpfe zu den Stores ergänzen. Im Video steht „In wenigen Tagen“.
