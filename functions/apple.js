@@ -9,6 +9,7 @@ const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const db = admin.firestore();
+const {monatVon} = require('./monat');
 const EMU = !!process.env.FUNCTIONS_EMULATOR;
 const fn = functions.region('europe-west3').runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30});
 const err = (c, m) => new functions.https.HttpsError(c, m);
@@ -49,7 +50,8 @@ async function applySub(uid, t, ri){ const P = SUBS[t.productId]; if (!P || !t.e
     if (c && c.src === 'apple' && c.sid === t.originalTransactionId && (c.sd || 0) > sd) return 'alt';
     if (c && c.src === 'apple' && c.sid !== t.originalTransactionId && c.e > Date.now() && c.e >= e) return 'anderes';
     const ce = ri ? ri.autoRenewStatus === 0 : !!(c && c.sid === t.originalTransactionId && c.ce), tri = t.offerType === 1;
-    x.set(ref, {p: P.p, e: Math.round(e), ps: Math.round(+t.purchaseDate || 0), src: 'apple', cy: P.cy, ce, st: !on ? 'canceled' : tri ? 'trialing' : grace && grace === e ? 'past_due' : 'active', sid: String(t.originalTransactionId), lv: t.environment === 'Production',
+    const pb = Math.round(+t.purchaseDate || 0), ps = P.cy === 'y' && on && !tri ? monatVon(pb, +t.expiresDate) : pb; /* Jahresabo: Coins jeden Monat (monat.js) */
+    x.set(ref, {p: P.p, e: Math.round(e), ps, pb, src: 'apple', cy: P.cy, ce, st: !on ? 'canceled' : tri ? 'trialing' : grace && grace === e ? 'past_due' : 'active', sid: String(t.originalTransactionId), lv: t.environment === 'Production',
       tu: tri || !!(c && c.tu), te: tri ? Math.round(+t.expiresDate) : (c && c.te) || 0, cr: Math.round(+t.originalPurchaseDate || 0), sd});
     x.set(db.doc('handles/' + uid), {ab: on ? Math.round(e) : 0, ap: on ? P.p : ''}, {merge: true});
     if (tri) x.set(db.doc('aboCus/' + uid), {tr: Date.now()}, {merge: true}); /* Gratis-Monat gilt auch auf der Website als benutzt */

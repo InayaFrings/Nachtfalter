@@ -1282,3 +1282,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Endlose Effekte (Beitragsrahmen, bewegte Rahmen-Stile, animierter Name, Aura, Story-Schimmer, SMIL-Sticker) pausieren außerhalb des Bilds (`aoffWire`, `AOFF.sel`, Klasse `.aoff`). Neue endlose Effekte dort eintragen und möglichst nur `opacity`/`transform` animieren.
 - Eigenschaften mit `!important` lassen sich nicht animieren: Neon, Glitch und Blinken standen dadurch still. Jetzt über eine eigene Ebene bzw. Variablen (`--pgs`, `--kbc`, `--kbs`). `@keyframes`-Namen vor dem Anlegen mit grep prüfen: `abospin`, `mupulse` und `pfog` gab es doppelt, die spätere Fassung gewann.
+
+## Monats-Coins beim Jahresabo (v1259, 24.12.2026)
+
+- Fehler: Die Monats-Coins gibt es je Wert von `subs/<uid>.ps` einmal (Regeln, `aboMonthly`), beim Jahresabo wechselte `ps` aber nur einmal im Jahr. Jetzt ist `ps` dort der Beginn des laufenden Abo-Monats (`functions/monat.js`, gleiche Rechnung in der App `aboMon`), `pb` = echter Beginn des bezahlten Zeitraums (für die Restlaufzeit-Anzeige). Beginnt ein neuer Monat, ruft die App `aboRefresh` mit `{m:1}` auf (`aboYear`), der Server stellt `ps` weiter, danach holt `aboMonthly` die Coins. Gilt für Stripe und Apple, im Gratis-Monat wird nicht geteilt. Neue Stellen, die `subs` schreiben, müssen `monatVon` benutzen, sonst gibt es Coins doppelt oder gar nicht.
