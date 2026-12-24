@@ -370,7 +370,8 @@ service cloud.firestore {
           && N().diff(W()).affectedKeys().hasOnly(['c', 'inv', 'op']))
         // Im Shop für jemanden kaufen: Coins gehen ab, im selben Schritt entsteht das Geschenk
         || (N().op.t == 'gift' && price(N().op.i) > 0 && giftId(N().op.g, uid, N().op.to, N().op.i)
-          && N().c == W().c - price(N().op.i) && N().c >= 0 && N().diff(W()).affectedKeys().hasOnly(['c', 'op'])
+          // v1260: op.d = 1 heißt mit Premium-Rabatt (20 %)
+          && (N().op.get('d', 0) == 1 ? premOk() && N().c == W().c - (price(N().op.i) - price(N().op.i) / 5) : N().c == W().c - price(N().op.i)) && N().c >= 0 && N().diff(W()).affectedKeys().hasOnly(['c', 'op'])
           && !exists(giftDoc(N().op.g)) && existsAfter(giftDoc(N().op.g)))
         // Aus dem eigenen Bestand verschenken: das Teil verlässt das Inventar und liegt im Geschenk, bis es angenommen wird
         || (N().op.t == 'give' && N().op.i is string && N().op.i in W().inv && price(N().op.i) > 0 && giftId(N().op.g, uid, N().op.to, N().op.i)
@@ -384,7 +385,8 @@ service cloud.firestore {
             : (N().inv == W().inv && N().c == W().c + price(get(giftDoc(N().op.g)).data.i))))
         // v928: Monats-Coins im Abo, je bezahltem Zeitraum (ps) einmal: Plus 1200, Premium 2200
         || (N().op.t == 'abo' && exists(subP()) && get(subP()).data.e > request.time.toMillis() && N().ab == get(subP()).data.ps && W().get('ab', 0) != N().ab
-          && N().c == W().c + (get(subP()).data.p == 'premium' ? 2200 : 1200) && N().diff(W()).affectedKeys().hasOnly(['c', 'ab', 'op']))
+          // v1260: Steht sv in subs, schreibt nur noch der Server die Monats-Coins gut (Plus 2.000, Premium 6.000). Ohne sv (alte Einträge, Test-Abo der Owner) wie bisher über die App
+          && get(subP()).data.get('sv', 0) == 0 && N().c - W().c in (get(subP()).data.p == 'premium' ? [2200, 6000] : [1200, 2000]) && N().diff(W()).affectedKeys().hasOnly(['c', 'ab', 'op']))
         // v930: Premium-Shirt einmal ins Inventar, solange Premium läuft (bleibt nach der Kündigung)
         // v933: Monats-Paket im Abo (Sticker-Paket pk:…, Kleidung, Möbel): genau die Einträge aus site/abo.d[<JJJJMM>] für den laufenden Monat (UTC)
         || (N().op.t == 'abomo' && aboOk() && N().op.m is string && N().op.m == string(request.time.year() * 100 + request.time.month())
@@ -407,7 +409,7 @@ service cloud.firestore {
         || (N().op.t == 'buyp' && premOk() && N().op.its is list && N().op.its.size() >= 1 && N().op.its.size() <= 12 && N().op.its.toSet().size() == N().op.its.size()
           && allP(N().op.its) && invAdded(N().op.its) && buyD(N().op.its) && N().c >= 0 && N().diff(W()).affectedKeys().hasOnly(['c', 'inv', 'op']))
         // 23.12.2026: Tattoo stechen (Tattoo-Studio in der Mall): genau ein neuer Eintrag im Inventar, ts_<id> = vorgegebenes Motiv 300 Coins, tt_<id> = eigenes Bild 600 Coins
-        || (N().op.t == 'tat' && N().op.i is string && N().op.i.matches('t[ts]_[a-z0-9]{6,30}') && invAdded([N().op.i]) && N().c == W().c - (N().op.i.matches('ts_.*') ? 300 : 600) && N().c >= 0
+        || (N().op.t == 'tat' && N().op.i is string && N().op.i.matches('t[ts]_[a-z0-9]{6,30}') && invAdded([N().op.i]) && (N().op.get('d', 0) != 1 || premOk()) && N().c == W().c - (N().op.i.matches('ts_.*') ? 300 : 600) / (N().op.get('d', 0) == 1 ? 5 : 1) * (N().op.get('d', 0) == 1 ? 4 : 1) && N().c >= 0
           && N().diff(W()).affectedKeys().hasOnly(['c', 'inv', 'op']))
         // v945: Premium-Monatsteil: genau die Einträge aus site/abo.p[<JJJJMM>] für den laufenden Monat (UTC)
         || (N().op.t == 'abomp' && premOk() && N().op.m is string && N().op.m == string(request.time.year() * 100 + request.time.month())
