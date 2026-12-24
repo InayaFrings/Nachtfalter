@@ -45,7 +45,7 @@ const sameMode = d => !!(d && d.lv) === LIVE();
 /* Alter aus dem Geburtsdatum im Profil (bd = JJJJ-MM-TT); ohne Datum gilt die Person als minderjährig */
 function ageOf(bd){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(bd || '')); if (!m) return 0;
   const now = new Date(), a = now.getFullYear() - +m[1]; return now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3]) ? a - 1 : a; }
-const {monatVon} = require('./monat');
+const {monatVon, nachtrag} = require('./monat');
 async function birthOf(uid){ try { const q = await db.collection('profiles').where(admin.firestore.FieldPath.documentId(), '==', uid).select('bd').get(); return q.empty ? '' : q.docs[0].get('bd') || ''; } catch { return ''; } } /* v1018: nur bd lesen, Profile sind bis 240 KB groß */
 
 /* Laufzeit aus dem Stripe-Abo (neuere API-Versionen haben sie an den Positionen) */
@@ -76,7 +76,9 @@ async function writeSub(sub0, best = true){ const md0 = sub0.metadata || {}; if 
     if (!kd.trs) await kref.set({tr: Date.now(), trs: sub.id}, {merge: true}); }
   { const c = (await db.doc('subs/' + uid).get()).data(); if (c && c.src === 'apple' && c.e > Date.now() && !(live && e > c.e)) { console.log('ABO bleibt bei Apple', uid, sub.id); return; } } /* 24.12.2026: ein laufendes Apple-Abo nicht mit einem alten Stripe-Stand überschreiben */
   const pb = Math.round(per.s), ps = per.cy === 'y' && live && sub.status !== 'trialing' ? monatVon(pb, per.e) : pb; /* Jahresabo: Coins jeden Monat (monat.js) */
-  await db.doc('subs/' + uid).set({p, e: Math.round(e), ps, pb, src: 'stripe', cy: per.cy, ce: !!sub.cancel_at_period_end, st: sub.status, sid: sub.id, cus: String(sub.customer || ''), lv: !!sub.livemode, tu: tri, te: sub.trial_end ? sub.trial_end * 1000 : 0, cr: (sub.created || 0) * 1000});
+  const neu = {p, e: Math.round(e), ps, pb, src: 'stripe', cy: per.cy, ce: !!sub.cancel_at_period_end, st: sub.status, sid: sub.id, cus: String(sub.customer || ''), lv: !!sub.livemode, tu: tri, te: sub.trial_end ? sub.trial_end * 1000 : 0, cr: (sub.created || 0) * 1000};
+  const sref = db.doc('subs/' + uid), nm = await db.runTransaction(async t => { const [c, w] = await Promise.all([t.get(sref), t.get(db.doc('wallet/' + uid))]); const n = nachtrag(t, w, c.exists ? c.data() : null, live ? ps : 0); t.set(sref, neu); return n; });
+  if (nm) console.log('ABO nachgetragen', uid, nm);
   await db.doc('handles/' + uid).set({ab: live ? Math.round(e) : 0, ap: live ? p : ''}, {merge: true}).catch(err => console.error('ABO handles', err));
   console.log('ABO', JSON.stringify({uid, p, st: sub.status, e: new Date(e).toISOString(), ce: !!sub.cancel_at_period_end}));
   if (live) await refBonus(uid).catch(err => console.error('ABO refBonus', err)); }
@@ -188,9 +190,9 @@ async function cusOf(S, uid, k, d){ const set = new Set(); if (k && k.exists && 
   return [...set]; }
 /* v1035 (Inaya: Abo von @fynn.frings war weg): Abo frisch aus Stripe holen. Die Owner darf das für jedes Konto (data.uid) und bekommt den Stand zurück. */
 /* Jahresabo (Stripe oder Apple): neuer Abo-Monat? Dann ps weiterstellen, die App holt danach die Monats-Coins. Nie zurück und nie über das Ende hinaus. */
-async function neuerMonat(uid){ const ref = db.doc('subs/' + uid); return db.runTransaction(async t => { const q = await t.get(ref), c = q.exists ? q.data() : null;
+async function neuerMonat(uid){ const ref = db.doc('subs/' + uid); return db.runTransaction(async t => { const [q, w] = await Promise.all([t.get(ref), t.get(db.doc('wallet/' + uid))]), c = q.exists ? q.data() : null;
   if (!c || c.cy !== 'y' || !['stripe', 'apple'].includes(c.src) || c.st === 'trialing' || !(c.e > Date.now()) || !c.ps) return false;
-  const pb = c.pb || c.ps, ps = monatVon(pb, c.e); if (!(ps > c.ps)) return false; t.update(ref, {ps, pb}); return true; }); }
+  const pb = c.pb || c.ps, ps = monatVon(pb, c.e); if (!(ps > c.ps)) return false; nachtrag(t, w, c, ps); t.update(ref, {ps, pb}); return true; }); }
 exports.aboRefresh = fn.https.onCall(async (data, ctx) => { const me = ctx.auth && ctx.auth.uid; if (!me) throw err('unauthenticated', 'Bitte melde dich an.');
   if (data && data.m) { const neu = await neuerMonat(me); if (neu) console.log('ABO neuer Monat', me); return {ok: true, neu}; }
   let uid = me, own = false; if (data && data.uid && data.uid !== me) { const o = await db.doc('site/owner').get(); if (!(o.exists && o.data().uid === me)) throw err('permission-denied', 'Nur die Owner.'); uid = String(data.uid); own = true; }
