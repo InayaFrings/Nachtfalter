@@ -1257,3 +1257,11 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Nutzungsbedingungen `nutzungsbedingungen.html`: Häkchen bei der Registrierung, bestehende Mitglieder stimmen einmal zu (`termsView`, `u.terms = {v, ts}`; `TERMS_V` hochzählen = alle stimmen neu zu). Dazu `kinderschutz.html` und `konto-loeschen.html` (verlangt Google Play), alle Deutsch und Englisch.
 - Melden auch bei Storys (`rep-st`), Gästebuch (`rep-gb`) und Gruppen (`rep-g`), ohne neue Regeln: Art `u`/`c`, erkannt am Schlüssel `k` (`story:`, `gruppe:`, `wall_`).
 - Wortfilter (`wfBad`, `WF_*`) vor dem Absenden aller öffentlichen Texte, Namen und Storys, nie in verschlüsselten Chats. Neue Formulare mit öffentlichem Text in `WF_FORMS` eintragen.
+
+## Eigener E-Mail-Versand (v1255, 24.12.2026)
+
+- Firebase sperrt für dieses Projekt das Ändern der Vorlagen (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, auch per API). Darum verschickt `functions/mails.js` selbst: `mailReset` (neues Passwort, ohne Anmeldung, antwortet immer gleich), `mailVerify` (bestätigen), `mailChange` (neue Adresse, nur bis 5 Minuten nach der Anmeldung). Die Links erzeugt weiter Firebase, umgeschrieben auf noctibat.com (`ACT` im Shim).
+- Vorlagen: `firebase/build-mails.py` schreibt `functions/mail-vorlagen.json` (je Sprache eine) und die alten `firebase/email-*.html`. Bremse je Adresse, Konto und IP in `mailCnt/<hash>` (nur Server).
+- Postfach info@noctibat.com bei netcup (`mxe86c.netcup.net:587`), Absender noreply@ (wird er abgelehnt: info@), Antworten an info@. Passwort als Secret `SMTP_PASS`: `firebase functions:secrets:set SMTP_PASS`, danach die drei Functions neu einspielen.
+- App: `NF_AUTH.mail()` im Shim (beide Kopien). Klappt der eigene Versand nicht, geht es wie vorher über Firebase (dort ist dasselbe Postfach als SMTP eingetragen, altes Design). Der Hinweis „E-Mail-Adresse geändert“ an die alte Adresse kommt immer von Firebase.
+- DNS bei netcup: MX `mxe86c.netcup.net`, SPF mit `_spf.webhosting.systems` und `_spf.firebasemail.com`, DKIM `key1`/`key2._domainkey`.
