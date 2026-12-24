@@ -45,7 +45,7 @@ const sameMode = d => !!(d && d.lv) === LIVE();
 /* Alter aus dem Geburtsdatum im Profil (bd = JJJJ-MM-TT); ohne Datum gilt die Person als minderjährig */
 function ageOf(bd){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(bd || '')); if (!m) return 0;
   const now = new Date(), a = now.getFullYear() - +m[1]; return now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3]) ? a - 1 : a; }
-const {monatVon} = require('./monat');
+const {monatVon, nachtrag} = require('./monat');
 async function birthOf(uid){ try { const q = await db.collection('profiles').where(admin.firestore.FieldPath.documentId(), '==', uid).select('bd').get(); return q.empty ? '' : q.docs[0].get('bd') || ''; } catch { return ''; } } /* v1018: nur bd lesen, Profile sind bis 240 KB groß */
 
 /* Laufzeit aus dem Stripe-Abo (neuere API-Versionen haben sie an den Positionen) */
@@ -62,6 +62,10 @@ async function bestSub(S, cus, uid, fb){ if (!S || !cus) return fb; try { const 
     const all = (r.data || []).filter(x => (x.metadata || {}).uid === uid && PLANS[(x.metadata || {}).p]); if (!all.length) return fb;
     const lv = all.filter(x => LIVE_ST.includes(x.status)).sort((a, b) => periodOf(b).e - periodOf(a).e);
     return lv[0] || all.sort((a, b) => (b.created || 0) - (a.created || 0))[0]; } catch (e) { console.error('ABO bestSub', e && e.message); return fb; } }
+/* v1260: Die Monats-Coins schreibt der Server gut, und zwar erst, wenn die Rechnung wirklich bezahlt ist. Bei einer Verlängerung (und am Ende des Gratis-Monats) steht das Abo schon auf active,
+   die Zahlung kommt aber erst etwa eine Stunde später. Ist sie noch offen, holt die App die Coins beim nächsten Öffnen über aboRefresh {m: 1} (neuerMonat). */
+async function bezahlt(sub){ if (!sub) return false; if (sub.status === 'trialing') return true; if (sub.status !== 'active') return false; let inv = sub.latest_invoice; if (!inv) return false;
+  try { if (typeof inv === 'string') { const S = stripe(); if (!S) return false; inv = await S.invoices.retrieve(inv); } return inv.status === 'paid'; } catch (e) { console.error('ABO Rechnung', e && e.message); return false; } }
 async function writeSub(sub0, best = true){ const md0 = sub0.metadata || {}; if (!md0.uid || !PLANS[md0.p]) { console.warn('Abo ohne uid/p', sub0.id); return; }
   if (((await db.doc('aboCus/' + md0.uid).get()).data() || {}).del) { console.log('ABO Konto gelöscht', md0.uid, sub0.id); return; } /* 24.12.2026: spätes Ereignis nach dem Löschen legt nichts wieder an */
   const sub = best ? await bestSub(stripe(), String(sub0.customer || ''), md0.uid, sub0) : sub0;
@@ -76,10 +80,41 @@ async function writeSub(sub0, best = true){ const md0 = sub0.metadata || {}; if 
     if (!kd.trs) await kref.set({tr: Date.now(), trs: sub.id}, {merge: true}); }
   { const c = (await db.doc('subs/' + uid).get()).data(); if (c && c.src === 'apple' && c.e > Date.now() && !(live && e > c.e)) { console.log('ABO bleibt bei Apple', uid, sub.id); return; } } /* 24.12.2026: ein laufendes Apple-Abo nicht mit einem alten Stripe-Stand überschreiben */
   const pb = Math.round(per.s), ps = per.cy === 'y' && live && sub.status !== 'trialing' ? monatVon(pb, per.e) : pb; /* Jahresabo: Coins jeden Monat (monat.js) */
-  await db.doc('subs/' + uid).set({p, e: Math.round(e), ps, pb, src: 'stripe', cy: per.cy, ce: !!sub.cancel_at_period_end, st: sub.status, sid: sub.id, cus: String(sub.customer || ''), lv: !!sub.livemode, tu: tri, te: sub.trial_end ? sub.trial_end * 1000 : 0, cr: (sub.created || 0) * 1000});
+  const neu = {sv: 1, p, e: Math.round(e), ps, pb, src: 'stripe', cy: per.cy, ce: !!sub.cancel_at_period_end, st: sub.status, sid: sub.id, cus: String(sub.customer || ''), lv: !!sub.livemode, tu: tri, te: sub.trial_end ? sub.trial_end * 1000 : 0, cr: (sub.created || 0) * 1000};
+  const bz = await bezahlt(sub), sref = db.doc('subs/' + uid), nm = await db.runTransaction(async t => { const [c, w] = await Promise.all([t.get(sref), t.get(db.doc('wallet/' + uid))]); const alt = c.exists ? c.data() : null, n = nachtrag(t, w, alt, neu, bz); t.set(sref, alt && alt.gf ? {...neu, gf: alt.gf} : neu); return n; });
+  if (nm.v || nm.n) console.log('ABO Coins', uid, JSON.stringify(nm));
+  await geschenkSync(uid).catch(err => console.error('ABO geschenk', err));
   await db.doc('handles/' + uid).set({ab: live ? Math.round(e) : 0, ap: live ? p : ''}, {merge: true}).catch(err => console.error('ABO handles', err));
   console.log('ABO', JSON.stringify({uid, p, st: sub.status, e: new Date(e).toISOString(), ce: !!sub.cancel_at_period_end}));
   if (live) await refBonus(uid).catch(err => console.error('ABO refBonus', err)); }
+
+/* v1260: Premium schenkt einer Person Plus. Gemerkt in subs/<premium>.gf = {u: Person, ts: ausgesucht}. Die Person bekommt subs/<person> = {src: 'gift', by, p: 'plus'} mit derselben Laufzeit;
+   geschenkSync läuft nach jeder Änderung am Premium-Abo und stellt beide gleich. Ein eigenes laufendes Abo der Person wird nie überschrieben. Coins (Plus) gibt es, sobald der Monat des Premium-Abos bezahlt ist. */
+const eigenes = c => !!(c && ['stripe', 'apple', 'test'].includes(c.src) && c.e > Date.now());
+async function geschenkSync(uid, ende = ''){ const gr = db.doc('subs/' + uid);
+  const aus = async to => { const r = db.doc('subs/' + to), ok = await db.runTransaction(async t => { const q = await t.get(r), c = q.exists ? q.data() : null; if (!c || c.src !== 'gift' || c.by !== uid || !(c.e > Date.now())) return false; t.update(r, {e: Date.now(), st: 'canceled'}); return true; });
+    if (ok) await db.doc('handles/' + to).set({ab: 0, ap: ''}, {merge: true}); };
+  if (ende) await aus(ende); const g0 = await gr.get(), a0 = g0.exists ? g0.data() : null, to = a0 && a0.gf && a0.gf.u; if (!to) return;
+  if (!(a0.p === 'premium' && a0.src !== 'gift' && ['active', 'past_due'].includes(a0.st) && a0.e > Date.now()) || ((await db.doc('aboCus/' + to).get()).data() || {}).del) return aus(to);
+  const e = await db.runTransaction(async t => { const r = db.doc('subs/' + to), [g, w0, q, w] = await Promise.all([t.get(gr), t.get(db.doc('wallet/' + uid)), t.get(r), t.get(db.doc('wallet/' + to))]);
+    const a = g.data(), c = q.exists ? q.data() : null; if (!a || !a.gf || a.gf.u !== to || eigenes(c)) return 0;
+    const neu = {sv: 1, p: 'plus', e: a.e, ps: a.ps, pb: a.pb || a.ps, src: 'gift', by: uid, cy: 'm', ce: false, st: a.st, lv: !!a.lv, tu: !!(c && c.tu), te: (c && c.te) || 0};
+    nachtrag(t, w, c, neu, a.st === 'active' && w0.exists && (w0.data().ab || 0) >= a.ps); t.set(r, neu); return a.e; });
+  if (e) await db.doc('handles/' + to).set({ab: Math.round(e), ap: 'plus'}, {merge: true}); }
+exports.geschenkSync = geschenkSync; /* auch für Apple (apple.js) und beim Löschen (konto.js), wird in index.js nicht als Function ausgegeben */
+const GF_TAGE = 30;
+exports.aboGift = fn.https.onCall(async (data, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');
+  const to = String((data && data.to) || ''); if (to === uid || (to && !/^[A-Za-z0-9_-]{6,128}$/.test(to))) throw err('invalid-argument', 'Diese Person geht nicht.');
+  if (to) { const [f1, f2, c] = await Promise.all([db.doc('friends/' + uid).get(), db.doc('friends/' + to).get(), db.doc('subs/' + to).get()]);
+    if (!((f1.data() || {}).list || []).includes(to) || !((f2.data() || {}).list || []).includes(uid)) throw err('failed-precondition', 'Ihr müsst befreundet sein.');
+    if (c.exists && c.data().e > Date.now() && !(c.data().src === 'gift' && c.data().by === uid)) throw err('already-exists', 'Diese Person hat schon ein Abo.'); }
+  const alt = await db.runTransaction(async t => { const r = db.doc('subs/' + uid), q = await t.get(r), a = q.exists ? q.data() : null;
+    if (!a || a.p !== 'premium' || !['stripe', 'apple'].includes(a.src) || !(a.e > Date.now())) throw err('failed-precondition', 'Das geht nur mit Premium.');
+    if (a.st !== 'active') throw err('failed-precondition', 'Das geht, sobald dein Gratis-Monat vorbei und Premium bezahlt ist.');
+    const g = a.gf || {}, vor = g.u || ''; if (to === vor) return ''; if (!to) { t.update(r, {gf: {...g, u: ''}}); return vor; }
+    if (g.ts && g.last !== to && Date.now() - g.ts < GF_TAGE * 864e5) throw err('resource-exhausted', 'Du kannst alle 30 Tage eine andere Person aussuchen.');
+    t.update(r, {gf: {u: to, last: to, ts: g.last === to ? g.ts : Date.now()}}); return vor; });
+  await geschenkSync(uid, alt); console.log('ABO geschenk', JSON.stringify({uid, to, alt})); return {ok: true}; });
 
 /* v936: Abo-Werbebonus. Wer über den eigenen Link eingeladen hat (refd/<neu>.by) und selbst ein Abo hat, bekommt einmal je Freund 500 Coins,
    sobald der Freund ein Abo abschließt. Gemerkt in aboRef/<freund> (nur Server). */
@@ -187,12 +222,17 @@ async function cusOf(S, uid, k, d){ const set = new Set(); if (k && k.exists && 
   try { const r = await S.customers.search({query: `metadata['uid']:'${String(uid).replace(/'/g, '')}'`, limit: 10}); (r.data || []).forEach(c => set.add(c.id)); } catch (e) { console.error('ABO cus search', e && e.message); }
   return [...set]; }
 /* v1035 (Inaya: Abo von @fynn.frings war weg): Abo frisch aus Stripe holen. Die Owner darf das für jedes Konto (data.uid) und bekommt den Stand zurück. */
-/* Jahresabo (Stripe oder Apple): neuer Abo-Monat? Dann ps weiterstellen, die App holt danach die Monats-Coins. Nie zurück und nie über das Ende hinaus. */
-async function neuerMonat(uid){ const ref = db.doc('subs/' + uid); return db.runTransaction(async t => { const q = await t.get(ref), c = q.exists ? q.data() : null;
-  if (!c || c.cy !== 'y' || !['stripe', 'apple'].includes(c.src) || c.st === 'trialing' || !(c.e > Date.now()) || !c.ps) return false;
-  const pb = c.pb || c.ps, ps = monatVon(pb, c.e); if (!(ps > c.ps)) return false; t.update(ref, {ps, pb}); return true; }); }
+/* Die App fragt nach, wenn für den laufenden Abo-Monat noch keine Coins da sind (aboRefresh {m: 1}): beim Jahresabo den Monat weiterstellen (nie zurück, nie über das Ende hinaus),
+   bei Stripe die Rechnung prüfen, dann gutschreiben. */
+async function neuerMonat(uid){ const ref = db.doc('subs/' + uid), q0 = await ref.get(), c0 = q0.exists ? q0.data() : null;
+  if (!c0 || !c0.sv || !['stripe', 'apple', 'gift'].includes(c0.src) || !(c0.e > Date.now()) || !c0.ps) return {n: 0, v: 0};
+  if (c0.src === 'gift') { await geschenkSync(c0.by); return {n: 0, v: 0}; }
+  let bz = c0.st === 'trialing' || (c0.src === 'apple' && c0.st === 'active'); if (!bz && c0.src === 'stripe' && c0.st === 'active') { const S = stripe(); bz = !!S && await bezahlt(await S.subscriptions.retrieve(c0.sid, {expand: ['latest_invoice']}).catch(() => null)); }
+  const r = await db.runTransaction(async t => { const [q, w] = await Promise.all([t.get(ref), t.get(db.doc('wallet/' + uid))]), c = q.exists ? q.data() : null; if (!c || c.sid !== c0.sid || !(c.e > Date.now())) return {n: 0, v: 0};
+    const pb = c.pb || c.ps, ps = c.cy === 'y' && c.st !== 'trialing' ? Math.max(c.ps, monatVon(pb, c.e)) : c.ps, neu = {...c, ps, pb}, g = nachtrag(t, w, c, neu, bz); if (ps !== c.ps) t.update(ref, {ps, pb}); return g; });
+  await geschenkSync(uid).catch(e => console.error('ABO geschenk', e)); return r; }
 exports.aboRefresh = fn.https.onCall(async (data, ctx) => { const me = ctx.auth && ctx.auth.uid; if (!me) throw err('unauthenticated', 'Bitte melde dich an.');
-  if (data && data.m) { const neu = await neuerMonat(me); if (neu) console.log('ABO neuer Monat', me); return {ok: true, neu}; }
+  if (data && data.m) { const r = await neuerMonat(me); if (r.n || r.v) console.log('ABO Coins', me, JSON.stringify(r)); return {ok: true, ...r}; }
   let uid = me, own = false; if (data && data.uid && data.uid !== me) { const o = await db.doc('site/owner').get(); if (!(o.exists && o.data().uid === me)) throw err('permission-denied', 'Nur die Owner.'); uid = String(data.uid); own = true; }
   const S = stripe(); if (!S) return {ok: false, why: 'stripe'};
   const [k, d] = await Promise.all([db.doc('aboCus/' + uid).get(), db.doc('subs/' + uid).get()]);

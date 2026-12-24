@@ -127,7 +127,8 @@ const STORE = {
   const old = await ref.collection('c').get(), b = fbDb.batch(); old.docs.forEach(d => b.delete(d.ref));
   parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {...item, n: parts.length, ts: Date.now()});
   /* Noctibat kauft über site/prices: Artikel 'v2_<wurzel>' (Wurzel = Frau-Fassung bei Paaren), damit es sofort kaufbar ist */
-  if (item.preis > 0) b.set(fbDb.doc('site/prices'), {p: {['v2_' + (item.paar && item.paar !== item.id ? item.paar : item.id)]: item.preis}}, {merge: true});
+  /* Das Noctibat Logo Shirt gibt es nur mit Premium (PSHIRT in Noctibat), darum nie mit Preis */
+  const wz = item.paar && item.paar !== item.id ? item.paar : item.id; if (item.preis > 0 && wz !== 'pmxd2t6mjyxc8r') b.set(fbDb.doc('site/prices'), {p: {['v2_' + wz]: item.preis}}, {merge: true});
   await b.commit();
  },
  /* Farbfamilie eines Shop-Teils nachtragen (In mehreren Farben speichern), ohne die Ebene neu hochzuladen */

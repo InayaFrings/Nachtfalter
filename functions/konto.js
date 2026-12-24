@@ -33,6 +33,9 @@ async function wipe(uid){ const col = p => db.recursiveDelete(db.collection(p)),
     ...['wall', 'zimmer', 'pimg', 'ment', 'pv', 'fan'].map(k => doc('chats/' + k + '_' + uid)),
     ...own.posts.flatMap(i => ['pi', 'pvw'].map(k => doc('chats/' + k + '_' + uid + '_' + i))),
     ...own.stories.flatMap(i => ['sl', 'ssh', 'sc', 'sv', 'sq'].map(k => doc('chats/' + k + '_' + uid + '_' + i))),
+    /* v1260: verschenktes Plus endet mit dem Konto, das es schenkt; war dieses Konto beschenkt, wird der Platz wieder frei */
+    db.collection('subs').where('by', '==', uid).get().then(q => Promise.all(q.docs.filter(d => d.data().src === 'gift').map(d => Promise.all([d.ref.update({e: Date.now(), st: 'canceled'}), db.doc('handles/' + d.id).set({ab: 0, ap: ''}, {merge: true})])))),
+    db.collection('subs').where('gf.u', '==', uid).get().then(q => Promise.all(q.docs.map(d => d.ref.update({gf: {u: '', ts: 0}})))),
     /* aus fremden Freundeslisten und Gruppen heraus */
     db.collection('friends').where('list', 'array-contains', uid).get().then(q => Promise.all(q.docs.map(d => d.ref.update(new FieldPath('list'), FV.arrayRemove(uid), new FieldPath('rq', uid), FV.delete())))),
     db.collection('chats').where('members', 'array-contains', uid).get().then(q => Promise.all(q.docs.filter(d => d.data().group).map(d => d.ref.update({members: FV.arrayRemove(uid), admins: FV.arrayRemove(uid)})))),
