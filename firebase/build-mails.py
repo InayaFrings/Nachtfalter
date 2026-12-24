@@ -16,6 +16,10 @@ T = {
   'de': dict(subj='Dein neues Passwort für Noctibat', hi='Hey %DISPLAY_NAME%,', h='Zeit für ein neues Passwort', p1='Jemand, hoffentlich du, möchte das Passwort für dein Noctibat-Konto <b style="color:#ffffff">%EMAIL%</b> ändern. Tipp auf den Knopf und such dir ein neues aus.', btn='Neues Passwort festlegen', info='Der Link gilt eine Stunde und funktioniert nur einmal.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Das warst nicht du? Dann ignorier diese E-Mail einfach. Dein Passwort bleibt, wie es ist.', foot='Noctibat · ein Ort für Freunde'),
   'en': dict(subj='Your new password for Noctibat', hi='Hey %DISPLAY_NAME%,', h='Time for a new password', p1='Someone, hopefully you, wants to change the password for your Noctibat account <b style="color:#ffffff">%EMAIL%</b>. Tap the button and pick a new one.', btn='Set new password', info='The link works for one hour and only once.', alt='Button not working? Open this link instead:', no='Wasn’t you? Just ignore this email. Your password stays the same.', foot='Noctibat · a place for friends'),
   'img': 'hero-reset.jpg'},
+ 'wechsel': {
+  'de': dict(subj='Bestätige deine neue E-Mail für Noctibat', hi='Hey %DISPLAY_NAME%,', h='Neue Adresse, gleiche Fledermaus', p1='Du möchtest dein Noctibat-Konto auf <b style="color:#ffffff">%EMAIL%</b> umstellen. Bestätige kurz, dass diese Adresse dir gehört, dann ist sie eingetragen.', btn='Neue E-Mail bestätigen', info='Bis dahin bleibt deine alte Adresse eingetragen.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Das warst nicht du? Dann ignorier diese E-Mail einfach. Ohne Bestätigung ändert sich nichts.', foot='Noctibat · ein Ort für Freunde'),
+  'en': dict(subj='Confirm your new email for Noctibat', hi='Hey %DISPLAY_NAME%,', h='New address, same bat', p1='You want to switch your Noctibat account to <b style="color:#ffffff">%EMAIL%</b>. Confirm that this address belongs to you and it’s set.', btn='Confirm new email', info='Until then your old address stays in place.', alt='Button not working? Open this link instead:', no='Wasn’t you? Just ignore this email. Nothing changes without confirmation.', foot='Noctibat · a place for friends'),
+  'img': 'hero-verify.jpg'},
  'geaendert': {
   'de': dict(subj='Deine E-Mail-Adresse bei Noctibat wurde geändert', hi='Hey %DISPLAY_NAME%,', h='Du hast eine neue Adresse', p1='Dein Noctibat-Konto gehört jetzt zu <b style="color:#ffffff">%NEW_EMAIL%</b>. Melde dich ab sofort damit an. Warst du das, musst du nichts weiter tun.', btn='Das war ich nicht', info='Der Knopf trägt deine alte Adresse wieder ein.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Hast du die Adresse nicht selbst geändert? Dann hol dir mit dem Knopf dein Konto zurück und such dir danach gleich ein neues Passwort aus.', foot='Noctibat · ein Ort für Freunde'),
   'en': dict(subj='Your Noctibat email address was changed', hi='Hey %DISPLAY_NAME%,', h='You have a new address', p1='Your Noctibat account now belongs to <b style="color:#ffffff">%NEW_EMAIL%</b>. Use it to log in from now on. If that was you, there is nothing else to do.', btn='That wasn’t me', info='The button brings back your old address.', alt='Button not working? Open this link instead:', no='Didn’t change the address yourself? Use the button to get your account back, then pick a new password right away.', foot='Noctibat · a place for friends'),
@@ -81,8 +85,13 @@ def mail(kind, langs, comment):
 </table>
 '''
 D = os.path.dirname(os.path.abspath(__file__))
-NAME = {'verify': 'E-Mail-Adresse bestätigen (Email address verification)', 'passwort': 'Passwort zurücksetzen (Password reset)', 'geaendert': 'Änderung der E-Mail-Adresse (Email address change)', 'zweifaktor': 'Multi-Faktor-Registrierung (Multi-factor enrollment)'}
+NAME = {'verify': 'E-Mail-Adresse bestätigen (Email address verification)', 'passwort': 'Passwort zurücksetzen (Password reset)', 'wechsel': 'Neue E-Mail-Adresse bestätigen (nur eigener Versand)', 'geaendert': 'Änderung der E-Mail-Adresse (Email address change)', 'zweifaktor': 'Multi-Faktor-Registrierung (Multi-factor enrollment)'}
 for kind in T:
     for suf, langs in [('', ['de']), ('-en', ['en']), ('-2sprachig', ['de', 'en'])]:
         open(os.path.join(D, f'email-{kind}{suf}.html'), 'w').write(mail(kind, langs, f'Noctibat: E-Mail „{NAME[kind]}“, {"+".join(langs)}. Einspielen: Firebase-Konsole → Authentication → Vorlagen → {NAME[kind]} → Stift.'))
+# Fassungen für den eigenen Versand (functions/mails.js): je Sprache eine E-Mail, dazu reiner Text
+import json, re
+def text(t): c = lambda x: re.sub(r'<[^>]+>', '', x); return '\n\n'.join([c(t['hi']), c(t['p1']), t['btn'] + ':\n%LINK%', c(t['info']), c(t['no']), c(t['foot']) + '\nhttps://www.noctibat.com/'])
+json.dump({k: {l: {'subj': T[k][l]['subj'], 'html': mail(k, [l], NAME[k]).split('-->', 1)[1].strip(), 'text': text(T[k][l])} for l in ('de', 'en')} for k in ('verify', 'passwort', 'wechsel')},
+  open(os.path.join(D, '..', 'functions', 'mail-vorlagen.json'), 'w'), ensure_ascii=False, indent=1)
 print('ok')
