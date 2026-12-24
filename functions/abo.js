@@ -73,6 +73,7 @@ async function writeSub(sub0, best = true){ const md0 = sub0.metadata || {}; if 
   if (sub.status === 'trialing') { const kref = db.doc('aboCus/' + uid), kd = (await kref.get()).data() || {};
     if (kd.tr && kd.trs && kd.trs !== sub.id) { const S = stripe(); if (S) { console.warn('ABO zweiter Gratis-Monat', uid, sub.id); return writeSub(await S.subscriptions.update(sub.id, {trial_end: 'now'}), false); } }
     if (!kd.trs) await kref.set({tr: Date.now(), trs: sub.id}, {merge: true}); }
+  { const c = (await db.doc('subs/' + uid).get()).data(); if (c && c.src === 'apple' && c.e > Date.now() && !(live && e > c.e)) { console.log('ABO bleibt bei Apple', uid, sub.id); return; } } /* 24.12.2026: ein laufendes Apple-Abo nicht mit einem alten Stripe-Stand überschreiben */
   await db.doc('subs/' + uid).set({p, e: Math.round(e), ps: Math.round(per.s), src: 'stripe', cy: per.cy, ce: !!sub.cancel_at_period_end, st: sub.status, sid: sub.id, cus: String(sub.customer || ''), lv: !!sub.livemode, tu: tri, te: sub.trial_end ? sub.trial_end * 1000 : 0, cr: (sub.created || 0) * 1000});
   await db.doc('handles/' + uid).set({ab: live ? Math.round(e) : 0, ap: live ? p : ''}, {merge: true}).catch(err => console.error('ABO handles', err));
   console.log('ABO', JSON.stringify({uid, p, st: sub.status, e: new Date(e).toISOString(), ce: !!sub.cancel_at_period_end}));
@@ -82,6 +83,7 @@ async function writeSub(sub0, best = true){ const md0 = sub0.metadata || {}; if 
    sobald der Freund ein Abo abschließt. Gemerkt in aboRef/<freund> (nur Server). */
 const live = s => s.exists && s.data().e > Date.now();
 async function earns(uid){ if (live(await db.doc('subs/' + uid).get())) return true; try { const o = await db.doc('site/owner').get(); return o.exists && o.data().uid === uid; } catch { return false; } } /* Owner verdient auch ohne Abo */
+exports.refBonus = uid => refBonus(uid); /* auch für Käufe über Apple (apple.js) */
 async function refBonus(uid){ const r = await db.doc('refd/' + uid).get(); const by = r.exists ? r.data().by : ''; if (!by || by === uid) return;
   if (!await earns(by)) return;
   const mark = db.doc('aboRef/' + uid), wref = db.doc('wallet/' + by);
@@ -113,6 +115,7 @@ exports.aboCheckout = fn.https.onCall(async (data, ctx) => {
   if (!PLANS[p]) throw err('invalid-argument', 'Unbekanntes Abo.');
   if (!(data && data.wv === true)) throw err('failed-precondition', 'Bitte bestätige den sofortigen Start.');
   const [cur, bd, k] = await Promise.all([db.doc('subs/' + uid).get(), birthOf(uid), db.doc('aboCus/' + uid).get()]); /* v1018: parallel */
+  if (cur.exists && cur.data().src === 'apple' && cur.data().e > Date.now()) throw err('already-exists', 'Du hast schon ein Abo über Apple.');
   if (cur.exists && cur.data().src === 'stripe' && cur.data().e > Date.now() && sameMode(cur.data())) throw err('already-exists', 'Du hast schon ein Abo.');
   const adult = ageOf(bd) >= 18, pe = String(data && data.pe || '').trim().toLowerCase();
   if (!adult && !(data.pc === true && MAIL_RX.test(pe))) throw err('failed-precondition', 'Unter 18 braucht es die Zustimmung und E-Mail-Adresse eines Elternteils.');

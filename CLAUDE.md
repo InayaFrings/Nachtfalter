@@ -1270,3 +1270,15 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Gemeinsamer Beitrag von Juliet und Andy `n-stores` (oben): Noctibat kommt bald in den App Store und den Play Store, mit Video, ohne Knopf. Feld `show.vid` = Dateiname in `pwa/post/` (`<name>.mp4` ohne Ton, mit `faststart`, dazu `<name>.jpg` als Vorschau), `vidEn` = Dateiname der englischen Fassung (seit v1257, nur bei `LANG === 'en'`, sonst gilt `vid`), `vr` = Seitenverhältnis, `va` = Beschreibung für Screenreader. Startet stumm von selbst über `VAUTO` (`video[data-nvid]`), hält außerhalb des Bildschirms an.
 - Sobald die Apps da sind: Text ändern (auch in `I18N_EN`) bzw. Knöpfe zu den Stores ergänzen. Im Video steht „In wenigen Tagen“.
+
+## iPhone-App und Käufe über Apple (v1258, 24.12.2026)
+
+- App-Projekt liegt NICHT hier, sondern in `~/noctibat-app` (eigenes lokales Repo): Swift-Hülle mit WKWebView, die www.noctibat.com lädt. Kennung `com.noctibat.app`, hochladen mit `ios/hochladen.sh hochladen`. `Bridge.js` legt vor der Seite `window.NF_APP` an, die Seite fragt es über `NFA` ab. Ohne App ist `NFA` null und alles bleibt wie bisher. App-Sonderfälle immer hinter `NFA`.
+- In der App: ab 13 (`MIN_AGE`), Mitteilungen über Apple (`NFA.push`, Schlüssel `apns:<dev|prod>:<token>`; der Versand über APNs in `functions/index.js` fehlt noch), keine Hörproben von Apple/Deezer (`NOAP`), nie Stripe oder Links zum Bezahlen im Web.
+- Käufe (`AS`, `AS_ID`, `asLoad`, `asBuy`, `asClaim`, `asSync`, `asRestore`): Preise kommen von Apple (`aboEur` fragt in der App `AS.eur`), Kauf über `NFA.iap.buy`, der unterschriebene Beleg geht an `asClaim` (`functions/apple.js`, prüft Apples Zertifikatskette), erst danach `NFA.iap.done`. `asNotify` nimmt Apples Mitteilungen an (Verlängerung, Erstattung). Abo-Status `subs/<uid>` mit `src:'apple'`; ein laufendes Apple-Abo wird nie von Stripe überschrieben und umgekehrt. Produkt-IDs in `Store.swift`, `apple.js` und `AS_ID` gleich halten. Neue Preise oder Pakete müssen auch in App Store Connect angelegt werden.
+- `.well-known/apple-app-site-association` (mit `.nojekyll`, sonst liefert GitHub Pages es nicht aus): Links zu Noctibat öffnen die App.
+
+## Effekte nur im Bild (v1258)
+
+- Endlose Effekte (Beitragsrahmen, bewegte Rahmen-Stile, animierter Name, Aura, Story-Schimmer, SMIL-Sticker) pausieren außerhalb des Bilds (`aoffWire`, `AOFF.sel`, Klasse `.aoff`). Neue endlose Effekte dort eintragen und möglichst nur `opacity`/`transform` animieren.
+- Eigenschaften mit `!important` lassen sich nicht animieren: Neon, Glitch und Blinken standen dadurch still. Jetzt über eine eigene Ebene bzw. Variablen (`--pgs`, `--kbc`, `--kbs`). `@keyframes`-Namen vor dem Anlegen mit grep prüfen: `abospin`, `mupulse` und `pfog` gab es doppelt, die spätere Fassung gewann.
