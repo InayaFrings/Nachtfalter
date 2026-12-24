@@ -9,6 +9,7 @@ const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 admin.initializeApp();
 const db = admin.firestore();
+const apns = require('./apns'); // iPhone-App (24.12.2026)
 const REGION = 'europe-west3'; // Frankfurt
 const SITE = 'https://www.noctibat.com/';
 const DRY = process.env.NF_PUSH_DRY === '1' || !!process.env.FUNCTIONS_EMULATOR; // lokal testen: nur protokollieren, nichts verschicken
@@ -60,11 +61,14 @@ async function sendTo(uid, pref, msg, key){
   if (!(await onceFor(key, uid))) { console.log('PUSH doppelt, übersprungen', key, uid); return; }
   const data = {title: String(msg.title || 'Noctibat').slice(0, 120), body: String(msg.body || '').slice(0, 240), link: msg.link || SITE, tag: msg.tag || '', kind: msg.kind || '', eid: String(key || '').slice(0, 200)};
   if (DRY) { console.log('PUSH', JSON.stringify({to: uid, pref, n: toks.length, ...data})); return; }
-  const r = await admin.messaging().sendEachForMulticast({tokens: toks.map(([, v]) => v.t), data,
+  /* iPhone-App über Apple (apns.js), alles andere wie bisher über Firebase */
+  const ap = toks.filter(([, v]) => apns.isApns(v.t)), web = toks.filter(([, v]) => !apns.isApns(v.t)), dead = {}, weg = id => { dead['tokens.' + id] = admin.firestore.FieldValue.delete(); };
+  await Promise.all([ap.length && apns.send(ap.map(([id, v]) => [id, v.t]), data, msg.ttl).then(L => L.forEach(weg)).catch(e => console.error('APNS', e.message)), web.length && webSend()]);
+  if (Object.keys(dead).length) await ref.update(dead).catch(() => {});
+  async function webSend(){ const r = await admin.messaging().sendEachForMulticast({tokens: web.map(([, v]) => v.t), data,
     webpush: {headers: {Urgency: msg.kind === 'call' ? 'high' : 'normal', TTL: String(msg.ttl || 86400)}, fcmOptions: {link: data.link}}});
   // abgelaufene Geräte-Schlüssel entfernen
-  const dead = {}; r.responses.forEach((s, i) => { const c = s.error?.code || ''; if (!s.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(c)) dead[`tokens.${toks[i][0]}`] = admin.firestore.FieldValue.delete(); });
-  if (Object.keys(dead).length) await ref.update(dead).catch(() => {});
+  r.responses.forEach((s, i) => { const c = s.error?.code || ''; if (!s.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(c)) weg(web[i][0]); }); }
 }
 
 exports.pushCall = fn.firestore.document('rings/{uid}/r/{rid}').onCreate(async (snap, ctx) => {
