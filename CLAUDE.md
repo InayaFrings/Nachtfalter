@@ -1268,5 +1268,5 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 ## Helfer-Beitrag mit Video (v1256, 24.12.2026)
 
-- Gemeinsamer Beitrag von Juliet und Andy `n-stores` (oben): Noctibat kommt bald in den App Store und den Play Store, mit Video, ohne Knopf. Feld `show.vid` = Dateiname in `pwa/post/` (`<name>.mp4` ohne Ton, mit `faststart`, dazu `<name>.jpg` als Vorschau), `vr` = Seitenverhältnis, `va` = Beschreibung für Screenreader. Startet stumm von selbst über `VAUTO` (`video[data-nvid]`), hält außerhalb des Bildschirms an.
+- Gemeinsamer Beitrag von Juliet und Andy `n-stores` (oben): Noctibat kommt bald in den App Store und den Play Store, mit Video, ohne Knopf. Feld `show.vid` = Dateiname in `pwa/post/` (`<name>.mp4` ohne Ton, mit `faststart`, dazu `<name>.jpg` als Vorschau), `vidEn` = Dateiname der englischen Fassung (seit v1257, nur bei `LANG === 'en'`, sonst gilt `vid`), `vr` = Seitenverhältnis, `va` = Beschreibung für Screenreader. Startet stumm von selbst über `VAUTO` (`video[data-nvid]`), hält außerhalb des Bildschirms an.
 - Sobald die Apps da sind: Text ändern (auch in `I18N_EN`) bzw. Knöpfe zu den Stores ergänzen. Im Video steht „In wenigen Tagen“.
