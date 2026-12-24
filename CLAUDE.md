@@ -1420,3 +1420,4 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
   - Färbe-Masken neu (`avatar-studio/begleiter-haus/fell.cjs`): Detail-Flächen als Umriss von Hand, Grenze per Fluten genau in der dunkelsten Umrisslinie. Nie gefärbt: Knopfaugen, helle Nähte, Zähne, Schnurrhaare, Hasennase. Füße des Raben gehören zu den Details (wie der Schnabel). `PET_LB` neu gemessen, Masken `?v=1311`.
   - Kopfschütteln: Kopf- und Körpermaske reichen 6 Einheiten in die leere Fläche, sonst bleibt beim Verkleinern ein Hauch vom Umriss stehen.
   - Oben beim Begleiter stehen nur noch die Knöpfe; in den Shop geht es über den Spiegel in der Ankleide.
+- Seit v1311 (Inaya): Beim Kopfschütteln läuft unter dem Kopf nur noch ein Stück Hals weiter (`PET_KOPF` 3. und 4. Wert = Halsbreite), vorher verdoppelten sich bei der Fledermaus die Flügelkanten.
