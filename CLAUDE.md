@@ -1421,3 +1421,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
   - Kopfschütteln: Kopf- und Körpermaske reichen 6 Einheiten in die leere Fläche, sonst bleibt beim Verkleinern ein Hauch vom Umriss stehen.
   - Oben beim Begleiter stehen nur noch die Knöpfe; in den Shop geht es über den Spiegel in der Ankleide.
 - Seit v1311 (Inaya): Beim Kopfschütteln läuft unter dem Kopf nur noch ein Stück Hals weiter (`PET_KOPF` 3. und 4. Wert = Halsbreite), vorher verdoppelten sich bei der Fledermaus die Flügelkanten.
+- Seit v1312 (Inaya, 24.12.2026):
+  - Nachrichten löschen wie bei WhatsApp: kein Mülleimer mehr in der Blase. Lange drücken (430 ms) oder das Smiley öffnet das Menü (Antworten, Markieren, Fixieren, Kopieren, Auswählen, Löschen). Auswahl `CHSEL` mit Leisten `chSelTop`/`chSelBot` statt Kopf und Schreibfeld (CSS über `:has(>.chselt)`). Fenster von unten `delSheet(titel, [[Text, Wert, rot]], sub)`: „Für alle löschen“ nur, wenn alle gewählten eigene sind (`msgDelAll`, spurlos weg wie bisher), „Für mich löschen“ merkt `S.hidM` (`msgHide`, `chWeg`, Vorschau `S.hidL`). Kommentare, Gästebuch, Beiträge, Archiv nutzen dasselbe Fenster. Neue Lösch-Fragen bitte immer mit `delSheet`.
+  - Fenster „Ihr seid jetzt befreundet“: Avatare genau mittig in ihrer Spalte.
+  - Andy und Juliet: unten bei den Freunden stehen der andere Helfer und die Owner (`profFriends`).
