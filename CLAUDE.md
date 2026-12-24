@@ -1332,3 +1332,12 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Foto: `petFotoDatei` malt das Sofortbild selbst (Bilder im SVG werden vorher als Daten eingesetzt, sonst fehlt das Tier).
 - Kein Spiel mehr auf Zeit (`spiele.js`): Falterjagd 5 Herzen, Leckerli fangen 3 Herzen, Knopfsalat endet, wenn nichts mehr zusammenpasst. Neue Spiele bitte ohne Uhr.
 - Zähne putzen/Schnabel putzen war gebaut und ist auf Inayas Wunsch vor dem Veröffentlichen wieder raus („sieht nicht schön aus“). Nicht wieder einbauen, außer sie fragt.
+
+## Kleidung für den Begleiter, Begleiter-Shop, Bilderrahmen (seit v1269, 24.12.2026)
+
+- Inaya: „ein paar Ankleidesachen in den Begleiter-Shop und das Ankleidezimmer, die immer richtig sitzen“, „Knöpfe sollen einen Sinn haben, aber nicht teuer“, „über den Spiegel zur Ankleide wie bei Talking Angela“, „bis zu drei Fotos in Bilderrahmen an die Wand, antippen fragt, ob man den Look anziehen will“.
+- 16 Teile (`PKL`: 6 Kopf, 5 Hals, 5 Körper, 8 bis 28 Knöpfe) für alle vier Tiere, je Tier ein eigenes Bild `pwa/pets/k/<art>_<teil>.webp`, Lage in `PKL_POS` (200er-Feld), `…_w.webp` = was vom Tier darunter verschwindet (z. B. Ohr unter der Mütze, als SVG-Maske). Gezeichnet in `petKl` (Körper, Hals, Kopf) aus `d.hut`/`d.hals`/`d.koerper`; im Bad ohne Kleidung.
+- So entstehen neue Teile: Tier grün auf grünem Grund an die KI geben („trägt jetzt …“), an der Grundfigur ausrichten, alles Nicht-Grüne herauslösen. Nie einzelne Kleidungsstücke zeichnen und auflegen, das saß nicht.
+- Ankleide (Spiegel) und Begleiter-Shop (Knöpfe oben rechts, `pet-shop`) sind dieselbe Ansicht `petShopHTML(p, shop)`: Eigenes sitzt sofort, Neues ist Anprobe (`PTRY`) bis „Kaufen und anziehen“ (`petKaufen`). Besitz in `u.pet.kl`, getragen in `u.pet.d`, für andere über `petPubOf`.
+- Leckerli kosten 1 bis 4 Knöpfe, Mondbeeren sind gratis (damit der Begleiter nie hungern muss).
+- Fotos: `petFoto` → „An die Wand hängen“ (`petHaeng`), höchstens drei in `u.pet.fw` = [{l: Look, w: Wandfarbe, r, t}], Rahmen `petRahmen` in der Ankleide, leerer Rahmen = Kamera. Antippen (`petBild`): „Diesen Look anziehen?“ Ja/Nein, „Foto abhängen“. Angezogen wird nur, was man besitzt.
