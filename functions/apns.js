@@ -2,7 +2,7 @@
    Der Schlüssel von Apple (AuthKey_….p8) liegt nur als Secret APNS_KEY auf dem Server:  firebase functions:secrets:set APNS_KEY --data-file <Datei>
    Die Kennung des Schlüssels (KEY_ID, steht im Dateinamen) ist nicht geheim. Fehlt eines von beiden, wird einfach nichts an iPhones geschickt. */
 const http2 = require('http2'), crypto = require('crypto');
-const TEAM = '74N3Q69UH6', TOPIC = 'com.noctibat.app', KEY_ID = process.env.APNS_KEY_ID || '';
+const TEAM = '74N3Q69UH6', TOPIC = 'com.noctibat.app', KEY_ID = process.env.APNS_KEY_ID || 'D2XVC3DTG9';
 const HOST = {prod: 'https://api.push.apple.com', dev: 'https://api.sandbox.push.apple.com'};
 const RX = /^apns:(dev|prod):([0-9a-fA-F]{64,200})$/;
 const isApns = t => typeof t === 'string' && t.startsWith('apns:');

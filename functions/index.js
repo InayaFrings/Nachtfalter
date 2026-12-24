@@ -13,7 +13,7 @@ const apns = require('./apns'); // iPhone-App (24.12.2026)
 const REGION = 'europe-west3'; // Frankfurt
 const SITE = 'https://www.noctibat.com/';
 const DRY = process.env.NF_PUSH_DRY === '1' || !!process.env.FUNCTIONS_EMULATOR; // lokal testen: nur protokollieren, nichts verschicken
-const fn = functions.region(REGION).runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30});
+const fn = functions.region(REGION).runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30, secrets: ['APNS_KEY']});
 
 async function nameOf(uid){
   try { const h = await db.doc('handles/' + uid).get(); if (h.exists && h.data().n) return h.data().n; } catch {}
