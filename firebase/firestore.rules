@@ -8,7 +8,15 @@ service cloud.firestore {
     function invited() { return signedIn(); }
     function me(uid) { return invited() && request.auth.uid == uid; }
     // Von der Owner entfernte Konten (Inaya, 2026-10-19): banned/<uid>; solche Konten legen kein Profil und keinen Namen mehr an
-    function notBanned() { return !exists(/databases/$(database)/documents/banned/$(request.auth.uid)); }
+    function notBanned() { return !exists(/databases/$(database)/documents/banned/$(request.auth.uid)) && !inAuszeit(); }
+    // Auszeit (Inaya, 2026-12-24, v1294): auszeit/<uid> = {bis, g, ts}. Nur die Owner schreibt, nur die Person selbst liest.
+    // Bis dahin: kein Profil, kein Name, keine Nachrichten, Kommentare, Likes oder Einträge. Endet von selbst.
+    function azPath() { return /databases/$(database)/documents/auszeit/$(request.auth.uid); }
+    function inAuszeit() { return exists(azPath()) && get(azPath()).data.bis > request.time.toMillis(); }
+    match /auszeit/{uid} { allow read: if me(uid) || isOwner();
+      allow create, update: if isOwner() && uid != request.auth.uid && request.resource.data.keys().hasOnly(['bis', 'g', 'ts'])
+        && request.resource.data.bis is number && request.resource.data.g is list && request.resource.data.g.size() <= 10;
+      allow delete: if isOwner(); }
     match /banned/{uid} { allow read: if invited(); allow write: if isOwner(); }
 
     // Eigene Daten: nur die Person selbst
@@ -109,7 +117,7 @@ service cloud.firestore {
 
     match /chats/{cid}/m/{mid} {
       allow read: if invited() && mayRead(cid);
-      allow create: if invited() && (cid.matches('wall_.+')
+      allow create: if invited() && !inAuszeit() && (cid.matches('wall_.+')
         ? (request.resource.data.from == request.auth.uid && friendsWith(cid.split('_')[1]))
         // v754: Begleiter von Freunden besuchen: chats/pv_<besitzer>/m/<besucher>_<tag>_<pet|feed> = {by, a, d, ts} (v769: Streicheln und Leckerli je einmal am Tag, alte Form <besucher>_<tag> bleibt erlaubt)
         : cid.matches('pv_.+') ? (request.resource.data.by == request.auth.uid && cid.split('_')[1] != request.auth.uid && friendsWith(cid.split('_')[1])
