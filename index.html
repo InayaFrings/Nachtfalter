@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='1006c73bcddf';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='c84b4090cf6f';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -10271,23 +10271,11 @@ const wSide = it => { const f = FURN[it.k]; return f.im3 ? ((+it.x || 0) + f.w *
 const rTfSet = (el, it) => { el.style.transform = rTf(it); const sd = wSide(it); if (sd && el.dataset.sd !== sd) { el.dataset.sd = sd; const s = el.querySelector('svg'); if (s) s.innerHTML = furnImg(it.k, okHex(it.c) ? it.c : null, sd); morphStale(el); } }; /* beim Ziehen über die Ecke das Bild der anderen Wand */
 const furnSVG = (k, c, sd) => FURN[k].im3 ? `<svg viewBox="${(sd ? [0, 0, ...FURN[k].vb] : FIM[k].v).join(' ')}" aria-hidden="true" style="overflow:visible">${furnImg(k, okHex(c) ? c : null, sd)}</svg>` : FURN[k].surf ? surfPrev(FURN[k].key, FURN[k].surf) : `<svg viewBox="0 0 ${FURN[k].vb[0]} ${FURN[k].vb[1]}" aria-hidden="true"${FURN[k].im && FIM[k].g ? ' style="overflow:visible"' : ''}>${okHex(c) ? furnRecolor(k, c) : FURN[k].svg}</svg>`;
 
-function wallBG(w){
-  const x = 'xmlns="http://www.w3.org/2000/svg"';
-  const extra = {
-    streifen:`<svg ${x} width="28" height="10"><rect width="14" height="10" fill="#ffffff" fill-opacity=".05"/><rect x="14" width="1" height="10" fill="#ffffff" fill-opacity=".12"/></svg>`,
-    stein:`<svg ${x} width="60" height="30"><g fill="none" stroke="#ffffff" stroke-opacity=".09"><rect x=".5" y=".5" width="29" height="14"/><rect x="30.5" y=".5" width="29" height="14"/><rect x="15.5" y="15.5" width="29" height="14"/><path d="M0 15.5H15M45 15.5H60"/></g></svg>`,
-  };
-  if (SURF[w]?.kind === 'wall') return `${SURF[w].ov ? `url('data:image/svg+xml,${encodeURIComponent(SURF[w].ov).replace(/'/g, '%27')}') 0 0/100% 100% no-repeat,` : ''}url('data:image/svg+xml,${encodeURIComponent(SURF[w].svg).replace(/'/g, '%27')}') 0 0/${f1(SURF[w].tw / 7.6)}% auto`; /* Größe relativ zum Zimmer: Handy wie PC */ /* Wände aus dem Möbelhaus */
-  if (extra[w]) return `url('data:image/svg+xml,${encodeURIComponent(extra[w])}')`;
-  return patternURL(w, 'nacht', .07);
-}
-function floorBG(f, c){
-  const a = c || '#2c2c31', b = c ? shade(c, .55) : '#141416';
-  if (SURF[f]?.kind === 'floor') return `${SURF[f].ov ? `url('data:image/svg+xml,${encodeURIComponent(SURF[f].ov).replace(/'/g, '%27')}') 0 0/100% 100% no-repeat,` : ''}url('data:image/svg+xml,${encodeURIComponent(SURF[f].svg).replace(/'/g, '%27')}') 0 0/${f1(SURF[f].tw / 7.6)}% auto,${c || SURF[f].base}`; /* Böden aus dem Möbelhaus */
-  if (f === 'schach') return `conic-gradient(${a} 25%, ${b} 0 50%, ${a} 0 75%, ${b} 0) 0 0/40px 40px`;
-  if (f === 'teppich') return `radial-gradient(circle at 50% 0, ${c ? shade(c, 1.15) : '#34343a'}, ${c ? shade(c, .6) : '#1c1c20'})`;
-  return `repeating-linear-gradient(90deg,${c || '#1d1d21'} 0 38px,${c ? shade(c, .7) : '#151518'} 38px 40px)`;
-}
+/* v1291 (Inaya: Wände und Böden neu): je Wand ein Bild, genau so groß wie die sichtbare Wand (Oberkante bis Boden, linke und rechte Wand verschieden), der Boden ist ein Quadrat. Gerechnet mit surf.mjs (avatar-studio/moebel-3d/fl/*.glsl), Dateien in pwa/flaechen: w_<key>_l/_r, b_<key>, _k = klein für die Karten. FL_FREI = nur Licht und Schatten, nimmt jede Grundfarbe an */
+const FL_V = 1291, FL_FREI = new Set(['damast', 'streifen', 'stein', 'schlicht', 'dielen', 'schach', 'teppich']), FL_NEU = {wall:new Set(['damast', 'streifen', 'stein', 'schlicht', 'blut', 'zerrissen', 'graffiti', 'lostplace', 'ziegel', 'fliesen', 'gummizelle', 'sterne', 'spinnen', 'schaedel', 'holz']), floor:new Set(['dielen', 'schach', 'teppich', 'kaputt', 'beton', 'dreckfliesen', 'parkett', 'marmor', 'gruft', 'gummi', 'friedhof', 'blutfliesen', 'teppichalt', 'gitter'])};
+const flUrl = (n, s = '') => `url('/pwa/flaechen/${n}${s}.webp?v=${FL_V}')`, flLasur = c => c ? `linear-gradient(${c}80,${c}80),` : '';
+function wallBG(w, sd = 'l'){ if (!FL_NEU.wall.has(w)) w = 'damast'; return `${flUrl('w_' + w, '_' + sd)} 0 0/100% 36.59% no-repeat`; }
+function floorBG(f, c){ if (!FL_NEU.floor.has(f)) f = 'dielen'; const fr = FL_FREI.has(f); return `${fr ? '' : flLasur(c)}${flUrl('b_' + f)} 0 0/100% 100% no-repeat,${c || (fr ? '#2c2c31' : SURF[f]?.base || '#1d1d21')}`; }
 // Möbel umfärben: Helligkeit des Originals bleibt, die Farbe kommt dazu
 // Möbel umfärben (Inaya, 2026-10-14): nicht das fertige Bild einfärben, sondern die Farben des Möbels selbst austauschen.
 // Je Möbel wird die Farbfamilie der Hauptfläche erkannt (Stoff, Holz, Fell). Nur sie bekommt die neue Farbe, mit denselben Hell-Dunkel-Abständen
@@ -10483,7 +10471,7 @@ function roomHTML(u, edit, live=edit, noAv=false){ /* v812: noAv = ohne Avatar (
   }).join('');
   const z = rAvZ(rScr(rDim('av'), r.av.x, r.av.y), r.items), fl = edit && sel != null && sel !== 'av' && r.items[sel] ? rFloatHTML(r.items[sel]) : '';
   return `<div class="rscroll"><div class="room iso ${edit ? 'edit' : ''}" id="${edit ? 'room' : ''}" ${live && !edit ? 'data-live="1"' : ''}>
-    <div class="wall wl"><i style="background:${wallCSS(r.wall, r.wallC)}"></i></div><div class="wall wr"><i style="background:${wallCSS(r.wall, r.wallC)}"></i></div>
+    <div class="wall wl"><i style="background:${wallCSS(r.wall, r.wallC)}"></i></div><div class="wall wr"><i style="background:${wallCSS(r.wall, r.wallC, 'r')}"></i></div>
     <div class="floor"><i style="background:${floorBG(r.floor, r.floorC)}"></i></div>
     <svg class="redge" viewBox="0 0 100 82" preserveAspectRatio="none" aria-hidden="true"><path class="slab" d="M0 55L50 80L50 82.4L0 57.4Z"/><path class="slab2" d="M50 80L100 55L100 57.4L50 82.4Z"/><path class="capd" d="M0 25L0 55L-.9 55.45L-.9 24.55Z"/><path class="capd" d="M100 25L100 55L100.9 55.45L100.9 24.55Z"/><path class="cap" d="M-.9 24.55L50 -1L100.9 24.55L100 25L50 0L0 25Z"/><path class="ln" d="M50 0V30M0 55L50 30L100 55"/></svg>
     ${items}
@@ -19347,14 +19335,10 @@ ovSet('blutfliesen', `<path d="M0 .5H120M0 30.5H120M.5 0V60M30.5 0V60M60.5 0V60M
 ovSet('teppichalt', `<path d="M0 25L25 0L50 25L25 50ZM50 25L75 0L100 25L75 50Z" fill="none" stroke="#c8a040" stroke-width="1.6" opacity=".35"/><circle cx="25" cy="25" r="4" fill="#c8a040" opacity=".3"/><circle cx="75" cy="25" r="4" fill="#c8a040" opacity=".3"/>`,
   OVF([[260, 120, 60, 191], [780, 60, 44, 193]].map(([x, y, r, sd]) => `<path d="${iblob(x, y, r, sd)}" fill="#2a0a0e" opacity=".45"/>`).join('') + `<path d="${iblob(560, 150, 26, 195, 9)}" fill="#1a0a0a" opacity=".7"/>`));
 /* Vorschau wie im Zimmer: Wand oben, Boden unten */
-const WALL_TINT = new Set(['holz']); /* v827: deckende Muster bekommen die Farbe als Lasur darüber, sonst sähe man sie kaum */
-const wallCSS = (k, c) => { const b = c || SURF[k]?.base; return `${c && WALL_TINT.has(k) ? `linear-gradient(${c}99,${c}99),` : ''}${wallBG(k)},linear-gradient(${b || '#232328'},${b ? shade(b, .7) : '#18181c'})`; };
+const wallCSS = (k, c, sd) => { const fr = FL_FREI.has(k), b = c || SURF[k]?.base; return `${fr ? '' : flLasur(c)}${wallBG(k, sd)},${b || '#2a2a30'}`; };
 /* Vorschau ohne foreignObject (Safari am iPhone zeichnet das verkleinert falsch): normales Kästchen mit halb so großem Muster */
-const surfOv = k => SURF[k]?.ov ? `url('data:image/svg+xml,${encodeURIComponent(SURF[k].ov).replace(/'/g, '%27')}') 0 0/100% 100% no-repeat,` : '';
-const surfImg = (k, f) => surfOv(k) + `url('data:image/svg+xml,${encodeURIComponent(SURF[k].svg).replace(/'/g, '%27')}') 0 0/${f1(SURF[k].tw * f)}px ${f1(SURF[k].th * f)}px`;
-const wallThumb = k => SURF[k] ? `${surfImg(k, .5)},linear-gradient(${SURF[k].base},${shade(SURF[k].base, .7)})` : wallCSS(k);
-const floorThumb = k => SURF[k] ? `${surfImg(k, .5)},${SURF[k].base}` : floorBG(k);
-const surfPrev = (k, kind) => `<div class="sprev${kind === 'floor' ? ' sprevf' : ''}" aria-hidden="true" style="background:${kind === 'floor' ? wallCSS('schlicht') : wallThumb(k)}"><i style="background:${kind === 'floor' ? floorThumb(k) : floorBG('dielen')}"></i></div>`;
+const flKarte = (n, k, c) => `${flUrl(n, '_k')} 50% 50%/cover no-repeat,${c || SURF[k]?.base || '#2c2c31'}`;
+const surfPrev = (k, kind) => `<div class="sprev${kind === 'floor' ? ' sprevf' : ''}" aria-hidden="true" style="background:${kind === 'floor' ? flKarte('b_' + k, k) : flKarte('w_' + k, k)}"></div>`;
 FURN_IDS.push(...Object.keys(FURN).filter(k => !FURN_IDS.includes(k))); /* Wände und Böden auch in der Liste */
 /* Momio-artige Möbel: schräg von oben (2:1), aus Kästen und Flächen gebaut. Einheiten: Zimmerseite = 100.
    x läuft an der rechten Wand entlang (Bildschirm rechts-unten), y von der rechten Wand weg (links-unten), z nach oben.
