@@ -1300,3 +1300,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 ## Markierte im Beitrag als @ (v1261, 24.12.2026)
 
 - Inaya: „nicht ‚mit …‘ darunter, sondern einfach als @“. Unter Beiträgen stehen markierte Leute als `@nutzername` (`.pwith` in `postHTML`, aktueller Nutzername aus `NM`, sonst der gespeicherte Name), antippbar zum Profil. Auf dem Foto Markierte und im Text schon mit @ Genannte stehen dort weiter nicht noch einmal.
+
+## Gruppe verlassen (v1262, 24.12.2026)
+
+- Inaya: „vorher fragen wie beim Abmelden, verlassen oder bleiben; auch als Admin gehen können, wenn vorher jemand anderes Admin ist, egal ob öffentlich oder privat“. `gLeaveAsk` (Tür wie im Abmelden-Fenster) fragt immer nach, `gLeaveKind` entscheidet: `ok` = Bleiben/Verlassen, `ad` = einziger Admin, Knopf „Admin wählen“ führt zur Mitgliederliste, `del` = ganz allein in einer öffentlichen Gruppe, dann nur löschen (über die vorhandene Rückfrage).
+- `gLeave` prüft das in einer Transaktion am Serverstand, nimmt die Person aus `members` und `admins` und gibt `createdBy` an den nächsten Admin weiter (daran hängen die Talk-Rechte in den Regeln). Keine neuen Regeln. Private Gruppen von früher ganz ohne Admin kann jeder verlassen.
