@@ -105,6 +105,7 @@ exports.pushFriend = fn.firestore.document('friends/{uid}').onWrite(async (ch, c
 
 /* v932: Abo über Stripe (aboCheckout, aboWebhook, aboCancel, aboResume) */
 Object.assign(exports, require("./abo"));
+Object.assign(exports, require("./mails")); // E-Mails im Noctibat-Design (24.12.2026)
 
 /* 2026-11-30: KI-Aufträge für das Fashion-Studio der Owner (studioJob) */
 Object.assign(exports, require("./studio"));
