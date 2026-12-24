@@ -1,21 +1,31 @@
-# Noctibat: E-Mail-Vorlagen für Firebase Authentication bauen (v1017).
+# Noctibat: alle E-Mail-Vorlagen für Firebase Authentication bauen (v1017, alle vier seit 24.12.2026).
 # Aufruf: python3 firebase/build-mails.py  → schreibt firebase/email-<art>[-en|-2sprachig].html
 # Einspielen: Firebase-Konsole → Authentication → Vorlagen → (Art) → Stift → Nachricht = alles ab der ersten <table>-Zeile.
-# Platzhalter von Firebase: %DISPLAY_NAME%, %EMAIL%, %LINK%, %APP_NAME%. Bilder liegen auf noctibat.com/pwa/mail/.
+# Firebase hat je Art nur EINE Vorlage für alle Sprachen, darum gilt die Fassung -2sprachig. Absender noreply@noctibat.com, Antwort an info@noctibat.com.
+# Platzhalter von Firebase: %DISPLAY_NAME%, %EMAIL%, %LINK%, %APP_NAME%, dazu %NEW_EMAIL% (geändert) und %SECOND_FACTOR% (Zwei-Faktor). Bilder liegen auf noctibat.com/pwa/mail/.
 import os
 IMG = 'https://www.noctibat.com/pwa/mail/'
 F = "font-family:Arial,Helvetica,sans-serif"
 SERIF = "font-family:Georgia,'Times New Roman',serif"
 T = {
  'verify': {
-  'de': dict(subj='Bestätige deine E-Mail für Noctibat', hi='Hey %DISPLAY_NAME%,', h='Nur noch ein Klick', p1='Willkommen bei Noctibat! Bestätige kurz, dass <b style="color:#ffffff">%EMAIL%</b> wirklich dir gehört. So kannst du dein Konto jederzeit zurückholen, falls du dein Passwort vergisst.', btn='E-Mail bestätigen', info='Nur wer Zugriff auf dieses Postfach hat, kann den Link öffnen.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Du hast kein Konto bei Noctibat angelegt? Dann ignorier diese E-Mail einfach. Ohne Bestätigung passiert nichts.', foot='Noctibat · ein Ort für Freunde'),
-  'en': dict(subj='Confirm your email for Noctibat', hi='Hey %DISPLAY_NAME%,', h='Just one more click', p1='Welcome to Noctibat! Please confirm that <b style="color:#ffffff">%EMAIL%</b> really belongs to you. That way you can always get your account back if you forget your password.', btn='Confirm email', info='Only someone with access to this inbox can open the link.', alt='Button not working? Open this link instead:', no='You didn’t create a Noctibat account? Just ignore this email. Nothing happens without confirmation.', foot='Noctibat · a place for friends'),
+  'de': dict(subj='Bestätige deine E-Mail für Noctibat', hi='Hey %DISPLAY_NAME%,', h='Nur noch ein Klick', p1='Bestätige kurz, dass diese E-Mail-Adresse wirklich dir gehört. So kannst du dein Konto jederzeit zurückholen, falls du dein Passwort vergisst.', btn='E-Mail bestätigen', info='Nur wer Zugriff auf dieses Postfach hat, kann den Link öffnen.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Das warst nicht du? Dann ignorier diese E-Mail einfach. Ohne Bestätigung passiert nichts.', foot='Noctibat · ein Ort für Freunde'),
+  'en': dict(subj='Confirm your email for Noctibat', hi='Hey %DISPLAY_NAME%,', h='Just one more click', p1='Please confirm that this email address really belongs to you. That way you can always get your account back if you forget your password.', btn='Confirm email', info='Only someone with access to this inbox can open the link.', alt='Button not working? Open this link instead:', no='Wasn’t you? Just ignore this email. Nothing happens without confirmation.', foot='Noctibat · a place for friends'),
   'img': 'hero-verify.jpg'},
  'passwort': {
   'de': dict(subj='Dein neues Passwort für Noctibat', hi='Hey %DISPLAY_NAME%,', h='Zeit für ein neues Passwort', p1='Jemand, hoffentlich du, möchte das Passwort für dein Noctibat-Konto <b style="color:#ffffff">%EMAIL%</b> ändern. Tipp auf den Knopf und such dir ein neues aus.', btn='Neues Passwort festlegen', info='Der Link gilt eine Stunde und funktioniert nur einmal.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Das warst nicht du? Dann ignorier diese E-Mail einfach. Dein Passwort bleibt, wie es ist.', foot='Noctibat · ein Ort für Freunde'),
   'en': dict(subj='Your new password for Noctibat', hi='Hey %DISPLAY_NAME%,', h='Time for a new password', p1='Someone, hopefully you, wants to change the password for your Noctibat account <b style="color:#ffffff">%EMAIL%</b>. Tap the button and pick a new one.', btn='Set new password', info='The link works for one hour and only once.', alt='Button not working? Open this link instead:', no='Wasn’t you? Just ignore this email. Your password stays the same.', foot='Noctibat · a place for friends'),
   'img': 'hero-reset.jpg'},
+ 'geaendert': {
+  'de': dict(subj='Deine E-Mail-Adresse bei Noctibat wurde geändert', hi='Hey %DISPLAY_NAME%,', h='Du hast eine neue Adresse', p1='Dein Noctibat-Konto gehört jetzt zu <b style="color:#ffffff">%NEW_EMAIL%</b>. Melde dich ab sofort damit an. Warst du das, musst du nichts weiter tun.', btn='Das war ich nicht', info='Der Knopf trägt deine alte Adresse wieder ein.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Hast du die Adresse nicht selbst geändert? Dann hol dir mit dem Knopf dein Konto zurück und such dir danach gleich ein neues Passwort aus.', foot='Noctibat · ein Ort für Freunde'),
+  'en': dict(subj='Your Noctibat email address was changed', hi='Hey %DISPLAY_NAME%,', h='You have a new address', p1='Your Noctibat account now belongs to <b style="color:#ffffff">%NEW_EMAIL%</b>. Use it to log in from now on. If that was you, there is nothing else to do.', btn='That wasn’t me', info='The button brings back your old address.', alt='Button not working? Open this link instead:', no='Didn’t change the address yourself? Use the button to get your account back, then pick a new password right away.', foot='Noctibat · a place for friends'),
+  'img': 'hero-verify.jpg'},
+ 'zweifaktor': {
+  'de': dict(subj='Zwei-Faktor-Anmeldung für Noctibat ist an', hi='Hey %DISPLAY_NAME%,', h='Doppelt abgeschlossen', p1='Dein Noctibat-Konto ist jetzt zusätzlich mit <b style="color:#ffffff">%SECOND_FACTOR%</b> geschützt. Warst du das, musst du nichts weiter tun.', btn='Das war ich nicht', info='Der Knopf schaltet diese zweite Sicherung wieder aus.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Hast du das nicht selbst eingestellt? Dann tipp auf den Knopf und such dir danach gleich ein neues Passwort aus.', foot='Noctibat · ein Ort für Freunde'),
+  'en': dict(subj='Two-factor login for Noctibat is on', hi='Hey %DISPLAY_NAME%,', h='Double locked', p1='Your Noctibat account is now also protected with <b style="color:#ffffff">%SECOND_FACTOR%</b>. If that was you, there is nothing else to do.', btn='That wasn’t me', info='The button turns this second lock off again.', alt='Button not working? Open this link instead:', no='Didn’t set this up yourself? Tap the button, then pick a new password right away.', foot='Noctibat · a place for friends'),
+  'img': 'hero-reset.jpg'},
 }
+HILFE = {'de': 'Fragen? Antworte einfach auf diese E-Mail.', 'en': 'Questions? Just reply to this email.'}
 def block(t, top=True):
     return f'''      <tr><td style="padding:{'30' if top else '34'}px 32px 6px;{F};color:#f4f2ee">
         <p style="margin:0 0 8px;font-size:13px;line-height:1.4;color:#b9a6e8;letter-spacing:.14em;text-transform:uppercase;font-weight:bold">{t['hi']}</p>
@@ -24,11 +34,11 @@ def block(t, top=True):
       </td></tr>
       <tr><td align="center" style="padding:0 32px 22px">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#f4f2ee" style="border-radius:999px;box-shadow:0 0 0 6px rgba(244,242,238,.08)">
-          <a href="%LINK%" style="display:inline-block;padding:18px 34px;{F};font-size:18px;font-weight:bold;line-height:1;color:#0a0a0b;text-decoration:none;border-radius:999px">{t['btn']} &rarr;</a>
+          <a href="%LINK%" style="display:inline-block;padding:18px 28px;{F};font-size:17px;font-weight:bold;line-height:1.2;color:#0a0a0b;text-decoration:none;border-radius:999px">{t['btn']}&nbsp;&rarr;</a>
         </td></tr></table>
       </td></tr>
       <tr><td align="center" style="padding:0 32px 26px;{F}">
-        <p style="margin:0;font-size:14px;line-height:1.5;color:#9a96a0">&#10022;&nbsp; {t['info']} &nbsp;&#10022;</p>
+        <p style="margin:0;font-size:14px;line-height:1.5;color:#9a96a0">{t['info']}</p>
       </td></tr>
       <tr><td style="padding:0 32px 26px;{F}">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0f0e11;border:1px solid #2c2832;border-radius:14px"><tr><td style="padding:14px 16px">
@@ -46,10 +56,13 @@ def mail(kind, langs, comment):
         rows += f'''
       <tr><td align="center" style="padding:6px 32px 0;{F};font-size:12px;letter-spacing:.2em;color:#6f6a76">&#10022; ENGLISH &#10022;</td></tr>
 ''' + block(k[l], False)
-    foot = ' &nbsp;·&nbsp; '.join(k[l]['foot'] for l in langs) if len(langs) > 1 else t0['foot']
+    foot = t0['foot']
+    hilfe = '<br>'.join(HILFE[l] for l in langs)
+    pre = k[langs[0]]['info'] # Vorschautext in der Postfach-Liste
     return f'''<!-- {comment}
      Betreff: {' / '.join(k[l]['subj'] for l in langs)} · Absendername: Noctibat
      Gebaut mit firebase/build-mails.py (nicht von Hand ändern). -->
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#0a0a0b">{pre}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0b" style="background:#0a0a0b;margin:0;padding:0">
   <tr><td align="center" style="padding:28px 12px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#141216" style="max-width:560px;background:#141216;border:1px solid #2c2832;border-radius:22px;overflow:hidden">
@@ -60,13 +73,15 @@ def mail(kind, langs, comment):
 {rows}
       <tr><td align="center" style="padding:18px 20px 22px;background:#0f0e11;{SERIF};font-size:15px;color:#9a96a0">
         <a href="https://www.noctibat.com/" style="color:#9a96a0;text-decoration:none">&#10022; {foot} &#10022;</a>
+        <p style="margin:10px 0 0;{F};font-size:13px;line-height:1.6;color:#9a96a0">{hilfe}</p>
+        <p style="margin:8px 0 0;{F};font-size:12px;line-height:1.6"><a href="https://www.noctibat.com/impressum.html" style="color:#9a96a0;text-decoration:underline">Impressum</a> &nbsp;·&nbsp; <a href="https://www.noctibat.com/datenschutz.html" style="color:#9a96a0;text-decoration:underline">Datenschutz</a></p>
       </td></tr>
     </table>
   </td></tr>
 </table>
 '''
 D = os.path.dirname(os.path.abspath(__file__))
-NAME = {'verify': 'E-Mail-Adresse bestätigen (Email address verification)', 'passwort': 'Passwort zurücksetzen (Password reset)'}
+NAME = {'verify': 'E-Mail-Adresse bestätigen (Email address verification)', 'passwort': 'Passwort zurücksetzen (Password reset)', 'geaendert': 'Änderung der E-Mail-Adresse (Email address change)', 'zweifaktor': 'Multi-Faktor-Registrierung (Multi-factor enrollment)'}
 for kind in T:
     for suf, langs in [('', ['de']), ('-en', ['en']), ('-2sprachig', ['de', 'en'])]:
         open(os.path.join(D, f'email-{kind}{suf}.html'), 'w').write(mail(kind, langs, f'Noctibat: E-Mail „{NAME[kind]}“, {"+".join(langs)}. Einspielen: Firebase-Konsole → Authentication → Vorlagen → {NAME[kind]} → Stift.'))
