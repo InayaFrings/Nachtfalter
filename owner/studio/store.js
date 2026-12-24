@@ -127,7 +127,8 @@ const STORE = {
   const old = await ref.collection('c').get(), b = fbDb.batch(); old.docs.forEach(d => b.delete(d.ref));
   parts.forEach((d, i) => b.set(ref.collection('c').doc(String(i)), {d})); b.set(ref, {...item, n: parts.length, ts: Date.now()});
   /* Noctibat kauft über site/prices: Artikel 'v2_<wurzel>' (Wurzel = Frau-Fassung bei Paaren), damit es sofort kaufbar ist */
-  if (item.preis > 0) b.set(fbDb.doc('site/prices'), {p: {['v2_' + (item.paar && item.paar !== item.id ? item.paar : item.id)]: item.preis}}, {merge: true});
+  /* Nur für Premium (item.pr): kein Preis, also auch über die Regeln nicht zu kaufen */
+  if (item.preis > 0) b.set(fbDb.doc('site/prices'), {p: {['v2_' + (item.paar && item.paar !== item.id ? item.paar : item.id)]: item.pr ? firebase.firestore.FieldValue.delete() : item.preis}}, {merge: true});
   await b.commit();
  },
  /* Farbfamilie eines Shop-Teils nachtragen (In mehreren Farben speichern), ohne die Ebene neu hochzuladen */
