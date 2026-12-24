@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='a52cf5d93172';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='509468445160';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -2127,7 +2127,7 @@ body.callhere .callpill{display:none}body.chatfull .callpill{top:calc(8px + env(
 .mshh .cameo svg,.mshh .cameo img{width:100%;height:100%;object-fit:cover}
 .mshh b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mshpo img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
-.stpvw{display:block;position:relative}.stpvw video{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;pointer-events:none}.stpvph{display:block;width:100%;aspect-ratio:4/5;background:#0006}
+.stpvw,.stpim{display:block;position:relative}.stpvw video{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;pointer-events:none}.stpvph{display:block;width:100%;aspect-ratio:4/5;background:#0006}
 .mshtx{padding:8px 10px 10px;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mshtx b{font-weight:600}
 .shpk{position:fixed;inset:0;z-index:3150}
@@ -5200,15 +5200,32 @@ document.addEventListener('pointerdown', e => { const g = e.target.closest?.('.s
 document.addEventListener('pointermove', e => { if (!SHD) return; const h = Math.max(120, Math.min(window.innerHeight * .94, SHD.h - (e.clientY - SHD.y))); SHD.sh.style.height = h + 'px'; });
 document.addEventListener('pointerup', e => { if (!SHD) return; const {sh, y, h} = SHD, dy = e.clientY - y; SHD = null; sh.style.transition = ''; sh.style.height = '';
   if (dy < -30) sh.classList.add('tall'); else if (dy > 60) { if (sh.classList.contains('tall') && dy < h * .5) sh.classList.remove('tall'); else sh.closest('.shpk, #stsh')?.querySelector('[data-act="shp-x"],[data-act="stsh-x"]')?.click(); } });
-async function shpThumb(art){ const im = art?.querySelector('.pgal img, img[data-pimg], .pmedia img, img.pimg, img'); if (!im || !im.naturalWidth) return '';
+/* v1263 (Inaya: Beitrag in der Story ohne Foto/Video): vorher galt das erste Bild im Beitrag, bei Leuten mit Profilfoto also das Profilbild. Kopf, Avatare, Sticker und Kommentare zählen nicht mehr. */
+const shpImg = art => [...(art?.querySelectorAll('img') || [])].find(im => im.naturalWidth && !im.closest('.ph, .cameo, .rphead, .cmt, .pstkl, .stmk') && !im.classList.contains('cpic')) || null;
+const shpThumb = async art => shpDown(shpImg(art));
+function shpDown(im){ if (!im || !im.naturalWidth) return '';
   try { const c = document.createElement('canvas'), w = 320, h = Math.round(w * Math.min(1.5, im.naturalHeight / im.naturalWidth)); c.width = w; c.height = h; const x = c.getContext('2d'), r = Math.max(w / im.naturalWidth, h / im.naturalHeight);
     x.drawImage(im, (w - im.naturalWidth * r) / 2, (h - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r); return c.toDataURL('image/jpeg', .7); } catch { return ''; } }
 /* v701 (Inaya): jeden Beitrag teilen können, auch Reposts und öffentliche Beiträge von Leuten, die keine Freunde sind (PROF), Owner- und Helfer-Beiträge */
 function postFind(aid, pid){ const m = x => x && x.author === aid && x.id === pid; let p = S.posts.find(m) || Object.values(S.users).flatMap(u => u.posts || []).find(m); if (p) return p; try { p = ownerPubPosts().find(m); } catch {} if (p) return p; if (PROF[aid]) p = remoteUser(aid, PROF[aid]).posts.find(m); return p || htPool().find(m) || null; }
+/* v1263: Was zeigt der Beitrag? Video {v:{u, f, base}} bzw. {v:{url, poster}} (Helfer-Beiträge), Foto {i:Bild} oder {k:'<person>/<bild>'} (liegt in chats/pimg_…). */
+function postMed(p){ if (!p) return null; const o = postOwner(p) || (p.author === S.me ? social?.uid : p.author);
+  if (S.users[p.author]?.helper) { const hs = HELPER_POSTS.find(x => x.id === p.id)?.show; if (hs?.vid) { const n = LANG === 'en' && hs.vidEn || hs.vid; return {v:{url:`/pwa/post/${n}.mp4`, poster:`/pwa/post/${n}.jpg`}}; } }
+  if (p.clip?.n) return {v:{u:o, f:p.clip, base:'pv_' + p.id}};
+  const i = (p.gal || []).findIndex(g => g.t === 'v' && g.clip?.n); if (i >= 0) return {v:{u:o, f:p.gal[i].clip, base:'pv_' + p.id + '_' + i}};
+  const g = (p.gal || []).find(x => x.t !== 'v' && (x.img || x.k)); if (g) return g.img ? {i:g.img} : {k:o + '/' + g.k};
+  if (p.img) return {i:p.img}; if (p.bigimg) return {k:o + '/' + p.id};
+  if (p.share?.img) return {i:p.share.img}; if (p.share?.bigk) return {k:p.share.bigk}; return null; }
+const imgOf = src => new Promise(r => { if (!src) return r(null); const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+async function postMedTh(md, art){ const src = md?.v ? md.v.poster || md.v.f?.poster : md?.i || PIMG[md?.k]; if (src) { const th = shpDown(await imgOf(src)); if (th) return th; } return md?.k ? '' : shpThumb(art); }
+async function pimgLoad(key){ if (PIMG[key]) return PIMG[key]; if (!social || !/^[\w-]+\/[\w-]+$/.test(key)) return ''; const [o, id] = key.split('/'), ref = social.db.doc('chats/pimg_' + o + '/m/' + id);
+  try { const c = await ref.get({source:'cache'}); if (c.exists && c.data().img) return PIMG[key] = c.data().img; } catch {} try { const d = await srvGet(ref); if (d?.exists && d.data().img) return PIMG[key] = d.data().img; } catch {} return ''; }
 async function shpOpen(b){
   const author = b.dataset.a, id = b.dataset.id, p = postFind(author, id); if (!p || !social) { if (social) toast('Diesen Beitrag finde ich gerade nicht.'); return; }
   const art = b.closest('article.post') || b.closest('.cmvbox'), a = p.author === S.me ? social.uid : p.author; SHP.anchor = art;
-  SHP.sel = new Set(); SHP.post = {a, id:p.id, th:await shpThumb(art) || p.clip?.poster || (p.gal || []).find(g => g.clip?.poster)?.clip.poster || '', t:String(p.text || '').slice(0, 140), n:profUser(p.author)?.name || ''};
+  const md = postMed(p), sp = {a, id:p.id, th:'', t:String(p.text || '').slice(0, 140), n:profUser(p.author)?.name || '', ...(md?.v && md.v.f && (p.pub || p.author === S.me) ? {v:{u:md.v.u, b:md.v.base, n:md.v.f.n, v:md.v.f.v, ty:md.v.f.type || 'video/mp4'}} : {})};
+  sp.th = await postMedTh(md, art); SHP.sel = new Set(); SHP.post = sp;
+  if (!sp.th && md?.k) pimgLoad(md.k).then(u => u && imgOf(u)).then(im => { const th = shpDown(im); if (!th) return; sp.th = th; for (const x of stNew?.stk || []) if (x.k === 'post' && x.a === sp.a && x.id === sp.id && !x.th) x.th = th; }).catch(() => {}); /* großes Foto noch nicht da: nachreichen */
   SHP.theme = (p.author === S.me ? me() : S.users[p.author] || profUser(p.author))?.theme || null; // Teilen-Fenster im Design des Beitrags (Inaya, 2026-10-13)
   shpPaint(); }
 // Gruppen in Chats teilen (Inaya, 2026-10-14): Einladungskarte im Chat, antippen fragt „Beitreten?“ und öffnet danach die Gruppe.
@@ -5250,7 +5267,7 @@ addEventListener('resize', () => { if (document.getElementById('shpick')) shDock
 const profBg = u => { const t = normTheme({...(u?.theme || {})}); return {c:/^#[0-9a-f]{3,8}$/i.test(t.box) ? t.box : '#26262b', p:[...PATTERN_OPTS, ...ABO_PATTERN_OPTS, ...ABO_PATTERN_OLD, ...OS_PATTERN_OPTS, ...Object.keys(OSM).map(k => ['os_' + k])].some(o => o[0] === t.pattern) && t.pattern !== 'schlicht' ? t.pattern : ''}; };
 function stFromPost(){ const x = SHP.post; if (!x || !social) return; const ou = x.a === social.uid ? me() : profUser(x.a); shpClose();
   stCamStop(); stCam = null; STV = null;
-  stNew = {v2:1, img:'', tb:profBg(ou), thumb:'', f:'normal', song:'', texts:[], stk:[{k:'post', a:x.a, id:x.id, th:x.th || '', t:x.t || '', n:x.n || ou?.name || '', x:50, y:47, w:68, r:0}], edit:null, tool:null, hint:false};
+  stNew = {v2:1, img:'', tb:profBg(ou), thumb:'', f:'normal', song:'', texts:[], stk:[{k:'post', a:x.a, id:x.id, th:x.th || '', t:x.t || '', n:x.n || ou?.name || '', ...(x.v ? {v:x.v} : {}), x:50, y:47, w:68, r:0}], edit:null, tool:null, hint:false};
   storyPaint(); }
 function shpClose(){ document.getElementById('shpick')?.remove(); SHP.sel = new Set(); SHP.ng = null; SHP.post = null; SHP.theme = null; SHP.anchor = null; }
 // Geteilten Beitrag öffnen, nur wenn man ihn sehen darf (Freunde-Beiträge nur für Freunde)
@@ -12702,13 +12719,19 @@ function stVotes(ow, sid){ const k = ow + '_' + sid;
   return SQ[k]; }
 /* v703 (Inaya): Beiträge mit Video in der Story zeigen das Video (stumm, in Schleife), nicht nur den Text. Gilt auch für schon gepostete Storys. */
 const STPV = {};
-function stPvKey(x){ if (!x?.a || !x.id) return null; const pp = postFind(x.a === social?.uid ? S.me : x.a, x.id); if (!pp) return null;
-  let f = pp.clip, base = 'pv_' + pp.id; if (!f?.n) { const i = (pp.gal || []).findIndex(g => g.t === 'v' && g.clip?.n); if (i < 0) return null; f = pp.gal[i].clip; base += '_' + i; }
-  const u = postOwner(pp) || x.a, k = u + ':' + base + ':' + f.v; STPV[k] = {u, f, base}; return k; }
+/* v1263: Der Sticker merkt sich bei öffentlichen und eigenen Beiträgen, wo das Video liegt (x.v), damit es auch bei Leuten läuft, die das Profil der Person nicht geladen haben. Fehlt der Beitrag, wird das Profil einmal geholt. */
+const stPvRef = v => !!v && /^[\w-]{4,128}$/.test(v.u || '') && /^pv_[\w-]{1,80}$/.test(v.b || '') && Number.isInteger(v.n) && v.n > 0 && v.n < 400 && /^video\/[\w.+-]+/.test(v.ty || '');
+const STPQ = new Set();
+function stPvMed(x){ if (!x?.a || !x.id) return null; const pp = postFind(x.a === social?.uid ? S.me : x.a, x.id); if (pp) return postMed(pp);
+  if (social && x.a !== social.uid && /^[\w-]{20,}$/.test(x.a) && !STPQ.has(x.a) && !PROF[x.a]) { STPQ.add(x.a); loadProf(x.a).then(() => { if (PROF[x.a] && !stNew) stIPaint(); }).catch(() => {}); }
+  return stPvRef(x.v) ? {v:{u:x.v.u, base:x.v.b, f:{n:x.v.n, v:x.v.v, type:x.v.ty}}} : null; }
+function stPvKey(x){ const v = stPvMed(x)?.v; if (!v) return null; const k = v.url || v.u + ':' + v.base + ':' + v.f.v; STPV[k] = v; return k; }
+const stPvHas = st => (Array.isArray(st?.stk) ? st.stk : []).some(x => x.k === 'post' && stPvKey(x)); /* Story mit Beitrags-Video: 15 Sekunden statt 7 */
 function stPvLoad(){ document.querySelectorAll('.stpvw[data-vk]:not([data-l])').forEach(w => { w.dataset.l = 1; const o = STPV[w.dataset.vk]; if (!o || !social) return;
-  songURL(o.u, o.f, o.base).then(src => { if (!w.isConnected) return; const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    if (o.f.poster) v.poster = o.f.poster; v.src = src.url; w.querySelector('img,.stpvph')?.replaceWith(v); v.play()?.catch?.(() => {}); }).catch(() => {}); }); }
-{ let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.stpvw[data-vk]:not([data-l])')) stPvLoad(); }); }).observe(document.documentElement, {childList:true, subtree:true}); }
+  (o.url ? Promise.resolve({url:o.url}) : songURL(o.u, o.f, o.base)).then(src => { if (!w.isConnected) return; const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    const po = o.poster || o.f?.poster || w.querySelector('img')?.src; if (po) v.poster = po; v.src = src.url; w.querySelector('img,.stpvph')?.replaceWith(v); v.play()?.catch?.(() => {}); }).catch(() => {}); });
+  document.querySelectorAll('.stpim[data-stp]:not([data-l])').forEach(w => { w.dataset.l = 1; pimgLoad(w.dataset.stp).then(u => { if (!u || !w.isConnected) return; let im = w.querySelector('img'); if (!im) { im = new Image(); im.alt = ''; im.draggable = false; w.querySelector('.stpvph')?.replaceWith(im); } im.src = u; }).catch(() => {}); }); } /* v1263: scharfes Foto statt kleiner Vorschau */
+{ let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.stpvw[data-vk]:not([data-l]),.stpim[data-stp]:not([data-l])')) stPvLoad(); }); }).observe(document.documentElement, {childList:true, subtree:true}); }
 const stIW = (ctx, i) => ctx ? stVotes(ctx.ow, ctx.sid).list.filter(v => v.i === i) : [];
 const stMyId = () => social?.uid || S.me;
 function stIInner(x, i, ctx){
@@ -12721,8 +12744,8 @@ function stIInner(x, i, ctx){
   if (x.k === 'ask') return `<div class="stcard"><b class="stcq">${esc(x.q || 'Stell mir eine Frage')}</b>${ctx && !ctx.own ? `<span class="staskr"><input class="staski" data-i="${i}" maxlength="200" placeholder="Antworten …" aria-label="Antwort" autocomplete="off"><button type="button" class="staskb" data-act="st-askgo" data-i="${i}" aria-label="Antwort senden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></span>` : `<span class="staskph">${ctx?.own ? 'Antworten kommen in deine Chats' : 'Antworten …'}</span>`}</div>`;
   if (x.k === 'dbd') return `<div class="stcard"><small class="stdbdh">${STPI.dbd}Du bist dran</small><b class="stcq">${esc(x.q || 'Mach mit!')}</b>${ctx && !ctx.own ? `<button type="button" class="stdbdb" data-act="st-dbd" data-i="${i}">Mitmachen</button>` : ''}</div>`;
   if (x.k === 'post') { const ou = x.a === social?.uid ? me() : profUser(x.a), nm = ou?.name || x.n || 'Jemand', pt = ou?.theme?.box ? postTheme(ou.theme) : '', th = /^data:image\/(jpeg|png|webp);base64,/.test(x.th || '') ? x.th : '';
-    const vk = stPvKey(x), vf = vk && STPV[vk], vpo = vf && /^data:image\/(jpeg|png|webp);base64,/.test(vf.f.poster || '') ? vf.f.poster : th; /* v703: Video des Beitrags läuft in der Story mit */
-    const inner = `<span class="mshh"><span class="cameo">${ou ? headPic(ou, '', true) : ''}</span><b>${esc(nm)}</b></span>${vf ? `<span class="stpvw" data-vk="${esc(vk)}">${vpo ? `<img src="${esc(vpo)}" alt="" draggable="false">` : '<i class="stpvph"></i>'}</span>` : th ? `<img src="${esc(th)}" alt="" draggable="false">` : ''}${x.t ? `<span class="mshtx">${etx(x.t)}</span>` : ''}`, cls = `stpost mshpo post${pt ? ' tp' : ''}`, sty = pt ? ` style="${pt}"` : '';
+    const vk = stPvKey(x), vf = vk && STPV[vk], vpo = vf?.poster || (vf && /^data:image\/(jpeg|png|webp);base64,/.test(vf.f.poster || '') ? vf.f.poster : th), pm = vf ? null : stPvMed(x), pi = safePic(pm?.i) || safePic(PIMG[pm?.k]) || th; /* v703: Video des Beitrags läuft in der Story mit */
+    const inner = `<span class="mshh"><span class="cameo">${ou ? headPic(ou, '', true) : ''}</span><b>${esc(nm)}</b></span>${vf ? `<span class="stpvw" data-vk="${esc(vk)}">${vpo ? `<img src="${esc(vpo)}" alt="" draggable="false">` : '<i class="stpvph"></i>'}</span>` : pi || pm?.k ? `<span class="stpim"${pm?.k && !PIMG[pm.k] ? ` data-stp="${esc(pm.k)}"` : ''}>${pi ? `<img src="${esc(pi)}" alt="" draggable="false">` : '<i class="stpvph"></i>'}</span>` : ''}${x.t ? `<span class="mshtx">${etx(x.t)}</span>` : ''}`, cls = `stpost mshpo post${pt ? ' tp' : ''}`, sty = pt ? ` style="${pt}"` : '';
     return ctx ? `<button type="button" class="${cls}"${sty} data-act="st-postopen" data-u="${esc(x.a || '')}" data-id="${esc(x.id || '')}" aria-label="Beitrag von ${esc(nm)} ansehen">${inner}</button>` : `<div class="${cls}"${sty}>${inner}</div>`; }
   if (x.k === 'nsg') return stNsgHTML(x, ctx); /* v872 */
   if (x.k === 'mu') return stCapHTML(x, ctx); /* v1064 */
@@ -13154,7 +13177,7 @@ function storyPaint(){
   const skey = g.uid + '/' + st.id, fresh = STV.key !== skey; if (fresh) { STV.key = skey; STV.t0 = Date.now(); }
   { const ng = STV.list[STV.ui + 1]; stPre(g.uid, g.items[STV.ii + 1]); stPre(g.uid, g.items[STV.ii + 2]); if (ng) { const f = stFirst(ng); stPre(ng.uid, ng.items[f]); stPre(ng.uid, ng.items[f + 1]); } } /* die nächsten Storys schon holen (v848: auch Videos) */
   const waitImg = !st.vid && !src; if (waitImg) STV.t0 = Date.now(); /* Zeit läuft erst, wenn die Story zu sehen ist */
-  const dur = st.mu || st.song ? 15000 : 7000, gone = Date.now() - STV.t0; // Song-Storys 15 Sekunden, dann nächste Person oder zu
+  const dur = st.mu || st.song || stPvHas(st) ? 15000 : 7000, gone = Date.now() - STV.t0; // Song-Storys 15 Sekunden, dann nächste Person oder zu
   const vbad = st.vid && STVID[skey] === null; // Video ließ sich nicht laden: wie ein Foto weiterlaufen
   const nb = ov.querySelector('.stbars i.now'); if (nb && st.vid && !vbad) nb.style.animation = 'none'; // Balken folgt dem Video (Inaya, 2026-10-12: Story so lang wie das Video)
   if (nb && (!st.vid || vbad)) { nb.style.animationDuration = dur + 'ms'; nb.style.animationDelay = -gone + 'ms'; if (STV.delAsk || STV.hold) nb.style.animationPlayState = 'paused'; }
@@ -13200,7 +13223,7 @@ function stResume(){ if (!STV || !STV.hold) return; STV.t0 += Date.now() - STV.h
   const nb = ov.querySelector('.stbars i.now'), ve = ov.querySelector('video.stvid'); if (nb) nb.style.animationPlayState = 'running';
   if (st.mu) stAuPlay(st.mu, false, true); if (stSp?.c) { try { stSp.c.resume(); } catch {} }
   clearTimeout(stTimer); if (ve) { ve.play().catch(() => {}); return; }
-  const vbad = st.vid && STVID[g.uid + '/' + st.id] === null; if ((!st.vid || vbad) && (!STV.arch || STV.hl)) { const dur = st.mu || st.song ? 15000 : 7000; stTimer = setTimeout(() => stStep(1), Math.max(250, dur - (Date.now() - STV.t0))); } }
+  const vbad = st.vid && STVID[g.uid + '/' + st.id] === null; if ((!st.vid || vbad) && (!STV.arch || STV.hl)) { const dur = st.mu || st.song || stPvHas(st) ? 15000 : 7000; stTimer = setTimeout(() => stStep(1), Math.max(250, dur - (Date.now() - STV.t0))); } }
 { let lp = null;
   const free = t => !t.closest('input,textarea,a,.stsl,#stcs,.sthead,.stbars,.stsheet,.starchbar,.stdelask,.stsndhint,.stmu,.sthlk,.stpost,.staskr,.stdbdb,button:not([data-act="st-next"]):not([data-act="st-prev"])');
   document.addEventListener('pointerdown', e => { if (!STV || STV.hold || e.button > 0 || !e.target.closest?.('#stvfr') || !free(e.target)) return;
@@ -13720,7 +13743,7 @@ async function stShare0(){ // nur einmal posten, Fenster schließt sofort, hochg
   if (n.stk?.length) st.stk = n.stk.map(x => ({k:x.k, x:Math.round(x.x * 10) / 10, y:Math.round(x.y * 10) / 10, w:Math.round(x.w * 10) / 10, r:Math.round(+x.r || 0),
     ...(x.k === 'poll' ? {q:String(x.q || '').slice(0, 80), o:(x.o || []).slice(0, 4).map(o => String(o).slice(0, 40)), ...(x.qz ? {qz:1, c:Math.max(0, Math.min((x.o || []).length - 1, +x.c || 0))} : {})} : x.k === 'sld' ? {q:String(x.q || '').slice(0, 80)} : x.k === 'pho' ? {sh:x.sh || 'orig', ar:+x.ar || 1, p:x.p} : x.k === 'sg' ? (x.s ? {s:sgClean(x.s)} : {p:x.p})
       : ['loc', 'ht', 'lnk', 'men'].includes(x.k) ? {t:String(x.t || '').slice(0, 300), ...(x.u ? {u:x.u} : {})} : x.k === 'ask' || x.k === 'dbd' ? {q:String(x.q || '').slice(0, 80)} : x.k === 'cd' ? {q:String(x.q || '').slice(0, 60), d:+x.d || 0} : x.k === 'av' ? {u:x.u || stMyId(), ...(x.p != null ? {p:Math.max(0, Math.min(STAV.length - 1, +x.p || 0))} : {})} : x.k === 'hlk' ? {u:x.u, h:x.h, t:String(x.t || '').slice(0, 40)}
-      : x.k === 'post' ? {a:String(x.a || ''), id:String(x.id || ''), t:String(x.t || '').slice(0, 140), n:String(x.n || '').slice(0, 60), ...(/^data:image\/jpeg;base64,/.test(x.th || '') && x.th.length < 120000 ? {th:x.th} : {})} : x.k === 'nsg' ? {u:String(x.u || '').slice(0, 64), ri:String(x.ri || '').slice(0, 20), rk:x.rk === 's' ? 's' : 'a', t:String(x.t || '').slice(0, 120), a:String(x.a || '').slice(0, 80), ...(safePic(x.art) && x.art.length < 40000 ? {art:x.art} : {})} : {})}));
+      : x.k === 'post' ? {a:String(x.a || ''), id:String(x.id || ''), t:String(x.t || '').slice(0, 140), n:String(x.n || '').slice(0, 60), ...(stPvRef(x.v) ? {v:x.v} : {}), ...(/^data:image\/jpeg;base64,/.test(x.th || '') && x.th.length < 120000 ? {th:x.th} : {})} : x.k === 'nsg' ? {u:String(x.u || '').slice(0, 64), ri:String(x.ri || '').slice(0, 20), rk:x.rk === 's' ? 's' : 'a', t:String(x.t || '').slice(0, 120), a:String(x.a || '').slice(0, 80), ...(safePic(x.art) && x.art.length < 40000 ? {art:x.art} : {})} : {})}));
   if (st.stk) st.stk.forEach((y, i) => { if (y.k === 'mu') y.s = n.stk[i]?.s === 'a' ? 'a' : 'k'; });
   /* v894 (Inaya: beliebig viele Sticker): Bildsticker passen nicht alle in das Story-Dokument (1 MB). Was nicht mehr hineinpasst, liegt in profiles/<uid>/stph_<id>/c<j>. Lokal und im Profil bleiben die Bilder nicht in st.stk. */
   const ph = {}, phx = []; { const M = 850000; let room = M - (n.img || '').length, cur = null, cs = 0;

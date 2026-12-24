@@ -1305,3 +1305,9 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Inaya: „vorher fragen wie beim Abmelden, verlassen oder bleiben; auch als Admin gehen können, wenn vorher jemand anderes Admin ist, egal ob öffentlich oder privat“. `gLeaveAsk` (Tür wie im Abmelden-Fenster) fragt immer nach, `gLeaveKind` entscheidet: `ok` = Bleiben/Verlassen, `ad` = einziger Admin, Knopf „Admin wählen“ führt zur Mitgliederliste, `del` = ganz allein in einer öffentlichen Gruppe, dann nur löschen (über die vorhandene Rückfrage).
 - `gLeave` prüft das in einer Transaktion am Serverstand, nimmt die Person aus `members` und `admins` und gibt `createdBy` an den nächsten Admin weiter (daran hängen die Talk-Rechte in den Regeln). Keine neuen Regeln. Private Gruppen von früher ganz ohne Admin kann jeder verlassen.
+
+## Beitrag in der Story mit Foto und Video (v1263, 24.12.2026)
+
+- Inaya: „Foto oder Video vom Beitrag sehen, Video soll in der Story laufen“. Fehler: `shpThumb` nahm das erste Bild im Beitrag, bei Leuten mit Profilfoto also das Profilbild; Videos in Helfer-Beiträgen (`show.vid`) kannte die Story gar nicht.
+- `postMed(p)` sagt, was ein Beitrag zeigt (Video `{v:…}`, Foto `{i}` oder `{k}` = Schlüssel in `chats/pimg_…`), genutzt beim Teilen (`postMedTh` = Vorschaubild) und im Story-Sticker (`stIInner`, Video `.stpvw`, Foto `.stpim` in voller Schärfe über `pimgLoad`). Neue Arten von Beitrags-Medien dort ergänzen.
+- Bei öffentlichen und eigenen Beiträgen merkt sich der Sticker, wo das Video liegt (`x.v`, geprüft mit `stPvRef`), damit es auch bei Leuten läuft, die das Profil nicht geladen haben. Storys mit Beitrags-Video dauern 15 statt 7 Sekunden, das Video läuft stumm in Schleife.
