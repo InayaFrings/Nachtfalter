@@ -51,13 +51,13 @@ async function applySub(uid, t, ri){ const P = SUBS[t.productId]; if (!P || !t.e
     if (c && c.src === 'apple' && c.sid !== t.originalTransactionId && c.e > Date.now() && c.e >= e) return 'anderes';
     const ce = ri ? ri.autoRenewStatus === 0 : !!(c && c.sid === t.originalTransactionId && c.ce), tri = t.offerType === 1;
     const pb = Math.round(+t.purchaseDate || 0), ps = P.cy === 'y' && on && !tri ? monatVon(pb, +t.expiresDate) : pb; /* Jahresabo: Coins jeden Monat (monat.js) */
-    if (!t.revocationDate && nachtrag(x, w, c, on ? ps : 0)) console.log('APPLE nachgetragen', uid); /* bei Erstattung nichts */
-    x.set(ref, {p: P.p, e: Math.round(e), ps, pb, src: 'apple', cy: P.cy, ce, st: !on ? 'canceled' : tri ? 'trialing' : grace && grace === e ? 'past_due' : 'active', sid: String(t.originalTransactionId), lv: t.environment === 'Production',
-      tu: tri || !!(c && c.tu), te: tri ? Math.round(+t.expiresDate) : (c && c.te) || 0, cr: Math.round(+t.originalPurchaseDate || 0), sd});
+    const neu = {sv: 1, ...(c && c.gf ? {gf: c.gf} : {}), p: P.p, e: Math.round(e), ps, pb, src: 'apple', cy: P.cy, ce, st: !on ? 'canceled' : tri ? 'trialing' : grace && grace === e ? 'past_due' : 'active', sid: String(t.originalTransactionId), lv: t.environment === 'Production',
+      tu: tri || !!(c && c.tu), te: tri ? Math.round(+t.expiresDate) : (c && c.te) || 0, cr: Math.round(+t.originalPurchaseDate || 0), sd}; if (!t.revocationDate) nachtrag(x, w, c, neu, neu.st !== 'past_due'); /* bei Erstattung nichts */ x.set(ref, neu);
     x.set(db.doc('handles/' + uid), {ab: on ? Math.round(e) : 0, ap: on ? P.p : ''}, {merge: true});
     if (tri) x.set(db.doc('aboCus/' + uid), {tr: Date.now()}, {merge: true}); /* Gratis-Monat gilt auch auf der Website als benutzt */
     return on ? 'neu' : 'aus'; });
   console.log('APPLE Abo', JSON.stringify({uid, p: P.p, env: t.environment, r, e: new Date(e).toISOString()}));
+  if (r === 'neu' || r === 'aus') await require('./abo').geschenkSync(uid).catch(x => console.error('APPLE geschenk', x && x.message));
   if (r === 'neu') { try { await require('./abo').refBonus(uid); } catch (x) { console.error('APPLE refBonus', x && x.message); } }
   return r; }
 /* Coins gutschreiben, einmal je Kauf; bei Erstattung wieder abziehen (nie unter 0) */
