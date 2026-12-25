@@ -1593,3 +1593,12 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Inaya: „die Sticker-Ordner sollen auch unten aufgelistet sein, wo alle Sticker sind“. In der unteren Leiste (`sgTabs`) steht je eigenem Ordner ein Knopf in Ordnerform mit dem ersten Sticker (`k:'o:<id>'`, `ord:1`, `.sgpk.ord`), danach eine Linie (`.sgpkt`) und die Noctibat-Pakete. Oben bleiben die Ordner mit Namen (`.sgfo`). Der gewählte Ordner rückt in beiden Leisten ins Bild (`sgPaint`).
 
 - Seit v1383 (Inaya): „Alle anzeigen“ in den Chat-Einstellungen (Mitglieder, gemeinsame Gruppen) lässt sich wieder zuklappen (`ciAuf`, „Weniger anzeigen“, `ci-all` schaltet um; beim Zuklappen bleibt der Knopf unter dem Finger).
+
+## Chat gestalten mit „Plus“, bewegte Chat-Hintergründe (seit v1384)
+
+- Inaya: „Muster fällt doch unter Looks, nimm es raus; Plus- und Premium-Hintergründe müssen dort auch aufgelistet sein“. Fächer jetzt Looks / Farbe / Plus / Foto (`GST_T`). Jedes Muster aus `PATTERN_OPTS` hat einen Look in `GST_L` (neues Muster = auch neuer Look), die Farbe ändert man danach unter Farbe.
+- Fach Plus (lila, `GST_P`): „Bewegt“ = animierte Hintergründe aus `ANIBG`, jetzt auch für Chats, „Oldschool“ = `OS_PATTERN_OPTS`, dazu „Ohne“. Alles in der Chatfarbe. Ohne Abo mit Schloss (`ani-lock`/`os-lock`).
+- Bewegter Hintergrund = `theme.ani` am Chat-Dokument (`chAniK`, `chAni` zeichnet `.pgmv` hinter dem Chat, Klasse `.hasani`); schließt Foto und Oldschool-Muster aus, `pattern` ist dann `schlicht`. Sehen können ihn alle im Chat, auch nach dem Abo-Ende. In der Abo-Liste eingetragen.
+- Sticker-Auswahl: oben keine Ordnerliste mehr (`.sgfo` raus), nur „Neuer Ordner“ neben Sticker/GIF; die Ordner stehen unten.
+- Gemeinsame Gruppen stehen in den Chat-Einstellungen nur, wenn es welche gibt.
+- Startseite (`torStart`): nur Logo, Satz, zwei Knöpfe; kein Kreis hinter dem Logo, keine Fledermäuse (Inaya: „simpler“).
