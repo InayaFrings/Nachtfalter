@@ -1587,3 +1587,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Inaya: „vom Prinzip cool, aber alles ein bisschen too much; mehr wie bei WhatsApp, aber nicht so gestaltet“ und „gemeinsame Gruppen aufgelistet“. Die Szene oben bleibt. Darunter statt bunter Einzelfelder (`ciZ`, raus) wenige ruhige Kästen `.cig` mit Zeilen `ciR` (Symbol, Wort, Zahl, Pfeil), ohne Muster und ohne Erklärtext: Medien und Links, Markierte Nachrichten, Chat gestalten (kleines Feld in den Farben des Chats) · Gemeinsame Gruppen bzw. Mitglieder · Leeren, Löschen/Verlassen, Blockieren in Rot. Neue Punkte bitte als `ciR` in einen dieser Kästen.
 - `ciGemHTML(o)`: Gruppen aus der eigenen Chatliste, in denen die andere Person auch Mitglied ist (`ciGem`, keine neuen Abfragen), 4 und „Alle anzeigen“, Antippen öffnet die Gruppe (`ci-grp`). Auch in der Info einer Person aus einer Gruppe.
+
+## Sticker-Ordner auch unten (seit v1382)
+
+- Inaya: „die Sticker-Ordner sollen auch unten aufgelistet sein, wo alle Sticker sind“. In der unteren Leiste (`sgTabs`) steht je eigenem Ordner ein Knopf in Ordnerform mit dem ersten Sticker (`k:'o:<id>'`, `ord:1`, `.sgpk.ord`), danach eine Linie (`.sgpkt`) und die Noctibat-Pakete. Oben bleiben die Ordner mit Namen (`.sgfo`). Der gewählte Ordner rückt in beiden Leisten ins Bild (`sgPaint`).
