@@ -1602,3 +1602,5 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Sticker-Auswahl: oben keine Ordnerliste mehr (`.sgfo` raus), nur „Neuer Ordner“ neben Sticker/GIF; die Ordner stehen unten.
 - Gemeinsame Gruppen stehen in den Chat-Einstellungen nur, wenn es welche gibt.
 - Startseite (`torStart`): nur Logo, Satz, zwei Knöpfe; kein Kreis hinter dem Logo, keine Fledermäuse (Inaya: „simpler“).
+
+- Seit v1385 (Inaya: „keine bewegten Hintergründe in Chats, sonst ist das zu überladen“; „da steht nur Plus, das ist ja auch für Premium“; „Chat gestalten soll man nicht scrollen können“): Chats haben NUR feste Hintergründe. `theme.ani`, `chAni`, `.hasani` und die Umschalter aus v1384 sind wieder raus (gespeichertes `ani` wird ignoriert). Das Fach heißt „Plus & Premium“ (Schlüssel `plus`) und zeigt „Ohne“ + `OS_PATTERN_OPTS`. Bewegte Chat-Hintergründe nicht wieder einbauen. „Chat gestalten“ zählt zu den festen Seiten (`gstAuf` in `FIXPG`), wischen geht nur in der Reihe `.gstlt_r`.
