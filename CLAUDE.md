@@ -1468,7 +1468,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Regel: Keine Namen, Logos oder erkennbaren Entwürfe echter Bands, Marken oder Künstler im Shop, auch nicht als Wortspiel.
 - Behoben: „Zimmer einrichten“ stürzte seit v1302 ab (`head` war in `roomView` nicht mehr definiert).
 
-## Kleidung aus dem Code und passende Unterteile (v1339, 25.12.2026)
+## Kleidung aus dem Code und passende Unterteile (v1340, 25.12.2026)
 
 - Drei neue Teile ohne Bild-KI, komplett im Code gezeichnet (Frau und Mann, im Studio unter „Claude“): Fledermausrock, Noctibat Shirt (echtes Logo groß auf der Brust), Schnürhose. Werkstatt: `~/noctibat-werkstatt-kleidung/` auf dem Mac (`kit.js` = Baukasten: Höhenfeld aus Falten → Licht in Stufen + Tuschelinien, je Teil eine Datei, `mann.js` legt die Zeichnung auf die Körperlinie des Mannes, `node los.cjs rock,hemd,hose frau,mann` zeichnet).
 - Regeln vom 25.12.2026: Der Bund sitzt direkt an der Taille, Kleidung folgt der Körperlinie (`nat(y)` = natürliche Hüfte ohne die abstehende Hose der Grundfigur). Details (Nähte, Schnüre, Riemen, Metall, Aufdruck) liegen immer auf eigenen Ebenen und färben sich nicht mit; im Entwurf: Teil = Stoff, Aufsatz + weitere Ebenen (`ex`) = Details. Umrisse in fast reinem Schwarz (`#010102`), sonst werden sie beim Färben hell.
