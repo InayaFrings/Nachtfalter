@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='e903cbab0f41';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='294d140024b5';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -6364,6 +6364,51 @@ input[type=search]{-webkit-appearance:none;appearance:none}
 /* v1365: Ruhe außerhalb des Bildschirms; Gästebuch mit Profilbild wie Beiträge */
 [data-ruht],[data-ruht]::before,[data-ruht]::after,[data-ruht] *,[data-ruht] *::before,[data-ruht] *::after{animation-play-state:paused!important}
 .gbh{display:flex;align-items:center;gap:10px;min-width:0}.gbh>.gbav{width:40px;height:40px;flex:none;padding:0;cursor:pointer}.gbh>div{min-width:0;display:grid;gap:1px}.gbh .meta{font-size:12.5px;line-height:1.2}.gbh b{line-height:1.2;overflow-wrap:anywhere}.gbh .meta,.gbh b,.gbh b *{text-shadow:none!important}
+
+/* v1367 (Inaya: „Chats, Suche und Freundesliste sind nicht einheitlich, die Hashtags sind gut“): Vorbild ist die Hashtag-Kachel.
+   Inhalte (Personen, Chats, Gruppen, Hashtags, Kästen) = Bild, feine einfache Linie, ruhiges Feld mit Name und Zeile darunter.
+   Doppelte Linie nur für Suchfeld und Umschalter. Altrosa nur für Dinge zum Antippen. */
+.nbk,.fpk,.chatside .nbk{height:80px;min-height:80px;grid-template-columns:78px minmax(0,1fr) auto;gap:0 13px;padding:0 13px 0 0;border:1px solid var(--p-line,var(--line));border-radius:4px}
+.nbk::before{left:78px;background:color-mix(in srgb,var(--p-bg,#17161a) 94%,var(--p-fg,#fff));border-left:1px solid var(--p-line,var(--line))}
+.nbk>:is(.nbb,.nbp,.nbi),.fpk>.nbb{width:78px;height:78px}.nbk>.nbg{width:78px;height:78px}
+.nbk>.nbb>:is(svg,img){width:76px;height:97px;top:6px}
+.nbt1{gap:3px}.nbt1>b{font:600 16.5px/1.25 var(--f-display)}.nbt1>small{font:400 14px/1.3 var(--f-body)}
+.nbk .nbt1 .nbon{position:absolute;left:8px;top:8px;width:10px;height:10px}
+.srl,.fpneu .fpbody,.clscroll,#pubg-list{gap:10px}.clscroll .clrow{margin:0}
+.nbk .nbe2{height:78px}.chatside .nbk .nbe2{height:78px}
+/* Kacheln: Name links wie bei Hashtags */
+.nbka>b{text-align:left;padding:0 10px;height:38px;font:600 14.5px/38px var(--f-display)}.nbka>.nbb,.nbka>.nbp{height:calc(100% - 38px)!important}
+.nbka>.nbon{left:8px;right:auto;top:8px;width:10px;height:10px}
+.snq .snk>b,.sngrid .snk>b,.sngrid .snk>small{text-align:left}.snq .snk>b{padding:10px 10px 11px}
+/* Überschriften gleich */
+.nbh,.snh h3,.cinfo.nbneu .nbh.ncl{font:600 17px/1.25 var(--f-display)}.nbh,.cinfo.nbneu .nbh.ncl{margin:20px 2px 10px}.snh{margin:20px 2px 10px}
+/* Kästen einfach statt doppelt gerahmt */
+.srneu+.snein.refcard,.snein,.nbopt button{border:1px solid var(--line)}
+.snein{gap:12px;margin-top:20px}.sneh h3{font-size:17px}.sneh p{font-size:14px}
+/* Suchfeld überall gleich */
+.chsf,button.chsf,.srneu .chsf,.fpneu .frqw,.nbneu .ncq,.nbsag .ncq{box-sizing:border-box;height:54px;min-height:54px!important;padding:0 14px!important;border:3px double color-mix(in srgb,#d98aa6 70%,transparent)!important;border-radius:4px!important;font:400 16.5px/1.2 var(--f-body);gap:10px}
+.chsf input,.fpneu .frqw input,.nbneu .ncq input{height:46px!important;font:400 16.5px/1.2 var(--f-body)!important}
+:is(.chsf,.frqw,.nbneu .ncq)>svg:first-child{width:21px!important;height:21px!important;stroke:#d98aa6!important;opacity:1}
+button.chsf{margin:0 0 4px}.nbtabs{margin-bottom:4px}.chatside{gap:10px}.card.nbcard:not(.offen)>.card-in,.nbcard.offen:has(.nbneu)>.card-in{padding-top:0!important}
+/* Neuer Chat: die Sprechblase in Noctibat-Farben */
+.nbsag{background:#17161a;border-color:var(--line);color:var(--fg)}.nbsag::before{border-right-color:#17161a;filter:drop-shadow(-1px 0 0 var(--line))}
+.nbsag .ncq{background:#0e0d10!important;color:var(--fg)!important}.nbsag .ncq input{color:var(--fg)!important}.nbsag .ncq input::placeholder{color:var(--muted)!important}
+.nbfrag{border-bottom:1px solid var(--line)}
+/* Knöpfe: der wichtige immer altrosa */
+.nbneu .mubig,.nbleer .mubig,.snb.an{background:#d98aa6;color:#1b0d13;border-color:#d98aa6;border-radius:3px}
+.nbjo{background:#d98aa6;color:#1b0d13}
+.srb{border:1px solid color-mix(in srgb,var(--p-fg,var(--fg)) 45%,transparent)}
+/* Freundesliste: Kopf wie auf jeder Seite */
+.fpneu .fphead{position:relative;justify-content:center;min-height:62px;padding:7px 60px;border-bottom:1px solid #ffffff24;background:#111113;color:#ecebe7}
+.fpneu .fphead b{font:700 21px/1.2 var(--f-display);color:#ecebe7}.fpneu .fpx{position:absolute;left:13px;top:8px;color:#ecebe7}
+.fpneu .fpbody{padding:15px 12px 24px}.fpda{padding:0;border:0;background:none}.fpda .snh{margin:6px 2px 10px}.fpda .snreihe{margin:0 -12px;padding:0 12px 2px}.fpda+*{margin-top:8px}
+.fpdk{flex:none;width:112px;cursor:default}.fpdk .srgo{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;border:0;background:none;cursor:pointer}
+/* Hashtag-Seite */
+.srhh{margin:14px 0!important}.htsym{border-radius:4px!important}
+/* Feinheiten */
+.srst{border:1px solid var(--line);margin:14px 0 0}.srst b{font:600 17px/1.25 var(--f-display)}.srst small{font:400 14px/1.3 var(--f-body)}
+.nbtabs .cbadge,.fpz{border-radius:13px!important}
+.cinfo .cibox:not(.cihero){border:1px solid color-mix(in srgb,var(--p-fg,var(--fg)) 30%,transparent)!important}.cinfo .citiles{border:1px solid color-mix(in srgb,var(--p-fg,var(--fg)) 30%,transparent)}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -13515,6 +13560,7 @@ function fpRow(u, sub, act='profile', extra=''){
 const fpLeer = (h, b) => `<div class="fpleer">${nbIch()}<b>${esc(tr(h))}</b>${b}</div>`;
 function fpKarte(u, sub, extra = ''){ const pk = !u.helper && u.id !== S.me, on = u.helper || ONLINE.has(u.id);
   return `<div class="nbk srk fpk" style="${u.theme ? nbStil(u.theme) || themeStyle(normTheme({...u.theme})) : ''}" ${pk ? `data-pk="f" data-pid="${esc(u.id)}" data-pn="${esc(u.name)}"` : ''}>${u.outfit || u.pic ? nbBust(u) : '<span class="nbb"></span>'}<span class="nbt1"><b>${hmarkL(u)}<span>${nmG(u, u.name)}</span>${hmark(u)}${on ? '<i class="nbon" title="online" aria-label="online"></i>' : ''}</b><small><span data-raw>@${esc(u.handle || '')}</span>${sub ? ` · <span>${sub}</span>` : ''}</small></span><button type="button" class="srgo" data-act="profile" data-id="${esc(u.id)}" aria-label="Profil von ${esc(u.name)} ansehen"></button>${extra ? `<span class="srr">${extra}</span>` : ''}</div>`; }
+const fpDa = u => `<div class="nbka fpdk" style="${u.theme ? nbStil(u.theme) || themeStyle(normTheme({...u.theme})) : ''}">${nbBust(u)}<i class="nbon" title="online" aria-label="online"></i><b data-raw>${esc(u.name || '')}</b><button type="button" class="srgo" data-act="profile" data-id="${esc(u.id)}" aria-label="Profil von ${esc(u.name || '')} ansehen"></button></div>`;
 function friendPanel(nNew){
   const reqs = FR.inc.filter(reqOpen);
   const badge = reqs.length; // Chats haben ihr eigenes Symbol, hier nur Freunde und Freunde finden (Inaya, 2026-10-10)
@@ -13529,7 +13575,7 @@ function friendPanel(nNew){
     fr.sort((a, b) => (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || byPin('f')(a, b) || (onlineState(b)[0] ? 1 : 0) - (onlineState(a)[0] ? 1 : 0));
     const da = echt.filter(u => ONLINE.has(u.id));
     body = (reqs.length ? `<button type="button" class="snb an" data-act="nav" data-v="friends">${reqs.length === 1 ? '1 Freundschaftsanfrage' : reqs.length + ' Freundschaftsanfragen'}</button>` : '')
-      + (fr.length > 4 ? frqHTML() : '') + (da.length && echt.length > 4 ? `<div class="fpda" data-fq="">${snKopf('Gerade online')}<div class="snreihe rund">${da.map(u => snRund(u)).join('')}</div></div>` : '') + fr.map(u => frWrap(u, fpKarte(u, u.helper ? 'Immer für dich da' : onlineState(u)[1], u.helper ? '' : pinMark('f', u.id)))).join('')
+      + (fr.length > 4 ? frqHTML() : '') + (da.length && echt.length > 4 ? `<div class="fpda" data-fq="">${snKopf('Gerade online')}<div class="snreihe">${da.map(fpDa).join('')}</div></div>` : '') + fr.map(u => frWrap(u, fpKarte(u, u.helper ? 'Immer für dich da' : onlineState(u)[1], u.helper ? '' : pinMark('f', u.id)))).join('')
       + (echt.length ? '' : fpLeer('Noch keine Freunde', '<button type="button" class="snb an" data-act="nav" data-v="find">Leute finden</button>'));
   } else if (fpTab === 'chats') {
     body = (social ? `<div class="fpnew"><button class="btn fpreq" data-act="fp-newmenu" aria-expanded="${fpNew}">＋ Neuer Chat</button>${fpNew ? `<div class="fpnewopts"><button class="btn ghost" data-act="fp-newchat">Neues Gespräch</button><button class="btn ghost" data-act="fp-newgroup">Gruppenchat erstellen</button></div>` : ''}</div>` : '')
@@ -13549,7 +13595,7 @@ function friendPanel(nNew){
   }
   return `<button class="fpbtn ${fpOpen ? 'on' : ''}" data-act="fp-toggle" aria-expanded="${fpOpen}" aria-label="Freunde und Freunde finden"><svg viewBox="0 0 24 24" aria-hidden="true">${MOB_ICONS.friends}</svg>${badge ? `<i class="dot" aria-label="${badge} neu"></i>` : ''}</button>
   ${fpOpen ? `<div class="fpback" data-act="fp-toggle"></div><aside class="fpanel fpneu" style="${fpUid ? (x => x ? themeStyle(normTheme({...x})) : myThemeStyle())(profUser(fpUid)?.theme || S.users[fpUid]?.theme) : myThemeStyle()}" aria-label="Freunde">
-    <div class="fphead"><button class="fpx" data-act="fp-toggle" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>${fpUid ? `Freunde von ${esc(nmOf(fpUid) || profUser(fpUid)?.name || '')}` : 'Freunde'}</b>${zahl ? `<i class="fpz">${zahl}</i>` : ''}</div>
+    <div class="fphead"><button class="fpx" data-act="fp-toggle" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><b>${fpUid ? `Freunde von ${esc(nmOf(fpUid) || profUser(fpUid)?.name || '')}` : 'Freunde'}</b>${zahl ? `<i class="fpz">${zahl}</i>` : ''}</div>
     ${isMob() || fpUid ? '' : `<div class="fptabs" role="tablist">${tab('friends', 'Freunde')}${tab('search', 'Freunde finden')}</div>`}
     <div class="fpbody">${body}</div>
   </aside>` : ''}`;
@@ -24962,7 +25008,7 @@ function srBody(){
   if (!k && !SR.ht) return reiter + snStart();
   if (SR.ht) {
     const ps = htPosts(SR.ht);
-    body = `<div class="srhh"><button type="button" class="srback" data-act="sr-htback" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span class="htsym" aria-hidden="true">#</span><span class="htinfo"><b>#${esc(SR.ht)}</b><small>${ps.length} ${ps.length === 1 ? 'Beitrag' : 'Beiträge'}</small></span></div>`
+    body = `<div class="srhh"><button type="button" class="srback" data-act="sr-htback" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="htsym" aria-hidden="true">#</span><span class="htinfo"><b>#${esc(SR.ht)}</b><small>${ps.length} ${ps.length === 1 ? 'Beitrag' : 'Beiträge'}</small></span></div>`
       + (ps.length ? `<div class="feed insta">${ps.map(p => postHTML(p)).join('')}</div>` : '<p class="note">Noch keine Beiträge mit diesem Hashtag.</p>');
     return body;
   } else if (SR.tab === 'u') {
