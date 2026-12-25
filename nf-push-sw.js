@@ -1,6 +1,6 @@
 /* Noctibat: Mitteilungen im Hintergrund (Inaya, 2026-10-14)
    Zeigt Push-Mitteilungen an, auch wenn die App geschlossen ist, und öffnet beim Antippen den passenden Chat.
-   Bewusst ohne Firebase-Bibliothek und ohne Zwischenspeicher: Diese Datei kümmert sich nur um Mitteilungen, nicht um das Laden der Seite. */
+   Bewusst ohne Firebase-Bibliothek. Die Seite selbst wird nie zwischengespeichert, nur unsere Bilder (seit v1294, unten). */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
@@ -38,4 +38,19 @@ self.addEventListener('notificationclick', e => {
     if (w) { w.postMessage({nfOpen: link}); return w.focus(); }
     return self.clients.openWindow(link);
   }));
+});
+
+/* Bilder (v1294, Inaya: „schnell laden“): Dateien aus /pwa/ mit Versionsnummer (?v=…) ändern sich nie, darum einmal geladen und danach sofort vom Gerät.
+   Kommt eine neue Version, fliegt die alte derselben Datei raus. Höchstens MAX Dateien, die ältesten zuerst weg. */
+const IMG = 'nf-bilder-1', MAX = 700;
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET' || r.headers.has('range')) return;
+  const u = new URL(r.url); if (u.origin !== self.location.origin || !/[?&]v=/.test(u.search) || !/^\/pwa\/.+\.(webp|png|jpg)$/.test(u.pathname)) return;
+  e.respondWith((async () => {
+    let c = null; try { c = await caches.open(IMG); const hit = await c.match(r.url); if (hit) return hit; } catch {}
+    const res = await fetch(r);
+    if (c && res.ok && res.status === 200 && res.type === 'basic') { const kopie = res.clone(); e.waitUntil((async () => { try {
+      const alt = await c.keys(r.url, {ignoreSearch:true}); await Promise.all(alt.filter(k => k.url !== r.url).map(k => c.delete(k)));
+      await c.put(r.url, kopie); if (Math.random() < .03) { const K = await c.keys(); await Promise.all(K.slice(0, Math.max(0, K.length - MAX)).map(k => c.delete(k))); } } catch {} })()); }
+    return res; })());
 });
