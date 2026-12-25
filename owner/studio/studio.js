@@ -781,7 +781,7 @@ async function ersetzen(alt, neu) {
  if (!confirm(`„${alt.name || 'Ohne Namen'}“ im Shop durch „${neu.name || 'Ohne Namen'}“ ersetzen? Preis bleibt ${preis} Coins, wer es gekauft hat, sieht dann das neue Teil. „${alt.name || 'Ohne Namen'}“ kommt in deinen Ordner „Owner“.`)) return false;
  toast('Wird ersetzt …');
  try { const {layer, back, thumb, ml} = await pubLayer(neu, v);
-  await STORE.publish({id: sid, name: neu.name, k: alt.k, sub: alt.sub || null, g: alt.g, paar, fam: alt.fam || null, cfam: alt.cfam || neu.cfam || null, cf: neu.cf || alt.cf || null, cfn: neu.cfn || alt.cfn || null, t0, preis, thumb}, layer, back, ml);
+  await STORE.publish({id: sid, name: neu.name, k: alt.k, sub: alt.sub || null, g: alt.g, hn: neu.hn ? 1 : null, paar, fam: alt.fam || null, cfam: alt.cfam || neu.cfam || null, cf: neu.cf || alt.cf || null, cfn: neu.cfn || alt.cfn || null, t0, preis, thumb}, layer, back, ml);
   neu.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0, sid, paar}; neu.status = 'freigegeben'; neu.shopTs = Date.now(); await STORE.saveProject(neu);
   alt.shop = {...sh, status: null, sid: null}; alt.status = 'entwurf'; if (alt.von) delete alt.von; alt.inaya = true; alt.shopTs = Date.now() + 1; await STORE.saveProject(alt);
   for (const p of [alt, neu]) if (ST.cur && ST.cur.id === p.id) ST.cur = JSON.parse(JSON.stringify(p));   /* offener Entwurf ist eine Kopie: sonst speichert der Editor später den alten Stand zurück */
@@ -860,7 +860,7 @@ document.addEventListener('click', async ev => {
    beim Öffnen, beim Zurückkehren in die App und alle 5 Minuten die winzige build.txt ab; weicht sie ab, lädt es index.html unter einer
    neuen Adresse (?b=…) neu, und die Dateien kommen mit neuer Versionsnummer (?v=…) frisch vom Server. Beim Veröffentlichen STUDIO_BUILD,
    build.txt und die ?v= in index.html auf denselben neuen Wert setzen. */
-const STUDIO_BUILD = 'a2a5f197dc';
+const STUDIO_BUILD = 'a2aaddd55c';
 async function buildCheck() {
  if (LOCAL) return;
  try { const b = (await (await fetch('build.txt?t=' + Date.now(), {cache: 'no-store'})).text()).trim();
