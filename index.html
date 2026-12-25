@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='b3de51d5ca9d';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='9ea9aeff95b2';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -21864,12 +21864,15 @@ const NEWB = '<span class="newb">NEU</span>', NEWDOT = '<i class="newdot" aria-l
 function ncNewSync(){ const w = WAL.d, u = me(); if (!w?.inv || !w.kp || !u || u.obOpen) return; const inv = Object.keys(w.inv).filter(k => w.inv[k]);
   if (!Array.isArray(u.invSeen)) { u.invSeen = inv; u.invPop = [...inv]; save(); } const s = new Set(u.invSeen); NCNEW = new Set(inv.filter(k => !s.has(k)));
   { const T = u.invT = u.invT && typeof u.invT === 'object' ? u.invT : {}; let ch = false; const now = Date.now(); [...NCNEW].forEach((k, i) => { if (!T[k]) { T[k] = now + i; ch = true; } }); if (ch) save(); } }
-/* v975 (Inaya): Neu Gekauftes steht in Garderobe und Mall vorn, je neuer, desto weiter vorn (`u.invT` = Zeitpunkt, an dem ein Teil zum ersten Mal im Inventar auftaucht; ältere ohne Zeit nach der Reihenfolge in `invSeen`). Der NEU-Punkt am Reiter geht weg, sobald man den Reiter öffnet (`ncSeenMany`), nicht erst beim Anziehen; das NEU-Abzeichen am Teil bleibt bis zum Neuladen sichtbar (`NCJUST`). */
+/* v975 (Inaya): Neu Gekauftes steht in Garderobe und Mall vorn, je neuer, desto weiter vorn (`u.invT` = Zeitpunkt, an dem ein Teil zum ersten Mal im Inventar auftaucht; ältere ohne Zeit nach der Reihenfolge in `invSeen`). Der NEU-Punkt am Reiter geht weg, sobald man den Reiter öffnet (`ncSeenMany`), nicht erst beim Anziehen; das NEU-Abzeichen am Teil bleibt, bis man es antippt oder die Seite verlässt (`NCJUST`, v1400). */
 let NCJUST = new Set();
 const ncIsNew = id => NCNEW.has(id) || NCJUST.has(id);
 function ncRank(id){ const u = me(), t = u?.invT?.[id]; if (t) return 1e13 + t; const i = (u?.invSeen || []).indexOf(id); return i >= 0 ? i + 1 : 0; }
 function ncSeenMany(ids){ const u = me(); let ch = false; for (const id of ids) if (NCNEW.has(id)) { NCNEW.delete(id); NCJUST.add(id); (u.invSeen = Array.isArray(u.invSeen) ? u.invSeen : []).push(id); ch = true; } if (ch) { save(); setTimeout(() => { try { softRender(); } catch {} }, 0); } }
-function ncSeen(id){ if (!NCNEW.has(id)) return; NCNEW.delete(id); const u = me(); (u.invSeen = Array.isArray(u.invSeen) ? u.invSeen : []).push(id); save(); }
+/* v1400 (Inaya: „NEU nur einmal zeigen, weg beim Antippen und spätestens, wenn man die Garderobe verlässt“): Antippen nimmt das Abzeichen sofort weg; verlässt man Garderobe bzw. das Einrichten im Zimmer, gilt alles Neue dieses Bereichs als gesehen (ncNeuWeg, bei jedem Zeichnen) */
+let NCJPG = ''; function ncNeuWeg(){ const p = HE ? '' : V.name === 'wardrobe' ? 'w' : V.name === 'room' && roomMode === 'edit' ? 'r' : ''; if (p === NCJPG) return; const alt = NCJPG; NCJPG = p; if (!alt || HE) return; NCJUST.clear(); const u = me(); if (!u) return; const L = [...NCNEW].filter(id => (alt === 'r') === id.startsWith('m:')); if (!L.length) return; L.forEach(id => NCNEW.delete(id)); u.invSeen = [...(Array.isArray(u.invSeen) ? u.invSeen : []), ...L]; save(); }
+function ncBadgeWeg(id){ const k = id.startsWith('m:') ? id.slice(2) : ''; document.querySelectorAll('.item > .newb').forEach(n => { const it = n.parentElement, h = it.querySelector('.thumb'); if (h && (h.dataset.id === id || k && (h.dataset.k === k || h.dataset.v && ncF(surfFid(h.dataset.act, h.dataset.v) || '') === id))) { n.remove(); try { morphStale(it); } catch {} } }); }
+function ncSeen(id){ if (NCJUST.delete(id) || NCNEW.has(id)) ncBadgeWeg(id); if (!NCNEW.has(id)) return; NCNEW.delete(id); const u = me(); (u.invSeen = Array.isArray(u.invSeen) ? u.invSeen : []).push(id); save(); }
 const surfFid = (kind, key) => FURN_IDS.find(k => FURN[k].surf === kind && FURN[k].key === key);
 function ncNewTabs(){ const E = ITEMS.filter(i => NCNEW.has(i.id)); return E.length ? evTabHas(E) : null; }
 function ncNewFurnTab(t){ for (const id of NCNEW) { if (!id.startsWith('m:')) continue; const f = FURN[id.slice(2)]; if (f && (t === 'alle' ? !f.surf : ftab(id.slice(2)) === t)) return true; } return false; }
@@ -26151,6 +26154,7 @@ function editGuard(){ const u = me(); if (!u) return; if (MUPV && V.name !== 'mu
   if (V.name !== 'room' && roomMode === 'edit') { if (ROOM_UNDO) { const x = JSON.parse(ROOM_UNDO); u.room = x.room; u.deko = x.deko || u.deko; save(); } ROOM_UNDO = null; roomMode = ''; roomSel = null; } }
 const VC = new Map(); let VCK = ''; const VC_OK = k => /^[^|]*\|(home|profile|find|shopping|notifs)\|/.test(k);
 function renderInner(){
+  try { ncNeuWeg(); } catch {}
   if (softT) { clearTimeout(softT); softT = null; } editGuard();
   const msgA = CH.open && MSGH.cid === CH.open ? msgAnc(document.getElementById('msgs')) : null;
   const app = document.getElementById('app');
