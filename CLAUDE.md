@@ -1582,3 +1582,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - ACHTUNG: Ändert sich die Zeichenweise in `av2SVG` (Filter, Farben, Reihenfolge, neue Ebenen, neue Grundfigur unter gleicher Adresse), `AVR_V` hochzählen, sonst zeigen Geräte das alte kleine Bild. Neue Dinge, die am Avatar gezeichnet werden, müssen in `avrKey` vorkommen.
 - `fitChk` misst nicht mehr, solange gewischt wird (konnte die Liste nach oben setzen).
 - Behoben: In gespeicherten Storys und im QR-Bild fehlte der Avatar (ein als Bild geladenes SVG lädt nichts nach): `svgInnen` bettet die Bilder vorher ein.
+
+## Chat-Einstellungen ruhiger, gemeinsame Gruppen (seit v1381)
+
+- Inaya: „vom Prinzip cool, aber alles ein bisschen too much; mehr wie bei WhatsApp, aber nicht so gestaltet“ und „gemeinsame Gruppen aufgelistet“. Die Szene oben bleibt. Darunter statt bunter Einzelfelder (`ciZ`, raus) wenige ruhige Kästen `.cig` mit Zeilen `ciR` (Symbol, Wort, Zahl, Pfeil), ohne Muster und ohne Erklärtext: Medien und Links, Markierte Nachrichten, Chat gestalten (kleines Feld in den Farben des Chats) · Gemeinsame Gruppen bzw. Mitglieder · Leeren, Löschen/Verlassen, Blockieren in Rot. Neue Punkte bitte als `ciR` in einen dieser Kästen.
+- `ciGemHTML(o)`: Gruppen aus der eigenen Chatliste, in denen die andere Person auch Mitglied ist (`ciGem`, keine neuen Abfragen), 4 und „Alle anzeigen“, Antippen öffnet die Gruppe (`ci-grp`). Auch in der Info einer Person aus einer Gruppe.
