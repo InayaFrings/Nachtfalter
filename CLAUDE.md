@@ -1591,3 +1591,5 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 ## Sticker-Ordner auch unten (seit v1382)
 
 - Inaya: „die Sticker-Ordner sollen auch unten aufgelistet sein, wo alle Sticker sind“. In der unteren Leiste (`sgTabs`) steht je eigenem Ordner ein Knopf in Ordnerform mit dem ersten Sticker (`k:'o:<id>'`, `ord:1`, `.sgpk.ord`), danach eine Linie (`.sgpkt`) und die Noctibat-Pakete. Oben bleiben die Ordner mit Namen (`.sgfo`). Der gewählte Ordner rückt in beiden Leisten ins Bild (`sgPaint`).
+
+- Seit v1383 (Inaya): „Alle anzeigen“ in den Chat-Einstellungen (Mitglieder, gemeinsame Gruppen) lässt sich wieder zuklappen (`ciAuf`, „Weniger anzeigen“, `ci-all` schaltet um; beim Zuklappen bleibt der Knopf unter dem Finger).
