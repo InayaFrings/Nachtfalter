@@ -1639,3 +1639,4 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Stulpen (Inaya): weiter, gerader Schlauch, oben eng am Bein, unten rutscht der Stoff in schrägen, je Bein verschiedenen Falten zusammen (`schlauch`, `schiefF`, `starkF`). Gamaschen glatt in A-Form ohne Falten.
 - Strumpfhosen, Overknees und Socken kommen beim Anziehen immer unter Hose, Rock, Kleid, Schuhe und Stulpen, auch wenn man sie zuletzt anzieht (`LEG_U` in `wearItem`); die Ebenen-Pfeile ändern es.
 - Darunterliegendes wird NUR unter Jacken weggeschnitten (`av2Unter`). Eine Erkennung für alle Kleidungsstücke untereinander war gebaut und ist auf Wunsch wieder raus, nicht wieder einbauen.
+- Seit v1399 (Inaya): Die Premium-Shirts in der Garderobe haben KEINEN Regenbogenrahmen (Ausnahme zu v1394). Stattdessen steht unten, wo sonst Löschen und Verschenken sind, normal „Premium“ (`.prfuss`), mit und ohne Abo; ohne Premium bleibt das Schloss.

@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='d295a3e0b0d8';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='b3de51d5ca9d';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -6800,6 +6800,9 @@ body:has(#app>.gate.azs){min-height:0!important}#app:has(>.gate.azs){min-height:
 /* Fenster und Einführung zum Abo in derselben Farbe */
 .modal.nfd.aboask>.modal-card{border:3px solid var(--plus)!important}.modal.nfd.aboask:has(.ppbadge.prem)>.modal-card{border-color:transparent!important;background:linear-gradient(var(--p-bg,#111013),var(--p-bg,#111013)) padding-box,var(--prem) border-box!important}
 .aobov[data-p=plus] .eibild>u{background-color:#b98af5}.aobov[data-p=premium] .eibild>u{background-image:url(/pwa/ei/glitzer.png?v=4),var(--prem);background-size:1200px 300px,100% 100%;animation:none}
+
+/* v1399 (Inaya: „das Noctibat-T-Shirt ohne Regenbogenrahmen, unten, wo sonst Löschen und Verschenken ist, einfach normal ‚Premium‘“) */
+.item>.prfuss{position:absolute;left:0;right:0;bottom:0;z-index:2;height:36px;display:grid;place-items:center;color:var(--fg);font:600 13.5px/1 var(--f-body);letter-spacing:0;text-transform:none;pointer-events:none}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -18293,7 +18296,7 @@ function shopView(isShop){
     const del = !isShop && ncDelOk(i) ? `<button type="button" class="idel" data-act="inv-del" data-id="${i.id}" title="Löschen" aria-label="Löschen">${DEL_ICO}</button>` : '';
     const gft = !isShop && giftable(i.id) ? `<button type="button" class="igft" data-act="inv-gift" data-id="${i.id}" title="Verschenken" aria-label="Verschenken">${NC_GIFT}</button>` : ''; /* v1127: aus der Garderobe an Freunde verschenken */
     return `<div class="item ${on?'on':''}">${dot}${del}${gft}${!isShop && ncIsNew(i.id) ? NEWB : ''}
-      <button class="thumb${i.pr ? ' rprem' : ''}" data-act="try" data-id="${i.id}" aria-label="${esc(i.name)} anprobieren">${i.sv ? av2ColThumb(i, u.outfit) : avKachel(t, thumbView(i))}${prMine(i) && i.cfamG ? `<span class="ncpalb" title="${esc(tr('Gibt es in mehreren Farben'))}">${NC_PAL}</span>` : ''}</button>
+      ${i.pr && !HE ? '<span class="prfuss">Premium</span>' : ''}<button class="thumb" data-act="try" data-id="${i.id}" aria-label="${esc(i.name)} anprobieren">${i.sv ? av2ColThumb(i, u.outfit) : avKachel(t, thumbView(i))}${prMine(i) && i.cfamG ? `<span class="ncpalb" title="${esc(tr('Gibt es in mehreren Farben'))}">${NC_PAL}</span>` : ''}</button>
       ${i.none || NONE_ITEM[i.cat] === i.id ? `<span class="iname">${esc(i.none || NONE_ITEM[i.cat] === i.id ? tr(i.name) : i.name)}</span>` : ''}
       ${btn}</div>${pan}`;
   }).join('');
@@ -21807,7 +21810,7 @@ const PSHIRT = 'v2_pmxd2t6mjyxc8r'; /* Noctibat Logo Shirt */
    Ohne Premium gehören sie niemandem, auch nicht, wenn sie im Inventar stehen. */
 const ASHIRT = 'v2_pmy2anvs5jsx2vc';
 /* v1391: ohne Premium hängen die beiden Premium-Shirts mit Schloss in der Garderobe */
-const prShirtZu = u => HE || premFx() ? '' : [PSHIRT, ASHIRT].map(item).filter(i => i && !i.gone && shopCat === i.cat && inSub(i) && sv2Fits(i, u.outfit)).map(i => `<div class="item przu"><button type="button" class="thumb rprem" data-act="prem-lock" aria-label="${esc(tr('Premium-Shirt'))}">${avatar(previewOutfit(ncThumbBase(ncBare(), u.outfit), i), thumbView(i), '', true)}${ABO_SL}</button></div>`).join('');
+const prShirtZu = u => HE || premFx() ? '' : [PSHIRT, ASHIRT].map(item).filter(i => i && !i.gone && shopCat === i.cat && inSub(i) && sv2Fits(i, u.outfit)).map(i => `<div class="item przu"><span class="prfuss">Premium</span><button type="button" class="thumb" data-act="prem-lock" aria-label="${esc(tr('Premium-Shirt'))}">${avKachel(previewOutfit(ncThumbBase(ncBare(), u.outfit), i), thumbView(i))}${ABO_SL}</button></div>`).join('');
 const prMine = i => !!(i && i.pr && !HE && premFx());
 function sv2Apply(docs, live){
   SV2.d = docs;
