@@ -1515,3 +1515,4 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
   - Bilder bearbeiten (`pcrHTML`) im selben Design: Vorschau, Bilderreihe mit Pfeilen und Papierkorb (`.pcrreihe`, `.pcrkl`), Filter, unten die Werkzeugleiste (`pcrBar` im `.pcff`). Höhe der Vorschau so, dass die Filter immer mit draufpassen.
   - Fenster „Als Entwurf speichern?“ (`.askew`, Beitrag und Story) und die Entwurfsliste (`.drcard`) im Profildesign.
   - iPhone: Bereich der Uhrzeit bleibt schwarz (Statusleiste ist immer weiß), Leiste unten reicht bis zum Rand. Textfelder in Bildern immer mit `autocomplete="off"`, sonst legt das iPhone einen leeren Streifen über unsere Tastatur.
+- Seit v1349: Die Bilder-Auswahl der iPhone-App (`Auswahl.swift`) bekommt Kasten- und Schriftfarbe des eigenen Profils (`wahlFarbe()` in `wahlAuf`), „Weiter“ ist rosa. Wirkt erst ab der nächsten hochgeladenen App-Version, ältere übergehen die Felder.
