@@ -14,6 +14,7 @@ Soziale Website „für den Zirkel“ von Inaya, live unter https://www.noctibat
 | `pwa/`, `manifest.webmanifest` | Icons und PWA-Manifest |
 | `nf-push-sw.js` | Service Worker: Push-Mitteilungen, dazu Bilder, Bibliotheken, Schriften und die Seite vom Gerät (seit v1476) |
 | `PERFORMANCE_GUIDELINES.md` | **Verbindliche Leistungs-Regeln für jede Änderung** (Inaya) |
+| `werkzeug/bau/bauen.mjs` | Baut aus `index.html` die ausgelieferte Seite (läuft nur bei GitHub, Ergebnis wird nie eingecheckt) |
 | `werkzeug/leistung/pruefen.mjs` | Leistungs-Prüfung, vor jeder Veröffentlichung laufen lassen |
 | `functions/` | Cloud Functions für Push-Mitteilungen (braucht Blaze). Einspielen: `firebase deploy --only functions` |
 
@@ -22,7 +23,7 @@ Soziale Website „für den Zirkel“ von Inaya, live unter https://www.noctibat
 1. `index.html` bearbeiten.
 2. `window.NF_BUILD='…'` (Zeile 6) auf einen neuen 12-stelligen Hex-Wert setzen und denselben Wert in `build.txt` schreiben. Sonst laden installierte Handy-Apps die neue Version nicht. (Die App fragt nur die winzige `build.txt` ab; erst wenn sie abweicht, wird die Seite selbst geprüft.)
 3. `cp index.html nachtfalter/index.html`, dann `node werkzeug/leistung/pruefen.mjs` (muss `BESTANDEN` melden, Regeln in `PERFORMANCE_GUIDELINES.md`)
-4. Commit `vNNN: …` und Push auf `main` (live nach etwa 30 Sekunden).
+4. Commit `vNNN: …` und Push auf `main`. GitHub baut daraus die ausgelieferte Seite (`.github/workflows/seite.yml` → `werkzeug/bau/bauen.mjs`), live nach etwa 2 bis 4 Minuten. Prüfen: `gh run list --workflow seite.yml --limit 1` und `curl -s "https://www.noctibat.com/build.txt?x=$RANDOM"` = `NF_BUILD`. **Die ausgelieferte `/` ist nicht mehr gleich `index.html`** (verkleinert und gestückelt), die ganze Fassung liegt unter `/nachtfalter/`.
 
 Die Content-Security-Policy steht als `<meta>` im `<head>`. Wer ein neues externes Skript einbindet, muss dessen Host dort bei `script-src` ergänzen, sonst blockiert der Browser es.
 
@@ -1897,7 +1898,22 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Avatar-Kacheln (`avrTeil`, `avrJob`) rechnen neben dem Hauptfaden. `railRuf` nimmt gemerkte Maße, `scrollXs` misst nur wirklich geschobene Leisten.
 - Mithörer an Beiträgen, Story-Kommentaren und Umfragen enden, wenn nichts davon zu sehen ist (`piRaum`, alle 45 s); eigene und kommentierte Beiträge bleiben (`piFest`).
 
-## E-Mail-Verifizierung mit Code (v1477, 27.12.2026)
+## Gebaute Seite und sofortige Startseite (v1477, 26.12.2026)
+
+- Inaya: „Mach auch den allerersten Besuch schneller.“ GitHub liefert nicht mehr den Ordner direkt aus, sondern baut bei jedem Push (`seite.yml`, Pages-Quelle „GitHub Actions“). `bauen.mjs` nimmt Kommentare und Leerraum heraus, trennt das englische Wörterbuch ab und schneidet Gestaltung und Programm in Stücke `/t/<prüfsumme>.js`. Zusammengesetzt laufen sie als ein Skript an derselben Stelle, Ablauf und Namen sind gleich (verglichen: HTML, Gestaltung und Preise auf 22 Seiten, deutsch und englisch).
+- Neue Besucher sehen die Startseite sofort: Der Bau nimmt sie in Chrome auf und legt sie in die ersten Zeilen (`nfV`). Tippt man, bevor das Programm da ist, wird der Knopf danach gedrückt.
+- Fehlt ein Stück, lädt die Seite sich einmal frisch (`nfX`, `?neu=`), dann die ganze Fassung `/nachtfalter/`. Der Service Worker hält die Stücke in `nf-fest-1` und räumt alte weg (`stuecke`).
+- Sprachwechsel zur Laufzeit lädt das Wörterbuch nach (`NF_EN.hol` in `setLang`). `klStart` und `petPre` warten beim allerersten Besuch.
+
+## Hintergründe, Krallenhände, Accessoires ohne Unterteilung (v1478, 26.12.2026)
+
+- Neu im Shop, im Code gezeichnet, Frau und Mann: Krallenhände (350), Blumengirlande, Rosen-Dornenherz, Lichtervorhang (nicht einfärbbar), Kirchenfenster, Riesiges Spinnennetz (je 500). Werkstatt `~/noctibat-werkstatt-kleidung/accessoires/`: `a_24.js` Blüten aus einzelnen Blütenblättern (`A.bluhen`), `a_25.js` Girlande, Kirschzweig, Rosenherz, `a_26.js` Fenster, Netz, Lichter, `a_20.js` Roboterteile, `a_23.js` Krallen; `alle_neu.sh` zeichnet alles.
+- Reiter Accessoires hat KEINE zweite Zeile mit Arten (Wunsch: „nicht in Kategorien einteilen, cool durchmischen“), Reihenfolge über `sv2Misch`. Nicht wieder einbauen.
+- `sub` der Accessoires bestimmt nur noch, was sich ersetzt: `fl`, `sw`, `ha`, `hals`, `maske`, dazu `ruecken` (auf dem Rücken), `koerper` (Körperteile), `um` (um dich herum), `hg` (Hintergrund), `boden`. Körperteile liegen immer auf der Haut unter jeder Kleidung; Arme und Beine gibt es links und rechts einzeln (`koTeil`, Seite aus dem Namen), Hände an beiden Armen ersetzen beide. `hi: 1` = ganz hinter der Figur (alle Hintergründe, Schwerter, Flügel, Schwänze).
+- Zwei Teile im Shop dürfen nie gleich heißen (eine Linse heißt schon „Spinnennetz mit Tau“). Vor neuen Arten `reihe.cjs` laufen lassen (alle Anzieh-Reihenfolgen).
+- Verworfen: gepunktetes Halstuch, alle weiteren Masken (ruhen), geklammerter Übergang am Roboterarm.
+
+## E-Mail-Verifizierung mit Code (v1479, 27.12.2026)
 
 - Pflicht für alle Konten, neue und alte: Ohne bestätigte E-Mail-Adresse zeigt die App nur `vcodeView()` (ganz am Anfang von `renderInner`, `vcNeed()`), und die Datenbank gibt nichts heraus: `signedIn()` in `firestore.rules` verlangt `email_verified` aus dem Anmelde-Schlüssel. Maßgeblich ist allein der Stand bei Firebase Authentication. NIE lockern: neue Regeln immer mit `signedIn()`, `invited()` oder `me()`, neue aufrufbare Functions für Mitglieder mit `require('./bestaetigt')(ctx)` beginnen (Ausnahmen: Code, Passwort, Abo kündigen, Konto löschen, schon Bezahltes einlösen).
 - **Wächter: `node werkzeug/pruef/regeln.cjs`**, vor jedem Veröffentlichen und vor jedem Einspielen der Regeln, muss überall `ok` melden.
@@ -1905,7 +1921,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Vorlagen `code` und `hinweis` in `firebase/build-mails.py`. Adresse ändern (Einstellungen oder in der Ansicht): braucht das Passwort, die alte Adresse gilt, bis der Code an die neue stimmt; die alte bekommt einen Hinweis.
 - App: Zustand in `VCO`, Shim `codeSend`/`codeCheck`. Registrierung: Code direkt nach Schritt 1. `vcodeView` wird nur neu gebaut, wenn sich etwas geändert hat, sonst gehen beim Tippen Eingaben verloren.
 
-## Sensibler Inhalt: die Owner entscheidet (v1477, 27.12.2026)
+## Sensibler Inhalt: die Owner entscheidet (v1479, 27.12.2026)
 
 - Inaya: „oben in der Ecke drei Punkte statt Mülleimer: löschen, sensiblen Inhalt an- oder ausschalten“. `post-own` → `pownHTML`, bei eigenen Beiträgen im normalen ⋯-Menü. Gespeichert in `site/sens` = `{m:{'<person>_<beitrag>': 1 an | 0 aus}}` (`SENOV`, `senOv`), gilt sofort für alle und geht vor automatischer Prüfung, eigener Markierung und Text. Neue Stellen, die Sensibles abdecken, immer über `senIst(p)` bzw. `senOvK(bild)`.
 - Owner-Bereich → Sensible Beiträge (`o-sens`, `sensSeite`): alle abgedeckten Beiträge ohne Abdeckung, auch von privaten Profilen, für Enge Freunde und von Leuten, die sie blockiert haben. Die Liste kommt von `sensListe` (`functions/pruef.js`, nur für die Owner). `SEN_TXT` steht im Block `PRUEF2`, der Server prüft also gleich.

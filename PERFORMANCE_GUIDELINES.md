@@ -48,6 +48,13 @@ Grenzen in `pruefen.mjs` nur anheben, wenn die Ursache geklärt ist, und den Gru
 
 Jeder neue Speicher braucht eine Obergrenze und jemanden, der aufräumt. In der iPhone-App gibt es keinen Service Worker, dort hilft nur der normale Browser-Speicher und IndexedDB.
 
+## Die ausgelieferte Seite
+
+- `index.html` ist die Quelle. Bei jedem Push baut GitHub daraus eine kleine Hülle und Stücke unter `/t/` (`werkzeug/bau/bauen.mjs`). Der Name eines Stücks ist seine Prüfsumme: Nach einem Update lädt jedes Gerät nur, was sich geändert hat. Darum Änderungen klein halten und große Blöcke nicht ohne Grund umsortieren.
+- Englische Texte immer als eigene Zeile `Object.assign(I18N_EN, {…})` nur mit Texten: Nur dann landen sie im Wörterbuch, das deutsche Besucher nicht laden.
+- Nichts Neues im `<head>` vor `#sp0`. Bilder, die die Startseite nicht zeigt, erst später laden (Vorbild `petPre`).
+- Startet die gebaute Seite nicht fehlerfrei oder fehlt etwas, bricht der Bau ab und die alte Fassung bleibt online: nach dem Push `gh run list --workflow seite.yml` ansehen.
+
 ## Vorladen
 
 - Sichtbares zuerst. Vorladen beginnt frühestens 4,5 s nach dem Öffnen und pausiert beim Wischen, im Hintergrund und solange ein Chat lädt (`stoert()`), höchstens 4 gleichzeitig (Shop und Zimmer 6), mit `priority:'low'`, nie im Datensparmodus.
