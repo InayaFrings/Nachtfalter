@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='255e788e6225';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='6cac9e7a2db7';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -6901,6 +6901,8 @@ body:has(#app>.gate.azs){min-height:0!important}#app:has(>.gate.azs){min-height:
 .txkr.f .txk{background:#77717c}.txk>i{width:26px;height:26px;box-sizing:border-box;border-radius:50%;background:var(--k);box-shadow:0 1px 4px #0006}.txk.o>i{background:none;border:6px solid var(--k);box-shadow:none}
 .txk[aria-pressed=true]{border-color:#e6e0e3;box-shadow:0 0 0 2px #0a0a0b,0 0 0 4px #e6e0e3}
 @media (max-width:350px){.txarten button{width:31px}.txrand{gap:9px}.txkr{gap:6px}.txkr.f{padding-left:9px}.txk{width:42px;height:42px}}
+/* v1445: Profil von Andy/Juliet beim Bearbeiten */
+.hemode[data-pg=profile] :is(.fullav,.ppanel .rscroll){cursor:pointer}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -12288,6 +12290,7 @@ function roomView(){
   // Erst nur das Zimmer; Bearbeiten und Raumchat über die zwei Symbole oben rechts
   // Raumchat direkt im Zimmer (wie bei Momio/MSP): Verlauf und Eingabe gleich unter dem Raum
   const chatOn = !!u.roomOpen;
+  if (HE && roomMode !== 'edit') return `<div class="card rcard"><div class="card-in">${roomHTML(u, false, false)}<button type="button" class="rcopenb" data-act="rmode" data-v="edit"><span>${esc(tr('Zimmer bearbeiten'))}</span></button></div></div>`; /* v1445: ohne Raumchat der Ownerin */
   if (roomMode !== 'edit') return `<div class="card rcard"><div class="card-in">
       ${aboFx() || u.room2 ? r2TogHTML(u, 'r2-swap') : ''}${roomWithChat(roomHTML(u, false, true), chatOn, poseBar(), roomBar(true))}${RB === S.me ? rbModal(u, true) : ''}
       ${chatOn || !social ? '' : `<button type="button" class="rcopenb" data-act="rcs-open" data-v="open">${RC_I.chat}<span>Raumchat öffnen</span></button><section class="rolist" id="rolist">${roListHTML()}</section>`}
@@ -13312,6 +13315,21 @@ const coOf = p => HELPERS[p?.author] ? HELPER_POSTS.find(x => x.id === p.id)?.co
 var HE = null;
 var RPU = null; /* v1200: Vorschau-Konto der Anmelde-Vorschau (Schritt 4), schreibt wie HE nichts ins echte Konto */
 const NOWR = () => !!(HE || RPU);
+/* v1445 (Inaya: „beim Bearbeiten von Andy oder Juliet darf nichts vom Konto der Ownerin durchkommen, weder Beiträge, Freunde noch Gästebuch“): heSicht zeichnet das Profil genau so, wie es alle anderen sehen
+   (Helfer-Kennung an, S.me für diesen Moment wieder das echte Konto), aber mit den noch nicht gespeicherten Änderungen. Beim Bearbeiten gibt es nur die Seiten HE_SEITEN, alles andere führt zurück aufs Profil (heSeite). */
+const HE_SEITEN = {profile:1, design:1, wardrobe:1, room:1, pet:1};
+const heDa = () => !!HE && S.me === HE.id; /* gerade als Andy/Juliet, nicht innerhalb von heSicht */
+function heSicht(f){ if (!heDa()) return f(); const u = S.users[HE.id], k = {helper:u.helper, steck:u.steck, about:u.about}, me0 = S.me;
+  u.helper = HE.snap.helper; u.steck = u.about; u.about = HE.rules; S.me = HE.me0;
+  try { return f(); } finally { S.me = me0; for (const x in k) if (k[x] === undefined) delete u[x]; else u[x] = k[x]; } }
+function heSeite(){ if (!heDa()) return; fpOpen = false; fpUid = null; const ok = HE_SEITEN[V.name]; if (ok && (V.name !== 'profile' || V.arg === HE.id)) return;
+  if (CH.unsub) { CH.unsub(); CH.unsub = null; } CH.open = null; CH.mode = null; const still = V.name === 'profile' && (!V.arg || V.arg === HE.id); V = {name:'profile', arg:HE.id}; roomMode = ''; if (!still) setTimeout(() => toastNow(tr('Erst speichern oder verwerfen, dann geht es woanders weiter.')), 0); }
+/* Profil beim Bearbeiten = Ansicht: Reiter und lange Texte gehen, Avatar, Zimmer und Begleiter öffnen ihre Seite, alles andere (Likes, Kommentare, Schreiben, Freunde) ist zu */
+const HE_KLICK = {ptab:1, 'prof-posts':1, pmore:1, pless:1};
+document.addEventListener('click', e => { if (!heDa() || V.name !== 'profile') return; const t = e.target, m = t.closest?.('.main, .aside'); if (!m) return; const b = t.closest('[data-act], button, label, input, textarea'); if (b && HE_KLICK[b.dataset.act]) return;
+  const zu = t.closest('.petbox') ? 'pet' : t.closest('.fullav') ? 'avatar' : t.closest('.ppanel .rscroll') ? 'zimmer' : ''; if (!zu && !b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (zu) document.querySelector(`.henav [data-act="he-${zu}"]`)?.click(); else toastNow(tr('So sehen alle das Profil. Ändern kannst du es über die Leiste unten.')); }, true);
+document.addEventListener('submit', e => { if (heDa() && V.name === 'profile' && e.target.closest?.('.main, .aside')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 const HE_KEYS = ['name','headline','mood','steck','music','films','hobbies','games2','links','pic','theme','banner','outfit','pose','room','pet'];
 let HOVS = '{}'; try { HOVS = localStorage.getItem('nf-hov') || '{}'; } catch {}
 const hovOf = id => { try { const x = JSON.parse(HOVS)[id]; const o = typeof x === 'string' ? JSON.parse(x) : x; return o && typeof o === 'object' ? o : null; } catch { return null; } };
@@ -13326,7 +13344,7 @@ function hovWatch(){ if (HOVW || !social) return; HOVW = true;
   social.db.doc('site/helpers').onSnapshot(d => { const x = d.exists ? d.data() || {} : {}; delete x.ts; const t = JSON.stringify(x); if (t === HOVS) return; HOVS = t; try { localStorage.setItem('nf-hov', t); } catch {} hovApply(); softRender(); }, () => { HOVW = false; }); }
 const HE_EDIT = () => V.name === 'design' || V.name === 'pstk';
 function heStart(id){ if (!amOwner || HE || !HELPERS[id] || !S.users[id] || !S.me) return; const u = S.users[id];
-  HE = {id, me0:S.me, snap:JSON.parse(JSON.stringify(u)), rules:u.about};
+  HE = {id, me0:S.me, snap:JSON.parse(JSON.stringify(u)), rules:u.about, nav:NAVH.splice(0)};
   Object.defineProperty(S, 'toJSON', {value(){ return {...this, me:HE ? HE.me0 : this.me, users:HE ? {...this.users, [HE.id]:HE.snap} : this.users}; }, configurable:true, writable:true, enumerable:false});
   delete u.helper; u.about = u.steck || ''; S.me = id; document.body.classList.add('hemode'); profTab = 'room'; go('profile', id); window.scrollTo(0, 0); }
 function heLeaveEditors(){ WARD_UNDO = null; ROOM_UNDO = null; roomMode = ''; roomSel = null; trial = null; if (typeof PSTK !== 'undefined') { PSTK.d = null; PSTK.sel = -1; } }
@@ -13341,7 +13359,7 @@ async function heEnd(keep){ if (!HE) return; const h = HE, u = S.users[h.id];
     catch (e) { h.busy = false; heBarPaint(); toast('Speichern hat nicht geklappt: ' + (e?.code || e?.message || 'Fehler')); return; }
     const all = (() => { try { return JSON.parse(HOVS) || {}; } catch { return {}; } })(); all[h.id] = str; HOVS = JSON.stringify(all); try { localStorage.setItem('nf-hov', HOVS); } catch {} }
   heLeaveEditors(); S.me = h.me0; S.users[h.id] = h.snap; HE = null; delete S.toJSON; document.body.classList.remove('hemode');
-  hovApply(); saveSoft(); go('profile', h.id); window.scrollTo(0, 0); toast(keep ? h.snap.name + ' ist gespeichert. Alle sehen es jetzt.' : 'Änderungen verworfen.'); }
+  hovApply(); saveSoft(); go('profile', h.id); NAVH.splice(0, NAVH.length, ...(h.nav || [])); try { ncNewSync(); } catch {} window.scrollTo(0, 0); toast(keep ? h.snap.name + ' ist gespeichert. Alle sehen es jetzt.' : 'Änderungen verworfen.'); }
 async function hePet(){ if (!HE) return; const u = me(); if (u.pet?.k) { go('pet'); return; }
   const k = await askChoice('Welcher Begleiter?', 'Danach kannst du ihn auf der Begleiter-Seite einfärben und benennen.', [...PET_IDS.map(k => [k, PET_KINDS[k].name]), ['', 'Abbrechen', 'ghost']]);
   if (!k || !HE || !PET_KINDS[k]) return; u.pet = petNew(k); go('pet'); }
@@ -13866,6 +13884,7 @@ Object.assign(I18N_EN, {'gefällt dein Highlight.':'likes your highlight.','hat 
 Object.assign(I18N_EN, {'Deine E-Mail ist bestätigt':'Your email is confirmed','Alles erledigt. Du kannst jetzt ganz normal weitermachen.':'All done. You can carry on as usual.','Deine neue E-Mail ist eingetragen':'Your new email is saved','Ab jetzt meldest du dich mit der neuen Adresse an.':'From now on, sign in with your new address.','Deine alte E-Mail ist wieder da':'Your old email is back','Ändere zur Sicherheit noch dein Passwort.':'To be safe, change your password too.','Der Link gilt nicht mehr':'This link no longer works','Der Link wurde schon benutzt':'This link was already used','Meistens ist deine E-Mail dann schon bestätigt. Ob es geklappt hat, siehst du in den Einstellungen unter „Dein Konto“. Dort bekommst du auch einen neuen Link.':'Your email is most likely confirmed already. You can check in Settings under “Your account” and get a new link there.','Er ist abgelaufen oder wurde schon benutzt. Tippe beim Anmelden auf „Passwort vergessen?“, dann bekommst du einen neuen.':'It has expired or was already used. Tap “Forgot password?” when signing in to get a new one.','Das hat gerade nicht geklappt':'That didn’t work just now','Prüf dein Internet und tippe den Link in der E-Mail noch einmal an.':'Check your internet and tap the link in the email again.','Weiter zu Noctibat':'Continue to Noctibat','Vorschau der Auszeit':'Time-out preview','Schön, dass du zu uns kommst!':'Great that you’re joining us!','Das dauert nur zwei Minuten.':'It only takes two minutes.','Kein Problem, das kriegen wir hin.':'No problem, we’ll sort it out.','Schon ein Konto?':'Already have an account?','Noch kein Konto?':'No account yet?','Wie sollen wir dich nennen?':'What should we call you?','Über den Nutzernamen finden dich andere.':'Others find you by your username.','Beliebt':'Popular','Auszeit und E-Mail':'Time-out and email','Auszeit ansehen':'View time-out','E-Mail bestätigt ansehen':'View email confirmed'});
 Object.assign(I18N_EN, {'Strasssteine':'Rhinestones','Tropfender Glitzer':'Dripping glitter','Glitzer-Leo':'Glitter leopard','Sternschnuppen':'Shooting stars','Regenbogen-Fledermäuse':'Rainbow bats','Glitzer-Totenköpfe':'Glitter skulls','Blinkie-Wand':'Blinkie wall','Flammen':'Flames','Baustelle':'Under construction','Bildschirmschoner':'Screensaver','Fledermaus-Invasion':'Bat invasion','Messenger':'Messenger','Tanzfläche':'Dance floor','Kein Signal':'No signal','Schlangen-Spiel':'Snake game','Hüpfendes Logo':'Bouncing logo','Herzschlag':'Heartbeat','3D-Rohre':'3D pipes','Mauszeiger':'Mouse cursors','Glitzer-Zebra':'Glitter zebra','Glitzer-Streifen':'Glitter stripes','Glitzersterne':'Glitter stars','Glitzer-Fledermäuse':'Glitter bats','Glitzer-Schleifen':'Glitter bows','Musik-Player':'Music player','Code-Regen':'Code rain','Glitzer':'Glitter','Altes Internet':'Old internet'});
 Object.assign(I18N_EN, {'Andere':'Other', 'Arten':'Types', 'Choker':'Chokers', 'Armstulpen':'Arm warmers', 'Stulpen':'Leg warmers', 'Alle\u200b':'All'});
+Object.assign(I18N_EN, {'Erst speichern oder verwerfen, dann geht es woanders weiter.':'Save or discard first, then you can go somewhere else.', 'So sehen alle das Profil. Ändern kannst du es über die Leiste unten.':'This is how everyone sees the profile. Use the bar below to change it.'});
 // I18N_EN_END
 const I18N_SKIP = 'script,style,svg,textarea,code,[contenteditable],[data-raw],.thought,.btx,.mshtx,.mqtx,.nt-q,.phl,.caption,.say,.bubble,.vname,.rsname,.iname,.sname,.pname,.ch-name,.uname,.steck dd,.stxt,.sttx,.mlink,.lpill span,.rules,.nt-tx';
 const I18N_ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
@@ -14045,7 +14064,7 @@ function go(name, arg=null){ self.PFWAHL = null;  if (name === 'settings' && arg
 }
 const BAT = `<svg class="hbat" viewBox="-21 -8 42 14" aria-hidden="true"><path fill="currentColor" d="M0-3C1-6 2-7 3-6C3-4 4-3 6-4C10-7 15-7 20-4C17-3 15-1 15 2C13 0 10 0 9 2C7 0 4 1 3 3C2 2 1 2 0 4C-1 2-2 2-3 3C-4 1-7 0-9 2C-10 0-13 0-15 2C-15-1-17-3-20-4C-15-7-10-7-6-4C-4-3-3-4-3-6C-2-7-1-6 0-3Z"/></svg>`;
 const OWNER_BAT = `<svg class="obat" viewBox="-24 -14 48 26" aria-hidden="true"><path d="M-4-9L-2-12L0-9.6L2-12L4-9L3-7H-3Z" fill="#e9e3f4"/><path fill="currentColor" d="M0-3C1-6 2-7 3-6C3-4 4-3 6-4C9-8 14-9 22-6C19-5 18-3 18 0C16-1 15 0 15 2C13 0 11 0 10 3C8 1 5 1 3 4C2 3 1 3 0 6C-1 3-2 3-3 4C-5 1-8 1-10 3C-11 0-13 0-15 2C-15 0-16-1-18 0C-18-3-19-5-22-6C-14-9-9-8-6-4C-4-3-3-4-3-6C-2-7-1-6 0-3Z"/><circle cx="-1.3" cy="-3.6" r=".7" fill="#b48ae0"/><circle cx="1.3" cy="-3.6" r=".7" fill="#b48ae0"/><path d="M13-3L14-5L15-3L17-2L15-1L14 1L13-1L11-2Z" fill="#e9e3f4"/><path d="M-13-3L-14-5L-15-3L-17-2L-15-1L-14 1L-13-1L-11-2Z" fill="#e9e3f4"/></svg>`;
-const isSiteOwner = u => !!u && (u.id === S.me ? amOwner && !HE : (u.remote && OWNER === u.id));
+const isSiteOwner = u => !!u && (u.id === S.me ? amOwner && !heDa() : (u.remote && OWNER === u.id));
 /* v1185 (Inaya: „statt des Plus- und Premium-Symbols vor und hinter dem Namen Fledermausflügel, die den Namen einrahmen“): links hmarkL (vor dem Namen), rechts direkt hinter dem Namen in hmark */
 const AWING = `<i class="awsvg" aria-hidden="true"></i>`; /* Form nach Inayas Vorlage (nur der Umriss, als Schablone in Schriftfarbe: .awsvg) */
 const aboWing = u => typeof aboOf === 'function' && !isSiteOwner(u) && aboOf(u);
@@ -14453,7 +14472,7 @@ function salonEnd(){ // Handy und PC: ganz unten im Salon der eigene Avatar mit 
   const u = me(); if (!u?.outfit || SALON_MORE) return '';
   return `<div class="salonend"><div class="sefig">${avatar(u.outfit, 'full', u.pose)}</div><p>Du bist am Ende angelangt.</p></div>`;
 }
-function asideHTML(){
+function asideHTML(){ if (heDa()) return V.name === 'profile' ? heSicht(asideHTML) : ''; /* v1445 */
   const u = me(), others = ['juliet', 'andy'].map(id => S.users[id]).filter(Boolean); // nur die Helfer, Freunde stehen auf dem Profil
   // Handy (Inaya): unten kein eigenes Profilbild und kein eigener Avatar mehr, Helfer nur in den Einstellungen; auf dem eigenen Profil steht der Avatar mit Pose aber wieder da (Inaya, 2026-10-10)
   const mob = isMob(), isP = V.name === 'profile' || V.name === 'pstk' /* v1055: „Sticker kleben“ zeigt auch Avatar, Begleiter und Gästebuch */, pid = V.name === 'profile' ? (V.arg || S.me) : S.me, pu = isP ? (S.users[pid] || profUser(pid)) : null; /* v1084: auch Nicht-Freunde (nur in PROF) bekommen Farbe und Muster ihres Profils */
@@ -14469,7 +14488,7 @@ function asideHTML(){
 /* ---------- Beiträge: Reaktionen und Kommentare von Freunden (geteilt über die Datenbank) ---------- */
 const PI = {}, PIMG = {};
 let postDelAsk = null, postEdit = null;
-const postOwner = p => p.remote ? p.author : social && p.author === S.me ? social.uid : social && S.users[p.author]?.helper ? 'helper-' + p.author : null;
+const postOwner = p => p.remote ? p.author : social && p.author === S.me && !HELPERS[p.author] ? social.uid : social && (S.users[p.author]?.helper || HELPERS[p.author]) ? 'helper-' + p.author : null;
 // vor dem Anmelden bei Firebase gibt es noch keine geteilten Reaktionen
 // Bevor die Verbindung steht (kurz nach dem Neuladen): gleich die neue Leiste zeigen, noch ohne Zahlen, nie das alte Kommentarfeld (Inaya, 2026-10-15)
 const piWaitHTML = () => `<div class="pi piwait" aria-busy="true"><div class="reacts pbar"><span class="likebtn">${HEART(false)}<span></span></span><span class="cmbtn">${CMV_ICO}<span></span></span><span class="rpbtn">${RP_SVG}<span></span></span><span class="shbtn">${SEND_ICO}</span></div></div>`;
@@ -14641,7 +14660,7 @@ function cmvFit(){ const el = document.getElementById('cmv'), vv = window.visual
 window.visualViewport?.addEventListener('resize', cmvFit); window.visualViewport?.addEventListener('scroll', cmvFit);
 function cmvClose(quiet){ const el = document.getElementById('cmv'); if (el) el.remove(); document.body.classList.remove('cmvopen'); if (CMV && !quiet) { const k = CMV.k; CMV = null; piDraw(k); } CMV = null; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && CMV) cmvClose(); });
-function piDraw(k){
+function piDraw(k){ if (heDa()) return heSicht(() => piDraw(k)); /* v1445 */
   const w = PI[k]; if (!w) return;
   document.querySelectorAll(`[data-pi="${k}"]`).forEach(el => {
     const inp = el.querySelector('.pcin'), val0 = inp?.value || '', foc = inp && document.activeElement === inp;
@@ -15266,7 +15285,7 @@ const stBorn = st => { const t = parseInt(String(st.id || '').slice(1), 36); ret
 const stLive = st => Date.now() - st.ts < STORY_H && Date.now() - stBorn(st) < STORY_H;
 const stShown = st => stLive(st) && st.ts <= Date.now() + 60000; /* v934: geplante Storys erst ab ihrer Zeit zeigen */
 const myStories = () => [...(S.stories || []), ...STUPL].filter(stShown).sort((a, b) => a.ts - b.ts);
-function storiesOf(id){
+function storiesOf(id){ if (HE && id === HE.id) return []; /* v1445 */
   if (id === S.me) return myStories();
   const u = S.users[id] || (PROF[id] ? profUser(id) : null); if (!u || !u.remote) return []; const fr = isFriend(id); if (!fr && PROF[id]?.priv) return [];
   const mi = social?.uid; if (mi && (u.sth || []).includes(mi)) return []; // Story verbergen vor (Inaya, 2026-10-12)
@@ -17874,7 +17893,7 @@ const HELPER_BF = {andy:'juliet', juliet:'andy'};
 function hfrIds(hid){ const L = typeof NM !== 'undefined' ? Object.keys(NM).filter(id => NM[id]?.h && !isTestHandle(NM[id].h) && !HELPERS[id]) : []; return [...(HELPER_BF[hid] ? [HELPER_BF[hid]] : []), ...L]; }
 const nmLite = id => { const n = typeof NM !== 'undefined' && NM[id]; return n?.h ? {id, name:n.n || n.h, handle:n.h, remote:true} : null; }; // Andy und Juliet sind beste Freunde (Inaya, 2026-10-12)
 function profFriends(u, others){
-  if (u.helper) { const ow = amOwner && social && !HE ? me() : OWNER ? profUser(OWNER) : null; if (!ow && OWNER && social && !PF_ASK.has(OWNER)) { PF_ASK.add(OWNER); loadProf(OWNER).then(softRender); } /* v1312 (Inaya): neben dem anderen Helfer steht auch die Owner */
+  if (u.helper) { const ow = amOwner && social && !heDa() ? me() : OWNER ? profUser(OWNER) : null; if (!ow && OWNER && social && !PF_ASK.has(OWNER)) { PF_ASK.add(OWNER); loadProf(OWNER).then(softRender); } /* v1312 (Inaya): neben dem anderen Helfer steht auch die Owner */
     const L = [S.users[HELPER_BF[u.id]], ow].filter(Boolean); return L.length ? `<div class="pfr"><div class="pz">${L.map(f => `<div class="m"><button type="button" class="cameo pzc" data-act="profile" data-id="${esc(f.id)}" aria-label="${esc(f.name)}">${f.helper ? avatar(f.outfit, 'head') : headPic(f)}</button>${ulink(f.id)}</div>`).join('')}</div></div>` : ''; }
   let list;
   if (!u.remote) list = others;
@@ -18295,7 +18314,7 @@ document.addEventListener('pointerup', pstkUp); document.addEventListener('point
 document.addEventListener('click', e => { if (V.name !== 'pstk' || !e.target.closest?.('.pstkpg, .aside') || e.target.closest('.pstkx, .pstkm, .ptabs')) return; e.preventDefault(); e.stopPropagation(); }, true); /* v1055: auf „Sticker kleben“ führt nur das Wechseln der Reiter etwas aus */
 
 const blkBoxHTML = u => { const ich = iBlocked(u.id); return `<div class="privbox blkbox"><span class="privic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg></span><div><b>${ich ? 'Du hast diese Person blockiert' : 'Dieser User hat dich blockiert'}</b><p>${ich ? 'Ihr seht gegenseitig keine Beiträge und Storys und könnt euch nicht schreiben.' : 'Beiträge, Storys und Zimmer siehst du hier nicht. Schreiben und Anfragen gehen auch nicht.'}</p></div></div>`; };
-function profileView(id){
+function profileView(id){ if (heDa()) return heSicht(() => profileView(HE.id)); /* v1445 */
   const u = profUser(id); if (!u) { /* v664: beim Neuladen ist ein fremdes Profil noch nicht da: warten statt kurz den Salon zu zeigen (Inaya) */
     if (id && id !== S.me && typeof id === 'string') { if (!PWAIT[id]) { PWAIT[id] = 1; setTimeout(() => { if (V.name === 'profile' && V.arg === id && !profUser(id)) { go('home'); render(); } }, 15000); }
       if (social && PWAIT[id] === 1) { PWAIT[id] = 2; loadProf(id).then(() => { if (V.name === 'profile' && V.arg === id) softRender(); }).catch(() => {}); } }
@@ -18848,7 +18867,7 @@ function pubRooms(){ // nur Zimmer, deren Besitzer gerade da ist (online oder vo
   return PUBR.list.filter(id => id !== social?.uid && !PROF[id]?.priv && roomAlive(PROF[id]?.roomOpen) && PROF[id]?.roomOpen?.pub && !isTestHandle(PROF[id].handle) && (ONLINE.has(id) || Date.now() - (PROF[id].seen || 0) < 400000));
 }
 // Anzahl Freunde fürs Profil: mit geteilter Datenbank die gegenseitigen, sonst alle anderen außer den Helfern
-const friendCount = () => social ? FR.mine.filter(isFriend).length : Object.values(S.users).filter(x => x.id !== S.me && !x.helper).length;
+const friendCount = () => heDa() ? hfrIds(HE.id).length : social ? FR.mine.filter(isFriend).length : Object.values(S.users).filter(x => x.id !== S.me && !x.helper).length;
 let lastFC = null;
 async function syncFriends(){ /* läuft nie doppelt; wer währenddessen ruft, löst danach genau einen weiteren Lauf aus */
   if (!FR.ready) return; if (FR.busy) { FR.again = true; return; } FR.busy = true; try { await syncFriends0(); } finally { FR.busy = false; } if (FR.again) { FR.again = false; syncFriends(); } }
@@ -18975,7 +18994,7 @@ function personRow(id){
     : `<button class="btn" data-act="fr-add" data-id="${id}">Hinzufügen</button>`;
   return `<div class="prow prfit"><button type="button" class="pgo" data-act="profile" data-id="${id}" aria-label="Profil von ${esc(u.name)} ansehen"><span class=\"cameo\">${headPic(u)}</span><div class="pinfo" style="--nl:${nmZw(u.name, (hmarkL(u) ? 3 : 0) + (hmark(u) ? 2 : 0))};--hl:${nmBr(u.handle) + 1}"><b>${hmarkL(u)}${nmG(u, u.name)}${hmark(u)}</b><span class="muted">@${esc(u.handle)}</span>${iBlocked(id) ? '<small class="pstat">Blockiert</small>' : isFriend(id) ? '<small class="pstat">Befreundet</small>' : blockedMe(id) ? '' : FR.mine.includes(id) ? '<small class="pstat">Angefragt</small>' : ''}</div></button><div class="pbtns">${btn}</div></div>`;
 }
-const ownerBadge = u => (u.id === S.me ? amOwner && !HE : (u.remote && OWNER === u.id)) ? `<span class="badge owner">✦ Owner · Gründerin von Noctibat</span>` : '';
+const ownerBadge = u => (u.id === S.me ? amOwner && !heDa() : (u.remote && OWNER === u.id)) ? `<span class="badge owner">✦ Owner · Gründerin von Noctibat</span>` : '';
 
 /* ---------- Chats ---------- */
 // Namen und Nutzernamen aller Mitglieder live (Inaya, 2026-10-13): wer sich umbenennt, ist sofort überall neu zu sehen, auch bei Leuten, die das Profil schon geladen hatten
@@ -20687,7 +20706,7 @@ new MutationObserver(moRaf(() => { addEmoButtons(); sgReattach(); emoKeep(); if 
 const WL = {uid:null, unsub:null, list:[]};
 function wallSync(){
   const pid = V.name === 'profile' ? (V.arg || S.me) : null, u = pid ? (S.users[pid] || profUser(pid)) : null; /* v1083: auch Profile von Nicht-Freunden, damit sie das Gästebuch lesen können */
-  const target = !social || !u || u.helper ? null : pid === S.me ? social.uid : u.remote && !isBlk(pid) && !(u.priv && !isFriend(pid)) ? pid : null;
+  const target = !social || !u || u.helper || HE ? null : pid === S.me ? social.uid : u.remote && !isBlk(pid) && !(u.priv && !isFriend(pid)) ? pid : null;
   if (target === WL.uid) { drawWall(); return; }
   if (WL.unsub) { WL.unsub(); WL.unsub = null; }
   WL.uid = target; WL.list = []; WL.ready = false;
@@ -22234,12 +22253,12 @@ const ncF = k => 'm:' + k;
 let NCNEW = new Set();
 const LT_EMPTY_ROOM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V9l7-5 7 5v11"/><path d="M9 13l6 6M15 13l-6 6"/></svg>'; /* v993: Zimmer leer räumen */
 const NEWB = '<span class="newb">NEU</span>', NEWDOT = '<i class="newdot" aria-label="neu"></i>';
-function ncNewSync(){ const w = WAL.d, u = me(); if (!w?.inv || !w.kp || !u || u.obOpen) return; const inv = Object.keys(w.inv).filter(k => w.inv[k]);
+function ncNewSync(){ if (NOWR()) return; const w = WAL.d, u = me(); if (!w?.inv || !w.kp || !u || u.obOpen) return; const inv = Object.keys(w.inv).filter(k => w.inv[k]);
   if (!Array.isArray(u.invSeen)) { u.invSeen = inv; u.invPop = [...inv]; save(); } const s = new Set(u.invSeen); NCNEW = new Set(inv.filter(k => !s.has(k)));
   { const T = u.invT = u.invT && typeof u.invT === 'object' ? u.invT : {}; let ch = false; const now = Date.now(); [...NCNEW].forEach((k, i) => { if (!T[k]) { T[k] = now + i; ch = true; } }); if (ch) save(); } }
 /* v975 (Inaya): Neu Gekauftes steht in Garderobe und Mall vorn, je neuer, desto weiter vorn (`u.invT` = Zeitpunkt, an dem ein Teil zum ersten Mal im Inventar auftaucht; ältere ohne Zeit nach der Reihenfolge in `invSeen`). Der NEU-Punkt am Reiter geht weg, sobald man den Reiter öffnet (`ncSeenMany`), nicht erst beim Anziehen; das NEU-Abzeichen am Teil bleibt, bis man es antippt oder die Seite verlässt (`NCJUST`, v1400). */
 let NCJUST = new Set();
-const ncIsNew = id => NCNEW.has(id) || NCJUST.has(id);
+const ncIsNew = id => !HE && (NCNEW.has(id) || NCJUST.has(id));
 function ncRank(id){ const u = me(), t = u?.invT?.[id]; if (t) return 1e13 + t; const i = (u?.invSeen || []).indexOf(id); return i >= 0 ? i + 1 : 0; }
 function ncSeenMany(ids){ const u = me(); let ch = false; for (const id of ids) if (NCNEW.has(id)) { NCNEW.delete(id); NCJUST.add(id); (u.invSeen = Array.isArray(u.invSeen) ? u.invSeen : []).push(id); ch = true; } if (ch) { save(); setTimeout(() => { try { softRender(); } catch {} }, 0); } }
 /* v1400 (Inaya: „NEU nur einmal zeigen, weg beim Antippen und spätestens, wenn man die Garderobe verlässt“): Antippen nimmt das Abzeichen sofort weg; verlässt man Garderobe bzw. das Einrichten im Zimmer, gilt alles Neue dieses Bereichs als gesehen (ncNeuWeg, bei jedem Zeichnen) */
@@ -22247,8 +22266,8 @@ let NCJPG = ''; function ncNeuWeg(){ const p = HE ? '' : V.name === 'wardrobe' ?
 function ncBadgeWeg(id){ const k = id.startsWith('m:') ? id.slice(2) : ''; document.querySelectorAll('.item > .newb').forEach(n => { const it = n.parentElement, h = it.querySelector('.thumb'); if (h && (h.dataset.id === id || k && (h.dataset.k === k || h.dataset.v && ncF(surfFid(h.dataset.act, h.dataset.v) || '') === id))) { n.remove(); try { morphStale(it); } catch {} } }); }
 function ncSeen(id){ if (NCJUST.delete(id) || NCNEW.has(id)) ncBadgeWeg(id); if (!NCNEW.has(id)) return; NCNEW.delete(id); const u = me(); (u.invSeen = Array.isArray(u.invSeen) ? u.invSeen : []).push(id); save(); }
 const surfFid = (kind, key) => FURN_IDS.find(k => FURN[k].surf === kind && FURN[k].key === key);
-function ncNewTabs(){ const E = ITEMS.filter(i => NCNEW.has(i.id)); return E.length ? evTabHas(E) : null; }
-function ncNewFurnTab(t){ for (const id of NCNEW) { if (!id.startsWith('m:')) continue; const f = FURN[id.slice(2)]; if (f && (t === 'alle' ? !f.surf : ftab(id.slice(2)) === t)) return true; } return false; }
+function ncNewTabs(){ if (HE) return null; const E = ITEMS.filter(i => NCNEW.has(i.id)); return E.length ? evTabHas(E) : null; }
+function ncNewFurnTab(t){ if (HE) return false; for (const id of NCNEW) { if (!id.startsWith('m:')) continue; const f = FURN[id.slice(2)]; if (f && (t === 'alle' ? !f.surf : ftab(id.slice(2)) === t)) return true; } return false; }
 function ncNewPop(){ if (NOWR()) return; const w = V.name === 'wardrobe' || V.name === 'shop' ? 'w' : V.name === 'room' ? 'r' : ''; if (!w || !NCNEW.size || document.getElementById('ncnewpop')) return; const u = me(), pop = new Set(u.invPop || []);
   const ids = [...NCNEW].filter(id => !pop.has(id) && (w === 'r') === id.startsWith('m:') && (w === 'r' ? FURN[id.slice(2)] : item(id))); if (!ids.length) return;
   u.invPop = [...pop, ...ids]; save();
@@ -23095,12 +23114,12 @@ async function giftOpen(id){ const i = ncItem(id); if (!NCPRICE?.[id] || !social
   await Promise.all(FR.mine.filter(isFriend).map(async f => { if (!(await giftCanTo(f, id))) NCGIFT.st[f] = 'has'; }));
   if (NCGIFT?.id === id) { NCGIFT.busy = false; giftPaint(); } }
 /* Chat: aus dem eigenen Bestand verschenken (Garderobe oder Zimmer) */
-const giftable = id => { if (isTatId(id)) return false; /* Inaya: Tattoos kann man nicht verschenken */ const i = ncItem(id); return !!(i && NCPRICE?.[id] && !i.lv && WAL.d?.inv?.[id]); }; /* v681 (Inaya): alles aus dem Bestand zeigen, auch Getragenes und Möbel im Zimmer; beim Verschenken wird es ausgezogen bzw. weggeräumt (giftDrop) */
+const giftable = id => { if (HE || isTatId(id)) return false; /* Inaya: Tattoos kann man nicht verschenken */ const i = ncItem(id); return !!(i && NCPRICE?.[id] && !i.lv && WAL.d?.inv?.[id]); }; /* v681 (Inaya): alles aus dem Bestand zeigen, auch Getragenes und Möbel im Zimmer; beim Verschenken wird es ausgezogen bzw. weggeräumt (giftDrop) */
 /* v1124 (Inaya: „Mülleimer bei allen Sachen, die man kaufen kann, mit Rückfrage Ja/Nein“): Teil aus der Garderobe löschen. Wallet op 'drop' nimmt es aus inv
    (Regeln ab v1124). Lehnen ältere Regeln ab, ist es nur ausgeblendet (u.invHide) und wird beim nächsten Wallet-Stand erneut gelöscht (ncDropRetry). Keine Coins zurück. */
 const DEL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 7V4.6h4V7M6.4 7l1 13h9.2l1-13M10.2 10.5v6.5M13.8 10.5v6.5"/></svg>';
 const ncHidden = id => !!me()?.invHide?.includes(id);
-const ncDelOk = i => !!(i && ncPaid(i) && !i.none && !i.pr && !i.abo && WAL.d?.inv?.[i.id]); /* v1260 (Inaya): Premium-Kleidung lässt sich nicht löschen */
+const ncDelOk = i => !!(i && !HE && ncPaid(i) && !i.none && !i.pr && !i.abo && WAL.d?.inv?.[i.id]); /* v1260 (Inaya): Premium-Kleidung lässt sich nicht löschen */
 async function ncDropTx(id){ const r = await walTx(w => { if (!w.inv?.[id]) return null; const ni = {...w.inv}; delete ni[id]; return {upd:{inv:ni, op:{t:'drop', i:id}}}; }); return r?.ok || r?.skip ? true : r?.err; }
 async function ncDrop(id){ const i = ncItem(id), u = me(); if (!i || !u) return;
   giftDrop(id); u.invHide = [...new Set([...(u.invHide || []), id])]; save(); render();
@@ -24663,7 +24682,7 @@ function paintOnline(){ if (document.querySelector('.rolist')) roPaint(); if (do
 const ROOM_MAX = 6;
 const RM = {owner:null, g:null, peers:[], msgs:[], unsub:null, full:false, err:'', pres:{}, me:{}};
 function roomKey(uid){ let h1 = 0x811c9dc5, h2 = 0x1b873593; for (const c of uid) { h1 = Math.imul(h1 ^ c.charCodeAt(0), 16777619); h2 = Math.imul(h2 ^ c.charCodeAt(0), 2246822519); } return 'zimmer-' + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16); }
-const roomOwnerUid = () => V.name === 'room' ? social?.uid : V.name === 'visit' && canEnter(V.arg) ? V.arg : null;
+const roomOwnerUid = () => HE ? null : V.name === 'room' ? social?.uid : V.name === 'visit' && canEnter(V.arg) ? V.arg : null;
 async function leaveRoom(){
   const g = RM.g; if (RM.unsub) RM.unsub();
   Object.assign(RM, {owner:null, g:null, peers:[], msgs:[], unsub:null, full:false, err:'', pres:{}, me:{}});
@@ -25303,7 +25322,7 @@ async function muAuto(){ if (MUS.auto || !amOwner || !social) return; MUS.auto =
   try { for (const k of ['spotify', 'soundcloud', 'apple']) { const q = await social.db.collection('profiles').where('links.' + k, '>', '').get(); q.forEach(d => { const L = d.data()?.links || {}; if (plinkURL(k, L[k]) && !MUS.v[d.id] && !MUS.x[d.id]) v[d.id] = {ts:Date.now(), auto:1}; }); }
     await social.db.doc('site/musicians').set({...(Object.keys(v).length ? {v} : {}), auto1:Date.now()}, {merge:true}); } catch (e) { MUS.auto = 0; console.warn('muAuto', e); } }
 const muIs = uid => { if (social && !MUS.w) muWatch(); return !!(uid && MUS.v[uid] && !((NM[uid]?.mo || 0) > (MUS.v[uid].ts || 0))); }; /* v858: handles/<uid>.mo = selbst entfernt (site/ darf nur die Owner schreiben) */
-const muUid = u => !u ? '' : u.id === S.me ? social?.uid || '' : u.remote ? u.id : '';
+const muUid = u => !u || HE && u.id === HE.id ? '' : u.id === S.me ? social?.uid || '' : u.remote ? u.id : '';
 const muMark = u => { const id = muUid(u); return id && muIs(id) ? `<span class="hmark mumark" title="Verifiziertes Musiker-Konto">${MU_ICO(MU_NOTE)}<span class="sr">Musiker</span></span>` : ''; };
 const muPickOK = () => MUSIK || Object.keys(MUS.v).length > 0;
 function muLnOk(p, u){ u = safeHref(u); return u && u.length <= 300 && MU_PLRX[p].test(u) ? u : ''; }
@@ -25440,7 +25459,7 @@ function nbRefreshPick(){ if (MUSIK) return; for (const [qid, box] of Object.ent
    Story-Sticker „Neuer Song“ (k:'nsg'), Mitteilung „Musiker-Konto freigeschaltet“. Braucht keine neuen Regeln. */
 const sndCid = mu => 'snd_' + String(mu?.u || '').replace(/[^\w-]/g, '') + '_' + String(mu?.k || '').replace(/[^\w-]/g, '');
 function sndSoon(){ if (!social) return; clearTimeout(window._sndT); window._sndT = setTimeout(sndSync, 2500); }
-async function sndSync(){ if (!social || obOpen()) return; const uid = social.uid, want = {}, key = 'nf-sndix:' + uid;
+async function sndSync(){ if (!social || NOWR() || obOpen()) return; const uid = social.uid, want = {}, key = 'nf-sndix:' + uid;
   for (const p of S.posts || []) { if (p.author !== S.me || !p.mu?.nb || !p.mu.u || !p.mu.k || p.del || p.arch || p.remote || !/^[\w-]+$/.test(p.id)) continue; want['chats/' + sndCid(p.mu) + '/m/' + uid + '_' + p.id] = {by:uid, i:p.id, s:0, pub:p.pub ? 1 : 0, ts:+p.ts || Date.now()}; }
   for (const st of myStories()) { if (!st.mu?.nb || !st.mu.u || !st.mu.k || !/^[\w-]+$/.test(st.id)) continue; want['chats/' + sndCid(st.mu) + '/m/' + uid + '_' + st.id] = {by:uid, i:st.id, s:1, pub:st.pub ? 1 : 0, ts:+st.ts || Date.now()}; }
   let have = {}; try { have = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch {}
@@ -26124,7 +26143,7 @@ async function pvGo(o, a, btn){ if (!social || !o || o === social.uid || !pvvOk(
   catch { st[a] = false; if (V.name === 'petv') pvvPaint(); else softRender(); toast('Das hat nicht geklappt. Versuch es nochmal.'); } }
 /* Besitzer: Besuche heben die Laune (Leckerli auch Satt), je Besuch einmal; Besuche von heute geben XP */
 pvApply.w = {};
-function pvApply(list){ const p = petMe(); if (!p || !list?.length) return; const day = ncDay(); let ch = false;
+function pvApply(list){ if (NOWR()) return; /* v1445: Besuche beim eigenen Begleiter nie auf Andys/Juliets Begleiter */ const p = petMe(); if (!p || !list?.length) return; const day = ncDay(); let ch = false;
   for (const x of list.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0))) { if (!x.by || x.by === social.uid || (x.ts || 0) <= (p.pvs || 0)) continue; p.pvs = x.ts; ch = true; if (isBlk(x.by)) continue;
     if (Date.now() - x.ts < 2 * 864e5) { petSet(p, {p:8, ...(x.a === 'feed' ? {f:6} : {})}); petXP(PV_XP[x.a]?.[1] || 0); } if (x.d === day && !pvApply.w[x.by + day]) { pvApply.w[x.by + day] = 1; const sx = (x._id || '').slice((x.by + '_' + day).length); xpGain('w', x.by, sx); } }
   if (ch) { petSave(); if (V.name === 'pet') setTimeout(petPaint, 30); } }
@@ -26144,7 +26163,7 @@ function taskRot(list, per, d, salt){ const len = Math.floor(list.length / per),
   return a.slice(i * per, i * per + per); }
 function tasksToday(){ const d = ncDay(), rest = Object.keys(TASKS).filter(k => !TASK_PET.includes(k)); return [...taskRot(rest, 2, d, 1), ...taskRot(TASK_PET, 1, d, 2)]; }
 function taskProg(){ const u = me(); if (!u) return {}; const d = ncDay(); if (u.tasks?.d !== d) u.tasks = {d, n:{}}; return u.tasks.n; }
-function taskHit(id, n = 1){ if (!social || !me() || !tasksToday().includes(id)) return; const pr = taskProg(), goal = TASKS[id][1]; if ((pr[id] || 0) >= goal) return; pr[id] = Math.min(goal, (pr[id] || 0) + n); clearTimeout(taskHit.t); taskHit.t = setTimeout(() => { save(); taskDot(); }, 400); }
+function taskHit(id, n = 1){ if (NOWR() || !social || !me() || !tasksToday().includes(id)) return; const pr = taskProg(), goal = TASKS[id][1]; if ((pr[id] || 0) >= goal) return; pr[id] = Math.min(goal, (pr[id] || 0) + n); clearTimeout(taskHit.t); taskHit.t = setTimeout(() => { save(); taskDot(); }, 400); }
 const taskTaken = id => { const w = WAL.d, d = ncDay(); return !!(w?.td?.d === d && w.td.t?.[id]); };
 const taskReady = () => tasksToday().some(id => (taskProg()[id] || 0) >= TASKS[id][1] && !taskTaken(id));
 function taskDot(){ const on = !!WAL.d && (taskReady() || dailyOpen()); document.querySelectorAll('.plvb').forEach(x => x.toggleAttribute('data-td', on)); }
@@ -26533,7 +26552,7 @@ function editGuard(){ const u = me(); if (!u) return; if (MUPV && V.name !== 'mu
   if (V.name !== 'wardrobe' && WARD_UNDO) { const x = JSON.parse(WARD_UNDO); WARD_UNDO = null; if (JSON.stringify({outfit:u.outfit, pose:u.pose ?? null}) !== JSON.stringify(x)) { u.outfit = x.outfit; if (x.pose == null) delete u.pose; else u.pose = x.pose; trial = null; save(); } }
   if (V.name !== 'room' && roomMode === 'edit') { if (ROOM_UNDO) { const x = JSON.parse(ROOM_UNDO); u.room = x.room; u.deko = x.deko || u.deko; save(); } ROOM_UNDO = null; roomMode = ''; roomSel = null; } }
 const VC = new Map(); let VCK = ''; const VC_OK = k => /^[^|]*\|(home|profile|find|shopping|notifs)\|/.test(k);
-function renderInner(){
+function renderInner(){ heSeite(); /* v1445 */
   try { ncNeuWeg(); } catch {}
   if (softT) { clearTimeout(softT); softT = null; } editGuard();
   const msgA = CH.open && MSGH.cid === CH.open ? msgAnc(document.getElementById('msgs')) : null;
