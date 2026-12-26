@@ -28,7 +28,7 @@ service cloud.firestore {
     // Profilbild und Titelbild nur als echtes Rasterbild (JPEG, PNG, WebP, GIF als data:-URL), nie SVG oder Text mit Code (Inaya, 2026-10-15)
     function picOk(d, k) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() < 600000
       && d[k].matches('data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*')); }
-    // v1473 (26.12.2026): grobe Sperre direkt in der Datenbank, auch für alle, die die App umgehen. Die genaue Prüfung macht functions/pruef.js.
+    // v1474 (26.12.2026): grobe Sperre direkt in der Datenbank, auch für alle, die die App umgehen. Die genaue Prüfung macht functions/pruef.js.
     function sauber(s) { return !(s is string) || !s.lower().matches('(?s).*(p[o0]rnhub|xvideos|xnxx|xhamster|chaturbate|kinderporn|childporn|n[i1]gg[e3]r|heil hitler|sieg heil|judensau|h[i1]tler88).*'); }
     function sauberF(d, k) { return !(k in d) || sauber(d[k]); }
     // Protokoll der automatischen Prüfung: schreibt nur der Server, liest nur die Owner
@@ -127,7 +127,7 @@ service cloud.firestore {
 
     match /chats/{cid}/m/{mid} {
       allow read: if invited() && mayRead(cid);
-      // v1473: niemand schreibt im Namen einer anderen Person (Feld by)
+      // v1474: niemand schreibt im Namen einer anderen Person (Feld by)
       allow create: if invited() && !inAuszeit() && request.resource.data.get('by', request.auth.uid) == request.auth.uid && sauberF(request.resource.data, 'text') && sauberF(request.resource.data, 'url') && (cid.matches('wall_.+')
         ? (request.resource.data.from == request.auth.uid && friendsWith(cid.split('_')[1]))
         // v1317 (Inaya, 24.12.2026): Streicheln und Füttern dürfen alle, bei privaten Profilen nur Freunde.
