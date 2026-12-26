@@ -6,6 +6,7 @@
    - bildProfil: Profilbild, Titelbild, Namens-Kasten, Highlight-Bilder (stehen im Profil, werden bei Verstoß entfernt)
    - bildGruppe: Gruppenbild
    - bildVideo:  ruft die App nach dem Hochladen auf (profiles/<uid>/pv_… oder sv_…/c0)
+   - linkVorschau: Titel und Bild zu Links in Beiträgen (vorschau.js)
    - bildAlt:    Auftrag bildjob/<id> prüft einmal alles, was es vorher schon gab
    Verschlüsselte Chats: Der Server sieht dort nur unlesbare Daten und prüft nichts. */
 'use strict';
@@ -72,3 +73,14 @@ exports.bildAlt = lang.firestore.document('bildjob/{id}').onCreate(async (snap, 
     for (const c of await db.doc('profiles/' + uid).listCollections()) { if (halb || zeit()) { halb = true; break; } if (/^stph_/.test(c.id)) for (const r of await c.listDocuments()) { const d = await r.get(); if (d.exists && !fertigD(d.data().ok)) { if (TR) zaehl0(await alle(d.data())); else zaehl(await storyPruefen(r, d.data(), uid, '', 1)); } } if (/^(pv|sv)_/.test(c.id)) try { if (TR) S.vid = (S.vid || 0) + 1; else { if (NEU) { const z = await c.doc('c0').get(); if (!z.exists || fertigD(z.data().ok)) continue; } zaehl((await videoPruefen(uid, c.id, 1, NEU)).ok); } } catch (e) { console.warn('ALT', c.path, e.message); } }
     if (halb) break; }
   const fertig = i >= U.length; await snap.ref.update({fertig: Date.now(), bis: i, S, G, ganz: fertig}); if (!fertig) await db.collection('bildjob').add({i, S, G, ts: Date.now(), teil: J.teil || 0, von: J.von || 1, ...(TR ? {trocken: 1} : {}), ...(NEU ? {neu: 1} : {})}); else if (!TR && !NEU) { const r = db.doc('chats/pimg_vth'); for (const x of await r.collection('m').listDocuments()) await x.update({ok: 1}).catch(() => {}); } console.log('ALT', JSON.stringify(S), i, U.length); return null; });
+
+/* Vorschau zu Links in Beiträgen: {u:[Links]} → {v:[Vorschau oder null]}. Gemerkt in linkvor/<hash> (liest nur der Server), Musikdienste höchstens einen Tag. Aus Chats ruft die App das nie auf. */
+const {vorschau} = require('./vorschau'), VTEMPO = new Map(), VL = new Map(); let vorWeg = 0;
+/* voll = auch auf das geprüfte Bild warten. Sonst kommt nach 2,5 s der Text mit wart:1, die App fragt dann mit b:1 nach (die Bild-Prüfung muss nach einer Pause erst laden) */
+const vorEins = async (url, voll) => { const k = h(url), ref = db.doc('linkvor/' + k); let e = VL.get(k); if (!e) { e = {}; e.text = new Promise(r => { e.meld = r; }); VL.set(k, e);
+    e.p = (async () => { try { const d = await ref.get(); if (d.exists && d.data().bis > Date.now()) return d.data(); const x = await vorschau(url, bild, e.meld); await ref.set({...x, ts: Date.now()}).catch(() => {}); return x; } finally { VL.delete(k); } })(); e.p.catch(() => {}); }
+  return voll ? e.p : Promise.race([e.p, e.text.then(x => new Promise(r => setTimeout(r, 2500, {...x, wart: 1})))]); };
+async function vorAufraeumen(){ const q = await db.collection('linkvor').where('bis', '<', Date.now()).limit(100).get(); await Promise.all(q.docs.map(d => d.ref.delete())); }
+exports.linkVorschau = functions.region('europe-west3').runWith({maxInstances: 4, memory: '2GB', timeoutSeconds: 60}).https.onCall(async (d, ctx) => { require('./bestaetigt')(ctx); const uid = ctx.auth.uid, t = Date.now(), l = (VTEMPO.get(uid) || []).filter(x => t - x < 60000); l.push(t); if (VTEMPO.size > 5000) VTEMPO.clear(); VTEMPO.set(uid, l); if (l.length > 30) throw err('resource-exhausted', 'Zu viele Anfragen.');
+  const u = (Array.isArray(d && d.u) ? d.u : []).filter(x => typeof x === 'string' && /^https?:\/\/\S{4,2000}$/i.test(x)).slice(0, 8); const v = await Promise.all(u.map(x => vorEins(x, !!d.b).catch(() => null))); if (Date.now() - vorWeg > 9e5) { vorWeg = Date.now(); await vorAufraeumen().catch(() => {}); } /* Abgelaufenes löschen, höchstens alle 15 Minuten */
+  return {v: v.map(x => { if (!x || x.leer) return null; const {ts, ...r} = x; return r; })}; });

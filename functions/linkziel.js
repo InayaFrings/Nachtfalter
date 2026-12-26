@@ -70,4 +70,4 @@ async function linkZiel(url, T = {}){ /* T: Ersatz fürs Testen (liste, adr) */
   }
   return {ok:false, g:'unklar', i:MAX};
 }
-module.exports = {linkZiel, privat, liste, seite, SICHER};
+module.exports = {linkZiel, privat, liste, seite, station, SICHER};
