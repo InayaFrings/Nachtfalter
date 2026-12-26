@@ -1860,3 +1860,9 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 ## Mindestalter 13 (v1468, 26.12.2026)
 
 - Mindestalter (v1468, Inaya: „App und Webseite beides ab 13“): `MIN_AGE = 13` überall, auch in Nutzungsbedingungen und Datenschutzerklärung. Zum Zeitpunkt der Umstellung gab es kein Konto unter 13 (42 Konten ohne Geburtsdatum werden beim Öffnen danach gefragt).
+
+## Inhalts-Prüfung: Links und Regeln an einer Stelle (v1472, 26.12.2026)
+
+- Wunsch: keine Links zu Pornoseiten, sexuellen Angeboten oder rassistischen Seiten, nirgends (Profil, Beiträge, Kommentare, Gästebuch, Storys, Chats). `linkBad(url)` prüft Seitennamen, Pfad, Suchbegriffe und Weiterleitungen in der Adresse, `lnkIn(text)` findet auch „seite.de“ ohne https. In Chats nur auf dem Gerät, nichts wird dafür verschickt. Anzeige: gesperrte Links werden zu „[Link gesperrt]“, Beiträge damit zeigt niemand mehr (`postHTML`).
+- OnlyFans, Instagram usw. dürfen erwähnt werden, auch im Namen; gesperrt sind Links zu einzelnen OnlyFans-Angeboten, Werbung im Namen und „instagram.support“ (`NM_MARK` + `NM_AMT`). Ganze Namen wie admin, support, staff, official sind reserviert (`NM_RES`).
+- Regeln stehen in `index.html` in den Blöcken `PRUEF1` und `PRUEF2`. Nach jeder Änderung `node werkzeug/pruef/bau.mjs` (schreibt `functions/pruef-regeln.js`, damit der Server gleich prüft) und `node werkzeug/pruef/test.cjs`.
