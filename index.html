@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='6838fd8c9e97';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='9aadd7ec29b4';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -12058,7 +12058,7 @@ document.addEventListener('touchend', e => { if (RZ.t && (RZ.t.pan ? e.touches.l
 document.addEventListener('touchcancel', () => { RZ.t = null; });
 ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => { if (e.target.closest?.('.rscroll')) e.preventDefault(); }, {passive:false}));
 const FT0 = PO_ON ? 'poster' : 'bett'; /* Reiter beim Betreten */
-const FURN_TABS = [['poster','Poster'],['bett','Betten'],['sofa','Sofas'],['lampe','Lampen'],['fenster','Fenster'],['schrank','Schränke'],['tisch','Tische'],['teppich','Teppiche'],['deko','Deko'],['wand','Wand'],['boden','Boden']]; /* v829 (Inaya): kein Reiter „Alle“ mehr, Zimmer und Möbelhaus in derselben Reihenfolge */
+const FURN_TABS = [...(PO_ON ? [['poster','Poster']] : []),['bett','Betten'],['sofa','Sofas'],['lampe','Lampen'],['fenster','Fenster'],['schrank','Schränke'],['tisch','Tische'],['teppich','Teppiche'],['deko','Deko'],...(PO_ON ? [] : [['poster','Poster']]),['wand','Wand'],['boden','Boden']]; /* v1414: solange es keine Poster gibt, steht der Reiter hinter Deko, der erste Reiter ist dann der, mit dem man startet */ /* v829 (Inaya): kein Reiter „Alle“ mehr, Zimmer und Möbelhaus in derselben Reihenfolge */
 /* v825 (Inaya): Reiter passen zu den Möbeln. Nur die Anzeige-Kategorie, f.r bleibt (Preise hängen daran) */
 const FTAB_FIX = {himmelbett:'bett', mondlampe:'lampe', fernseher:'tisch', schminktisch:'tisch', nachttisch:'tisch'}; /* v1401 (Inaya): die Gründerurkunde steht bei den Postern, darunter „Plus & Premium“ */
 const ftab = k => { const f = FURN[k]; if (!f) return ''; if (FTAB_FIX[k]) return FTAB_FIX[k]; const n = k + ' ' + (f.name || ''); if (f.wall || f.rug || f.hang) return f.r; if (/kommode/i.test(n)) return 'schrank'; if (/(?<!go)tisch/i.test(n) && !/lampe|leuchte|kerze/i.test(n)) return 'tisch'; /* nicht „gotisch“ */ if (f.r === 'deko' && /bett/i.test(n)) return 'bett'; return f.r; };
@@ -13736,7 +13736,7 @@ const NAVR = {pending:null, touched:false, t:0};
 function navSave(){ if (NOWR() || !S.me || NAVR.pending) return; try { sessionStorage.setItem('nf-view', JSON.stringify({s:navSnap(), h:NAVH.slice(-15), me:S.me, ts:Date.now()})); } catch {} }
 function navBoot(){ if (NAV_DEEP || !S.me) return; let x = null; try { x = JSON.parse(sessionStorage.getItem('nf-view') || 'null'); } catch {}
   if (!x?.s || x.me !== S.me || Date.now() - x.ts > 12 * 3600e3) return; const s = x.s;
-  NAVH.splice(0, NAVH.length, ...(Array.isArray(x.h) ? x.h : [])); V = {name:s.name || 'home', arg:s.arg ?? null}; Object.assign(SR, s.sr || {});
+  NAVH.splice(0, NAVH.length, ...(Array.isArray(x.h) ? x.h : [])); V = {name:s.name || 'home', arg:s.arg ?? null}; bereichFrisch(V.name); Object.assign(SR, s.sr || {});
   chatTab = s.chatTab || chatTab; profTab = s.profTab ?? profTab; roomMode = s.roomMode === 'edit' ? '' : s.roomMode || '';
   if (s.name === 'chats') { if (s.chm === 'helper' && s.hp) { CH.mode = 'helper'; CH.helper = s.hp; } else if (s.ch) { CH.open = s.ch; CH.mode = s.chm || 'chat'; } else if (s.chm) CH.mode = s.chm; }
   NAVR.pending = s; NAVR.booted = true; setTimeout(() => { if (NAVR.pending === s) NAVR.pending = null; }, 20000); }
@@ -13799,9 +13799,14 @@ function locRestore(){ if (locDone) return; locDone = true; if (NAV_DEEP || NAVR
   const y = l.y || 0; if (y) setTimeout(() => window.scrollTo(0, y), 900); }
 let peFresh = false; /* v950: „Profil bearbeiten“ neu geöffnet → alle Bereiche zu, oben anfangen */
 let TABKEEP = false;
+/* v1414 (Inaya: „Garderobe, Mall, Zimmer und Möbelhaus immer am Anfang, wenn man sie öffnet: erster Reiter, Reiter-Leiste und Teile-Reihe ganz links“): gilt bei jedem Betreten, auch über Zurück, die Leiste unten und nach dem Neuladen, und wenn man das Zimmer einrichten will. Nur bewusste Sprünge (TABKEEP, „Zum Shop“) behalten ihren Reiter, der dann ins Bild geschoben wird. */
+const BEREICH = {mall:() => { mallCat = 'top'; topSub = 'kleid'; }, moebel:() => { furnShop = FT0; }, wardrobe:() => { shopCat = AV2 ? 'ton' : 'body'; }, room:() => { furnTab = FT0; }};
+function bereichFrisch(name, keep){ if (!BEREICH[name]) return; if (!keep) BEREICH[name](); for (const k in HSLPOS) if (k.startsWith(name + ':')) delete HSLPOS[k]; }
+function reiheVorn(nurTeile){ const los = () => { document.querySelectorAll(nurTeile ? '#app .shopgrid' : '#app .shopgrid, #app .ctabs > .tabs, #app .roomtabs').forEach(el => { el.scrollLeft = 0; if (el._hk) delete HSLPOS[el._hk]; }); if (nurTeile) return;
+    const b = document.querySelector('#app .ctabs > .tabs [aria-selected="true"], #app .ctabs > .tabs [aria-pressed="true"], #app .roomtabs [aria-selected="true"]'), l = b?.parentElement; if (b && b.offsetLeft - l.offsetLeft + b.offsetWidth > l.clientWidth) l.scrollLeft = b.offsetLeft - l.offsetLeft - (l.clientWidth - b.offsetWidth) / 2; }; los(); requestAnimationFrame(los); }
 function go(name, arg=null){ if (name === 'settings' && arg === 'archiv') { name = 'archive'; arg = 'posts'; } /* v1353: ohne Zwischenseite */
   if (name === 'find' && V.name !== 'find' && !navSkip && !SR.ht) { SR.q = ''; FR.results = null; FR.q = ''; } /* v1319: Suche beginnt leer und zeigt „Zuletzt gesucht“, nur Zurück behält die Eingabe */
-  if (name !== V.name && !navSkip && !TABKEEP) { if (name === 'mall') { mallCat = 'top'; topSub = 'kleid'; } else if (name === 'moebel') furnShop = FT0; else if (name === 'wardrobe') shopCat = AV2 ? 'ton' : 'body'; else if (name === 'room') furnTab = FT0; } TABKEEP = false; /* v1139 (Inaya): beim Betreten von Mall, Möbelhaus, Garderobe, Zimmer ist der erste Reiter gewählt */
+  const NEUB = name !== V.name && !!BEREICH[name]; if (NEUB) bereichFrisch(name, TABKEEP); TABKEEP = false; /* v1139 (Inaya): beim Betreten von Mall, Möbelhaus, Garderobe, Zimmer ist der erste Reiter gewählt */
   if (name === 'design' && V.name !== 'design') peFresh = true;
   if (name === 'mall' && V.name !== 'mall') { try { MTRY = null; HFSEL = 'platinblond'; HFSELE = 'schwarz'; for (const id of [...NCCART.keys()]) if (!/^m:/.test(id)) NCCART.delete(id); } catch {} } /* v1148 (Inaya): Mall fängt immer frisch an, Avatar nackt, Kleidung aus der Tasche (Möbel bleiben) */
   if (typeof NCGIFT !== 'undefined') { NCGIFT = null; document.getElementById('giftov')?.remove(); document.getElementById('bagov')?.remove(); } /* Geschenk- und Taschenfenster schließen beim Seitenwechsel */
@@ -13814,7 +13819,7 @@ function go(name, arg=null){ if (name === 'settings' && arg === 'archiv') { name
   if (name !== 'chats' && CH.unsub) { CH.unsub(); CH.unsub = null; CH.open = null; CH.mode = null; }
   roomSel = null;
   if (stAuSrc && !STV && !stNew) stAuStop(); for (const k in profMuStarted) delete profMuStarted[k]; if (name !== V.name || arg !== V.arg) { try { psfStop(); pspStop(); } catch {} }
-  V = {name, arg}; trial = null; draft = null; mdraft = null; render(); window.scrollTo(0,0);
+  V = {name, arg}; trial = null; draft = null; mdraft = null; render(); window.scrollTo(0,0); if (NEUB) reiheVorn();
   // Profilmusik startet nicht mehr von selbst, nur über den Play-Knopf (Inaya, 2026-10-13)
   if (name === 'profile' && arg && S.users[arg]?.remote && social) loadProf(arg).then(() => { // Freundesprofil frisch laden
     if (PROF[arg] && S.users[arg]?.remote && isFriend(arg)) { S.users[arg] = remoteUser(arg, PROF[arg]); if (V.name === 'profile' && V.arg === arg) softRender(); } });
@@ -14037,10 +14042,10 @@ function hslPaint(el){ const bar = el.nextElementSibling; if (!bar?.classList.co
 const HSLPOS = {}; /* Schiebe-Stelle je Leiste: bleibt beim Neuzeichnen (z. B. nach Klick auf „Jacken“) erhalten */
 /* v973 (Inaya): Mausrad scrollt die Teile-Reihen seitlich */
 document.addEventListener('wheel', e => { const g = e.target.closest?.('.shopgrid.hsl, .pmrow.hsl'); if (!g || Math.abs(e.deltaX) > Math.abs(e.deltaY) || g.scrollWidth <= g.clientWidth + 2) return; const max = g.scrollWidth - g.clientWidth, nx = Math.max(0, Math.min(max, g.scrollLeft + e.deltaY)); if (nx === g.scrollLeft) return; g.scrollLeft = nx; e.preventDefault(); }, {passive:false});
-function hslFit(){ document.querySelectorAll(HSL_SEL).forEach((el, i) => { el.classList.add('hsl'); let bar = el.nextElementSibling; const key = V.name + ':' + i + ':' + (el.classList.contains('subtabs') ? 's' : 't');
+function hslFit(){ document.querySelectorAll(HSL_SEL).forEach((el, i) => { el.classList.add('hsl'); let bar = el.nextElementSibling; const key = V.name + ':' + i + ':' + (el.classList.contains('subtabs') ? 's' : 't'); el._hk = key; /* v1414: dieselbe Leiste kann beim Wechsel Mall → Garderobe stehen bleiben */
   if (!bar?.classList.contains('hslbar')) { bar = document.createElement('div'); bar.className = 'hslbar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<i></i>'; el.after(bar);
     if (HSLPOS[key]) el.scrollLeft = HSLPOS[key];
-    el.addEventListener('scroll', () => { HSLPOS[key] = el.scrollLeft; hslPaint(el); }, {passive:true}); let on = false;
+    el.addEventListener('scroll', () => { HSLPOS[el._hk] = el.scrollLeft; hslPaint(el); }, {passive:true}); let on = false;
     const to = e => { const r = bar.getBoundingClientRect(); el.scrollLeft = (e.clientX - r.left) / r.width * el.scrollWidth - el.clientWidth / 2; };
     bar.addEventListener('pointerdown', e => { on = true; try { bar.setPointerCapture(e.pointerId); } catch {} to(e); }); bar.addEventListener('pointermove', e => { if (on) to(e); });
     bar.addEventListener('pointerup', () => { on = false; }); bar.addEventListener('pointercancel', () => { on = false; }); }
@@ -23007,8 +23012,8 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ac
   else if (a === 'prof-share') profShareOpen();
   else if (a === 'gift-open') giftOpenAnim(id);
   else if (a === 'gift-take') giftTake(id, b);
-  else if (a === 'nc-cat') { mallCat = b.dataset.c; render(); } /* Event-Filter bleibt beim Reiterwechsel an (Inaya, v702) */
-  else if (a === 'nc-ftab') { furnShop = b.dataset.v; render(); }
+  else if (a === 'nc-cat') { mallCat = b.dataset.c; render(); reiheVorn(true); } /* Event-Filter bleibt beim Reiterwechsel an (Inaya, v702) */
+  else if (a === 'nc-ftab') { furnShop = b.dataset.v; render(); reiheVorn(true); }
   else if (a === 'ev-f' || a === 'ev-x') { const sh = b.dataset.s; if (!(sh in MEV)) return; MEV[sh] = a === 'ev-x' || MEV[sh] === b.dataset.v ? null : b.dataset.v; render(); } /* Event-Filter an/aus, nochmal antippen = aus */
   else if (a === 'nc-try') { const i = item(id); if (!i) return; ZM.nav = id; LYSEL = id; const base = MTRY || ncBare(), was = isOn(base, i), t = JSON.parse(JSON.stringify(base)); wearItem(t, i); if (was && !i.none && !MULTI.includes(i.cat) && !NONE_ITEM[i.cat]) t[slotOf(i)] = ncBare()[slotOf(i)]; if (i.cat === 'face' && isOn(t, i) && !i.none && !ncTryKeep('eyeform')) t.eyeform = 'e_rund'; if (i.sub === 'pierc' && isOn(t, i) && !ncTryKeep('lips')) t.lips = 'l_neutral'; MTRY = t; /* v1100 (Inaya): Augen und Make-up zusammen anprobieren; nur ohne gewählte Augen bzw. Mund kommen die normalen */ /* v764 (Inaya): Piercings am normalen Mund zeigen */ /* v759 (Inaya): Make-up auf den normalen Augen zeigen */ /* Augen/Mund ohne „Keine“: abwählen = wieder die eigenen */
     if (!MULTI.includes(i.cat)) for (const k of [...NCCART.keys()]) { const j = item(k); if (j && slotOf(j) === slotOf(i) && k !== i.id) NCCART.delete(k); } /* eine Frisur, ein Oberteil … in der Tasche (v1171: Rock und Hose bzw. Kleid und Oberteil haben eigene Plätze) */
@@ -27439,7 +27444,7 @@ document.addEventListener('click', async e => {
     else { if (V.name !== 'wardrobe') go('wardrobe'); render(); }
     return; }
   if ((a === 'try' || a === 'wear') && id) ncSeen(id); if ((a === 'ftap' || a === 'place') && b.dataset.k) ncSeen(ncF(b.dataset.k)); if (a === 'wall' || a === 'floor') { const f = surfFid(a, b.dataset.v); if (f) ncSeen(ncF(f)); } /* v714: Markierung weg beim Antippen */
-  if (a === 'rmode') { const fin = roomMode === 'edit' && b.dataset.v === 'edit'; roomMode = roomMode === b.dataset.v ? '' : b.dataset.v; roomSel = null; if (roomMode !== 'edit') ROOM_UNDO = null; if (fin) { save(); publishProfile(); toast('Gespeichert'); } render(); return; }
+  if (a === 'rmode') { const fin = roomMode === 'edit' && b.dataset.v === 'edit'; roomMode = roomMode === b.dataset.v ? '' : b.dataset.v; roomSel = null; if (roomMode !== 'edit') ROOM_UNDO = null; if (fin) { save(); publishProfile(); toast('Gespeichert'); } const auf = roomMode === 'edit'; if (auf) bereichFrisch('room'); render(); if (auf) reiheVorn(); return; }
   if (a === 'rcancel') { const u = me(); if (ROOM_UNDO) { const x = JSON.parse(ROOM_UNDO); u.room = x.room; u.deko = x.deko || u.deko; } ROOM_UNDO = null; roomMode = ''; roomSel = null; colItem = null; save(); publishProfile(); render(); toast('Änderungen verworfen'); return; } /* Abbrechen: Zimmer wie vor dem Bearbeiten (Inaya, 2026-10-17) */
   if (a === 'fp-toggle') { fpOpen = !fpOpen; if (!fpOpen) fpUid = null; mobMore = false; render(); if (fpOpen && fpTab === 'search') document.getElementById('fp-q')?.focus(); return; }
   if (a === 'sr-tab') { SR.tab = b.dataset.v; SR.auto = 0; render(); return; }
@@ -27621,7 +27626,7 @@ document.addEventListener('click', async e => {
   else if (a === 'ptab') { profTab = b.dataset.t; render(); }
   else if (a === 'pmore' || a === 'pless') { const q = b.closest('.ptlong'); if (!q) return; const on = a === 'pmore'; q.classList.toggle('open', on); if (on) PMORE.add(q.dataset.k); else { PMORE.delete(q.dataset.k); const t = q.getBoundingClientRect().top, top = (document.querySelector('.rail')?.getBoundingClientRect().bottom || 0) + 8; if (t < top) window.scrollBy(0, t - top - 60); } }
   else if (a === 'prof-posts') { profTab = b.dataset.v || 'posts'; render(); requestAnimationFrame(() => { const t = document.querySelector('.ptabs'); if (t) scrollTo({top:t.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--railh')) || 64) - 8, behavior:'smooth'}); }); } /* v991 (Inaya): Beiträge antippen zeigt die Beiträge darunter */
-  else if (a === 'cat') { shopCat = b.dataset.c; render(); }
+  else if (a === 'cat') { shopCat = b.dataset.c; render(); reiheVorn(true); }
   else if (a === 'try' && isMob()) mobWear(id);
   else if (a === 'try') { const t = {...(trial || me().outfit)}; t.hacc = {...(t.hacc || {})}; t.jewel = {...(t.jewel || {})}; t.legw = {...(t.legw || {})}; wearItem(t, item(id)); trial = t; render(); }
   /* allg: im ersten Klick-Handler */
@@ -28083,7 +28088,7 @@ document.addEventListener('click', async e => {
   else if (a === 'unplace-sel') { const r = me().room, gone = r.items[roomSel]; if (gone && !(me().furnC && gone.k in me().furnC)) furnColKeep(gone.k, gone.c); r.items.splice(roomSel, 1); if (gone) r.items.forEach(o => { if (o.on === gone.k) delete o.on; }); roomSel = null; save(); render(); }
   else if (a === 'rrot') { const it = rEd().items[roomSel]; if (it && rRot(it)) { it.o = rOri(it) === 'L' ? 'R' : 'L'; delete it.ry; if (V.name !== 'moebel') save(); render(); } } /* v791: zur anderen Wand drehen */
   else if (a === 'flip') { const it = rEd().items[roomSel]; if (it && FURN[it.k]?.r !== 'poster') { if (FURN[it.k].iso) it.m = rMir(it) ? 0 : 1; else it.f = !it.f; if (V.name !== 'moebel') save(); render(); } }
-  else if (a === 'ftab') { furnTab = b.dataset.v; render(); }
+  else if (a === 'ftab') { furnTab = b.dataset.v; render(); reiheVorn(true); }
   else if (a === 'room-close') closeRoomChat(); /* v1302: Knopf dafür im Fenster „Dein Raumchat“ (rcs-zu) */
   else if (a === 'fcol') { colItem = b.dataset.k; render(); requestAnimationFrame(() => window.cgOpenPanel?.()); } /* v825 (Inaya): wie in der Garderobe, der Farbpunkt öffnet direkt das Farbgitter */
   else if (a === 'rcol') { setRoomColor(b.dataset.k, b.dataset.v); save(); render(); }
