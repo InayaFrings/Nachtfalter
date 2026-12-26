@@ -1854,7 +1854,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - App: `k:'acc'` hat jetzt `sub` = `ha` In der Hand, `fl` Flügel, `sw` Schwänze, `hals` Um den Hals (ohne = Maske): eigene Zeile unter dem Reiter (`AC_ART`), gleiche Art ersetzt sich (`taKlemmt`). Feld `hi: 1` = liegt ganz hinter der Figur (Flügel, Schwänze), `sc` = Farbe, in der die Karte zuerst steht.
 - Engelsflügel (500 Coins, Karte startet in Weiß) sind im Shop: eine Vorderkante mit glatter Linie, Federn werden nach oben kleiner, oben an der Schulter angesetzt, zwischen Kopf und Flügel bleibt immer eine Lücke (Wunsch). Zeichnung `a_8.js`.
 - Flauschige Stola (250 Coins) ist im Shop, ihr Nackenteil ist das Hinterteil (`hb`) und färbt sich mit.
-- Fertig gezeichnet, aber NICHT im Shop: die 8 übrigen Flügel (Fledermaus und Schmetterling neu in `a_10.js`), 5 Schwänze mit passenden Ohren und Hörnern, Skateboard, Kopfhörer, Krawatte, Strickschal (alle Namen in `alle_namen.json`). Nur einstellen, wenn es ausdrücklich gewünscht wird.
+- Fledermausflügel (alte Form auf Wunsch, die größere neue Fassung wurde abgelehnt) und Schmetterlingsflügel (je 500 Coins) sind im Shop. Schmetterling: `mk: 4` = der Aufsatz ist ein Rahmen, der immer eine dunkle Fassung der gewählten Farbe bekommt, helle Punkte bleiben weiß (`av2RandFilter`); der Rahmen muss im Bild bei Helligkeit 46 bis 110 liegen, sonst wird er in Safari fleckig.
+- Fertig gezeichnet, aber NICHT im Shop: die 6 übrigen Flügel, 5 Schwänze mit passenden Ohren und Hörnern, Skateboard, Kopfhörer, Krawatte, Strickschal (alle Namen in `alle_namen.json`). Nur einstellen, wenn es ausdrücklich gewünscht wird.
 - Verworfen (Zeichnungen in `alt/`): Laterne, Kürbiseimer, Regenschirm, Radio, Rosen, Lolli, Fächer, Besen, Sense, Mondstab, Ballons, Schlange, große Schleife, Umhang, Rabe und Fledermaus auf der Schulter.
 
 ## Mindestalter 13 (v1468, 26.12.2026)
