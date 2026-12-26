@@ -1940,3 +1940,18 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Seit v1482 (Inaya: „Ich soll immer normal starten, auf der Webseite und in der App“): Öffnen und Neuladen beginnen für alle im Salon. Die gemerkte Ansicht (`nf-view`, seit v462) gilt nur noch, wenn die Seite sich selbst neu lädt: Update, Sprachwechsel, Runterziehen. Dafür setzt `navBleib()` vorher `sessionStorage nf-bleib` (60 s gültig, einmal). `locRestore` ist aus. Ein Link (`nf-open`), der sich nicht öffnen lässt, wird nach 12 s vergessen.
 - Seit v1483 (Inaya: „keine bösen Augenbrauen und komischen Striche beim Begleiter“): Gefühle zeichnen am Begleiter keine Braue (traurig, gelangweilt) und keine Bewegungsstriche (verspielt) mehr. Es bleiben Träne, müdes Lid, Sternchen und Denkblase. Bitte keine losen Linien neben oder über dem Gesicht einbauen. Die Geruchslinien bei Schmutz-Stufe 3 (`petDirtSVG`) sind geblieben.
 - Seit v1483 (Inaya: „der Kasten muss komplett frei und lesbar sein“): „Dieser User hat dich blockiert“ / „Privates Profil“ (`.privbox`), die Zahlen und die Knöpfe darunter liegen deckend über den Profil-Stickern (`z-index:8`, Sticker-Ebene 6). Bei Blockierten stehen die drei Punkte im Kasten, bei privaten Profilen bleiben sie neben dem Anfrage-Knopf.
+
+## Kluge Anzieh-Reihenfolge (v1485, 27.12.2026)
+
+- Inaya: „Eine Smart-Erkennung. Ein Schal liegt immer im Vordergrund, ein Gürtel immer über Hose oder Rock, dass man die dann nicht noch an die richtige Stelle legen muss.“ `wearItem` setzt jedes neue Teil an seinen Platz, egal in welcher Reihenfolge man sich anzieht (ersetzt v1166 „zuletzt Angezogenes ganz oben“ und die Sonderfälle seit v1379): `lyArt` erkennt die Art, `LY_R` ordnet sie (klein = unten), `lyRel` vergleicht zwei Teile, `lyPlatz` sucht die Stelle.
+- Haare liegen über Kleidung und Taschen, Schal und Stola über den Haaren. Frei nach Reihenfolge bleibt nur (`LY_FREI`): Oberteil in Hose/Rock gesteckt oder darüber, Ketten und Armschmuck an der Jacke. Schuhe kommen unter lange Röcke und weite Hosen, sonst darüber.
+- Mit den Pfeilen Verschobenes steht in `o.lym` und bleibt, auch beim Umfärben oder Tauschen gegen ein gleiches Teil. „Komplett ausziehen“ setzt es zurück. Schon getragene Outfits ändern sich erst beim nächsten Anziehen.
+- Neue Art Teil: in `lyArt` und `LY_R` eintragen. Prüfen: `~/noctibat-werkstatt-kleidung/smart/` (`hol.py <token>`, `alle.cjs` = 6.000 zufällige Outfits, `bild.cjs` = vorher/nachher).
+- Neu hochgeladene Accessoires starten in Schwarz (kein `sc`), außer Engelsflügel und Schmetterlingsflügel.
+
+## Hörner und umgeformte Ohren (v1485, 27.12.2026)
+
+- Werkstatt `~/noctibat-werkstatt-kleidung/koerper/`: Hörner als 3D-Modell (`../accessoires/r3_hn.js`, `aus.py`, `sh mach.sh`), Ohren als Zeichnung (`ohren.cjs`), `app.cjs` zieht alles in der echten App an. Hörner gehören zu den Kopfbedeckungen und lassen sich einfärben.
+- Hörner müssen am Kopf andocken (Wunsch): kein Sockel, keine gerade Schnittkante, der Ansatz läuft in kleinen Zungen aus, als kämen Haare und Haut darüber.
+- Umgeformte Ohren (`acc`, `sub:'koerper'`): Die Haut kommt aus der getragenen Figur (`hp` wie bei den Tunneln), passt also zu jedem Hautton. Fünfter Abschnitt von `hp` = wohin Helix, Ear Cuff und Industrial wandern (`ohrForm`, `ohrPi`); Läppchen, Tragus, Conch, Daith, Rook und Tunnel sitzen bei jeder Form an derselben Stelle. Neue Ohrform: Läppchen und Ohrmuschel nicht verschieben.
+- Verworfen (nicht wieder vorschlagen): Fledermausohren mit Rippen innen. Posen sind auf Wunsch gestrichen, bis sie wieder danach fragt.
