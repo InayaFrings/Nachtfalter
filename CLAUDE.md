@@ -1984,3 +1984,10 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Seit v1491 (Inaya: „das Teilen-Fenster sieht zu sehr aus wie Chats, Suche oder Freunde, keine Linien, man soll die Profile von den Personen sehen“): Im Teilen-Fenster ist jede Person ein kleines Profil (`tlProfil`, `.tlp`, zwei nebeneinander, am PC drei): außen Seiten-Hintergrund mit Muster, innen Kastenfarbe mit Muster, Profilbild im eigenen Rahmen (`portrait`), Name. Gruppen genauso mit ihren Mitgliedern. Ausgewählt = heller Rand und Totenkopf-Siegel oben rechts. Karte, Ziele und Leute scrollen zusammen (`.tlroll`), die Suche bleibt oben stehen, Senden unten. Keine Zeilen aus der Chatliste (`.inz`) mehr hier verwenden.
 - Seit v1492 (Inaya: „bei Storys muss die Leiste besser lesbar sein, Hintergrund dunkel, bei eigenen und fremden, wie bei WhatsApp und Instagram“): Leiste unten in Storys (`.stcs`: „Kommentare“, eigene Knöpfe `.stown`, Kommentarfeld `.streply`, Archiv `.starchbar`) ist deckend dunkel, Beschriftung 13 px. Kopfzeile oben mit dunklem Verlauf (`.stbox.view .stframe::before`). Weiße Symbole nie wieder ohne dunklen Grund direkt aufs Bild setzen.
   - Das Bild sitzt ganz oben (`.stcv` mit `top:0`), auch hinter Uhrzeit und Akku (Inaya: „oben soll kein schwarzer Balken sein“); was unten übrig bleibt, verschwindet in der dunklen Leiste. Kein `padding` mehr am `.storyov` beim Ansehen.
+
+## Mall und Möbelhaus schneller (v1493, 27.12.2026)
+
+- Auftrag: Mall und Möbelhaus sollen schneller öffnen, Garderobe und Zimmer einrichten genauso.
+- `reihe()`/`reiheFuell()` (bei `liste()`): Die Teile-Reihen zeichnen zuerst 12 Kacheln (die Mall zeichnete vorher bis zu 84 mit rund 250 Bildern), beim Wischen kommt der Rest. Reihenfolge, Breite, Schieberegler, Auswahl und Farben sind unverändert, auch in der Anmeldung.
+- `hslFit` schreibt erst alles, misst einmal und malt dann; feste Seiten messen einmal gemeinsam vor dem ersten Bild.
+- Fehler behoben: Nach einem Reiterwechsel im Möbelhaus hing der Schieberegler an der ersetzten Reihe und bewegte nichts mehr (`bar._el`). Die Regel für `.limehr` aus v1489 stand in einem Abschnitt, der nie gilt.

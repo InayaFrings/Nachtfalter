@@ -36,6 +36,8 @@ Grenzen in `pruefen.mjs` nur anheben, wenn die Ursache geklärt ist, und den Gru
   - `k` = `'<seite>:<name>'`; beim neuen Betreten der Seite fängt sie wieder klein an (`listeFrisch`), beim Zurückgehen nicht.
   - Suchfeld: der Kasten trägt `data-lic="<k>"`, die Eingabe ruft `listeNeu(kasten, suchtext)`. Gesucht wird in allen Einträgen, nicht nur in den gezeichneten.
   - Listen zum Ankreuzen, deren Auswahl in den Knöpfen selbst steht: vor dem Suchen `listeAlle(kasten)`, und mit `min` steht schon Gewähltes immer da.
+- Waagerechte Reihen mit Teilen (`.shopgrid` in Mall, Möbelhaus, Garderobe, Zimmer, Anmeldung) über `reihe(k, l, f, bis)`: 12 Kacheln sofort, der Rest beim Wischen (`reiheFuell`). `bis` = Stelle des ausgewählten Stücks, damit es immer dasteht. Der Platzhalter `.rhmehr` ist so breit wie der fehlende Rest; ändert sich die Kachelbreite im CSS, muss seine Rechnung mit. Prüfen: `node werkzeug/leistung/reihen.mjs <alte index.html>` (auch mit `1280`).
+- Neue CSS-Regeln nie blind an eine passende Stelle setzen: Abschnitte wie `@media (min-width:99999px)` gelten nie. Im Browser nachsehen, ob die Regel wirkt.
 - Ein geschlossenes Fenster oder ein zugeklappter Bereich wird nicht gerechnet, auch nicht „nur versteckt“ (Vorbild `friendPanel`).
 - Ändert sich eine Zeile, wird diese Zeile getauscht, nicht die Seite (Vorbild `olNeu`).
 - Rechnungen mit gleichem Ergebnis (Muster, Farben) über `merkZ` merken, immer mit Obergrenze. Im Vergleich von `sort` nichts rechnen, vorher merken. Datumsformate über `datF`, nie `toLocaleTimeString` je Zeile.
