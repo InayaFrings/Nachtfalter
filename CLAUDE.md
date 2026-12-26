@@ -115,6 +115,12 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Inaya (Sparkle): „auch einfärben, aber nur der graue Part, nicht das ganze Make-up“. Studio: bei Gesicht (außer Augen/Linsen) das Häkchen „Einfärbbar: nur der graue Teil …“ (`e-lt`, Feld `lt`, wird mit veröffentlicht). Noctibat: Teile mit `lt` außerhalb von `eyeform` bilden in `cfFamilies` die Familie `'g:' + id`: Grau = Original (ungefärbt), alle übrigen Haarfarben als Filter-Artikel `<id>_g_<farbe>` (`tint`, gleicher Preis), gezeichnet mit `av2LensFilter` (Grautöne werden die Farbe, reines Schwarz und Weiß bleiben). Farbfeld links wie bei Leder (`LD_SW`). Linsen (`eyeform`) bleiben wie bisher (Grundteil = Schwarz). Sparkle (`pmxf1c474gb3h`) hat `lt` per Skript in `shopv2` und im Entwurf; beim Neu-Veröffentlichen muss das Häkchen an sein.
 
+## Lippenstift (v1454, 26.12.2026)
+
+- Im Reiter Lippen gibt es EINEN Lippenstift (`pmy4ahihckzmlsr` Frau, `pmy4ahihdwnprtu` Mann, 100 Coins, alle Farben über `lt`, Start Rot über `cf`, `mkStart` gilt jetzt auch für `lips`). Er färbt genau die Originallippen der Figur: Umriss an den Pixeln abgelesen, die Mundlinie liegt als feste Ebene darüber. Tiefe wie bei echtem Lippenstift: Winkel und Mundöffnung dunkler, Mitte heller, feine Fältchen, zarter dunkler Rand, Lichtpunkte vom Original.
+- Werkstatt `~/noctibat-werkstatt-kleidung/lippen/`: `stift.py` zeichnet, `zeigs.py` zeigt am Gesicht, `vorb.py` bereitet vor, dann `../makeup/ersetzen_m.py`, `../makeup/preise_m.py` und die Kacheln. Bei neuen Grundfiguren `KON`, `LIN` in `stift.py` neu ablesen (`mess.py`).
+- Verworfen (nicht wieder vorschlagen): andere Münder in jeder Form (Zunge, Grinsen, Kussmund, Vampirzähne, Zahnspange …) und ausgefallene Lippenstifte.
+
 ## Neon-Haarfarben (v1204, 06.12.2026)
 
 - Inaya: „bei den Haarfarben auch noch Neonfarben“. `HF_N`/`HFP` haben am Ende Neonpink, Neonorange, Neongelb, Neongrün, Neonblau, Neonlila (zwei Reihen im Farbfeld), gilt für Haare, Linsen und Metall-Schmuck. `hfKeyOf` erkennt „neon…“ im Namen, `SV2_COL` nimmt `neon…` heraus. Studio gleich: `HAARFARBEN` (haare.js), `HFS_N`/`HFS_P`/`hfsKey`/`HFS_COL` (haarshop.js).
