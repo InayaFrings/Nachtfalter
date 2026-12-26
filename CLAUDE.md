@@ -1896,3 +1896,16 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Vorladen (`moeHol`, `moeWarm`) wartet, bis die Seite steht, und pausiert beim Wischen und nach jedem Antippen (`stoert`). Adressen gemerkter Bilder entstehen erst bei Bedarf (`moeAdr`).
 - Avatar-Kacheln (`avrTeil`, `avrJob`) rechnen neben dem Hauptfaden. `railRuf` nimmt gemerkte Maße, `scrollXs` misst nur wirklich geschobene Leisten.
 - Mithörer an Beiträgen, Story-Kommentaren und Umfragen enden, wenn nichts davon zu sehen ist (`piRaum`, alle 45 s); eigene und kommentierte Beiträge bleiben (`piFest`).
+
+## E-Mail-Verifizierung mit Code (v1477, 27.12.2026)
+
+- Pflicht für alle Konten, neue und alte: Ohne bestätigte E-Mail-Adresse zeigt die App nur `vcodeView()` (ganz am Anfang von `renderInner`, `vcNeed()`), und die Datenbank gibt nichts heraus: `signedIn()` in `firestore.rules` verlangt `email_verified` aus dem Anmelde-Schlüssel. Maßgeblich ist allein der Stand bei Firebase Authentication. NIE lockern: neue Regeln immer mit `signedIn()`, `invited()` oder `me()`, neue aufrufbare Functions für Mitglieder mit `require('./bestaetigt')(ctx)` beginnen (Ausnahmen: Code, Passwort, Abo kündigen, Konto löschen, schon Bezahltes einlösen).
+- **Wächter: `node werkzeug/pruef/regeln.cjs`**, vor jedem Veröffentlichen und vor jedem Einspielen der Regeln, muss überall `ok` melden.
+- Server (`functions/mails.js`): `codeSenden` und `codePruefen`. Sechs Ziffern, 10 Minuten, einmal gültig, 5 Versuche je Code, 40 falsche am Tag, ein neuer Code je Minute und 10 am Tag. In `mailCode/<uid>` (nur Server) steht nur ein Prüfwert, der Code selbst steht nirgends, auch in keinem Protokoll.
+- Vorlagen `code` und `hinweis` in `firebase/build-mails.py`. Adresse ändern (Einstellungen oder in der Ansicht): braucht das Passwort, die alte Adresse gilt, bis der Code an die neue stimmt; die alte bekommt einen Hinweis.
+- App: Zustand in `VCO`, Shim `codeSend`/`codeCheck`. Registrierung: Code direkt nach Schritt 1. `vcodeView` wird nur neu gebaut, wenn sich etwas geändert hat, sonst gehen beim Tippen Eingaben verloren.
+
+## Sensibler Inhalt: die Owner entscheidet (v1477, 27.12.2026)
+
+- Inaya: „oben in der Ecke drei Punkte statt Mülleimer: löschen, sensiblen Inhalt an- oder ausschalten“. `post-own` → `pownHTML`, bei eigenen Beiträgen im normalen ⋯-Menü. Gespeichert in `site/sens` = `{m:{'<person>_<beitrag>': 1 an | 0 aus}}` (`SENOV`, `senOv`), gilt sofort für alle und geht vor automatischer Prüfung, eigener Markierung und Text. Neue Stellen, die Sensibles abdecken, immer über `senIst(p)` bzw. `senOvK(bild)`.
+- Owner-Bereich → Sensible Beiträge (`o-sens`, `sensSeite`): alle abgedeckten Beiträge ohne Abdeckung, auch von privaten Profilen, für Enge Freunde und von Leuten, die sie blockiert haben. Die Liste kommt von `sensListe` (`functions/pruef.js`, nur für die Owner). `SEN_TXT` steht im Block `PRUEF2`, der Server prüft also gleich.

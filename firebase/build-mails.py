@@ -20,6 +20,14 @@ T = {
   'de': dict(subj='Bestätige deine neue E-Mail für Noctibat', hi='Hey %DISPLAY_NAME%,', h='Neue Adresse, gleiche Fledermaus', p1='Du möchtest dein Noctibat-Konto auf <b style="color:#ffffff">%EMAIL%</b> umstellen. Bestätige kurz, dass diese Adresse dir gehört, dann ist sie eingetragen.', btn='Neue E-Mail bestätigen', info='Bis dahin bleibt deine alte Adresse eingetragen.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Das warst nicht du? Dann ignorier diese E-Mail einfach. Ohne Bestätigung ändert sich nichts.', foot='Noctibat · ein Ort für Freunde'),
   'en': dict(subj='Confirm your new email for Noctibat', hi='Hey %DISPLAY_NAME%,', h='New address, same bat', p1='You want to switch your Noctibat account to <b style="color:#ffffff">%EMAIL%</b>. Confirm that this address belongs to you and it’s set.', btn='Confirm new email', info='Until then your old address stays in place.', alt='Button not working? Open this link instead:', no='Wasn’t you? Just ignore this email. Nothing changes without confirmation.', foot='Noctibat · a place for friends'),
   'img': 'hero-verify.jpg'},
+ 'code': {
+  'de': dict(subj='Dein Noctibat-Code: %CODE%', hi='Hey %DISPLAY_NAME%,', h='Verifiziere deine E-Mail', p1='Gib diesen Code auf Noctibat ein. Damit bestätigst du, dass die Adresse <b style="color:#ffffff">%EMAIL%</b> wirklich dir gehört, und kannst loslegen.', info='Der Code gilt 10 Minuten und funktioniert nur einmal.', alt='Gib den Code niemandem weiter, auch nicht, wenn jemand sagt, er sei von Noctibat. Wir fragen dich nie danach.', no='Das warst nicht du? Dann ignorier diese E-Mail einfach. Ohne den Code passiert nichts.', foot='Noctibat · ein Ort für Freunde'),
+  'en': dict(subj='Your Noctibat code: %CODE%', hi='Hey %DISPLAY_NAME%,', h='Verify your email', p1='Enter this code on Noctibat. It confirms that the address <b style="color:#ffffff">%EMAIL%</b> really belongs to you, and you can get started.', info='The code is valid for 10 minutes and works only once.', alt='Don’t share the code with anyone, even if they say they’re from Noctibat. We will never ask you for it.', no='Wasn’t you? Just ignore this email. Nothing happens without the code.', foot='Noctibat · a place for friends'),
+  'img': 'hero-verify.jpg'},
+ 'hinweis': {
+  'de': dict(subj='Deine E-Mail-Adresse bei Noctibat wurde geändert', hi='Hey %DISPLAY_NAME%,', h='Du hast eine neue Adresse', p1='Dein Noctibat-Konto gehört jetzt zu einer anderen E-Mail-Adresse. Melde dich ab sofort damit an. Warst du das, musst du nichts weiter tun.', info='Diese Nachricht geht zur Sicherheit an deine alte Adresse.', alt='', no='Hast du die Adresse nicht selbst geändert? Dann antworte sofort auf diese E-Mail, wir helfen dir.', foot='Noctibat · ein Ort für Freunde'),
+  'en': dict(subj='Your Noctibat email address was changed', hi='Hey %DISPLAY_NAME%,', h='You have a new address', p1='Your Noctibat account now belongs to a different email address. Use it to log in from now on. If that was you, there is nothing else to do.', info='For your safety, this message goes to your old address.', alt='', no='Didn’t change the address yourself? Reply to this email right away and we will help you.', foot='Noctibat · a place for friends'),
+  'img': 'hero-verify.jpg'},
  'geaendert': {
   'de': dict(subj='Deine E-Mail-Adresse bei Noctibat wurde geändert', hi='Hey %DISPLAY_NAME%,', h='Du hast eine neue Adresse', p1='Dein Noctibat-Konto gehört jetzt zu <b style="color:#ffffff">%NEW_EMAIL%</b>. Melde dich ab sofort damit an. Warst du das, musst du nichts weiter tun.', btn='Das war ich nicht', info='Der Knopf trägt deine alte Adresse wieder ein.', alt='Der Knopf geht nicht? Dann öffne diesen Link:', no='Hast du die Adresse nicht selbst geändert? Dann hol dir mit dem Knopf dein Konto zurück und such dir danach gleich ein neues Passwort aus.', foot='Noctibat · ein Ort für Freunde'),
   'en': dict(subj='Your Noctibat email address was changed', hi='Hey %DISPLAY_NAME%,', h='You have a new address', p1='Your Noctibat account now belongs to <b style="color:#ffffff">%NEW_EMAIL%</b>. Use it to log in from now on. If that was you, there is nothing else to do.', btn='That wasn’t me', info='The button brings back your old address.', alt='Button not working? Open this link instead:', no='Didn’t change the address yourself? Use the button to get your account back, then pick a new password right away.', foot='Noctibat · a place for friends'),
@@ -30,7 +38,30 @@ T = {
   'img': 'hero-reset.jpg'},
 }
 HILFE = {'de': 'Fragen? Antworte einfach auf diese E-Mail.', 'en': 'Questions? Just reply to this email.'}
+def codeblock(t, top=True): # E-Mails ohne Knopf: Code zum Eintippen ('code') bzw. nur Hinweis ('hinweis')
+    kasten = f'''      <tr><td align="center" style="padding:0 24px 16px">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#f4f2ee" style="border-radius:6px;border:3px double #0a0a0b;padding:16px 14px 16px 26px;font-family:'Courier New',Courier,monospace;font-size:38px;line-height:1.1;font-weight:bold;letter-spacing:12px;color:#0a0a0b;white-space:nowrap">%CODE%</td></tr></table>
+      </td></tr>
+''' if '%CODE%' in t['subj'] else ''
+    warn = f'''      <tr><td style="padding:0 32px 26px;{F}">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0f0e11;border:1px solid #2c2832;border-radius:6px"><tr><td style="padding:14px 16px">
+          <p style="margin:0;font-size:14px;line-height:1.55;color:#c9c5ce">{t['alt']}</p>
+        </td></tr></table>
+      </td></tr>
+''' if t['alt'] else ''
+    return f'''      <tr><td style="padding:{'30' if top else '34'}px 32px 6px;{F};color:#f4f2ee">
+        <p style="margin:0 0 8px;font-size:13px;line-height:1.4;color:#b8b4bd;letter-spacing:.14em;text-transform:uppercase;font-weight:bold">{t['hi']}</p>
+        <h1 style="margin:0 0 16px;{SERIF};font-size:32px;line-height:1.2;font-weight:normal;color:#ffffff">{t['h']}</h1>
+        <p style="margin:0 0 26px;font-size:17px;line-height:1.6;color:#e6e2ea">{t['p1']}</p>
+      </td></tr>
+{kasten}      <tr><td align="center" style="padding:0 32px 26px;{F}">
+        <p style="margin:0;font-size:14px;line-height:1.5;color:#9a96a0">{t['info']}</p>
+      </td></tr>
+{warn}      <tr><td style="padding:18px 32px 26px;border-top:1px solid #2c2832;{F}">
+        <p style="margin:0;font-size:15px;line-height:1.6;color:#c9c5ce">{t['no']}</p>
+      </td></tr>'''
 def block(t, top=True):
+    if 'btn' not in t: return codeblock(t, top)
     return f'''      <tr><td style="padding:{'30' if top else '34'}px 32px 6px;{F};color:#f4f2ee">
         <p style="margin:0 0 8px;font-size:13px;line-height:1.4;color:#b9a6e8;letter-spacing:.14em;text-transform:uppercase;font-weight:bold">{t['hi']}</p>
         <h1 style="margin:0 0 16px;{SERIF};font-size:32px;line-height:1.2;font-weight:normal;color:#ffffff">{t['h']}</h1>
@@ -85,13 +116,14 @@ def mail(kind, langs, comment):
 </table>
 '''
 D = os.path.dirname(os.path.abspath(__file__))
-NAME = {'verify': 'E-Mail-Adresse bestätigen (Email address verification)', 'passwort': 'Passwort zurücksetzen (Password reset)', 'wechsel': 'Neue E-Mail-Adresse bestätigen (nur eigener Versand)', 'geaendert': 'Änderung der E-Mail-Adresse (Email address change)', 'zweifaktor': 'Multi-Faktor-Registrierung (Multi-factor enrollment)'}
+NAME = {'verify': 'E-Mail-Adresse bestätigen (Email address verification)', 'passwort': 'Passwort zurücksetzen (Password reset)', 'wechsel': 'Neue E-Mail-Adresse bestätigen (nur eigener Versand)', 'code': 'Code zum Bestätigen (nur eigener Versand)', 'hinweis': 'Hinweis an die alte Adresse (nur eigener Versand)', 'geaendert': 'Änderung der E-Mail-Adresse (Email address change)', 'zweifaktor': 'Multi-Faktor-Registrierung (Multi-factor enrollment)'}
 for kind in T:
+    if 'btn' not in T[kind]['de']: continue # nur eigener Versand, nichts für die Firebase-Konsole
     for suf, langs in [('', ['de']), ('-en', ['en']), ('-2sprachig', ['de', 'en'])]:
         open(os.path.join(D, f'email-{kind}{suf}.html'), 'w').write(mail(kind, langs, f'Noctibat: E-Mail „{NAME[kind]}“, {"+".join(langs)}. Einspielen: Firebase-Konsole → Authentication → Vorlagen → {NAME[kind]} → Stift.'))
 # Fassungen für den eigenen Versand (functions/mails.js): je Sprache eine E-Mail, dazu reiner Text
 import json, re
-def text(t): c = lambda x: re.sub(r'<[^>]+>', '', x); return '\n\n'.join([c(t['hi']), c(t['p1']), t['btn'] + ':\n%LINK%', c(t['info']), c(t['no']), c(t['foot']) + '\nhttps://www.noctibat.com/'])
-json.dump({k: {l: {'subj': T[k][l]['subj'], 'html': mail(k, [l], NAME[k]).split('-->', 1)[1].strip(), 'text': text(T[k][l])} for l in ('de', 'en')} for k in ('verify', 'passwort', 'wechsel')},
+def text(t): c = lambda x: re.sub(r'<[^>]+>', '', x); return '\n\n'.join([c(t['hi']), c(t['p1']), *([t['btn'] + ':\n%LINK%'] if 'btn' in t else ['%CODE%'] if '%CODE%' in t['subj'] else []), c(t['info']), *([c(t['alt'])] if 'btn' not in t and t['alt'] else []), c(t['no']), c(t['foot']) + '\nhttps://www.noctibat.com/'])
+json.dump({k: {l: {'subj': T[k][l]['subj'], 'html': mail(k, [l], NAME[k]).split('-->', 1)[1].strip(), 'text': text(T[k][l])} for l in ('de', 'en')} for k in ('verify', 'passwort', 'wechsel', 'code', 'hinweis')},
   open(os.path.join(D, '..', 'functions', 'mail-vorlagen.json'), 'w'), ensure_ascii=False, indent=1)
 print('ok')

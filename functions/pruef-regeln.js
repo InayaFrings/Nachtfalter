@@ -66,5 +66,7 @@ const nmEigen = v => { const u = me(), x = String(v || '').trim().toLowerCase().
 function wfBad(t, name){ const x = wfNorm(t); if (!x) return !!name && nmBad(t, name === 2); if (WF_P.some(r => r.test(x))) return true; if (name) return nmBad(t, name === 2);
   if (x.split(' ').some(w => WF_W.has(w) || WF_S.some(k => w.startsWith(k)))) return true;
   return false; }
+/* Texte mit schweren Themen: Beitrag bekommt „Sensibler Inhalt“ */
+const SEN_TXT = /\b(triggerwarnung|trigger ?warning|suizid\w*|suicid\w*|selbstmord\w*|selbstverletz\w*|self ?harm\w*|magersucht\w*|anorexi\w*|bulimi\w*|vergewaltig\w*|sexueller? missbrauch\w*|sexual (abuse|assault)|fehlgeburt\w*|miscarriage)\b|^\s*(tw|cw)\s*[:!]/i;
 
-module.exports = {wfNorm, wfBad, nmBad, linkBad, lnkIn, LNK_RX};
+module.exports = {wfNorm, wfBad, nmBad, linkBad, lnkIn, LNK_RX, SEN_TXT};

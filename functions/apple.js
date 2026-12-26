@@ -69,7 +69,7 @@ async function applyCoins(uid, t){ const C = COINS[t.productId]; if (!C) return 
     x.update(wref, {c: (w.data().c || 0) + n, op: {t: 'coinbuy', n, k: C.k}}); x.set(mark, {uid, k: C.k, n, src: 'apple', lv: t.environment === 'Production', pr: +t.price || 0, cu: t.currency || '', ts: Date.now()}); return 'neu'; });
   console.log('APPLE Coins', JSON.stringify({uid, n, env: t.environment, r})); return r; }
 
-exports.asStart = fn.https.onCall(async (data, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');
+exports.asStart = fn.https.onCall(async (data, ctx) => { require('./bestaetigt')(ctx); const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');
   const s = await db.doc('subs/' + uid).get(), c = s.exists ? s.data() : null, tok = tokenOf(uid);
   await db.doc('aboAs/' + tok).set({uid}, {merge: true});
   return {token: tok, stripe: !!(c && c.src === 'stripe' && c.e > Date.now())}; });

@@ -103,7 +103,7 @@ async function geschenkSync(uid, ende = ''){ const gr = db.doc('subs/' + uid);
   if (e) await db.doc('handles/' + to).set({ab: Math.round(e), ap: 'plus'}, {merge: true}); }
 exports.geschenkSync = geschenkSync; /* auch für Apple (apple.js) und beim Löschen (konto.js), wird in index.js nicht als Function ausgegeben */
 const GF_TAGE = 30;
-exports.aboGift = fn.https.onCall(async (data, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');
+exports.aboGift = fn.https.onCall(async (data, ctx) => { require('./bestaetigt')(ctx); const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');
   const to = String((data && data.to) || ''); if (to === uid || (to && !/^[A-Za-z0-9_-]{6,128}$/.test(to))) throw err('invalid-argument', 'Diese Person geht nicht.');
   if (to) { const [f1, f2, c] = await Promise.all([db.doc('friends/' + uid).get(), db.doc('friends/' + to).get(), db.doc('subs/' + to).get()]);
     if (!((f1.data() || {}).list || []).includes(to) || !((f2.data() || {}).list || []).includes(uid)) throw err('failed-precondition', 'Ihr müsst befreundet sein.');
@@ -144,7 +144,7 @@ async function customerOf(S, uid, mail, k){ const kref = db.doc('aboCus/' + uid)
   if (cus && mail && k.data().mail !== mail) { await S.customers.update(cus, {email: mail}); await kref.set({mail}, {merge: true}); }
   if (!cus) { const c = await S.customers.create({email: mail || undefined, metadata: {uid}}); cus = c.id; await kref.set({id: cus, mail, lv: LIVE()}); }
   return cus; }
-exports.aboCheckout = fn.https.onCall(async (data, ctx) => {
+exports.aboCheckout = fn.https.onCall(async (data, ctx) => { if (!(data && data.warm)) require('./bestaetigt')(ctx);
   if (data && data.warm) return warmUp(ctx.auth && ctx.auth.uid); /* v1018: nur aufwecken */
   const T0 = Date.now();
   const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');
@@ -172,7 +172,7 @@ exports.aboCheckout = fn.https.onCall(async (data, ctx) => {
 });
 
 /* v1018: Nocti-Coins kaufen (einmalige Zahlung). Gleiche Regeln wie beim Abo: unter 18 nur mit Elternteil, Zustimmung zur sofortigen Lieferung (Widerrufsrecht erlischt). */
-exports.coinCheckout = fn.https.onCall(async (data, ctx) => {
+exports.coinCheckout = fn.https.onCall(async (data, ctx) => { if (!(data && data.warm)) require('./bestaetigt')(ctx);
   if (data && data.warm) return warmUp(ctx.auth && ctx.auth.uid);
   const T0 = Date.now();
   const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');

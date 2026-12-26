@@ -26,7 +26,9 @@
   const CACHE = fs.enablePersistence().then(() => true).catch(() => false); // nur ein Tab nutzt den Zwischenspeicher, weitere Tabs laufen ohne (die Mehr-Tab-Abstimmung der Bibliothek stürzte in Tests gelegentlich ab)
   auth.languageCode = (() => { try { const l = localStorage.getItem('nf-lang'); if (l === 'de' || l === 'en') return l; } catch (e) {} return /^de/i.test(navigator.language || '') ? 'de' : 'en'; })(); // Sprache der Firebase-E-Mails und der Passwort-Seite = Noctibat-Sprache (Inaya, 2026-10-18)
   let user = null;
-  const ready = new Promise(res => { const off = auth.onAuthStateChanged(u => { user = u; off(); res(); }); });
+  /* v1477: Die Datenbank lässt nur bestätigte E-Mail-Adressen herein und schaut dafür in den Anmelde-Schlüssel. Ist der älter als die Bestätigung, gleich einen neuen holen. */
+  const frisch = async u => { if (!u || !u.emailVerified) return; try { const r = await u.getIdTokenResult(); if (!r.claims.email_verified) await Promise.race([u.getIdToken(true), new Promise(z => setTimeout(z, 6000))]); } catch (e) {} };
+  const ready = new Promise(res => { const off = auth.onAuthStateChanged(async u => { user = u; off(); await frisch(u); res(); }); });
   auth.onAuthStateChanged(u => { user = u; });
 
   /* ---------- Datenbank: Firestore hat schon dieselbe Form (collection/doc/where/orderBy/onSnapshot) ---------- */
@@ -130,7 +132,10 @@
     // v1017: E-Mail-Adresse bestätigen (Vorlage firebase/email-verify*.html in der Firebase-Konsole)
     verified: () => user ? !!user.emailVerified : null,
     async sendVerify(name){ await ready; if (!user) return {error: 'unauthenticated'}; try { if (name && user.displayName !== name) { try { await user.updateProfile({displayName: name}); } catch {} } const m = await this.mail('mailVerify', {}); if (m.ok) return {ok: true}; if (m.error === 'resource_exhausted') return {error: 'too-many-requests', code: 'auth/too-many-requests'}; await user.sendEmailVerification({url: back()}); return {ok: true}; } catch (e) { return {error: de(e), code: e && e.code}; } },
-    async reloadUser(){ await ready; if (!user) return null; try { await user.reload(); user = auth.currentUser || user; } catch {} return !!(user && user.emailVerified); },
+    async reloadUser(){ await ready; if (!user) return null; try { await user.reload(); user = auth.currentUser || user; await frisch(user); } catch {} return !!(user && user.emailVerified); },
+    // v1477: sechsstelliger Code (functions/mails.js). email = Adresse ändern, braucht vorher reauth().
+    async codeSend(email, name){ await ready; if (!user) return {error: 'unauthenticated'}; if (name && user.displayName !== name) { try { await user.updateProfile({displayName: name}); } catch (e) {} } if (email) { try { await user.getIdToken(true); } catch (e) {} } return this.call('codeSenden', {...(email ? {email} : {}), lang: auth.languageCode === 'en' ? 'en' : 'de'}); },
+    async codeCheck(code){ const r = await this.call('codePruefen', {code, lang: auth.languageCode === 'en' ? 'en' : 'de'}); return r; },
     async reauth(pw){ try { await auth.currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(auth.currentUser.email, pw)); return {ok: true}; } catch (e) { return {error: de(e)}; } },
     async deleteUser(){ try { await auth.currentUser.delete(); user = null; return {ok: true}; } catch (e) { return {error: de(e)}; } },
     // Nutzername → E-Mail fürs Anmelden (geht auch ohne Anmeldung, aber nur einzeln)

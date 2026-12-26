@@ -1,7 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    // v1477 (27.12.2026): Nur Konten mit bestätigter E-Mail-Adresse kommen an die Datenbank. Maßgeblich ist der Anmelde-Schlüssel von Firebase, die App kann das nicht vortäuschen.
+    // Nie wieder auf request.auth != null zurückdrehen und in neuen Regeln immer signedIn(), invited() oder me() benutzen (Test: werkzeug/pruef/regeln.cjs).
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
     function isOwner() { return signedIn() && request.auth.token.email is string
       && request.auth.token.email.lower() == 'inayafrings@gmail.com'; }
     // Offene Anmeldung (Inaya, 2026-10-10): jedes angemeldete Konto ist Mitglied, ein Einladungslink ist nicht mehr nötig
@@ -69,7 +71,7 @@ service cloud.firestore {
       && getAfter(/databases/$(database)/documents/refd/$(request.auth.uid)).data.by == inv
       && !exists(/databases/$(database)/documents/profiles/$(request.auth.uid)); }
     match /refd/{uid} { allow get: if signedIn();
-      allow create: if request.auth.uid == uid && !exists(/databases/$(database)/documents/profiles/$(uid))
+      allow create: if signedIn() && request.auth.uid == uid && !exists(/databases/$(database)/documents/profiles/$(uid))
         && request.resource.data.keys().hasOnly(['by', 'ts']) && request.resource.data.by is string && request.resource.data.by != uid
         && exists(/databases/$(database)/documents/profiles/$(request.resource.data.by)); }
     match /refc/{inv} { allow read: if signedIn();

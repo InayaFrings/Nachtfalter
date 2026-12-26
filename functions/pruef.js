@@ -7,7 +7,7 @@
    Hinweis an die Person: data/users/<uid>/nf-mod = {l:{<id>:{w, g, st, ts, s}}}. */
 'use strict';
 const functions = require('firebase-functions/v1'), admin = require('firebase-admin');
-const {wfNorm, wfBad, nmBad, linkBad, lnkIn, LNK_RX} = require('./pruef-regeln'), {linkZiel} = require('./linkziel'), {verstoss, erlaubt, ownerUid, hash} = require('./verstoss');
+const {wfNorm, wfBad, nmBad, linkBad, lnkIn, LNK_RX, SEN_TXT} = require('./pruef-regeln'), {linkZiel} = require('./linkziel'), {verstoss, erlaubt, ownerUid, hash} = require('./verstoss');
 const db = admin.firestore(), F = admin.firestore.FieldValue, REGION = 'europe-west3', TAG = 86400e3;
 const fn = functions.region(REGION).runWith({maxInstances: 10, memory: '256MB', timeoutSeconds: 60}), err = (c, m) => new functions.https.HttpsError(c, m);
 
@@ -80,12 +80,22 @@ exports.pruefMusik = fn.firestore.document('profiles/{uid}/mus/info').onWrite(as
 /* ---------- Aufrufe aus der App ---------- */
 const TEMPO = new Map(); const zuViel = uid => { const t = Date.now(), l = (TEMPO.get(uid) || []).filter(x => t - x < 60000); l.push(t); if (TEMPO.size > 5000) TEMPO.clear(); TEMPO.set(uid, l); return l.length > 40; };
 /* Vor dem Veröffentlichen: {t:Text, u:[Links]} → {ok} oder {ok:false, g}. Aus verschlüsselten Chats ruft die App das nicht auf. */
-exports.pruefVorher = fn.https.onCall(async (d, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.'); if (d && d.warm) return {ok:true}; if (zuViel(uid)) throw err('resource-exhausted', 'Zu viele Anfragen.');
+exports.pruefVorher = fn.https.onCall(async (d, ctx) => { require('./bestaetigt')(ctx); const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.'); if (d && d.warm) return {ok:true}; if (zuViel(uid)) throw err('resource-exhausted', 'Zu viele Anfragen.');
   const t = String(d && d.t || '').slice(0, 20000), u = (Array.isArray(d && d.u) ? d.u : []).filter(x => typeof x === 'string').slice(0, 8); const r = pruefText(t) || await schlechterLink([...linksAus(t), ...u].join('\n')); return r ? {ok:false, g:r.g} : {ok:true}; });
 /* Entscheidung der Owner: {id, ok:true|false}. Freigegeben = derselbe Inhalt geht künftig durch, ein Beitrag kommt von selbst zurück. */
-exports.pruefEntscheid = fn.https.onCall(async (d, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid || uid !== await ownerUid() || String(ctx.auth.token.email || '').toLowerCase() !== 'inayafrings@gmail.com') throw err('permission-denied', 'Nur die Owner.');
+exports.pruefEntscheid = fn.https.onCall(async (d, ctx) => { require('./bestaetigt')(ctx); const uid = ctx.auth && ctx.auth.uid; if (!uid || uid !== await ownerUid() || String(ctx.auth.token.email || '').toLowerCase() !== 'inayafrings@gmail.com') throw err('permission-denied', 'Nur die Owner.');
   const ref = db.doc('mod/' + String(d && d.id || '').replace(/[^a-f0-9]/g, '').slice(0, 24) || 'x'), m = await ref.get(); if (!m.exists) throw err('not-found', 'Gibt es nicht mehr.'); const x = m.data(), s = d.ok ? 'ok' : 'bleibt';
   await ref.update({s, st2:Date.now()}); await db.doc('data/users/' + x.uid + '/nf-mod').set({l:{[ref.id]:{s, ts2:Date.now()}}}, {merge:true});
   if (d.ok) { await db.doc('modok/' + x.h).set({ts:Date.now()}); if (x.w === 'bild' && /^(chats|profiles)\//.test(x.k)) { await db.doc(x.k).update({ok:2}).catch(() => {}); if (x.b) await db.doc('bildok/' + x.b).set({ok:2, g:x.g, ts:Date.now()}); } if (x.w === 'beitrag') { await db.doc('data/users/' + x.uid + '/nf-seen').set({t:{[x.k]:-Date.now()}}, {merge:true}); await db.doc(`chats/pi_${x.uid}_${x.k}/m/${x.uid}_weg`).delete().catch(() => {}); } }
   const E = await db.collection('reports').where('k', '==', 'mod:' + ref.id).get(); await Promise.all(E.docs.map(q => q.ref.delete())); return {ok:true}; });
+/* Alle Beiträge mit „Sensibler Inhalt“, nur für die Owner (auch private Profile und Beiträge für Enge Freunde): {l:[{u, p:Beitrag, g:Grund}]}, neueste zuerst.
+   Sensibel = von der Owner eingeschaltet (site/sens), selbst markiert (sen), schweres Thema im Text oder Bild/Video mit ok 2. Von der Owner Ausgeschaltetes fehlt. */
+exports.sensListe = functions.region(REGION).runWith({maxInstances: 2, memory: '512MB', timeoutSeconds: 120}).https.onCall(async (d, ctx) => { require('./bestaetigt')(ctx); if (ctx.auth.uid !== await ownerUid() || String(ctx.auth.token.email || '').toLowerCase() !== 'inayafrings@gmail.com') throw err('permission-denied', 'Nur die Owner.');
+  const ov = (await db.doc('site/sens').get()).data()?.m || {}, L = [], M = []; let q = db.collection('profiles').orderBy('__name__').select('posts').limit(25), last = null;
+  for (;;) { const s = await (last ? q.startAfter(last) : q).get(); for (const x of s.docs) for (const p of x.data().posts || []) { if (!p || !p.id || p.type === 'teilen' || p.arch || p.del) continue; const u = x.id, o = ov[u + '_' + p.id]; if (o === 0) continue; const {img, ...r} = p, e = {u, p: p.bigimg || !img ? r : p, g: p.sen ? 'selbstm' : SEN_TXT.test(p.text || '') ? 'text' : ''}, m = [];
+      (p.gal || []).forEach((y, i) => m.push(y.t === 'v' ? `profiles/${u}/pv_${p.id}_${i}/c0` : `chats/pimg_${u}/m/${y.k}`)); if (p.bigimg && !p.gal?.length) m.push(`chats/pimg_${u}/m/${p.id}`); if (p.clip?.n) m.push(`profiles/${u}/pv_${p.id}/c0`);
+      if (o === 1 || e.g) e.an = 1; if (e.an || m.length) L.push(e); if (!e.g) for (const k of m) M.push([e, k]); }
+    if (s.size < 25) break; last = s.docs[s.docs.length - 1]; }
+  for (let i = 0; i < M.length; i += 100) { const t = M.slice(i, i + 100), D = await db.getAll(...t.map(y => db.doc(y[1])), {fieldMask: ['ok', 'og']}); D.forEach((y, j) => { if (y.exists && y.data().ok === 2) { t[j][0].an = 1; t[j][0].g = t[j][0].g || y.data().og || ''; } }); }
+  return {l: L.filter(x => x.an).sort((a, b) => (b.p.ts || 0) - (a.p.ts || 0)).slice(0, 200).map(({u, p, g}) => ({u, p, g}))}; });
 Object.assign(exports, {_test:{pruefText, grund, linksAus}});
