@@ -10557,7 +10557,7 @@ function hfFamilies(){ const G = {}, byId = new Map(ITEMS.map(i => [i.id, i]));
     L.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(it => { const k = hfKeyOf(it.name); if (!by[k]) by[k] = it; });
     const base = by.schwarz || L.slice().sort((a, b) => (a.hr || 0) - (b.hr || 0))[0], pal = {}, nm = String(base.name || '').replace(SV2_COL, ' ').replace(/\s+/g, ' ').trim(); SV2_COL.lastIndex = 0;
     for (const e of HFP) { if (!e) continue; const [k] = e; if (by[k]) { pal[k] = by[k].id; continue; }
-      const id = base.id + '_' + k; let it = byId.get(id); if (!it) { it = {...base, id, name:(nm || base.name) + ' ' + hfName(k), tint:k}; delete it.hpalG; delete it.hfamG; delete it.hvG; ITEMS.push(it); byId.set(id, it); NC_PRICES[id] = base.nc; }
+      const id = base.id + '_' + k; let it = byId.get(id); if (!it) { it = {...base, id, name:(nm || base.name) + ' ' + hfName(k), tint:k}; delete it.hpalG; delete it.hfamG; delete it.hvG; ITEMS.push(it); byId.set(id, it); if (!it.off) NC_PRICES[id] = base.nc; }
       (it.hfamG = it.hfamG || {})[gg] = base.id; (it.hvG = it.hvG || {})[gg] = 1; pal[k] = id; }
     for (const it of L) { (it.hfamG = it.hfamG || {})[gg] = base.id; if (it !== base && HFPAL[hfKeyOf(it.name)]) (it.hvG = it.hvG || {})[gg] = 1; } (base.hpalG = base.hpalG || {})[gg] = pal; } }
 const hfG = o => (o || (S.pending?.step === 'avatar' && S.pending.outfit) || me()?.outfit || {}).body === 'm' ? 'm' : 'w'; /* v1199: bei der Anmeldung die gewählte Figur (vorher immer Mädchen) */
@@ -12641,7 +12641,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-pi
 function creatorAV2(p, o){
   if (obCat === 'body' || obCat === 'tat') obCat = 'ton'; obCat = av2TabFix(obCat, o);
   const tb = ncThumbBase(ncBare(o), o), sr = (L, a, b) => L.findIndex(x => x[0] === a.sv) - L.findIndex(x => x[0] === b.sv);
-  const list = ITEMS.filter(i => !i.gone && !i.abo && !hfHid(i, o) && !cfHid(i, o) && catIs(i, obCat) && inSub(i) && (i.sv || (i.v2 && sv2Fits(i, o)))).sort((a, b) => ((a.cat === 'auge') - (b.cat === 'auge')) || (a.v2 && b.v2 ? sv2Cmp(a, b) : 0) || sr(AV2_TONE, a, b) || sr(AV2_AUGE, a, b));
+  const list = ITEMS.filter(i => !i.gone && !i.abo && !evOut(i) && !hfHid(i, o) && !cfHid(i, o) && catIs(i, obCat) && inSub(i) && (i.sv || (i.v2 && sv2Fits(i, o)))).sort((a, b) => ((a.cat === 'auge') - (b.cat === 'auge')) || (a.v2 && b.v2 ? sv2Cmp(a, b) : 0) || sr(AV2_TONE, a, b) || sr(AV2_AUGE, a, b));
   const pk = piKat(list, obCat), gg = hfG(o), items = (pk ? pk.list : list).map(i0 => { if (i0.hpalG && i0.v2 && !i0.lt) av2HairLut(i0.v2[gg] || i0.v2.w || i0.v2.m); const i = i0.hpalG ? (item(o[i0.cat])?.hfamG?.[gg] === i0.id ? item(o[i0.cat]) : item(i0.hpalG[gg]?.[hfSelOf(i0.cat)]) || i0) : i0.cpalG ? cfShow(i0, o) : i0; /* v1199 (Inaya: „Anmeldung wie Mall und Garderobe“): je Frisur und Farbfamilie eine Karte in der gewählten Farbe */
     const on = isOn(o, i), t = i.sv ? null : previewOutfit(MULTI.includes(i.cat) && on ? {...tb, [i.cat]:{[i.id]:asObj(o[i.cat])[i.id]}} : i.sub === 'pierc' ? {...tb, lips:'l_neutral'} : tb, i), pal = ncMultiCol(i) ? `<span class="ncpalb" title="${esc(tr('Gibt es in mehreren Farben'))}">${NC_PAL}</span>` : '';
     return `<div class="item ncitem ${on ? 'on' : ''}"><button type="button" class="thumb" data-act="ob-item" data-id="${i.id}" aria-label="${esc(i.name)} anziehen">${i.sv ? av2ColThumb(i, o) : avKachel(t, thumbView(i))}${pal}</button></div>`; }).join('');
@@ -22200,7 +22200,8 @@ function sv2Apply(docs, live){
     if (m.cfam) { it.cfam = m.cfam; it.cf = m.cf || null; it.cfn = m.cfn || null; } else if (m.lt && m.k === 'gesicht' && HFPAL[m.cf]) it.cf = m.cf; /* v1438: Startfarbe des Make-ups */ else if (it.cf && !it.cfam) delete it.cf; if (m.lt) it.lt = 1; if (m.mt) it.mt = 1; else delete it.mt; if (m.ld) it.ld = 1; else delete it.ld; /* 06.12.2026: Lederteile in allen Haarfarben */ /* 06.12.2026: Metallteile in allen Metallfarben */ /* 06.12.2026: Kontaktlinsen aus dem Studio, in allen Haarfarben einfärbbar */ /* v1198: Farbfamilie aus dem Studio („In mehreren Farben speichern“) */
     if ('v2_' + root === PSHIRT || 'v2_' + root === ASHIRT) { it.pr = 1; it.abo = 1; } /* v1260: nur mit Premium, nie in der Mall */
     it.t0 = Math.min(...ds.map(d => d.t0 || d.ts || 0)); it.fk = sv2Fam(m, docs); SV2_COL.lastIndex = 0; it.nk = String(m.name || '').toLowerCase().replace(/\(variante\s*\d+\)/g, '').replace(SV2_COL, ' ').replace(/[\s\-_.,/+&]+/g, ' ').trim(); if (m.k === 'haare') it.hr = sv2HairRank(m.name); else if (m.k === 'schmuck') it.hr = sv2MetRank(m.name); if (it.sub === 'pierc') { const [a, b] = piRang(m.name, m); it.po = a; it.pn = b; } /* v1162 (Inaya): Piercings und Schmuck immer Black, Silber, Gold */
-    ITEMS.push(it); if (!it.pr) NC_PRICES[id] = nc; }
+    if (m.aus) it.off = 1; /* aus: nicht mehr im Shop (Mall, Anmeldung), Gekauftes bleibt in allen Farben */
+    ITEMS.push(it); if (!it.pr && !it.off) NC_PRICES[id] = nc; }
   hfFamilies(); /* v1176 */ cfFamilies(); /* v1190 */
   const FT = {}; ITEMS.forEach(i => { if (i.v2) FT[i.cat + '|' + i.fk] = Math.max(FT[i.cat + '|' + i.fk] || 0, i.t0); }); ITEMS.forEach(i => { if (i.v2) i.ft = FT[i.cat + '|' + i.fk]; });
   sv2Misch();
@@ -22245,12 +22246,12 @@ const piCmp = (a, b) => a.po && b.po ? a.po - b.po || (a.pn < b.pn ? -1 : a.pn >
 const sv2Cmp = (a, b) => piCmp(a, b) || (a.mx || 0) - (b.mx || 0) || (b.ft || 0) - (a.ft || 0) || String(a.fk).localeCompare(String(b.fk)) || String(a.nk || '').localeCompare(String(b.nk || '')) || (a.hr || 0) - (b.hr || 0) || (b.t0 || 0) - (a.t0 || 0); /* v1162: in einer Familie erst nach Name ohne Farbe (Varianten wie Dimples aus Dahlias bleiben zusammen), dann Farbe */
 function sv2Start(){ if (!AV2 || !social || SV2.unsub) return;
   SV2.unsub = social.db.collection('shopv2').onSnapshot(q => { const docs = {};
-    q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null, hn:x.hn ? 1 : 0, cr:x.cr || null, hp:x.hp || null, pr:+x.pr || 0, ml:x.ml || null, cfam:x.cfam || null, cf:x.cf || null, cfn:x.cfn || null, lt:x.lt ? 1 : 0, hl:x.hl ? 1 : 0, mt:x.mt ? 1 : 0, ld:x.ld ? 1 : 0, mk:x.mk === 2 || x.mk === 3 ? x.mk : x.mk ? 1 : 0}; });
+    q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null, hn:x.hn ? 1 : 0, cr:x.cr || null, hp:x.hp || null, pr:+x.pr || 0, ml:x.ml || null, cfam:x.cfam || null, cf:x.cf || null, cfn:x.cfn || null, lt:x.lt ? 1 : 0, hl:x.hl ? 1 : 0, aus:x.aus ? 1 : 0, mt:x.mt ? 1 : 0, ld:x.ld ? 1 : 0, mk:x.mk === 2 || x.mk === 3 ? x.mk : x.mk ? 1 : 0}; });
     try { localStorage.setItem('nf-sv2', JSON.stringify(docs)); } catch {}
     if (q.metadata.fromCache && !q.size) return; sv2Apply(docs, !q.metadata.fromCache); }, e => console.warn('shopv2', e?.code));
   /* v1168: kommt die Liste nach 8 s immer noch nur vom Gerät (iPhone: Verbindung hängt), einmal den Server fragen, sonst bleiben neue Veröffentlichungen unsichtbar */
   setTimeout(async () => { if (SV2.ready) return; try { const q = await srvGet(social.db.collection('shopv2'), 12000); if (SV2.ready || q.metadata?.fromCache) return; const docs = {};
-    q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null, hn:x.hn ? 1 : 0, cr:x.cr || null, hp:x.hp || null, pr:+x.pr || 0, ml:x.ml || null, cfam:x.cfam || null, cf:x.cf || null, cfn:x.cfn || null, lt:x.lt ? 1 : 0, hl:x.hl ? 1 : 0, mt:x.mt ? 1 : 0, ld:x.ld ? 1 : 0, mk:x.mk === 2 || x.mk === 3 ? x.mk : x.mk ? 1 : 0}; });
+    q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null, hn:x.hn ? 1 : 0, cr:x.cr || null, hp:x.hp || null, pr:+x.pr || 0, ml:x.ml || null, cfam:x.cfam || null, cf:x.cf || null, cfn:x.cfn || null, lt:x.lt ? 1 : 0, hl:x.hl ? 1 : 0, aus:x.aus ? 1 : 0, mt:x.mt ? 1 : 0, ld:x.ld ? 1 : 0, mk:x.mk === 2 || x.mk === 3 ? x.mk : x.mk ? 1 : 0}; });
     try { localStorage.setItem('nf-sv2', JSON.stringify(docs)); } catch {} sv2Apply(docs, true); } catch {} }, 8000); }
 klStart();
 if (AV2) try { const c = JSON.parse(localStorage.getItem('nf-sv2') || 'null'); if (c) sv2Apply(c, false); } catch {}
@@ -22328,7 +22329,7 @@ async function refundRun(){ if (REFUND_RUN || !amOwner || !social) return; REFUN
   catch (e) { console.warn('refund', RF.why, e?.code); REFUND_RUN = false; } } }
 async function ncPrices(){ if (!social) return; const ref = social.db.doc('site/prices');
   try { const d = await ref.get(); NCPRICE = d.exists ? d.data().p || {} : {};
-    if (AV2) for (const [k, v] of Object.entries(NCPRICE)) if (k.startsWith('v2_') && !(k in NC_PRICES) && SV2.d[k.slice(3).split('_')[0]] && !item(k)?.pr) NC_PRICES[k] = v; /* v1121: Preise von Studio-Teilen, die diese App-Version (noch) nicht kennt, nie aus site/prices löschen */
+    if (AV2) for (const [k, v] of Object.entries(NCPRICE)) if (k.startsWith('v2_') && !(k in NC_PRICES) && SV2.d[k.slice(3).split('_')[0]] && !item(k)?.pr && !item(k)?.off) NC_PRICES[k] = v; /* v1121: Preise von Studio-Teilen, die diese App-Version (noch) nicht kennt, nie aus site/prices löschen */
     if (amOwner && (!AV2 || SV2.ready) && JSON.stringify(Object.entries(NCPRICE).sort()) !== JSON.stringify(Object.entries(NC_PRICES).sort())) { await ref.set({p:NC_PRICES, ts:Date.now()}); NCPRICE = {...NC_PRICES}; } }
   catch { NCPRICE = NCPRICE || {}; } for (const i of ITEMS) if (i.pr) delete NCPRICE[i.id]; evSweep(); ncPaint(); }
 const ncPreisDa = () => { const P = NCPRICE; if (!P) return false; if (ncPreisDa.o === P && P[ncPreisDa.k] !== undefined) return true; for (const k in P) { ncPreisDa.o = P; ncPreisDa.k = k; return true; } return false; }; /* v1435: ohne jedes Mal alle Preise aufzuzählen */
