@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='05a60f70e062';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='50a97f5170b7';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -21909,19 +21909,31 @@ function sv2Apply(docs, live){
     ITEMS.push(it); if (!it.pr) NC_PRICES[id] = nc; }
   hfFamilies(); /* v1176 */ cfFamilies(); /* v1190 */
   const FT = {}; ITEMS.forEach(i => { if (i.v2) FT[i.cat + '|' + i.fk] = Math.max(FT[i.cat + '|' + i.fk] || 0, i.t0); }); ITEMS.forEach(i => { if (i.v2) i.ft = FT[i.cat + '|' + i.fk]; });
+  sv2Misch();
   if (live) { SV2.ready = true; if (amOwner) ncPrices(); setTimeout(sv2Pre, 1500); } /* v1183: alle Shop-Bilder im Hintergrund vorladen */
   try { const u = me(); if (u && av2CatFix(u.outfit)) save(); } catch {}
   av2Soon(); }
 /* v1122 (Inaya: „Varianten nebeneinander, die neuesten Sachen immer am Anfang, für alles im Shop“): Familie eines Teils = Feld fam aus „Als neue Variante speichern“
    (über die Wurzel des Paars), sonst der Name ohne Farbwörter und „(Variante N)“ („Emo skull Shirt grey“ → „emo skull shirt“). Im Shop zuerst die Familie mit dem
-   neuesten Teil (ft = spätestes erstes Veröffentlichen t0), darin das neueste zuerst (sv2Cmp). Neu veröffentlichen ändert t0 nicht. */
+   neuesten Teil (ft = spätestes erstes Veröffentlichen t0), darin das neueste zuerst (sv2Cmp). Neu veröffentlichen ändert t0 nicht. Seit v1409 davor die Mischung mx, siehe sv2Misch. */
 const SV2_COL = /(?<![\p{L}\d])(pink|rosa|rose|lila|purple|violett|violet|lavendel|lavender|green|gr(ü|ue)n|mint|grey|gray|grau|silver|silber|blue|blau|black|schwarz|white|wei(ß|ss)|red|rot|yellow|gelb|orange|brown|braun|beige|t(ü|ue)rkis|turquoise|cyan|gold|neon|dark|dunkel|light|hell|bunt|colorful|creme|cream|navy|bordeaux|weinrot|\p{L}*blond|platin\p{L}*|neon\p{L}*|anthrazit|charcoal|dunkelbraun)(?![\p{L}\d])/giu;
 /* v1149 (Inaya): Haarfarben im Shop immer Schwarz, Braun, Dunkelblond, Platinblond, dann andere Farben; ohne Farbwort = Schwarz (auch bei Tippfehlern wie „Duneklblond“) */
 function sv2MetRank(n){ n = String(n || '').toLowerCase(); return /black|schwarz/.test(n) ? 0 : /silber|silver/.test(n) ? 1 : /gold/.test(n) ? 2 : 3; }
 function sv2HairRank(n){ n = String(n || '').toLowerCase(); if (/platin|hell\s*blond|light\s*blond/.test(n)) return 3; if (/blond/.test(n)) return 2; if (/braun|brown/.test(n)) return 1; if (/schwarz|black/.test(n)) return 0; SV2_COL.lastIndex = 0; const o = SV2_COL.test(n); SV2_COL.lastIndex = 0; return o ? 4 : 0; }
+/* v1409 (Inaya: „cool durchgemischt, nicht alle Basics vorne“): Reihenfolge im Shop gemischt statt neueste zuerst. Je Reiter: Familien, die zusammen veröffentlicht wurden
+   (höchstens 20 Minuten Abstand), bilden eine Lieferung; jede Lieferung verteilt sich gleichmäßig über den ganzen Reiter (mx = 0..1), innerhalb der Lieferung nach einer festen
+   Mischung aus dem Namen. Für alle gleich und bei jedem Öffnen gleich. Varianten einer Familie bleiben nebeneinander (sv2Cmp). */
+function sv2Misch(){
+  const H = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return ((h ^ h >>> 13) >>> 0) / 4294967296; }, R = {}, rk = i => i.cat + (i.dress ? 'k' : i.skirt ? 'r' : i.bag ? 't' : '') + (i.cat === 'jewel' ? i.sub || '' : '');
+  for (const i of ITEMS) if (i.v2) (R[rk(i)] ||= {})[i.fk] = i.ft || 0;
+  const M = {};
+  for (const [k, f] of Object.entries(R)) { const L = [];
+    for (const x of Object.entries(f).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1))) { const l = L[L.length - 1]; if (l && x[1] - l[l.length - 1][1] < 12e5) l.push(x); else L.push([x]); }
+    L.forEach((l, n) => { const p = .15 + .7 * H(k + n); l.map(x => [x[0], H(x[0] + k)]).sort((a, b) => a[1] - b[1]).forEach((x, j) => { M[k + '|' + x[0]] = (j + p) / l.length + x[1] * 1e-6; }); }); }
+  for (const i of ITEMS) if (i.v2) i.mx = M[rk(i) + '|' + i.fk]; }
 function sv2Fam(m, docs){ const nk = x => { const n = String(x.name || '').toLowerCase().replace(/\(variante\s*\d+\)/g, '').replace(SV2_COL, ' ').replace(/[\s\-_.,/+&]+/g, ' ').trim(); return 'n:' + (n || x.id); };
   if (m.fam) { const r = docs[m.fam], w = r?.paar && docs[r.paar] ? docs[r.paar] : r; return w ? nk(w) : 'f:' + m.fam; } return nk(m); } /* Varianten hängen am Namen des Originals, auch wenn sie anders heißen */
-const sv2Cmp = (a, b) => (b.ft || 0) - (a.ft || 0) || String(a.fk).localeCompare(String(b.fk)) || String(a.nk || '').localeCompare(String(b.nk || '')) || (a.hr || 0) - (b.hr || 0) || (b.t0 || 0) - (a.t0 || 0); /* v1162: in einer Familie erst nach Name ohne Farbe (Varianten wie Dimples aus Dahlias bleiben zusammen), dann Farbe */
+const sv2Cmp = (a, b) => (a.mx || 0) - (b.mx || 0) || (b.ft || 0) - (a.ft || 0) || String(a.fk).localeCompare(String(b.fk)) || String(a.nk || '').localeCompare(String(b.nk || '')) || (a.hr || 0) - (b.hr || 0) || (b.t0 || 0) - (a.t0 || 0); /* v1162: in einer Familie erst nach Name ohne Farbe (Varianten wie Dimples aus Dahlias bleiben zusammen), dann Farbe */
 function sv2Start(){ if (!AV2 || !social || SV2.unsub) return;
   SV2.unsub = social.db.collection('shopv2').onSnapshot(q => { const docs = {};
     q.docs.forEach(d => { const x = d.data(); docs[d.id] = {id:d.id, name:x.name || '', k:x.k, sub:x.sub || null, g:x.g, paar:x.paar || null, fam:x.fam || null, t0:+x.t0 || 0, preis:+x.preis || 0, n:+x.n || 0, ts:+x.ts || 0, hb:x.hb || null, hn:x.hn ? 1 : 0, ml:x.ml || null, cfam:x.cfam || null, cf:x.cf || null, cfn:x.cfn || null, lt:x.lt ? 1 : 0, mt:x.mt ? 1 : 0, ld:x.ld ? 1 : 0, mk:x.mk ? 1 : 0}; });
