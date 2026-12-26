@@ -1761,6 +1761,6 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 ## Glasaugen und Tränen-Make-up (26.12.2026)
 
-- Neu im Shop, im Code gezeichnet, Frau und Mann: Totenkopfaugen, Kreuzaugen, Herzaugen (100, nur Iris), Rosenaugen, Katzenaugen (120, ganzes Auge), alle einfärbbar (`lt`); bei Schwarz wird das Motiv weiß (`mk: 3`). Dazu das Make-up „Tränen“ (150, klar, ohne Farben), es passt über jede Linse.
+- Neu im Shop, im Code gezeichnet, Frau und Mann: Totenkopfaugen, Kreuzaugen, Herzaugen (100, nur Iris), Rosenaugen, Katzenaugen (120, ganzes Auge), alle einfärbbar (`lt`); bei Schwarz wird das Motiv weiß (`mk: 3`). Dazu das Make-up „Tränen“ (150, klar, ohne Farben) und „Kajal-Tränen“ (150, verlaufener Kajal, alle Farben über `ld`), beide passen über jede Linse. Beim Kajal ist das Auge innen sauber (nur die schwarze Wasserlinie mit Glanz), verschmiert ist es nur außen herum.
 - Werkstatt `~/noctibat-werkstatt-kleidung/linsen/glas/`: `glas.glsl` rechnet jedes Auge wie ein echtes (Hornhaut bricht das Licht, das Motiv liegt in der Tiefe), `designs.json` = Liste, `node glas.cjs <k,…|alle>` zeichnet in etwa 5 s, `schau.cjs` zeigt es am Gesicht (mit `+` mehrere Ebenen), `../pub2.cjs` + `../ersetzen_l.py` + `../preise.py` (mit `JF=glas/ersetzen.json`) veröffentlichen, `../lprobe2.cjs` prüft in der echten App.
 - Wünsche dazu: Motive nie wie aufgeklebte Sticker, sondern plastisch, mit Tiefe und Glanz.
