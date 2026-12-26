@@ -7136,7 +7136,8 @@ const zmPg = () => V.name === 'wardrobe' || V.name === 'mall' ? V.name : S.pendi
 /* v1444 (Wunsch: „immer an die Stelle ranzoomen, bei allen Piercings und beim Schmuck“): Stelle = Kasten des zuletzt angetippten Teils, sonst alle Teile der gewählten Art (zweite Zeile), aus dem Bild gemessen, gilt also auch für alles Neue → [Mitte x, y, Größe] */
 let ZML = []; /* Teile der gewählten Art, gesetzt in piKat */
 function zmBox(i, g){ const p = i?.v2?.[g], b = p && SV2.box[sv2BoxKey(p)]; if (b) return b; const c = p && SV2.d[p]?.cr?.split(' ').map(Number); return c ? [c[0], c[1], c[0] + c[2], c[1] + c[3]] : null; }
-function zmStelle(L, g){ let b = null; for (const i of L) { const q = zmBox(i, g); if (q) b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q; } if (!b) return null;
+const ZM_OHR = {w:[378, 342, 317], m:[374, 324, 317]}; /* v1445 (Wunsch): Ohrringe immer derselbe Ausschnitt, egal wie groß sie sind (passt auch für die längsten) */
+function zmStelle(L, g){ if (L.length && L.every(i => i.sub !== 'pierc' && smArt(i) === 'ohr')) return ZM_OHR[g]; let b = null; for (const i of L) { const q = zmBox(i, g); if (q) b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q; } if (!b) return null;
   const pi = L[0].sub === 'pierc', w = b[2] - b[0], h = b[3] - b[1], y = (b[1] + b[3]) / 2; return [(b[0] + b[2]) / 2, y, Math.max(pi ? (y > 500 ? 190 : 150) : y > 560 ? 200 : 230, Math.max(w, h) * 1.22)]; }
 function zmWant(){ if (AV2) { const pg = zmPg(), c = pg === 'wardrobe' ? shopCat : pg === 'mall' ? mallCat : pg === 'ob' ? obCat : null, tab = c + '|' + jewelSub + '|' + PIK; if (tab !== ZM.tab) { ZM.tab = tab; ZM.nav = null; }
   if (c === 'face' || c === 'eyeform' || c === 'auge') return 'eyes2'; if (c === 'lips') return 'mouth2'; /* v1221 (Inaya): Make-up, Linsen, Augen und Münder zoomen wie die Piercings ans Gesicht */
