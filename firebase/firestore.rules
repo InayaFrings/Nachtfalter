@@ -38,7 +38,14 @@ service cloud.firestore {
       allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['handle', 'name']); // v1465: Namen ändern
       allow delete: if me(uid) || isOwner(); }
     // nur Unterordner (z. B. e2ee); {rest=**} allein würde auch das Profil selbst treffen und die Bildprüfung aushebeln
-    match /profiles/{uid}/{sub}/{rest=**} { allow read: if invited(); allow write: if me(uid); }
+    // v1475 (27.12.2026): Bilder und Videos sehen andere erst, wenn der Server sie geprüft hat (Feld ok: 1 gut, 2 sensibel, 0 gesperrt). Das Feld setzt nur der Server.
+    function bildSub(sub) { return sub == 'story' || sub.matches('stph_.*') || sub.matches('(pv|sv)_.*'); }
+    function okFrei() { return !('ok' in request.resource.data) || (resource != null && 'ok' in resource.data && request.resource.data.ok == resource.data.ok
+      && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ok', 'og', 'okv', 'img', 'vid', 'ph', 'd', 'v', 'gif', 'sg', 'stk', 'clip'])); }
+    match /profiles/{uid}/{sub}/{rest=**} {
+      allow read: if invited() && (me(uid) || isOwner() || !bildSub(sub) || resource == null || resource.data.get('ok', 0) > 0 || (sub.matches('(pv|sv)_.*') && resource.id != 'c0'));
+      allow create, update: if me(uid) && okFrei();
+      allow delete: if me(uid); }
     // v928: Abo-Abzeichen (ab = Ablauf des Abos) nur, wenn es zum Abo in subs/<uid> passt
     function abOk(uid) { return !('ab' in request.resource.data) || request.resource.data.ab == 0 || (resource != null && resource.data.get('ab', 0) == request.resource.data.ab)
       || (exists(/databases/$(database)/documents/subs/$(uid)) && get(/databases/$(database)/documents/subs/$(uid)).data.e == request.resource.data.ab); }
@@ -126,9 +133,9 @@ service cloud.firestore {
     function petOpen(uid) { return get(/databases/$(database)/documents/profiles/$(uid)).data.get('priv', false) != true; }
 
     match /chats/{cid}/m/{mid} {
-      allow read: if invited() && mayRead(cid);
+      allow read: if invited() && mayRead(cid) && (!cid.matches('pimg_.*') || cid == 'pimg_' + request.auth.uid || resource == null || !('img' in resource.data || 'vid' in resource.data) || resource.data.get('ok', 0) > 0 || isOwner());
       // v1474: niemand schreibt im Namen einer anderen Person (Feld by)
-      allow create: if invited() && !inAuszeit() && request.resource.data.get('by', request.auth.uid) == request.auth.uid && sauberF(request.resource.data, 'text') && sauberF(request.resource.data, 'url') && (cid.matches('wall_.+')
+      allow create: if invited() && !inAuszeit() && !('ok' in request.resource.data) && request.resource.data.get('by', request.auth.uid) == request.auth.uid && sauberF(request.resource.data, 'text') && sauberF(request.resource.data, 'url') && (cid.matches('wall_.+')
         ? (request.resource.data.from == request.auth.uid && friendsWith(cid.split('_')[1]))
         // v1317 (Inaya, 24.12.2026): Streicheln und Füttern dürfen alle, bei privaten Profilen nur Freunde.
         // v754: Begleiter besuchen: chats/pv_<besitzer>/m/<besucher>_<tag>_<pet|feed> = {by, a, d, ts} (v769: Streicheln und Leckerli je einmal am Tag, alte Form <besucher>_<tag> bleibt erlaubt)
@@ -137,7 +144,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['by', 'a', 'd', 'ts']))
         : (isDm(cid) || isGroup(cid)) ? (mayWrite(cid) && request.resource.data.from == request.auth.uid) : true);
       // Verschlüsselte Nachrichten: der Absender darf ändern, andere Mitglieder nur den übertragenen Verlauf (Feld x) ergänzen
-      allow update: if invited() && !cid.matches('wall_.+') && !cid.matches('pv_.+') && ((isDm(cid) || isGroup(cid))
+      allow update: if invited() && okFrei() && !cid.matches('wall_.+') && !cid.matches('pv_.+') && ((isDm(cid) || isGroup(cid))
         ? (mayWrite(cid) && sauberF(request.resource.data, 'text') && (resource.data.from == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])))
         : (!inAuszeit() && sauberF(request.resource.data, 'text') && request.resource.data.get('by', '') == resource.data.get('by', '') && (resource.data.get('by', request.auth.uid) == request.auth.uid || cid.matches('.*_' + request.auth.uid + '(_.*)?'))));
       allow delete: if invited() && (cid.matches('wall_.+')

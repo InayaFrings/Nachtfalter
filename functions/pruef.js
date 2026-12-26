@@ -6,11 +6,10 @@
    Protokoll mod/<id> = {uid, w (wo), k (genauer Ort), st, g (Grund), q (Auszug), ts, ab (wird danach gelöscht), s: offen|ok|bleibt}, liest nur die Owner.
    Hinweis an die Person: data/users/<uid>/nf-mod = {l:{<id>:{w, g, st, ts, s}}}. */
 'use strict';
-const crypto = require('crypto'), functions = require('firebase-functions/v1'), admin = require('firebase-admin');
-const {wfNorm, wfBad, nmBad, linkBad, lnkIn, LNK_RX} = require('./pruef-regeln'), {linkZiel} = require('./linkziel');
-const db = admin.firestore(), F = admin.firestore.FieldValue, REGION = 'europe-west3', TAG = 86400e3, AB = 180 * TAG;
+const functions = require('firebase-functions/v1'), admin = require('firebase-admin');
+const {wfNorm, wfBad, nmBad, linkBad, lnkIn, LNK_RX} = require('./pruef-regeln'), {linkZiel} = require('./linkziel'), {verstoss, erlaubt, ownerUid, hash} = require('./verstoss');
+const db = admin.firestore(), F = admin.firestore.FieldValue, REGION = 'europe-west3', TAG = 86400e3;
 const fn = functions.region(REGION).runWith({maxInstances: 10, memory: '256MB', timeoutSeconds: 60}), err = (c, m) => new functions.https.HttpsError(c, m);
-const hash = s => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 40);
 
 /* ---------- Text einordnen ---------- */
 const KIND = /(kinder|child|kiddie|teen|baby)(porn|sex(?!ual)|fick|nacktbild|nudes)|lolicon/, NAH = /\b(kinder|child|kid|kids|minderjaehrig\w*|underage|loli\w*|paedo\w*|pedo\w*)\b.{0,30}\b(porn\w*|sex\w*|nudes?|nackt\w*)\b/; /* NAH: kann auch eine Warnung sein, darum nur wie jeder andere Verstoß */
@@ -30,21 +29,6 @@ const linksAus = t => [...new Set((String(t || '').match(LNK_RX) || []).map(u =>
 async function schlechterLink(t){ for (const u of linksAus(t)) { const r = await pruefLink(u); if (!r.ok) return {st:r.g === 'schad' ? 4 : 3, g:r.g === 'schad' ? 'betrug' : r.g === 'unklar' ? 'linkunklar' : 'link'}; } return null; }
 /* alles zusammen: Text, dann Linkziele */
 async function pruefAlles(t, art = 0){ return pruefText(t, art) || (/\.[a-z]{2}|:\/\//i.test(t || '') ? await schlechterLink(t) : null); }
-
-/* ---------- Verstoß festhalten, Hinweis, Wiederholung ---------- */
-let OWN = null, OWNT = 0; async function ownerUid(){ if (!OWN || Date.now() - OWNT > 6e5) { try { OWN = (await db.doc('site/owner').get()).data()?.uid || null; OWNT = Date.now(); } catch {} } return OWN; }
-const okHash = (w, t) => hash(w + '|' + wfNorm(t) + '|' + String(t).length);
-async function erlaubt(w, t){ try { return (await db.doc('modok/' + okHash(w, t)).get()).exists; } catch { return false; } } /* von der Owner freigegeben */
-const GRUND_AZ = {kind:'nackt', sex:'nackt', hass:'mobbing', drohung:'mobbing', betrug:'betrug', link:'link', linkunklar:'link'};
-async function verstoss(uid, x){ const id = hash([uid, x.w, x.k || '', x.q].join('|')).slice(0, 24), ref = db.doc('mod/' + id), ts = Date.now();
-  if ((await ref.get()).exists) return id; /* derselbe Inhalt nochmal (z. B. alter Stand vom Gerät) zählt nur einmal */
-  await ref.set({uid, w:x.w, k:x.k || '', st:x.st, g:x.g, q:String(x.q || '').slice(0, 200), h:okHash(x.w, x.q), ts, ab:ts + AB, s:'offen'});
-  await db.doc('data/users/' + uid + '/nf-mod').set({l:{[id]:{w:x.w, g:x.g, st:x.st, ts, s:'offen', ...(['profil', 'link'].includes(x.w) ? {f:x.k} : {})}}}, {merge:true});
-  const n = (await db.collection('mod').where('uid', '==', uid).limit(100).get()).docs.map(d => d.data()).filter(d => d.s !== 'ok' && d.g !== 'linkunklar');
-  const woche = n.filter(d => ts - d.ts < 7 * TAG), schwer = woche.filter(d => d.st >= 4).length, tage = x.st >= 5 || schwer >= 2 || woche.length >= 5 ? 3 : 0; /* mehr entscheidet nur ein Mensch (Owner-Bereich) */
-  if (tage) { const a = db.doc('auszeit/' + uid), d = await a.get(); if (!d.exists || d.data().bis < ts + tage * TAG - 6e4) await a.set({bis:ts + tage * TAG, g:[...new Set(woche.map(y => GRUND_AZ[y.g] || 'anders'))].slice(0, 5), ts}); }
-  const alt = await db.collection('mod').where('ab', '<', ts).limit(20).get(); await Promise.all(alt.docs.map(d => d.ref.delete())); /* Aufbewahrung: 180 Tage */
-  console.log('PRUEF', x.w, x.g, x.st); return id; }
 
 /* ---------- Auslöser ---------- */
 const TXT = ['headline', 'about', 'mood', 'hobbies', 'music', 'films', 'games2'], gleich = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -102,6 +86,6 @@ exports.pruefVorher = fn.https.onCall(async (d, ctx) => { const uid = ctx.auth &
 exports.pruefEntscheid = fn.https.onCall(async (d, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid || uid !== await ownerUid() || String(ctx.auth.token.email || '').toLowerCase() !== 'inayafrings@gmail.com') throw err('permission-denied', 'Nur die Owner.');
   const ref = db.doc('mod/' + String(d && d.id || '').replace(/[^a-f0-9]/g, '').slice(0, 24) || 'x'), m = await ref.get(); if (!m.exists) throw err('not-found', 'Gibt es nicht mehr.'); const x = m.data(), s = d.ok ? 'ok' : 'bleibt';
   await ref.update({s, st2:Date.now()}); await db.doc('data/users/' + x.uid + '/nf-mod').set({l:{[ref.id]:{s, ts2:Date.now()}}}, {merge:true});
-  if (d.ok) { await db.doc('modok/' + x.h).set({ts:Date.now()}); if (x.w === 'beitrag') { await db.doc('data/users/' + x.uid + '/nf-seen').set({t:{[x.k]:-Date.now()}}, {merge:true}); await db.doc(`chats/pi_${x.uid}_${x.k}/m/${x.uid}_weg`).delete().catch(() => {}); } }
+  if (d.ok) { await db.doc('modok/' + x.h).set({ts:Date.now()}); if (x.w === 'bild' && /^(chats|profiles)\//.test(x.k)) { await db.doc(x.k).update({ok:2}).catch(() => {}); if (x.b) await db.doc('bildok/' + x.b).set({ok:2, g:x.g, ts:Date.now()}); } if (x.w === 'beitrag') { await db.doc('data/users/' + x.uid + '/nf-seen').set({t:{[x.k]:-Date.now()}}, {merge:true}); await db.doc(`chats/pi_${x.uid}_${x.k}/m/${x.uid}_weg`).delete().catch(() => {}); } }
   const E = await db.collection('reports').where('k', '==', 'mod:' + ref.id).get(); await Promise.all(E.docs.map(q => q.ref.delete())); return {ok:true}; });
 Object.assign(exports, {_test:{pruefText, grund, linksAus}});
