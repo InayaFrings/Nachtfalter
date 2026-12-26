@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='7e89c87eea24';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='e4b0bf78c9a6';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -13532,6 +13532,11 @@ const obOpen = () => !!((S.pending && !S.pending.pv) || S.users?.[S.me]?.obOpen)
 const lookSigOf = u => bkHash(JSON.stringify([u.outfit || null, u.pose || '']));
 function lookMark(){ const u = S.users?.[S.me]; if (!u || u.remote || u.helper) return; const s = lookSigOf(u); if (u.lookSig !== s) { if (u.lookSig) u.lookTs = Date.now(); u.lookSig = s; } }
 function lookTake(u, x, lt){ if (!u || !x?.outfit || !(+lt > (u.lookTs || 0))) return false; u.outfit = normOutfit({...x.outfit}); u.pose = x.pose || ''; u.lookTs = +lt; u.lookSig = lookSigOf(u); return true; }
+/* v1463: Nachgebaute alte Looks (26.12.2026). Alle, die seit dem neuen Shop nichts Neues trugen, haben ihren früheren Look mit den neuen Sachen bekommen: im Profil und zur Sicherheit in data/users/<uid>/nf-look = {o: Outfit als JSON}.
+   Wird je Konto genau einmal genommen (u.lkg) und nur, wenn man selbst noch nichts Neues trägt; ein lange nicht benutztes Gerät hielte sonst seinen uralten Look für den neueren. */
+const lookNeu = o => Object.values(o || {}).some(v => typeof v === 'string' ? v.startsWith('v2_') : v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).some(k => k.startsWith('v2_')));
+async function lookGift(col){ const u = me(); if (!u || u.lkg || u.helper || u.obOpen || NOWR()) return; try { const d = await col.doc('nf-look').get(); if (u !== me() || NOWR()) return; const o = d.exists ? JSON.parse(d.data().o || 'null') : null;
+  if (o && !lookNeu(u.outfit)) { u.outfit = normOutfit(o); u.lookTs = Date.now(); u.lookSig = lookSigOf(u); setTimeout(() => softRender(), 0); } u.lkg = 1; save(); } catch {} }
 let lookPT = 0; async function lookPull(){ if (NOWR() || !social || Date.now() - lookPT < 3000) return; lookPT = Date.now(); try { const d = await social.db.doc('profiles/' + social.uid).get(); const x = d.exists ? d.data() : null; if (lookTake(me(), x, x?.lt)) { save(); softRender(); } } catch {} }
 /* v841: Gelesen-Stand im offenen Chat: nur auf dem Gerät merken (gebündelt), nicht bei jeder Nachricht Profil und Kontosicherung hochladen; über Geräte geht er über nf-seen */
 let SAVES = null;
@@ -13708,7 +13713,7 @@ async function cloudInit(){
     } else if (S.me || S.pending || meta.exists) { if (S.me || S.pending) S.uid = uid; cloud.loaded = true; cloudQueue(); }
     else { cloud.ok = true; }
     if (me()?.handle && !me().obOpen) claimHandle(me().handle);
-    cSnapU(); cloudLive(); /* v961: Änderungen anderer Geräte live übernehmen */
+    cSnapU(); await Promise.race([lookGift(col), new Promise(r => setTimeout(r, 4000))]); /* v1463: vor dem ersten Veröffentlichen, aber nach cSnapU (sonst nimmt der Abgleich u.lkg wieder weg) */ cloudLive(); /* v961: Änderungen anderer Geräte live übernehmen */
     acctRemember(); refreshFoot();
     socialStart(); presenceStart(); setTimeout(locRestore, 50);
   } catch {}
@@ -22436,7 +22441,7 @@ const ncHas = id => { const i = ncItem(id); return !!(WAL.d && (WAL.d.inv?.[id] 
 /* Einmal: bisherige Kleidung und Möbel aus dem eigenen Profil ins Inventar übernehmen (die Regeln prüfen gegen dasselbe Profil) */
 async function ncKeep(){ if (WAL.keeping || !WAL.d || WAL.d.kp || !social) return; WAL.keeping = true;
   try { const pd = await social.db.doc('profiles/' + social.uid).get({source:'server'}); const p = pd.exists ? pd.data() : null;
-    if (!p || !Array.isArray(p.rk) || p.rk.some(x => !/^(m:|v2_)/.test(String(x))) || [p.outfit?.dress, p.outfit?.skirt, ...Object.keys(asObj(p.outfit?.face))].some(x => /^v2_/.test(x || '') && !p.rk.includes(x))) { WAL.keeping = false; if (++WAL.keepTry < 6) { publishProfile(); setTimeout(ncKeep, 4000); } return; }
+    if (!p || !Array.isArray(p.rk) || p.rk.some(x => !/^(m:|v2_)/.test(String(x))) || [p.outfit?.dress, p.outfit?.skirt, ...Object.keys(asObj(p.outfit?.face))].some(x => /^v2_/.test(x || '') && !p.rk.includes(x)) || ['top', 'bottom', 'back', 'shoes'].some(k => /^v2_/.test(me()?.outfit?.[k] || '') && p.outfit?.[k] !== me().outfit[k]) /* v1463: erst wenn der eigene Look im Profil steht */) { WAL.keeping = false; if (++WAL.keepTry < 6) { publishProfile(); setTimeout(ncKeep, 4000); } return; }
     const o = p.outfit || {}, had = new Set([...['back', 'front', 'top', 'dress', 'bottom', 'skirt', 'shoes', 'jacket', 'eyeform', 'lips', 'beard'].map(k => o[k]), ...['hacc', 'jewel', 'acc', 'legw', 'face'].flatMap(k => Object.keys(o[k] && typeof o[k] === 'object' ? o[k] : {})), ...p.rk]);
     const ids = [...had].filter(id => typeof id === 'string' && ncPaid(ncItem(id)) && !ncItem(id).lv && !ncItem(id).gone && !ncItem(id).abo).slice(0, 150); /* v1110: keine alten Teile; v1160 (Inaya): Studio-Teile aus dem Startoutfit der Anmeldung gehören einem (einmal je Konto, kp) */
     const r = await walTx(w => w.kp ? null : {upd:{inv:{...(w.inv || {}), ...Object.fromEntries(ids.filter(id => !w.inv?.[id]).map(id => [id, true]))}, kp:true, op:{t:'keep', n:ids.length}}}); if (r?.err === 'permission-denied') { WAL.old = true; ncPaint(); } }
