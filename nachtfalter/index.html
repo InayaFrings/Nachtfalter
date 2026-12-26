@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='6cac9e7a2db7';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='f87e17d70032';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -6903,6 +6903,8 @@ body:has(#app>.gate.azs){min-height:0!important}#app:has(>.gate.azs){min-height:
 @media (max-width:350px){.txarten button{width:31px}.txrand{gap:9px}.txkr{gap:6px}.txkr.f{padding-left:9px}.txk{width:42px;height:42px}}
 /* v1445: Profil von Andy/Juliet beim Bearbeiten */
 .hemode[data-pg=profile] :is(.fullav,.ppanel .rscroll){cursor:pointer}
+/* v1446: Alle Mitglieder */
+.cameo.ogall{display:grid;place-items:center;border:1px solid var(--line);background:#100f12}.cameo.ogall svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -13617,8 +13619,10 @@ async function cloudInit(){
   } catch {}
 }
 const normHandle = h => h.trim().replace(/^@/, '').toLowerCase();
+const OG_ALLE = /^(alle|all|everyone)$/; /* v1446 (Inaya): „alle“ beim Verschenken = alle Mitglieder */
 function handleProblem(h){
   if (!/^[a-z0-9._]{3,20}$/.test(h)) return 'Nutzername: 3 bis 20 Zeichen, nur kleine Buchstaben, Zahlen, Punkt und Unterstrich.';
+  if (OG_ALLE.test(h)) return 'Dieser Nutzername ist reserviert.'; /* v1446 */
   if (/^\.|\.$|\.\./.test(h)) return 'Nutzername darf nicht mit einem Punkt anfangen oder aufhören.';
   return '';
 }
@@ -13885,6 +13889,7 @@ Object.assign(I18N_EN, {'Deine E-Mail ist bestätigt':'Your email is confirmed',
 Object.assign(I18N_EN, {'Strasssteine':'Rhinestones','Tropfender Glitzer':'Dripping glitter','Glitzer-Leo':'Glitter leopard','Sternschnuppen':'Shooting stars','Regenbogen-Fledermäuse':'Rainbow bats','Glitzer-Totenköpfe':'Glitter skulls','Blinkie-Wand':'Blinkie wall','Flammen':'Flames','Baustelle':'Under construction','Bildschirmschoner':'Screensaver','Fledermaus-Invasion':'Bat invasion','Messenger':'Messenger','Tanzfläche':'Dance floor','Kein Signal':'No signal','Schlangen-Spiel':'Snake game','Hüpfendes Logo':'Bouncing logo','Herzschlag':'Heartbeat','3D-Rohre':'3D pipes','Mauszeiger':'Mouse cursors','Glitzer-Zebra':'Glitter zebra','Glitzer-Streifen':'Glitter stripes','Glitzersterne':'Glitter stars','Glitzer-Fledermäuse':'Glitter bats','Glitzer-Schleifen':'Glitter bows','Musik-Player':'Music player','Code-Regen':'Code rain','Glitzer':'Glitter','Altes Internet':'Old internet'});
 Object.assign(I18N_EN, {'Andere':'Other', 'Arten':'Types', 'Choker':'Chokers', 'Armstulpen':'Arm warmers', 'Stulpen':'Leg warmers', 'Alle\u200b':'All'});
 Object.assign(I18N_EN, {'Erst speichern oder verwerfen, dann geht es woanders weiter.':'Save or discard first, then you can go somewhere else.', 'So sehen alle das Profil. Ändern kannst du es über die Leiste unten.':'This is how everyone sees the profile. Use the bar below to change it.'});
+Object.assign(I18N_EN, {'Nutzername oder „alle“':'Username or “all”', 'Dieser Nutzername ist reserviert.':'This username is reserved.', 'Geht an alle {0} Mitglieder.':'Goes to all {0} members.', 'Alle Mitglieder':'All members', '{0} Konten':'{0} accounts', 'Die Mitgliederliste lädt noch. Versuch es gleich noch einmal.':'The member list is still loading. Try again in a moment.', 'Allen {0} Mitgliedern je {1} Knöpfe schenken?':'Give all {0} members {1} buttons each?', 'Allen {0} Mitgliedern je {1} Nocti-Coins schenken?':'Give all {0} members {1} Nocti-Coins each?', '{0} von {1} …':'{0} of {1} …', 'Fertig: {0} Mitglieder bekommen je {1} Knöpfe. Wer noch keinen Begleiter hat, bekommt sie, sobald einer da ist.':'Done: {0} members get {1} buttons each. Anyone without a companion gets them as soon as they have one.', 'Fertig: {0} Mitglieder haben je {1} Nocti-Coins bekommen.':'Done: {0} members got {1} Nocti-Coins each.', '{0} waren schon lange nicht mehr da und haben noch kein Coin-Konto. Ihre Coins warten auf sie.':'{0} have not been here for a long time and have no coin account yet. Their coins are waiting for them.', 'Bei {0} hat es nicht geklappt: {1}':'It did not work for {0}: {1}', 'Ging nur bei {0} von {1}. Tippe mit derselben Anzahl nochmal auf „Verschenken“, dann bekommen es nur die, die noch fehlen.':'Only worked for {0} of {1}. Tap “Give” again with the same amount, then only those still missing get it.'});
 // I18N_EN_END
 const I18N_SKIP = 'script,style,svg,textarea,code,[contenteditable],[data-raw],.thought,.btx,.mshtx,.mqtx,.nt-q,.phl,.caption,.say,.bubble,.vname,.rsname,.iname,.sname,.pname,.ch-name,.uname,.steck dd,.stxt,.sttx,.mlink,.lpill span,.rules,.nt-tx';
 const I18N_ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
@@ -22297,7 +22302,7 @@ function walStart(){ knWatch(); sv2Start(); hovWatch(); /* v1169 */ if (!social 
       if (WAL.d.op?.t === 'refabo' && o?.op?.from !== WAL.d.op.from) { const k = 'nf-refabo:' + WAL.d.op.from; let seen = false; try { seen = !!localStorage.getItem(k); localStorage.setItem(k, '1'); } catch {} if (!seen) toastNow(tr('+500 Nocti-Coins: Ein Freund, den du eingeladen hast, hat jetzt ein Abo.')); } /* v936 */
       if (o && WAL.d.l > o.l && WAL.barLv !== WAL.d.l) lvUp(o.l, WAL.d.l, lvC(WAL.d.l) - lvC(o.l)); if (!o) { ncFriendsXp(); ncBonus(); ncKeep(); lvFix(); } aboMonthly(); aboShirt(); aboDrop(); ncPaint(); },
     e => { WAL.err = e?.code || 'x'; WAL.unsub = null; ncPaint(); });
-  giftWatch(); ncPrices(); refundRun(); aboStart(); }
+  giftWatch(); ncPrices(); refundRun(); setTimeout(ogWart, 15000); aboStart(); }
 async function walCreate(){ if (WAL.creating) return; WAL.creating = true; const ref = social.db.doc('wallet/' + social.uid);
   try { await social.db.runTransaction(async t => { const s = await t.get(ref); if (!s.exists) t.set(ref, {c:NC_START, x:0, l:1, inv:{}, dd:0, wb:true, kp:false, xd:{d:0, n:{}, r:{}}, fx:{}, gx:{}, op:{t:'new'}}); }); }
   catch (e) { WAL.err = e?.code || 'x'; ncPaint(); } WAL.creating = false; }
@@ -23412,18 +23417,49 @@ function cgSugg(ii = 'cg-h', bi = 'cg-sug'){ const box = document.getElementById
   const rank = id => { const h = NM[id].h.toLowerCase(), n = (NM[id].n || '').toLowerCase(); return h === k ? -1 : h.startsWith(k) || n.startsWith(k) ? 0 : 1; };
   const ids = Object.keys(NM).filter(id => NM[id]?.h && !isTestHandle(NM[id].h) && `${NM[id].n || ''} ${NM[id].h}`.toLowerCase().includes(k)).sort((a, b) => rank(a) - rank(b) || NM[a].h.localeCompare(NM[b].h)).slice(0, 6);
   if (ids.length === 1 && NM[ids[0]].h.toLowerCase() === k) { box.innerHTML = ''; return; }
-  box.innerHTML = ids.length ? `<div class="plist">${ids.map(id => { const u = S.users[id] || remoteUser(id, PROF[id] || {}); return `<div class="prow"><button type="button" class="pgo" data-cgh="${esc(NM[id].h)}" data-cgi="${ii}"><span class="cameo">${headPic(u)}</span><div class="pinfo"><b>${esc(NM[id].n || NM[id].h)}</b><span class="muted">@${esc(NM[id].h)}</span></div></button></div>`; }).join('')}</div>` : `<p class="note">${tr('Niemand mit diesem Namen gefunden.')}</p>`; }
-document.addEventListener('input', e => { if (e.target?.id === 'cg-h') cgSugg(); else if (e.target?.id === 'cg-n') ogPaint(); else if (e.target?.id === 'mx-h') cgSugg('mx-h', 'mx-sug'); else if (e.target?.id === 'ak-h') cgSugg('ak-h', 'ak-sug'); });
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-cgh]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const ci = ['mx-h', 'ak-h'].includes(b.dataset.cgi) ? b.dataset.cgi : 'cg-h', mx = ci !== 'cg-h', i = document.getElementById(ci); if (i) i.value = b.dataset.cgh; const box = document.getElementById(ci.replace('-h', '-sug')); if (box) box.innerHTML = ''; if (mx) i?.focus(); else document.getElementById('cg-n')?.focus(); }, true);
-async function coinGrant(){ const st = document.getElementById('cg-st'), h = normHandle(document.getElementById('cg-h')?.value || '').replace(/^@/, ''), n = Math.round(+(document.getElementById('cg-n')?.value || 0));
-  const say = t => { if (st) st.textContent = t; };
+  if (ii === 'cg-h' && OG_ALLE.test(k)) { box.innerHTML = `<p class="note">${esc(tr('Geht an alle {0} Mitglieder.').replace('{0}', ogAlleIds().length))}</p>`; return; }
+  const alle = ii === 'cg-h' && ['alle', 'everyone'].some(x => x.startsWith(k)) ? `<div class="prow"><button type="button" class="pgo" data-cgh="alle" data-cgi="${ii}"><span class="cameo ogall"><svg viewBox="0 0 24 24" aria-hidden="true">${CTICO.group}</svg></span><div class="pinfo"><b>${esc(tr('Alle Mitglieder'))}</b><span class="muted">${esc(tr('{0} Konten').replace('{0}', ogAlleIds().length))}</span></div></button></div>` : '';
+  box.innerHTML = ids.length || alle ? `<div class="plist">${alle}${ids.map(id => { const u = S.users[id] || remoteUser(id, PROF[id] || {}); return `<div class="prow"><button type="button" class="pgo" data-cgh="${esc(NM[id].h)}" data-cgi="${ii}"><span class="cameo">${headPic(u)}</span><div class="pinfo"><b>${esc(NM[id].n || NM[id].h)}</b><span class="muted">@${esc(NM[id].h)}</span></div></button></div>`; }).join('')}</div>` : `<p class="note">${tr('Niemand mit diesem Namen gefunden.')}</p>`; }
+document.addEventListener('input', e => { if (e.target?.id === 'cg-h') { OGK.h = e.target.value; cgSugg(); } else if (e.target?.id === 'cg-n') { OGK.n = e.target.value; ogPaint(); } else if (e.target?.id === 'mx-h') cgSugg('mx-h', 'mx-sug'); else if (e.target?.id === 'ak-h') cgSugg('ak-h', 'ak-sug'); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-cgh]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const ci = ['mx-h', 'ak-h'].includes(b.dataset.cgi) ? b.dataset.cgi : 'cg-h', mx = ci !== 'cg-h', i = document.getElementById(ci); if (i) i.value = b.dataset.cgh; if (ci === 'cg-h') OGK.h = b.dataset.cgh; const box = document.getElementById(ci.replace('-h', '-sug')); if (box) box.innerHTML = ''; if (ci === 'cg-h' && b.dataset.cgh === 'alle') cgSugg(); if (mx) i?.focus(); else document.getElementById('cg-n')?.focus(); }, true);
+/* v1446 (Inaya: „wenn ich bei An wen alle eintippe, sind alle User gemeint“): Coins oder Knöpfe an alle Konten aus handles. Je Aktion ein Merker site/gs_<id> = {k, n, ts, u:{<uid>:1}}, in derselben
+   Transaktion geschrieben wie das Geschenk: bricht es ab, macht ein zweiter Versuch (gleiche Art und Anzahl, OGA in localStorage nf-oga) genau dort weiter, niemand bekommt doppelt.
+   Wer noch kein Coin-Konto hat (seit Einführung nicht mehr da), steht in site/gwart = {u:{<uid>:Coins}}; ogWart zahlt es aus, sobald das Konto da ist (Regeln: nur die Owner darf schenken). */
+const ogAlleIds = () => Object.keys(NM).filter(id => NM[id]?.h && !isTestHandle(NM[id].h));
+let OGABUSY = false;
+async function ogAlle(n, kn, say){ if (OGABUSY) return; if (!NM_SRV) return say(tr('Die Mitgliederliste lädt noch. Versuch es gleich noch einmal.')); const ids = ogAlleIds(), k = kn ? 'kn' : 'coins', N = n.toLocaleString(LOC());
+  if (!await askYesNo(tr(kn ? 'Allen {0} Mitgliedern je {1} Knöpfe schenken?' : 'Allen {0} Mitgliedern je {1} Nocti-Coins schenken?').replace('{0}', ids.length).replace('{1}', N), tr('Verschenken'), tr('Abbrechen'))) return;
+  let A = null; try { A = JSON.parse(localStorage.getItem('nf-oga') || 'null'); } catch {} if (!A || A.k !== k || A.n !== n || Date.now() - A.ts > 864e5) A = {id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), k, n, ts:Date.now()};
+  try { localStorage.setItem('nf-oga', JSON.stringify(A)); } catch {} OGABUSY = true;
+  const db = social.db, led = db.doc('site/gs_' + A.id), inc = firebase.firestore.FieldValue.increment(n), zeit = p => Promise.race([p, new Promise((_, x) => setTimeout(() => x({code:'zeit'}), 25000))]);
+  let fertig = 0, warten = 0; const fehl = [];
+  /* gelesen wird nur in der Transaktion: get({source:'server'}) blieb in Safari manchmal hängen. Merker 1 = bekommen, 2 = wartet auf sein Coin-Konto */
+  const los = async L => { try { const da = await zeit(db.runTransaction(async t => { const s = await t.get(led), da = {...(s.exists && s.data().u || {})}, neu = L.filter(id => !da[id]); if (!neu.length) return da; const u = {}, w = {}, hat = new Set(kn ? [] : (await Promise.all(neu.map(id => t.get(db.doc('wallet/' + id))))).filter(d => d.exists).map(d => d.id));
+        for (const id of neu) { u[id] = da[id] = kn || hat.has(id) ? 1 : 2; if (kn) t.set(db.doc('site/kn_' + id), {n:inc, l:n, ts:Date.now()}, {merge:true}); else if (hat.has(id)) t.update(db.doc('wallet/' + id), {c:inc, op:{t:'grant', n}}); else w[id] = inc; }
+        if (Object.keys(w).length) t.set(db.doc('site/gwart'), {u:w}, {merge:true}); t.set(led, {k, n, ts:Date.now(), u}, {merge:true}); return da; })); fertig += L.length; warten += L.filter(id => da[id] === 2).length; say(tr('{0} von {1} …').replace('{0}', fertig).replace('{1}', ids.length)); }
+    catch (e) { if (!['permission-denied', 'not-found', 'failed-precondition', 'invalid-argument'].includes(e?.code)) throw e; if (L.length < 2) { fehl.push(L[0]); return; } const m = L.length >> 1; await los(L.slice(0, m)); await los(L.slice(m)); } };
+  try { say(tr('Wird verschickt …'));
+    for (let i = 0; i < ids.length; i += 100) await los(ids.slice(i, i + 100));
+    if (!fertig) throw {code:'permission-denied'}; try { localStorage.removeItem('nf-oga'); } catch {}
+    let t = tr(kn ? 'Fertig: {0} Mitglieder bekommen je {1} Knöpfe. Wer noch keinen Begleiter hat, bekommt sie, sobald einer da ist.' : 'Fertig: {0} Mitglieder haben je {1} Nocti-Coins bekommen.').replace('{0}', fertig - warten).replace('{1}', N);
+    if (warten) t += ' ' + tr('{0} waren schon lange nicht mehr da und haben noch kein Coin-Konto. Ihre Coins warten auf sie.').replace('{0}', warten);
+    if (fehl.length) t += ' ' + tr('Bei {0} hat es nicht geklappt: {1}').replace('{0}', fehl.length).replace('{1}', fehl.map(id => '@' + (NM[id]?.h || id)).join(', '));
+    say(t); ogLeer(); }
+  catch (e) { console.warn('ogAlle', e); say(tr('Ging nur bei {0} von {1}. Tippe mit derselben Anzahl nochmal auf „Verschenken“, dann bekommen es nur die, die noch fehlen.').replace('{0}', fertig).replace('{1}', ids.length)); }
+  OGABUSY = false; }
+async function ogWart(){ if (!amOwner || !social || NOWR()) return; const key = 'nf-gwart'; try { if (Date.now() - (+localStorage.getItem(key) || 0) < 216e5) return; localStorage.setItem(key, Date.now()); } catch {}
+  const db = social.db, wr = db.doc('site/gwart'); try { const d = await db.runTransaction(t => t.get(wr)); for (const uid of Object.keys(d.exists && d.data().u || {})) { const ref = db.doc('wallet/' + uid);
+      try { await db.runTransaction(async t => { const a = await t.get(wr), w = await t.get(ref), alt = +(a.data()?.u || {})[uid] || 0, p = Math.min(10000, alt); if (!w.exists || !p) return; t.update(ref, {c:(+w.data().c || 0) + p, op:{t:'grant', n:p}}); t.update(wr, {['u.' + uid]:alt > p ? alt - p : firebase.firestore.FieldValue.delete()}); }); } catch (e) { console.warn('gwart', e?.code); } } } catch {} }
+async function coinGrant(){ if (OGABUSY) return; const h = normHandle(document.getElementById('cg-h')?.value || '').replace(/^@/, ''), n = Math.round(+(document.getElementById('cg-n')?.value || 0));
+  const say = ogSag;
   if (!amOwner || !social) return; if (!h) return say('Bitte einen Nutzernamen eingeben.'); const kn = OGK.k === 'kn'; if (!(n > 0 && n <= OGMAX[OGK.k])) return say(tr(kn ? 'Zwischen 1 und 1.000 Knöpfen.' : 'Zwischen 1 und 10.000 Coins.'));
+  if (OG_ALLE.test(h)) return ogAlle(n, kn, say);
   let uid = me()?.handle === h ? social.uid : Object.keys(NM).find(id => NM[id].h === h);
   if (!uid) { try { const q = await social.db.collection('profiles').where('handle', '==', h).limit(1).get(); uid = q.docs[0]?.id; } catch {} }
   if (!uid) return say('@' + h + ' gibt es nicht.');
   say(tr('Wird verschickt …')); if (kn) return knGrant(uid, h, n, say); const ref = social.db.doc('wallet/' + uid);
   try { const c = await social.db.runTransaction(async t => { const d = await t.get(ref); if (!d.exists) throw {code:'no-wallet'}; const nc = (+d.data().c || 0) + n; t.update(ref, {c:nc, op:{t:'grant', n}}); return nc; });
-    say(`@${h} hat ${n} Coins bekommen (jetzt ${c}).`); document.getElementById('cg-h').value = ''; document.getElementById('cg-n').value = ''; ogPaint(); }
+    say(`@${h} hat ${n} Coins bekommen (jetzt ${c}).`); ogLeer(); }
   catch (e) { say(e?.code === 'no-wallet' ? '@' + h + ' hat den Shop noch nie geöffnet. Erst danach gibt es ein Coin-Konto.' : e?.code === 'permission-denied' ? 'Abgelehnt: Bitte zuerst die neuen Firestore-Regeln einspielen (firebase/firestore.rules).' : 'Ging gerade nicht. Versuch es gleich noch einmal.'); } }
 function diagCard(){ if (!social) return ''; return `<div class="card"><h2 class="card-h">Selbsttest</h2><div class="card-in"><p class="note">Prüft Anrufe, Sprachnachrichten, Lesebestätigungen und Namen auf diesem Gerät. Es wird nichts verschickt. Das Ergebnis kannst du kopieren und weitergeben.</p><button type="button" class="btn" data-act="diag-run">Selbsttest starten</button><pre id="diag-out" class="diagout" hidden></pre><div class="row" id="diag-btns" hidden style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-act="diag-copy">Ergebnis kopieren</button>${navigator.share ? '<button type="button" class="btn ghost" data-act="diag-share">Teilen …</button>' : ''}</div></div></div>`; }
 // Tageskontingent des kostenlosen Firebase-Tarifs: ein Schreibversuch ohne Anmeldung (die Regeln lehnen ihn ab) antwortet mit 429, wenn das Kontingent aufgebraucht ist
@@ -25925,7 +25961,7 @@ document.addEventListener('input', e => { if (e.target?.id === 'set-q') setFilte
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="set-go"],[data-act^="og-"],[data-act^="kng-"]'); if (!b) return; e.preventDefault(); const a = b.dataset.act;
   if (a === 'set-go') { setOpen = b.dataset.o || null; go('settings', b.dataset.v); if (b.dataset.o) setTimeout(() => { const x = document.querySelector('.setrow.open'); if (x) scrollTo(0, Math.max(0, x.getBoundingClientRect().top + scrollY - 90)); }, 60); }
   else if (a === 'og-art') { OGK.k = b.dataset.v; ogPaint(); }
-  else if (a === 'og-n') { const i = document.getElementById('cg-n'); if (i) i.value = b.dataset.n; ogPaint(); }
+  else if (a === 'og-n') { const i = document.getElementById('cg-n'); if (i) i.value = b.dataset.n; OGK.n = b.dataset.n; ogPaint(); }
   else if (a === 'og-an') { OGK.h = b.dataset.h; OGK.k = b.dataset.v || OGK.k; go('settings', 'owner'); }
   else if (a === 'og-abo') { const h = b.dataset.h; go('settings', 'o-abos'); setTimeout(() => { const i = document.getElementById('ak-h'); if (i) { i.value = h; aboChk(); i.scrollIntoView({block:'center'}); } }, 80); }
   else if (a === 'kng-zu') document.getElementById('kngm')?.remove(); else if (a === 'kng-hin') { document.getElementById('kngm')?.remove(); go('pet'); } });
@@ -25934,12 +25970,15 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ac
 function ownOpen(){ repWatch(); rep2Watch(); muWatch(); azAlle(); const az = azEinN(); const mus = Object.entries(NM).filter(([id, n]) => n.mq && !MUS.v[id] && !((MUS.x[id] || 0) >= n.mq)).length;
   const rep = new Set(REP.list.map(x => x.k).filter(k => !HIDDEN.has(k) && !REP.ok.includes(k))).size + REP2.list.filter(x => x.r !== 'einspruch').length; return {mus, rep, az, n:mus + rep + az}; }
 const OGK = {k:'coins', h:''}, OGN = {coins:[100, 500, 1000, 5000], kn:[5, 10, 25, 50]}, OGMAX = {coins:10000, kn:1000};
-function ogHTML(){ const h = OGK.h; OGK.h = ''; return `<div class="card ogc"><h2 class="card-h">Verschenken</h2><div class="card-in">
+/* v1446: Eingaben und Meldung stehen in OGK, damit ein Neuzeichnen im Hintergrund (z. B. nach der Rückfrage) sie nicht leert */
+const ogSag = t => { OGK.msg = t; OGK.mt = Date.now(); const el = document.getElementById('cg-st'); if (el) { el.textContent = t; morphStale(el); } };
+function ogLeer(){ OGK.h = OGK.n = ''; for (const id of ['cg-h', 'cg-n']) { const i = document.getElementById(id); if (i) { i.value = ''; i.setAttribute('value', ''); morphStale(i); } } const b = document.getElementById('cg-sug'); if (b) b.innerHTML = ''; ogPaint(); }
+function ogHTML(){ const h = OGK.h || '', msg = Date.now() - (OGK.mt || 0) < 12e4 ? OGK.msg || '' : ''; return `<div class="card ogc"><h2 class="card-h">Verschenken</h2><div class="card-in">
   <div class="seg ogseg" role="group" aria-label="Was möchtest du verschenken?"><button type="button" data-act="og-art" data-v="coins"><span class="nci">${NC_ICO}</span>Nocti-Coins</button><button type="button" data-act="og-art" data-v="kn"><img src="${PH('s_k3')}" alt="">Knöpfe</button></div>
   <p class="note" id="og-why"></p>
-  <form data-form="coingrant" class="ogf"><label class="f" for="cg-h"><span class="lbl">An wen?</span><input id="cg-h" type="text" placeholder="Nutzername" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(h)}"></label><div id="cg-sug"></div>
-  <label class="f" for="cg-n"><span class="lbl">Wie viele?</span><input id="cg-n" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Anzahl" autocomplete="off"></label><div class="ogn"></div>
-  <button class="btn" type="submit">Verschenken</button></form><p class="note" id="cg-st" role="status"></p></div></div>`; }
+  <form data-form="coingrant" class="ogf"><label class="f" for="cg-h"><span class="lbl">An wen?</span><input id="cg-h" type="text" placeholder="Nutzername oder „alle“" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(h)}"></label><div id="cg-sug"></div>
+  <label class="f" for="cg-n"><span class="lbl">Wie viele?</span><input id="cg-n" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Anzahl" autocomplete="off" value="${esc(String(OGK.n || ''))}"></label><div class="ogn"></div>
+  <button class="btn" type="submit">Verschenken</button></form><p class="note" id="cg-st" role="status">${esc(msg)}</p></div></div>`; }
 function ogPaint(){ const c = document.querySelector('.ogc'); if (!c) return; const v = +(document.getElementById('cg-n')?.value || 0);
   c.querySelectorAll('[data-act="og-art"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === OGK.k));
   c.querySelector('#og-why').textContent = tr(OGK.k === 'kn' ? 'Knöpfe sind das Geld der Begleiter. Sie landen beim Begleiter der Person.' : 'Für Kleidung, Möbel und Geschenke im Shop.');
@@ -25973,7 +26012,7 @@ function ownListPaint(){ const el = document.getElementById('ol'); if (!el) retu
 /* ---- Knöpfe verschenken: site/kn_<uid> = {n: insgesamt geschenkt, l: zuletzt, ts} (site/ schreibt nur die Owner). Das Gerät der Person nimmt die Differenz zu p.knG auf. ---- */
 async function knGrant(uid, h, n, say){ try { const ref = social.db.doc('site/kn_' + uid); let pet = true; try { pet = (await social.db.doc('pets/' + uid).get()).exists; } catch {}
     await ref.set({n:firebase.firestore.FieldValue.increment(n), l:n, ts:Date.now()}, {merge:true});
-    say(tr(pet ? '@{0} bekommt {1} Knöpfe für den Begleiter.' : '@{0} hat noch keinen Begleiter. Die {1} Knöpfe warten, bis einer da ist.').replace('{0}', h).replace('{1}', n)); document.getElementById('cg-h').value = ''; document.getElementById('cg-n').value = ''; ogPaint(); }
+    say(tr(pet ? '@{0} bekommt {1} Knöpfe für den Begleiter.' : '@{0} hat noch keinen Begleiter. Die {1} Knöpfe warten, bis einer da ist.').replace('{0}', h).replace('{1}', n)); ogLeer(); }
   catch (e) { console.warn('KN', e); say(tr('Ging gerade nicht. Versuch es gleich noch einmal.')); } }
 const KNG = {uid:'', n:null, t:0};
 function knWatch(){ if (!social || KNG.uid === social.uid) return; const uid = KNG.uid = social.uid; KNG.un?.(); KNG.n = null; KNG.un = social.db.doc('site/kn_' + uid).onSnapshot({includeMetadataChanges:true}, d => { if (d.metadata.fromCache || d.metadata.hasPendingWrites) return; KNG.n = d.exists ? +d.data().n || 0 : null; knApply(); }, () => { KNG.uid = ''; }); }

@@ -1788,3 +1788,10 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Seiten beim Bearbeiten nur `HE_SEITEN` (Profil, Profil bearbeiten, Garderobe, Zimmer, Begleiter), alles andere führt über `heSeite()` (Anfang von `renderInner`) zurück aufs Profil. Der Zurück-Verlauf liegt solange in `HE.nav`. Auf dem Profil sind Knöpfe zu (Klick-Wächter, erlaubt `HE_KLICK`); Avatar, Zimmer, Begleiter antippen öffnet ihre Seite.
 - Zimmer ohne Raumchat (`roomOwnerUid` null), kein NEU, Löschen, Verschenken aus dem Bestand der Ownerin. Umgekehrt gesperrt: `sndSync`, `pvApply` (Besuche), `taskHit`, `ncNewSync`.
 - Neben dem anderen Helfer steht weiter die Owner als Freundin (v1312), weil das alle auf dem Profil sehen.
+
+## Coins und Knöpfe an alle verschenken (seit v1446, 26.12.2026)
+
+- Inaya: „wenn ich Knöpfe oder Nocti-Coins verschenke und bei An wen ‚alle‘ eintippe, sollen alle User gemeint sein.“ Owner-Bereich → Verschenken: `alle` (auch `@alle`, `all`, `everyone`, `OG_ALLE`) = alle Konten aus `handles` ohne Testkonten (`ogAlleIds`), Vorschlag „Alle Mitglieder“ schon ab „a“, vorher Rückfrage mit Anzahl. `alle` ist als Nutzername reserviert (`handleProblem`).
+- `ogAlle`: je 100 Personen eine Transaktion, zusammen mit dem Merker `site/gs_<id>` = {k, n, ts, u:{<uid>: 1 bekommen | 2 wartet}}. Bricht es ab, macht ein zweiter Versuch mit gleicher Art und Anzahl (24 h, `localStorage nf-oga`) dort weiter, niemand bekommt doppelt. Lehnt die Datenbank einzelne ab, wird die Gruppe halbiert, bis nur die betroffene Person übrig ist.
+- Wer noch kein Coin-Konto hat (am 26.12.2026: 28 von 103), steht in `site/gwart` = {u:{<uid>: Coins}}; `ogWart` (Inayas App, höchstens alle 6 Stunden) zahlt aus, sobald `wallet/<uid>` da ist. Knöpfe warten wie bisher in `site/kn_<uid>`. Keine neuen Regeln nötig.
+- Eingaben und Meldung der Karte stehen in `OGK` (`ogSag`, `ogLeer`), sonst leerte ein Neuzeichnen im Hintergrund das Formular. In Safari nie `get({source:'server'})` auf eine ganze Sammlung abwarten, das blieb hängen; in Transaktionen lesen geht zuverlässig.
