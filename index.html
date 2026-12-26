@@ -3,7 +3,9 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='007a1d5cc052';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='a6699e7ad446';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches);const r=await fetch(sw?location.pathname+'?v='+Date.now():location.pathname,{cache:sw?'no-store':'reload'});const h=await r.text(),m=h.match(/NF_BUILD='([0-9a-f]{12})'/);if(r.ok&&m&&m[1]!==window.NF_BUILD){if(sw&&location.pathname==='/')try{await(await caches.open('nf-seite-1')).put('/',new Response(h,{headers:{'content-type':'text/html; charset=utf-8','x-nf-build':m[1]}}));}catch(e){}const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<!-- v1476 (Inaya: „keine unnötigen Wartezeiten“): Bei langsamem Netz blieb der Bildschirm schwarz, bis fast die ganze Seite da war. Dieses Logo steht in den ersten Zeilen und erscheint sofort, #splash löst es deckungsgleich ab -->
+<div id="sp0" aria-hidden="true" style="position:fixed;inset:0;z-index:5001;display:grid;place-items:center;background:#0a0a0b"><style>@keyframes sp0{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}</style><img src="/pwa/logo-start.webp?v=1" alt="" width="640" height="363" fetchpriority="high" style="width:min(210px,56vw);height:auto;margin-bottom:12vh;animation:sp0 .6s ease both"></div><script>(function(){window.SP0=performance.now();try{var n=performance.getEntriesByType('navigation')[0];if((n&&n.type!=='navigate')||sessionStorage.getItem('nf-spl')||/NoctibatApp/.test(navigator.userAgent))document.getElementById('sp0').firstChild.nextSibling.remove();}catch(e){}})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -3006,7 +3008,7 @@ img[data-pimg]:not([src]){content:url("data:image/svg+xml,%3Csvg xmlns='http://w
 }
 /* Startbildschirm wie bei Insta (seit v563): Logo in der Mitte, nur solange die Seite lädt */
 #splash{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;background:var(--bg,#0a0a0b);transition:opacity .35s ease,visibility .35s}
-html.nfapp #splash .logo-img{animation:none!important}#splash .logo-img{width:min(210px,56vw);margin-bottom:12vh;animation:splin .6s ease both}
+html.nfapp #splash .logo-img{animation:none!important}#splash .logo-img{width:min(210px,56vw);margin-bottom:12vh;animation:splin .6s ease var(--spd,0ms) both}
 #splash small{position:absolute;bottom:calc(34px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:var(--muted,#8a8790);font:400 13px/1.3 var(--f-display,system-ui);letter-spacing:.12em;text-transform:lowercase}
 #splash.out{opacity:0;visibility:hidden}
 @keyframes splin{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
@@ -6967,7 +6969,7 @@ body:has(#app>.gate.azs){min-height:0!important}#app:has(>.gate.azs){min-height:
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
-<script>/* nur beim Start der App, nicht beim Neuladen oder innerhalb derselben Sitzung (Inaya, seit v565) */(function(){try{var n=performance.getEntriesByType('navigation')[0],again=(n&&n.type!=='navigate')||sessionStorage.getItem('nf-spl');if(again){var e=document.getElementById('splash');if(e)e.remove();}else sessionStorage.setItem('nf-spl','1');}catch(e){}})();</script>
+<script>/* nur beim Start der App, nicht beim Neuladen oder innerhalb derselben Sitzung (Inaya, seit v565) */(function(){try{var n=performance.getEntriesByType('navigation')[0],again=(n&&n.type!=='navigate')||sessionStorage.getItem('nf-spl');var z=document.getElementById('sp0'),e=document.getElementById('splash');if(e&&z&&window.SP0)e.style.setProperty('--spd',Math.round(SP0-performance.now())+'ms');if(again){if(e)e.remove();}else sessionStorage.setItem('nf-spl','1');}catch(e){}var y=document.getElementById('sp0');if(y)y.remove();})();</script>
 <div id="app"></div>
 <script>
 // Wenn beim Start etwas schiefgeht: Fehler sichtbar machen statt schwarzem Bildschirm
@@ -10370,7 +10372,7 @@ const klTeile = p => [p, SV2.d[p]?.ml, SV2.d[p]?.hb, SV2.d[p]?.hm].filter(x => x
 function klNimm(j){ if (!j || j.v !== 1 || !j.m) return; KL.m = j.m; for (const p in j.m) { const m = j.m[p], k = p + '@' + m.t; if (m.x) SV2.box[k] ||= m.x; if (m.h) HLUT[k] ||= Float32Array.from(m.h, v => v / 1000); if (m.g) LDG[k] ??= m.g; if (m.l) LDM[k] ??= m.l; if (m.r) MTM[k] ??= m.r; } }
 function klStart(){ return KL.p ||= (async () => { let alt = ''; try { alt = localStorage.getItem('nf-kl') || ''; if (alt) klNimm(JSON.parse(alt)); } catch {} const neu = fetch('/pwa/kl/kl.json').then(r => r.ok ? r.text() : '').then(s => { if (!s || s === alt) return; klNimm(JSON.parse(s)); KL.s.clear(); try { localStorage.setItem('nf-kl', s); } catch {} av2Soon(); }).catch(() => {}); if (!alt) await neu; })(); }
 /* Zeichnung mit kleinen Ausschnitten statt der großen Ebenen: U = {pid: Adresse}; ihre Bilder bekommen die Lage ihres Ausschnitts */
-const klHol = p => { const m = KL.m[p], u = klPfad(p); return AV2_CVT && m.s ? MOE.m.get(u) || u : moeU(u); }, klFarbU = (p, n) => klPfad(p).replace('.webp', `.${n + 1}.webp`);
+const klHol = p => { const m = KL.m[p], u = klPfad(p); return AV2_CVT && m.s ? moeAdr(u) || u : moeU(u); }, klFarbU = (p, n) => klPfad(p).replace('.webp', `.${n + 1}.webp`);
 function klFertig(u, hs){ if (!KLU) return ''; for (const p in KLU) if (KLU[p] === u) { const n = KL.m[p].s?.indexOf(hs) ?? -1; if (n < 0) return ''; const f = moeU(klFarbU(p, n)); KLG.set(f, KL.m[p].b); return f; } return ''; }
 var KLG = new Map(); function klMit(U, f){ let s; KLU = U; KLG = new Map(); try { s = f(); } finally { KLU = null; } const G = KLG; for (const p in U) { G.set(U[p], KL.m[p].b); for (const [k, u] of CVT) if (u && k.startsWith(U[p] + '|')) G.set(u, KL.m[p].b); }
   return s.replace(/<image href="([^"]*)" width="768" height="1664" preserveAspectRatio="xMinYMin meet"/g, (a, u) => { const b = G.get(u); if (!b) return a; const [x, y, w, h] = b.split(' '); return `<image href="${u}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"`; }); }
@@ -11303,15 +11305,15 @@ const avrRuhe = async () => { while (rqBusy() || document.hidden) await new Prom
 async function avrTeil(u, bx, [W, H], hoch){ const k = u + '|' + bx + '|' + hoch; if (AVR.c.has(k)) return AVR.c.get(k); await avrRuhe(); const im = await av2ImgLoad(u); try { await im.decode(); } catch {} const c = document.createElement('canvas'), x = c.getContext('2d');
   if (bx) { const [vx, vy, vw] = bx.split(' ').map(Number), q = W / vw, s = Math.min(768 / im.naturalWidth, hoch / im.naturalHeight); c.width = W; c.height = H; x.imageSmoothingQuality = 'high'; x.setTransform(q, 0, 0, q, -vx * q, -vy * q); x.drawImage(im, 0, 0, im.naturalWidth * s, im.naturalHeight * s); }
   else { const s = Math.min(1, 320 / Math.max(im.naturalWidth, im.naturalHeight)); c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s)); x.drawImage(im, 0, 0, c.width, c.height); }
-  const d = c.toDataURL('image/png'); if (AVR.c.size > 60) AVR.c.delete(AVR.c.keys().next().value); AVR.c.set(k, d); return d; }
+  const d = await new Promise((ok, no) => c.toBlob(b => { if (!b) return no(new Error('leer')); const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }, 'image/png')); /* v1476: neben dem Hauptfaden */ if (AVR.c.size > 60) AVR.c.delete(AVR.c.keys().next().value); AVR.c.set(k, d); return d; }
 async function avrJob(h, {o, view}){ if (AVR.m.has(h)) { avrTausch(h, view, o); return 1; } const K = avrKey(o, view); if (!K || K.h !== h) return 1; if (!K.P.map(p => sv2Url(p) && SV2.url[p + '@' + (SV2.d[p]?.ts || 0)]).every(Boolean) || !K.T.every(t => tatSrc(t)) || !av2UnterDa(K.L, K.g) || !av2HutDa(K.L, K.g) || !av2ArmDa(K.L, K.g)) return 0;
   const vb = avrVB(K.g, view), S = avrMass(K.g, view), svg = av2SVG(o, view), zahl = s => (s.replace(/<mask[\s\S]*?<\/mask>|<g mask=[^>]*><image[^>]*><\/g>/g, '').match(/<image/g) || []).length, soll = zahl(tatSVG(o, K.g)) + K.L.length + 1 + (av2Auge(K.g, o.auge) ? 1 : 0) + K.L.reduce((n, [p]) => n + (SV2.d[p]?.ml ? 1 : 0) + (SV2.d[p]?.hb ? 1 : 0) + (SV2.d[p]?.hm ? 1 : 0), 0); if (zahl(svg) < soll) return 0; /* Einfärbung noch nicht gerechnet */
   let out = '', i = 0; const [vx, vy, vw, vh] = vb.split(' '), rx = /<image\b([^>]*)>/g; for (let m; (m = rx.exec(svg));) { const a = m[1], u = /href="([^"]+)"/.exec(a)[1].replace(/&amp;/g, '&'), big = / width="768" height="(1664|1600)"/.exec(a), d = await avrTeil(u, big ? vb : '', S, big ? +big[1] : 0); out += svg.slice(i, m.index); i = rx.lastIndex;
     out += big ? '<image' + a.replace(/ (x|y|width|height|preserveAspectRatio)="[^"]*"/g, '').replace(/href="[^"]+"/, `href="${d}"`).replace(/\/$/, '') + ` x="${vx}" y="${vy}" width="${vw}" height="${vh}" preserveAspectRatio="none"/>` : '<image' + a.replace(/href="[^"]+"/, `href="${d}"`) + '>'; }
   out = (out + svg.slice(i)).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${S[0]}" height="${S[1]}" `); await avrRuhe();
-  const bu = URL.createObjectURL(new Blob([out], {type:'image/svg+xml'})), c = document.createElement('canvas'); c.width = S[0]; c.height = S[1]; const x = c.getContext('2d', {willReadFrequently:true});
+  const bu = URL.createObjectURL(new Blob([out], {type:'image/svg+xml'})), c = document.createElement('canvas'); c.width = S[0]; c.height = S[1]; const x = c.getContext('2d'), kw = 96, kh = Math.round(96 * S[1] / S[0]), kc = document.createElement('canvas'); kc.width = kw; kc.height = kh; const kx = kc.getContext('2d', {willReadFrequently:true}); /* v1476: verglichen wird an einem kleinen Abbild */
   try { const im = await av2ImgLoad(bu); try { await im.decode(); } catch {} /* Safari hat die inneren Bilder manchmal erst einen Moment später: so oft zeichnen, bis zweimal dasselbe herauskommt */
-    let alt = -1, gut = 0; for (let n = 0; n < 12 && gut < 2; n++) { x.clearRect(0, 0, S[0], S[1]); x.drawImage(im, 0, 0, S[0], S[1]); const d = x.getImageData(0, 0, S[0], S[1]).data; let s = 0; for (let q = 0; q < d.length; q += 52) s = (s * 31 + d[q] + d[q + 1] * 3 + d[q + 2] * 7 + d[q + 3]) | 0; if (s && s === alt) gut++; else gut = 0; alt = s; if (gut < 2) await new Promise(r => setTimeout(r, 45)); } if (gut < 2) return 0; } finally { URL.revokeObjectURL(bu); }
+    let alt = -1, gut = 0; for (let n = 0; n < 12 && gut < 2; n++) { kx.clearRect(0, 0, kw, kh); kx.drawImage(im, 0, 0, kw, kh); const d = kx.getImageData(0, 0, kw, kh).data; let s = 0; for (let q = 0; q < d.length; q += 4) s = (s * 31 + d[q] + d[q + 1] * 3 + d[q + 2] * 7 + d[q + 3]) | 0; if (s && s === alt) gut++; else gut = 0; alt = s; if (gut < 2) await new Promise(r => setTimeout(r, 45)); } if (gut < 2) return 0; x.drawImage(im, 0, 0, S[0], S[1]); } finally { URL.revokeObjectURL(bu); }
   const b = await new Promise(r => c.toBlob(r, 'image/webp', .92)); if (!b) return 0; AVR.m.set(h, URL.createObjectURL(b)); avrTausch(h, view, o); avrDb('readwrite', s => s.put({b, t:Date.now()}, h)); return 1; }
 function avrTausch(h, view, o){ const u = AVR.m.get(h); if (!u) return; const im = new Image(); im.src = u; const los = () => document.querySelectorAll(`svg[data-avp="${h}"]`).forEach(e => { const [x, y, w, H] = e.getAttribute('viewBox').split(' '); e.innerHTML = `<image href="${u}" x="${x}" y="${y}" width="${w}" height="${H}" preserveAspectRatio="none"/>`; e.removeAttribute('data-avp'); e.dataset.avr = h; }); (im.decode ? im.decode() : Promise.resolve()).then(los, los); }
 function avrDb(mode, fn){ AVR.db ||= new Promise(ok => { try { const q = indexedDB.open('nf-av', 1); q.onupgradeneeded = () => q.result.createObjectStore('b'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } }); return AVR.db.then(db => db && new Promise(ok => { try { const t = db.transaction('b', mode); fn(t.objectStore('b')); t.oncomplete = () => ok(1); t.onerror = t.onabort = () => ok(0); } catch { ok(0); } })); }
@@ -12143,10 +12145,18 @@ const rTfSet = (el, it) => { el.style.transform = rTf(it); const sd = wSide(it);
    moeU(pfad): gemerktes Bild oder Netz-Adresse. Einmal übers Netz gezeigt, bleibt es in dieser Sitzung dabei (sonst lädt es beim nächsten Zeichnen neu) */
 const MOE = {m:new Map(), netz:new Set(), q:[], hat:new Set(), n:0, db:null, da:null, im:[]};
 function moeDb(mode, fn){ MOE.db ||= new Promise(ok => { try { const q = indexedDB.open('nf-mb', 1); q.onupgradeneeded = () => q.result.createObjectStore('b'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } }); return MOE.db.then(db => db && new Promise(ok => { try { const t = db.transaction('b', mode); fn(t.objectStore('b')); t.oncomplete = () => ok(1); t.onerror = t.onabort = () => ok(0); } catch { ok(0); } })); }
-const moeNeu = (p, b) => { if (MOE.m.has(p)) return; const u = URL.createObjectURL(b); MOE.m.set(p, u); if (/\/kl?\/|_k\.webp/.test(p)) { const i = new Image(); i.src = u; MOE.im.push(i); } };
-function moeU(p){ if (!MOE.netz.has(p)) { const u = MOE.m.get(p); if (u) return u; MOE.netz.add(p); } moeHol(p); return p; }
-function moeHol(p){ if (MOE.hat.has(p) || MOE.m.has(p) || !MOE.da) return; MOE.hat.add(p); MOE.q.push(p); moeLos(); }
-function moeLos(){ while (MOE.n < 6 && MOE.q.length) { const p = MOE.q.shift(); MOE.n++; fetch(p).then(r => r.ok ? r.blob() : null).then(b => { if (b && /^image\//.test(b.type)) { moeNeu(p, b); return moeDb('readwrite', s => s.put(b, p)); } MOE.hat.delete(p); }).catch(() => { MOE.hat.delete(p); }).finally(() => { MOE.n--; moeLos(); }); } }
+/* v1476: Beim Start wurden für alle gemerkten Bilder (über 1500) sofort Adressen und Bild-Objekte angelegt, das hielt den Start auf. Jetzt liegt nur der Blob da (MOE.b), die Adresse entsteht beim ersten Gebrauch (moeAdr), Karten werden in ruhigen Momenten vorgewärmt (moeWarm) */
+MOE.b = new Map(); MOE.w = []; MOE.wt = 0; const moeNeu = (p, b) => { if (MOE.m.has(p) || MOE.b.has(p)) return; MOE.b.set(p, b); if (/\/kl?\/|_k\.webp/.test(p)) { MOE.w.push(p); moeWarm(); } };
+const moeAdr = p => { const u = MOE.m.get(p); if (u) return u; const b = MOE.b.get(p); if (!b) return ''; const n = URL.createObjectURL(b); MOE.b.delete(p); MOE.m.set(p, n); return n; };
+const inRuhe = f => window.requestIdleCallback ? requestIdleCallback(f, {timeout:4000}) : setTimeout(f, 60), stoert = () => document.hidden || rqBusy() || chBusy() || performance.now() < 4500 || performance.now() - ZULETZT < 900; let ZULETZT = 0; /* nach jedem Antippen und Seitenwechsel kurz Ruhe */
+addEventListener('pointerdown', () => { ZULETZT = performance.now(); }, {passive:true, capture:true});
+/* gesammelt ins Gerät schreiben statt je Bild einzeln */
+const moeAb = (p, b) => { (MOE.ab ||= []).push([p, b]); if (MOE.abt) return; MOE.abt = setTimeout(() => { MOE.abt = 0; const l = MOE.ab; MOE.ab = []; moeDb('readwrite', s => l.forEach(([p, b]) => s.put(b, p))); }, 700); }; addEventListener('pagehide', () => { if (MOE.ab?.length) { const l = MOE.ab; MOE.ab = []; moeDb('readwrite', s => l.forEach(([p, b]) => s.put(b, p))); } });
+function moeWarm(){ if (MOE.wt || !MOE.w.length) return; MOE.wt = 1; const lauf = () => { if (stoert()) return setTimeout(() => inRuhe(lauf), 500); const t0 = performance.now(); for (let z = 0; z < 12 && MOE.w.length && performance.now() - t0 < 5; z++) { const p = MOE.w.shift(), i = new Image(); i.src = moeAdr(p); MOE.im.push(i); } if (MOE.w.length) inRuhe(lauf); else MOE.wt = 0; }; setTimeout(() => inRuhe(lauf), 300); }
+function moeU(p){ if (!MOE.netz.has(p)) { if (MOE.nur && MOE.b.has(p)) return p; const u = moeAdr(p); if (u) return u; MOE.netz.add(p); } moeHol(p); return p; }
+function moeHol(p){ if (MOE.hat.has(p) || MOE.m.has(p) || MOE.b.has(p) || !MOE.da) return; MOE.hat.add(p); MOE.q.push(p); moeLos(); }
+/* v1476: Vorladen drängelt nicht mehr: erst wenn die Seite steht, 4 gleichzeitig (in Shop und Zimmer 6), nie beim Wischen oder solange ein Chat lädt */
+function moeLos(){ if (MOE.q.length && stoert()) { if (!MOE.lt) MOE.lt = setTimeout(() => { MOE.lt = 0; moeLos(); }, 400); return; } const mx = /^(mall|moebel|wardrobe|room|shopping)$/.test(V.name) ? 6 : 4; while (MOE.n < mx && MOE.q.length) { const p = MOE.q.shift(); MOE.n++; fetch(p, {priority:'low'}).then(r => r.ok ? r.blob() : null).then(b => { if (b && /^image\//.test(b.type)) { moeNeu(p, b); moeAb(p, b); return; } MOE.hat.delete(p); }).catch(() => { MOE.hat.delete(p); }).finally(() => { MOE.n--; moeLos(); }); } }
 const furnSVG = (k, c, sd) => FURN[k].im3 ? `<svg viewBox="${(sd ? [0, 0, ...FURN[k].vb] : FIM[k].v).join(' ')}" aria-hidden="true" style="overflow:visible">${furnImg(k, okHex(c) ? c : null, sd)}</svg>` : FURN[k].surf ? surfPrev(FURN[k].key, FURN[k].surf, c) : `<svg viewBox="0 0 ${FURN[k].vb[0]} ${FURN[k].vb[1]}" aria-hidden="true"${FURN[k].im && FIM[k].g ? ' style="overflow:visible"' : ''}>${okHex(c) ? furnRecolor(k, c) : FURN[k].im ? furnImg(k, null) : FURN[k].svg}</svg>`;
 
 /* v1291 (Inaya: Wände und Böden neu): je Wand ein Bild, genau so groß wie die sichtbare Wand (Oberkante bis Boden, linke und rechte Wand verschieden), der Boden ist ein Quadrat. Gerechnet mit surf.mjs (avatar-studio/moebel-3d/fl/*.glsl), Dateien in pwa/flaechen: w_<key>_l/_r, b_<key>, _k = klein für die Karten. FL_FREI = nur Licht und Schatten, nimmt jede Grundfarbe an */
@@ -14710,11 +14720,16 @@ function wegMark(o, e){ if (!social) return; for (const [pid, v] of Object.entri
 async function wegAlt(){ if (!social || !cloud?.loaded) return; const lk = 'nf-weg0:' + social.uid; if (localStorage.getItem(lk)) return; localStorage.setItem(lk, '1'); const tr = new Set((S.trash || []).map(p => p.id)), ids = [...new Set([...tr, ...Object.keys(S.delP || {}), ...S.posts.filter(p => p.author === S.me && p.arch).map(p => p.id)])].slice(-300);
   for (const pid of ids) { const k = wegKey(S.me, pid); if (!k) continue; try { const q = await social.db.collection('chats/pi_' + k + '/m').where('kind', '==', 's').limit(1).get(); if (!q.empty) wegMark({[pid]:1}, !tr.has(pid) && (S.delP || {})[pid] ? 1 : 0); } catch { return; } } }
 setTimeout(() => wegAlt().catch(() => {}), 25000);
+/* v1476: Jeder je gezeigte Beitrag hatte für immer einen Mithörer am Server. Jetzt bleiben die eigenen und kommentierten (pin) und die sichtbaren, alle anderen enden, wenn sie zwei Minuten nicht gezeichnet wurden (ihr Stand bleibt, beim nächsten Zeigen hört piWatch wieder zu). Ebenso alte Story-Kommentare und Umfragen */
+function piRaum(){ const l = Object.keys(PI).filter(k => PI[k].unsub && !PI[k].pin && Date.now() - (PI[k].t || 0) > 120000); if (l.length > 24) l.sort((a, b) => PI[a].t - PI[b].t).slice(0, l.length - 24).forEach(k => { if (document.querySelector(`[data-pi="${CSS.escape(k)}"]`)) return; try { PI[k].unsub(); } catch {} PI[k].unsub = null; });
+  if (!STV && social) for (const [M, mx] of [[STC, 20], [SQ, 20]]) { const ks = Object.keys(M).filter(k => !k.startsWith(social.uid + '_')); ks.slice(0, Math.max(0, ks.length - mx)).forEach(k => { try { M[k].unsub?.(); } catch {} delete M[k]; }); }
+  const pk = Object.keys(PIMG); if (pk.length > 260) pk.slice(0, pk.length - 200).forEach(k => { if (!k.startsWith(social?.uid + '/') && !k.startsWith(S.me + '/') && !document.querySelector(`img[data-pimg="${CSS.escape(k)}"]`)) delete PIMG[k]; }); bildRaum(); }
+setInterval(() => { if (!document.hidden && !rqBusy()) try { piRaum(); } catch (e) { console.warn('piRaum', e); } }, 45000);
+const piFest = p => { const w = piWatch(p); if (w) w.pin = 1; return w; };
 function piWatch(p){
   const k = piKey(p); if (!k) return null;
-  if (!PI[k]) {
-    PI[k] = {list:[], p};
-    if (k.startsWith('helper-')) helperCmMig(p, k);
+  if (!PI[k]) { PI[k] = {list:[], p}; if (k.startsWith('helper-')) helperCmMig(p, k); }
+  PI[k].t = Date.now(); if (!PI[k].unsub) {
     PI[k].unsub = social.db.collection('chats/pi_' + k + '/m').onSnapshot(snap => { PI[k].list = snap.docs.filter(d => !isDel(d.id)).map(d => ({did:d.id, ...d.data()})); likedSync(k, PI[k].list, snap.metadata.fromCache); wegSync(k, PI[k].list, snap.metadata.fromCache); piDraw(k); ntPing(); }, () => {});
   }
   PI[k].p = p; return PI[k];
@@ -14914,10 +14929,10 @@ function stNtWatch(st){ const k = social.uid + '_' + st.id; if (STN[k] || !/^[\w
   social.db.collection('chats/ssh_' + k + '/m').onSnapshot(q => { STN[k].s = q.docs.map(d => d.data()); ntPing(); }, () => {}); }
 function ntWatch(){ // die eigenen letzten Beiträge beobachten, auch wenn sie gerade nicht auf dem Bildschirm sind
   if (!social) return; ntStart();
-  S.posts.filter(p => p.author === S.me).sort((a, b) => b.ts - a.ts).slice(0, 25).forEach(piWatch);
+  S.posts.filter(p => p.author === S.me).sort((a, b) => b.ts - a.ts).slice(0, 25).forEach(piFest);
   myStories().forEach(st => { stcWatch(social.uid + '_' + st.id); stNtWatch(st); }); // Kommentare, Likes und Weiterleitungen meiner Storys
-  Object.values(S.cmted || {}).forEach(c => c && c.p && piWatch(c.p)); // Beiträge anderer, die ich kommentiert habe (Inaya, 2026-10-11)
-  (S.gbMine || []).forEach(x => x && x.w && x.mid && piWatch(gbPost(x.w, {mid:x.mid, text:x.text, from:social.uid}))); // eigene Gästebucheinträge bei anderen: Likes und Kommentare melden
+  Object.values(S.cmted || {}).forEach(c => c && c.p && piFest(c.p)); // Beiträge anderer, die ich kommentiert habe (Inaya, 2026-10-11)
+  (S.gbMine || []).forEach(x => x && x.w && x.mid && piFest(gbPost(x.w, {mid:x.mid, text:x.text, from:social.uid}))); // eigene Gästebucheinträge bei anderen: Likes und Kommentare melden
 }
 // Merkt sich Beiträge anderer, unter die ich geschrieben habe, damit die Glocke weitere Kommentare dort meldet
 function ntRemember(k){
@@ -15081,14 +15096,15 @@ const senStory = (g, st) => !!g && !!st && !STV?.arch && !medEig(g.uid + '/') &&
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-act^="sen-"]'); if (!b) return; const a = b.dataset.act; if (a === 'sen-auf') { e.preventDefault(); e.stopImmediatePropagation(); SENAUF.add(b.dataset.id); document.querySelectorAll(`.sensw[data-sid="${CSS.escape(b.dataset.id)}"]`).forEach(w => { w.classList.remove('an'); w.classList.add('neu'); morphStale(w); w.querySelectorAll('[data-vin]').forEach(x => vidAutoOpen(x)); }); }
   else if (a === 'sen-st') { e.preventDefault(); e.stopImmediatePropagation(); SENAUF.add('st:' + b.dataset.id); if (STV) STV.t0 = Date.now(); storyPaint(); } else if (a === 'sen-mark') { e.preventDefault(); e.stopImmediatePropagation(); PSENS = !PSENS; paintCompose(); } else if (a === 'sen-set') { e.preventDefault(); e.stopImmediatePropagation(); if ((ageOf(me()?.birth) ?? 0) < 18) return toastNow('Das geht erst ab 18.'); me().senz = b.dataset.v === '1' ? 1 : 0; save(); senNeu(); render(); } }, true);
 let PSENS = false;
+const PIMGL = new Set();
 function loadPimgs(){
   document.querySelectorAll('img[data-pimg]:not([src])').forEach(im => { const r = PIMG_AR[im.dataset.pimg]; if (r && !im.closest('.pgcell, .psg')) im.style.aspectRatio = String(im.closest('.post') ? postAr(r) : r); });
   if (!social) return;
   document.querySelectorAll('img[data-pimg]:not([src])').forEach(async im => {
-    const key = im.dataset.pimg; if (PIMG[key]) { im.src = PIMG[key]; return; }
+    const key = im.dataset.pimg; if (PIMG[key]) { im.src = bildBlob(PIMG[key]); return; } if (PIMGL.has(key)) return; PIMGL.add(key); try { /* v1476: je Bild nur eine Abfrage gleichzeitig */
     const [o, id] = key.split('/'), ref = bildRef(social.db.doc('chats/pimg_' + o + '/m/' + id), key);
-    try { const c = await ref.get({source:'cache'}); if (c.exists) { PIMG[key] = c.data().img; document.querySelectorAll(`img[data-pimg="${key}"]`).forEach(x => x.src = PIMG[key]); return; } } catch {} /* erst vom Gerät, das geht sofort */
-    try { const d = await ref.get(); if (d.exists) { PIMG[key] = d.data().img; document.querySelectorAll(`img[data-pimg="${key}"]`).forEach(x => x.src = PIMG[key]); } } catch {}
+    try { const c = await ref.get({source:'cache'}); if (c.exists) { PIMG[key] = c.data().img; document.querySelectorAll(`img[data-pimg="${key}"]`).forEach(x => x.src = bildBlob(PIMG[key])); return; } } catch {} /* erst vom Gerät, das geht sofort */
+    try { const d = await ref.get(); if (d.exists) { PIMG[key] = d.data().img; document.querySelectorAll(`img[data-pimg="${key}"]`).forEach(x => x.src = bildBlob(PIMG[key])); } } catch {} } finally { PIMGL.delete(key); }
   });
 }
 const PIMG_UP = new Set();
@@ -22365,8 +22381,8 @@ for (const k in FIM) if (FURN[k]) { const f = FURN[k], [a, b] = FIM[k].vb, T = F
 /* v1284 (Inaya: „Lampen, die von der Decke hängen, aus dem Shop komplett raus“): off = nicht mehr zu kaufen (kein Preis, nicht im Möbelhaus, nicht verschenkbar). Wer eine hat, behält sie. Der Grundpreis nc bleibt am Teil, sonst gälte es als gratis. */
 /* v1290 (Inaya: „die Deckenlampen sollen gar nicht mehr existieren, auch nicht bei denen, die sie besitzen“): Kronleuchter, Hängelaterne, Glühbirne, kaputte Deckenlampe sind ganz raus. roomHTML nimmt sie aus jedem Zimmer, im Inventar sind sie unbekannt und damit unsichtbar */
 /* Start: Gemerktes holen, Veraltetes wegräumen, danach fehlende Karten-Bilder still laden */
-MOE.da = null; MOE.netz.clear(); MOE.start = moeDb('readonly', s => { const q = s.openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return; if ((c.key.endsWith('?v=' + FIM_V) || c.key.startsWith('/pwa/kl/')) && c.value instanceof Blob) { if (!MOE.netz.has(c.key)) moeNeu(c.key, c.value); else MOE.hat.add(c.key); } else (MOE.alt ||= []).push(c.key); c.continue(); }; }).catch(() => 0).then(() => { MOE.da = 1; if (MOE.alt) moeDb('readwrite', s => MOE.alt.forEach(k => s.delete(k))); [...MOE.netz].forEach(moeHol); });
-function moeVor(){ if (!S.me || navigator.connection?.saveData) return; MOE.start.then(() => { const N0 = new Set(MOE.netz); for (const k of FURN_IDS) if (FURN[k] && !evOut(FURN[k]) && (FURN[k].im || PO_K(k))) { try { (furnPic(k).match(/(?:href|src)="(\/pwa\/moebel\/[^"]+)"/g) || []).forEach(x => { const p = /"([^"]+)"/.exec(x)[1]; if (!N0.has(p)) MOE.netz.delete(p); }); } catch {} } }); }
+MOE.da = null; MOE.netz.clear(); MOE.start = moeDb('readonly', s => { const qk = s.getAllKeys(), qv = s.getAll(); qv.onsuccess = () => qk.result.forEach((k, i) => { const v = qv.result[i]; if ((k.endsWith('?v=' + FIM_V) || k.startsWith('/pwa/kl/')) && v instanceof Blob) { if (!MOE.netz.has(k)) moeNeu(k, v); else MOE.hat.add(k); } else (MOE.alt ||= []).push(k); }); }).catch(() => 0).then(() => { MOE.da = 1; if (MOE.alt) moeDb('readwrite', s => MOE.alt.forEach(k => s.delete(k))); [...MOE.netz].forEach(moeHol); });
+function moeVor(){ if (!S.me || navigator.connection?.saveData) return; MOE.start.then(async () => { let N0 = new Set(MOE.netz), t0 = performance.now(); for (const k of FURN_IDS) { if (performance.now() - t0 > 12) { do await new Promise(r => setTimeout(r, 40)); while (rqBusy()); N0 = new Set(MOE.netz); t0 = performance.now(); } if (FURN[k] && !evOut(FURN[k]) && (FURN[k].im || PO_K(k))) { try { MOE.nur = 1; (furnPic(k).match(/(?:href|src)="(\/pwa\/moebel\/[^"]+)"/g) || []).forEach(x => { const p = /"([^"]+)"/.exec(x)[1]; if (!N0.has(p)) MOE.netz.delete(p); }); } catch {} finally { MOE.nur = 0; } } } }); }
 setTimeout(moeVor, 2500);
 for (const k of HANG_IDS) { delete FURN[k]; const i = FURN_IDS.indexOf(k); if (i >= 0) FURN_IDS.splice(i, 1); }
 if (!PO_ON) for (const k of [...FURN_IDS]) if (/^(rz_)?po_|^rz_collage$/.test(k)) { delete FURN[k]; FURN_IDS.splice(FURN_IDS.indexOf(k), 1); } /* roomHTML nimmt sie dadurch auch aus jedem Zimmer */
@@ -26893,14 +26909,10 @@ function birthView(){
     </form></div></div>`;
 }
 let lastViewKey = '';
-function scrollXs(root){
-  const out = [];
-  root.querySelectorAll('[class]').forEach(el => {
-    if (el.scrollLeft > 0 && el.className && typeof el.className === 'string') {
-      const all = root.querySelectorAll(`[class="${CSS.escape(el.className)}"]`);
-      out.push([el.className, [...all].indexOf(el), el.scrollLeft]);
-    }
-  });
+const HGES = new Set(), HGDA = new WeakSet(); addEventListener('scroll', e => { const t = e.target; if (t?.nodeType === 1 && t.scrollLeft > 0 && !HGDA.has(t)) { HGDA.add(t); HGES.add(new WeakRef(t)); } }, {passive:true, capture:true}); /* v1476: vorher wurde vor jedem Neuzeichnen jedes Element der Seite gemessen. WeakRef, damit alte Seiten nicht im Speicher bleiben */
+function scrollXs(root){ const out = [];
+  for (const w of HGES) { const el = w.deref(); if (!el) { HGES.delete(w); continue; } if (!root.contains(el) || !(el.scrollLeft > 0) || !el.className || typeof el.className !== 'string') continue;
+    out.push([el.className, [...root.querySelectorAll(`[class="${CSS.escape(el.className)}"]`)].indexOf(el), el.scrollLeft]); }
   return out;
 }
 /* v719 (Inaya): Beim Neuzeichnen flackerten Fotos, GIFs und Videos (schwarz, Bild, schwarz …), weil jedes render() sie neu anlegte.
@@ -26934,6 +26946,10 @@ function morphKids(op, np, d){ const ok = [...op.childNodes].filter(o => !(o.nod
     else { n._h = nh; n._t = nt; if (d < MORPH_D) morphAnn(n, d + 1); o.replaceWith(n); } } }
 /* v1103 (Inaya: weiße Linie unten stand unter dem falschen Symbol): Ändert JS die Klassen eines Knotens selbst (Leiste unten beim Antippen), stimmt sein gemerktes HTML (_h/_t) nicht mehr. appMorph hielt ihn dann für unverändert (vor allem in gemerkten Seiten VC) und die Linie blieb beim zuletzt angetippten Reiter. morphStale: der Knoten wird beim nächsten Zeichnen ersetzt, seine Eltern werden neu verglichen. */
 function morphStale(el){ el._t = null; el._h = '!'; el._k = undefined; for (let x = el.parentElement; x && x !== document.body; x = x.parentElement) { if (x._h != null) x._h = '!'; x._k = undefined; } }
+/* v1476 (Inaya: „Noctibat soll sich jederzeit schnell und flüssig anfühlen“): Fotos stehen als langer Daten-Text im HTML. Jedes Neuzeichnen hat ihn neu gebaut, verglichen und zerlegt (viele MB). bildKurz ersetzt ihn vor dem Vergleich durch eine kurze Blob-Adresse, je Bild einmal gerechnet (BKZ). Gilt nur für die Anzeige, gespeichert wird weiter der Daten-Text */
+const BKZ = new Map(); function bildBlob(d){ let u = BKZ.get(d); if (u) return u; try { const i = d.indexOf(','), bin = atob(d.slice(i + 1)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); u = URL.createObjectURL(new Blob([a], {type:d.slice(5, d.indexOf(';'))})); } catch { u = d; } BKZ.set(d, u); return u; }
+const bildKurz = h => h.replace(/((?:\bsrc|\bhref)="|url\((?:'|"|&quot;|&#39;)?)(data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]{3000,})/g, (a, v, d) => v + bildBlob(d));
+function bildRaum(){ if (BKZ.size <= 320) return; const da = [document.documentElement, ...VC.values()], hat = u => da.some(x => x.querySelector(`[src="${u}"], [href="${u}"], [style*="${u}"]`)); for (const [d, u] of BKZ) { if (BKZ.size <= 240) break; if (hat(u)) continue; BKZ.delete(d); if (u !== d) URL.revokeObjectURL(u); } }
 const imgAsync = h => h.replace(/<img (?![^>]*\bdecoding=)/g, '<img decoding="async" '); /* v1087: Fotos werden neben dem Scrollen entpackt, nicht mittendrin */
 function appMorph(app, html){ const t = document.createElement('template'); t.innerHTML = imgAsync(html); t.content.querySelectorAll(HSL_SEL).forEach(e => e.classList.add('hsl')); /* v1088: Reihen gleich waagerecht, nicht erst ein Bild lang als hohes Raster */
   const sh = app.firstElementChild; if (app.childNodes.length === 1 && sh?.classList.contains('shell') && sh._t != null) { MORPHD = [...app.querySelectorAll('input, textarea, select')].filter(fldDirty); try { morphKids(app, t.content, 0); } finally { MORPHD = []; } return; }
@@ -26995,7 +27011,7 @@ function editGuard(){ const u = me(); if (!u) return; if (MUPV && V.name !== 'mu
   if (V.name === 'wardrobe' && !WARD_UNDO) WARD_UNDO = JSON.stringify({outfit:u.outfit, pose:u.pose ?? null});
   if (V.name !== 'wardrobe' && WARD_UNDO) { const x = JSON.parse(WARD_UNDO); WARD_UNDO = null; if (JSON.stringify({outfit:u.outfit, pose:u.pose ?? null}) !== JSON.stringify(x)) { u.outfit = x.outfit; if (x.pose == null) delete u.pose; else u.pose = x.pose; trial = null; save(); } }
   if (V.name !== 'room' && roomMode === 'edit') { if (ROOM_UNDO) { const x = JSON.parse(ROOM_UNDO); u.room = x.room; u.deko = x.deko || u.deko; save(); } ROOM_UNDO = null; roomMode = ''; roomSel = null; } }
-const VC = new Map(); let VCK = ''; const VC_OK = k => /^[^|]*\|(home|profile|find|shopping|notifs)\|/.test(k);
+const VC = new Map(); let VCK = ''; /* v1476: zählt für stoert() */ const VC_OK = k => /^[^|]*\|(home|profile|find|shopping|notifs)\|/.test(k);
 function renderInner(){ heSeite(); /* v1445 */
   try { ncNeuWeg(); } catch {}
   if (softT) { clearTimeout(softT); softT = null; } editGuard();
@@ -27003,7 +27019,7 @@ function renderInner(){ heSeite(); /* v1445 */
   const app = document.getElementById('app');
   // Waagerechte Leisten (Reiter, Posen, Möbel, Zimmer) bleiben beim Antippen, wo sie gerade stehen
   const viewKey = (S.me && S.users[S.me] ? V.name + '|' + V.arg : 'ob|' + (S.pending?.step || '')), keepX = viewKey === lastViewKey ? scrollXs(app) : [];
-  lastViewKey = viewKey;
+  if (viewKey !== lastViewKey) ZULETZT = performance.now(); lastViewKey = viewKey;
   const restoreX = () => keepX.forEach(([cls, i, x]) => { const el = app.querySelectorAll(`[class="${CSS.escape(cls)}"]`)[i]; if (el) el.scrollLeft = x; });
   if (BANNED) { applyPage(null); app.innerHTML = `<div class="gate"><div class="card gate-card">${logoSVG('big')}<p style="margin:0">Dieses Konto wurde entfernt. Du wirst abgemeldet.</p></div></div>`; return; }
   if (S.unlocked && azOn()) { if (document.activeElement?.id === 'aze-t' && app.contains(document.activeElement)) return; applyPage(null); app.innerHTML = azView(); return; } /* v1294 */
@@ -27021,12 +27037,12 @@ function renderInner(){ heSeite(); /* v1445 */
   const body = {pet:petView, petv:petvView, home:homeView, profile:() => profileView(V.arg || S.me), friends:friendsView, find:findView, shop:() => shopView(false), wardrobe:() => shopView(false), games:gamesView, design:designView, room:roomView, chats:chatsView, notifs:notifView, browse:browseView, settings:settingsView, archive:archiveView, liked:likedView, starred:starredView, pstk:pstkView, musik:muEditView, visit:visitView, shopping:shoppingView, mall:mallView, moebel:moebelView}[V.name] || homeView;
   const pu = V.name === 'profile' ? profUser(V.arg || S.me) : null;
   const keepPv = document.getElementById('preview')?.scrollTop || 0, keepCol = document.querySelector('.design > div:first-child')?.scrollTop || 0;
-  const html = `<div class="shell">${rail()}
+  const html = bildKurz(`<div class="shell">${rail()}
     <main class="main${wide ? ' wide' : ''}">${body()}${V.name === 'home' ? salonEnd() : ''}</main>
     ${wide ? '' : asideHTML()}
     ${pmenuSheet()}
     <footer class="foot"><span>Noctibat · Entwurf</span><span id="savestate">${saveText()}</span>${PUB ? '' : '<button class="lnk" data-act="reset">Demo zurücksetzen</button>'}</footer>
-  </div>`;
+  </div>`);
   const hcmp = html.replace(/\bai\d+/g, 'ai'); /* Avatar-IDs zählen bei jedem Zeichnen hoch */ if (RBG && hcmp === LASTH && app.firstElementChild?.classList.contains('shell')) return; /* v998: nichts geändert, Seite bleibt stehen (kein Ruckeln, keine neu geladenen Bilder) */ LASTH = hcmp;
   /* v1085: der offene Chat (#msgs) bleibt beim Neuzeichnen derselbe Knoten (Blasen, Bilder, Sprachnachrichten, Scrollstelle); geändert wird nur über drawMsgs, wenn sich die Nachrichten wirklich geändert haben */
   /* v1092: Hauptseiten (Salon, Profil, Suche, Shop, Mitteilungen) bleiben beim Wechsel als fertige Seite liegen. Kommt man zurück, wird gegen genau diese Seite verglichen: Beiträge, Fotos und Avatare stehen sofort da, nichts wird neu gebaut oder neu geladen */
@@ -27039,7 +27055,7 @@ function renderInner(){ heSeite(); /* v1445 */
   const pkeep = postTake(app), mkeep = mediaTake(app), fkeep = focusTake(app), cmOld = document.getElementById('cm-in'), cmDraft = cmOld?.value ? {cid:CH.open, v:cmOld.value} : null;
   appMorph(app, html);
   postPut(app, pkeep); { const mn = document.getElementById('msgs'); if (mkp && mn === mkp.n) mReuse = true; else if (mkp && mn && CH.open === mkp.cid && (mn.getAttribute('style') || '') === mkp.st && mn.className === mkp.cls) { mn.replaceWith(mkp.n); if (mkp.dn) mkp.n.parentElement.appendChild(mkp.dn); { const ty = mkp.bot ? mkp.n.scrollHeight - mkp.n.clientHeight : mkp.y; if (Math.abs(mkp.n.scrollTop - ty) > 1) mkp.n.scrollTop = ty; } mReuse = true; } } mediaPut(app, mkeep); focusPut(app, fkeep); if (cmDraft && cmDraft.cid === CH.open) { const ci = document.getElementById('cm-in'); if (ci && !ci.value) { ci.value = cmDraft.v; mlFit?.(ci); cmTyped(); } } cdrFill(); /* v895: Entwurf je Chat */ /* v841: angefangene Nachricht bleibt auch ohne Fokus stehen (z. B. Sticker-Leiste geöffnet) */ /* v719: geladene Bilder und laufende Videos bleiben beim Neuzeichnen stehen */
-  kbVor(); setTimeout(fitChk, 0); setTimeout(fitChk, 600); document.body.dataset.pg = V.name === 'petv' ? 'pet' : V.name; railFit(); /* v852: Besuchs-Seite wie die eigene Begleiter-Seite */ document.body.classList.toggle('obopen', !!me()?.obOpen); document.body.classList.toggle('chlist', V.name === 'chats' && (!CH.open || ['info', 'media', 'gadd'].includes(CH.mode)) && innerWidth < 762); /* v813: Kontaktinfo/Medien wie die Chatliste, kein Scrollen ins Leere */ /* v699: Chatliste endet wie Suche und Profil 16 px über der Leiste */ /* für Seiten-Layouts am PC (v577) */
+  kbVor(); setTimeout(fitChk, 0); setTimeout(fitChk, 600); document.body.dataset.pg = V.name === 'petv' ? 'pet' : V.name; railRuf(); /* v852: Besuchs-Seite wie die eigene Begleiter-Seite */ document.body.classList.toggle('obopen', !!me()?.obOpen); document.body.classList.toggle('chlist', V.name === 'chats' && (!CH.open || ['info', 'media', 'gadd'].includes(CH.mode)) && innerWidth < 762); /* v813: Kontaktinfo/Medien wie die Chatliste, kein Scrollen ins Leere */ /* v699: Chatliste endet wie Suche und Profil 16 px über der Leiste */ /* für Seiten-Layouts am PC (v577) */
   applyPage(V.name === 'design' ? draft : pu ? pu.theme : V.name === 'musik' || V.name === 'pstk' || V.name === 'archive' || V.name === 'settings' && !(/^o/.test(V.arg || '') && amOwner) ? me()?.theme || null /* v1326 (Inaya): Einstellungen im Profilstil, Owner-Bereich bleibt dunkel */ : V.name === 'pet' || V.name === 'petv' ? petTheme(V.name === 'petv' ? V.arg : S.me) : null); /* v852: Begleiter-Seite im Profil-Design */
   if (V.name === 'design' && isMob()) { fitPrev(); const pv = document.getElementById('preview'), col = document.querySelector('.design > div:first-child'); if (pv) pv.scrollTop = keepPv; if (col) col.scrollTop = keepCol; }
   syncSong(); roomSync(); paintRoom(); drawRoomMsgs(); wallSync(); centerRooms(); loadPimgs(); try { feedMoreWire(); } catch {} try { ruhWire(); } catch {} try { tatOvPut(); } catch {} try { petDecoFit(); } catch {} lvLoad(); rzApply(); zmApply(); svfxApply(); try { pstkBgSync(); } catch {}
@@ -27937,7 +27953,10 @@ document.addEventListener('submit', e => { const f = e.target; if (f.dataset?.fo
 /* v692: Seiten, deren Inhalt ganz über die untere Leiste passt (Suche), lassen sich nicht scrollen (Inaya) */
 /* v869: feste Kopfzeile. Innenabstand links/rechts = Rand des Inhalts + 14 px (wie vorher), Höhe als Platz oben in .shell */
 function railFit(){ const de = document.documentElement.style, r = document.querySelector('.shell > .rail'); if (!r) return; const sh = r.parentElement, b = sh.getBoundingClientRect(), cs = getComputedStyle(sh), W = r.getBoundingClientRect().width || document.documentElement.clientWidth, l = b.left + parseFloat(cs.paddingLeft), rr = b.right - parseFloat(cs.paddingRight);
-  const set = (k, v) => { if (de.getPropertyValue(k) !== v) de.setProperty(k, v); }; set('--railpl', Math.max(14, Math.round(l + 14)) + 'px'); set('--railpr', Math.max(14, Math.round(W - rr + 14)) + 'px'); const h = r.offsetHeight, m = sh.querySelector(':scope > .main'), cur = parseFloat(de.getPropertyValue('--railh')) || 0; set('--railh', h + 'px'); if (h && m) { const g = parseFloat(cs.rowGap) || 0, off = m.getBoundingClientRect().top - sh.getBoundingClientRect().top; if (Math.abs(off - h - g) > .5) set('--railh', Math.max(0, h + (h + g - off)) + 'px'); } /* Abstand zum Inhalt wie vorher (Zeilenabstand der Seite) */ }
+  const set = (k, v) => { if (de.getPropertyValue(k) !== v) de.setProperty(k, v); }; set('--railpl', Math.max(14, Math.round(l + 14)) + 'px'); set('--railpr', Math.max(14, Math.round(W - rr + 14)) + 'px'); const h = r.offsetHeight, m = sh.querySelector(':scope > .main'), cur = parseFloat(de.getPropertyValue('--railh')) || 0; set('--railh', h + 'px'); if (h && m) { const g = parseFloat(cs.rowGap) || 0, off = m.getBoundingClientRect().top - sh.getBoundingClientRect().top; if (Math.abs(off - h - g) > .5) set('--railh', Math.max(0, h + (h + g - off)) + 'px'); } /* Abstand zum Inhalt wie vorher (Zeilenabstand der Seite) */ RAILM.set(railKey(), RAILV.map(k => de.getPropertyValue(k))); }
+/* v1476: Beim Neuzeichnen gelten sofort die gemerkten Maße dieser Seite, gemessen wird erst mit dem nächsten Bild (vorher erzwang das Messen mitten im Zeichnen ein zusätzliches Layout) */
+const RAILM = new Map(), RAILV = ['--railpl', '--railpr', '--railh'], railKey = () => document.body.dataset.pg + '|' + document.body.className + '|' + RAILB; let RAILQ = 0, RAILB = innerWidth; addEventListener('resize', () => { RAILB = innerWidth; }); /* innerWidth selbst erzwingt ein Layout */
+function railRuf(){ const m = RAILM.get(railKey()); if (!m) return railFit(); const de = document.documentElement.style; RAILV.forEach((k, i) => { if (de.getPropertyValue(k) !== m[i]) de.setProperty(k, m[i]); }); if (!RAILQ) RAILQ = requestAnimationFrame(() => { RAILQ = 0; railFit(); }); }
 onWResize(() => requestAnimationFrame(railFit)); if (window.ResizeObserver) { let rw = 0; new ResizeObserver(es => { const w = es[0]?.contentRect?.width || 0; if (w === rw) return; rw = w; railFit(); }).observe(document.documentElement); } /* v1189: nur bei anderer Breite (wachsender Inhalt beim Scrollen löste sonst jedes Mal Messungen aus); nach jedem Zeichnen läuft railFit ohnehin */
 const gstAuf = () => V.name === 'chats' && CH.mode === 'group' && !!CH.gdraft?.id;
 const FIXPG = () => ['wardrobe', 'mall', 'moebel'].includes(V.name) || (V.name === 'room' && roomMode === 'edit') || gstAuf(); /* v1385: Chat gestalten steht auch fest */ /* v993 (Inaya): Garderobe, Mall, Möbelhaus und Zimmer einrichten stehen fest, nichts scrollt */

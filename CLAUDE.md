@@ -12,14 +12,16 @@ Soziale Website „für den Zirkel“ von Inaya, live unter https://www.noctibat
 | `firebase/firestore.rules` | Firestore-Regeln. Werden **nicht** automatisch eingespielt: Inaya kopiert sie in der Firebase-Konsole unter Firestore → Regeln |
 | `vendor/hpke-core-1.9.0.min.js` | hpke-js (RFC 9180), gebündelt, für die Ende-zu-Ende-Verschlüsselung |
 | `pwa/`, `manifest.webmanifest` | Icons und PWA-Manifest |
-| `nf-push-sw.js` | Service Worker nur für Push-Mitteilungen (kein Zwischenspeicher) |
+| `nf-push-sw.js` | Service Worker: Push-Mitteilungen, dazu Bilder, Bibliotheken, Schriften und die Seite vom Gerät (seit v1476) |
+| `PERFORMANCE_GUIDELINES.md` | **Verbindliche Leistungs-Regeln für jede Änderung** (Inaya) |
+| `werkzeug/leistung/pruefen.mjs` | Leistungs-Prüfung, vor jeder Veröffentlichung laufen lassen |
 | `functions/` | Cloud Functions für Push-Mitteilungen (braucht Blaze). Einspielen: `firebase deploy --only functions` |
 
 ## Veröffentlichen
 
 1. `index.html` bearbeiten.
 2. `window.NF_BUILD='…'` (Zeile 6) auf einen neuen 12-stelligen Hex-Wert setzen und denselben Wert in `build.txt` schreiben. Sonst laden installierte Handy-Apps die neue Version nicht. (Die App fragt nur die winzige `build.txt` ab; erst wenn sie abweicht, wird die Seite selbst geprüft.)
-3. `cp index.html nachtfalter/index.html`
+3. `cp index.html nachtfalter/index.html`, dann `node werkzeug/leistung/pruefen.mjs` (muss `BESTANDEN` melden, Regeln in `PERFORMANCE_GUIDELINES.md`)
 4. Commit `vNNN: …` und Push auf `main` (live nach etwa 30 Sekunden).
 
 Die Content-Security-Policy steht als `<meta>` im `<head>`. Wer ein neues externes Skript einbindet, muss dessen Host dort bei `script-src` ergänzen, sonst blockiert der Browser es.
@@ -1884,3 +1886,13 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Abdeckung: `senW`, `senDeck`, `SEN_ICO`, `MEDOK`, `SENAUF`; Beitrag, Kommentare, Gästebuch, Storys. Auch von Hand („Sensibel“ im neuen Beitrag, `p.sen`) und bei schweren Themen im Text (`SEN_TXT`). Einstellungen → „Sensible Inhalte“, abschaltbar erst ab 18 (`u.senz`).
 - Grenzen in `einordnen()` (functions-bild/urteil.js). Goth, Corpsepaint und Totenköpfe müssen frei bleiben: vor jeder Änderung mit solchen Bildern messen. Gesperrt wird nur bei sehr sicherem Ergebnis, sonst Abdeckung.
 - Verschlüsselte Chats: Der Server sieht nur unlesbare Daten und prüft nichts. Reihenfolge beim Einspielen: Website (Modelle), Functions, `bildjob`-Auftrag für alte Bilder, zuletzt die Regeln.
+
+## Schnell und flüssig überall (v1476, 26.12.2026)
+
+- Inaya: „Noctibat soll sich jederzeit schnell, flüssig, stabil und hochwertig anfühlen, verbindlich für alle zukünftigen Updates.“ **Regeln: `PERFORMANCE_GUIDELINES.md`. Prüfung vor jeder Veröffentlichung: `node werkzeug/leistung/pruefen.mjs`** (Chrome vierfach gebremst, alle Bereiche, Speicher, Mithörer; `wk` = Safari-Technik).
+- Gerätespeicher (`nf-push-sw.js`): Bibliotheken, Schriften und die Seite selbst liegen auf dem Gerät. Beim Öffnen wird nur `build.txt` gefragt; gleiche Fassung = sofort vom Gerät, neue = vom Server, ohne Netz oder nach 2,5 s ohne Antwort die gemerkte Seite. Eine neue Fassung wird nur noch einmal geladen (`chk` legt sie in `nf-seite-1`), vorher zweimal. In der iPhone-App gibt es keinen Service Worker.
+- `#sp0` in den ersten Zeilen der Seite: Logo sofort (vorher schwarz, bis Bibliotheken und Gestaltung geladen waren), wird von `#splash` deckungsgleich abgelöst.
+- Fotos als Daten-Text ersetzt `bildKurz` in `render()` durch Blob-Adressen (`bildBlob`, `BKZ`). Nur Anzeige, nie speichern.
+- Vorladen (`moeHol`, `moeWarm`) wartet, bis die Seite steht, und pausiert beim Wischen und nach jedem Antippen (`stoert`). Adressen gemerkter Bilder entstehen erst bei Bedarf (`moeAdr`).
+- Avatar-Kacheln (`avrTeil`, `avrJob`) rechnen neben dem Hauptfaden. `railRuf` nimmt gemerkte Maße, `scrollXs` misst nur wirklich geschobene Leisten.
+- Mithörer an Beiträgen, Story-Kommentaren und Umfragen enden, wenn nichts davon zu sehen ist (`piRaum`, alle 45 s); eigene und kommentierte Beiträge bleiben (`piFest`).

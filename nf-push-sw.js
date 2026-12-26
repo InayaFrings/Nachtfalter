@@ -1,8 +1,8 @@
 /* Noctibat: Mitteilungen im Hintergrund (Inaya, 2026-10-14)
    Zeigt Push-Mitteilungen an, auch wenn die App geschlossen ist, und öffnet beim Antippen den passenden Chat.
-   Bewusst ohne Firebase-Bibliothek. Die Seite selbst wird nie zwischengespeichert, nur unsere Bilder (seit v1294, unten). */
+   Bewusst ohne Firebase-Bibliothek. Unsere Bilder liegen auf dem Gerät (seit v1294), seit v1476 auch Bibliotheken, Schriften und die Seite selbst (unten; eine alte Fassung kommt nie, solange der Server erreichbar ist). */
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(Promise.all([self.clients.claim(), aufraeumen().catch(() => {})])));
 
 const SEEN = new Set();
 self.addEventListener('push', e => {
@@ -45,7 +45,11 @@ self.addEventListener('notificationclick', e => {
 const IMG = 'nf-bilder-1', MAX = 700;
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || r.headers.has('range')) return;
-  const u = new URL(r.url); if (u.origin !== self.location.origin || !/[?&]v=/.test(u.search) || !/^\/pwa\/.+\.(webp|png|jpg)$/.test(u.pathname)) return;
+  const u = new URL(r.url); if (u.origin !== self.location.origin) return;
+  if (r.mode === 'navigate') { if (u.pathname === '/' || u.pathname === '/index.html') e.respondWith(seite(e)); return; }
+  if (FEST.test(u.pathname)) { e.respondWith(fest(e)); return; }
+  if (/^\/pwa\/(kl|moebel\/k)\//.test(u.pathname) && !r.destination) return; /* v1476: Vorgeladenes liegt schon in IndexedDB (nf-mb), sonst verdrängt es hier alle anderen Bilder */
+  if (!/[?&]v=/.test(u.search) || !/^\/pwa\/.+\.(webp|png|jpg)$/.test(u.pathname)) return;
   e.respondWith((async () => {
     let c = null; try { c = await caches.open(IMG); const hit = await c.match(r.url); if (hit) return hit; } catch {}
     const res = await fetch(r);
@@ -54,3 +58,18 @@ self.addEventListener('fetch', e => {
       await c.put(r.url, kopie); if (Math.random() < .03) { const K = await c.keys(); await Promise.all(K.slice(0, Math.max(0, K.length - MAX)).map(k => c.delete(k))); } } catch {} })()); }
     return res; })());
 });
+
+/* v1476 (Inaya: „jederzeit schnell, keine wiederholten Downloads“)
+   fest: Bibliotheken mit Versionsnummer im Pfad und Schriften, einmal geladen und danach sofort vom Gerät. Neue Schriften brauchen einen neuen Dateinamen; fonts.css wird im Hintergrund aufgefrischt.
+   seite: Die Startseite (etwa 1,8 MB) liegt mit ihrer Fassung (NF_BUILD) da. Bei jedem Öffnen wird zuerst die winzige build.txt gefragt: gleiche Fassung = sofort vom Gerät, neue Fassung = vom Server. Ohne Netz (oder antwortet der Server 2,5 s nicht) kommt die gemerkte Seite, sie prüft danach selbst weiter (chk in index.html). */
+const FEST = /^\/vendor\/(firebase-[\d.]+\/[\w-]+\.js|[\w-]+-\d[\w.]*\.js)$|^\/fonts\/[\w./-]+\.(css|woff2)$/, DATEI = 'nf-fest-1', SEITE = 'nf-seite-1';
+async function fest(e){ const r = e.request; let c = null, hit = null; try { c = await caches.open(DATEI); hit = await c.match(r.url); } catch {}
+  const netz = () => fetch(r).then(x => { if (c && x.ok && x.status === 200 && x.type === 'basic') { const k = x.clone(); e.waitUntil(c.put(r.url, k).catch(() => {})); } return x; });
+  if (hit) { if (/\.css$/.test(r.url)) e.waitUntil(netz().catch(() => {})); return hit; } return netz(); }
+async function seite(e){ let c = null, hit = null; try { c = await caches.open(SEITE); hit = await c.match('/'); } catch {}
+  const fassung = () => Promise.race([fetch('/build.txt?v=' + Date.now(), {cache:'no-store'}).then(x => x.ok ? x.text() : '').catch(() => ''), new Promise(ok => setTimeout(ok, 2500, ''))]).then(t => t.trim());
+  if (hit) { const b = await fassung(); if (!b || b === hit.headers.get('x-nf-build')) return hit; }
+  let res; try { res = await fetch(e.request); } catch (x) { if (hit) return hit; throw x; }
+  if (c && res.ok && res.status === 200 && res.type === 'basic') { const k = res.clone(); e.waitUntil((async () => { try { const t = await k.text(), m = /NF_BUILD='([0-9a-f]{12})'/.exec(t.slice(0, 20000)); if (m) await c.put('/', new Response(t, {headers:{'content-type':'text/html; charset=utf-8', 'x-nf-build':m[1]}})); } catch {} })()); }
+  return res.ok || !hit ? res : hit; }
+async function aufraeumen(){ const c = await caches.open(IMG); for (const k of await c.keys()) if (/\/pwa\/(kl|moebel\/k)\//.test(k.url)) await c.delete(k); }
