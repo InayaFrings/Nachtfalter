@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='edaee20ac8cd';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='804efaf6ef79';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -5715,8 +5715,6 @@ body:has(.mobnav.henav) .petpg.phouse{bottom:calc(66px + env(safe-area-inset-bot
 /* v1319 (Inaya): neben jeder Nachricht oben das Emoji, darunter der Antworten-Pfeil, zusammen genau mittig zur Blase; Menü beim Gedrückthalten */
 .mline>.mact{flex-direction:column;align-self:center;gap:0;margin:0}.mact button,.mact .mactre{display:grid;width:34px;height:24px;border-radius:3px;opacity:.62}.mact svg{width:19px;height:19px;display:block}
 @media (hover:hover) and (pointer:fine){.mact button,.mact .mactre{height:27px;opacity:.8}}
-/* v1456 (Inaya: „der Pfeil ist unnötig“): am Handy und iPad kein Antworten-Pfeil mehr neben den Nachrichten, geantwortet wird durch Wischen; mit der Maus bleibt er beim Überfahren (Wischen geht dort nicht) */
-@media (hover:none),(pointer:coarse){.mact .mactre{display:none}.mact .mactrx{height:34px}}
 .rx4{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:3px double color-mix(in srgb,var(--p-fg) 46%,transparent);border-radius:3px;overflow:hidden}
 .rx4 button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:62px;padding:7px 2px;border:0;background:color-mix(in srgb,var(--p-fg) 7%,transparent);color:inherit;font:400 13.5px/1.2 var(--f-display);letter-spacing:.01em;cursor:pointer;-webkit-tap-highlight-color:transparent}.rx4 button+button{border-left:1px solid color-mix(in srgb,var(--p-fg) 26%,transparent)}
 .rx4 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rx4 .rot{background:#141116;color:#ff8a98}.rx4 button:disabled{opacity:.38;cursor:default}.rx4 button:not(.rot):active,.rx4 button[aria-pressed=true]{background:color-mix(in srgb,var(--p-fg) 20%,transparent)}
@@ -19223,7 +19221,7 @@ function msgDay(ts){ const t = +ts; if (!t) return ''; const d = new Date(t), n 
   if (diff < 7) return d.toLocaleDateString(LOC(), {weekday:'long'});
   return d.toLocaleDateString(LOC(), d.getFullYear() === n.getFullYear() ? {day:'numeric', month:'long'} : {day:'numeric', month:'long', year:'numeric'}); }
 function msgsHTML0(c){
-  const vis = CH.msgs.filter(m => !isBlk(m.from)), lastMine = [...vis].reverse().find(m => m.from === social?.uid && !m._lock && !m._pend);
+  const vis = CH.msgs.filter(m => !isBlk(m.from) && (m._lock || !msgLeer(m))), lastMine = [...vis].reverse().find(m => m.from === social?.uid && !m._lock && !m._pend);
   let dl = ''; /* v774: Tages-Trenner wie bei WhatsApp (Heute, Gestern, Datum) */
   return CH.msgs.length ? polaGrp(vis).map(m => { const d = msgDay(m.ts), sep = d && d !== dl ? `<div class="mday"><span>${esc(d)}</span></div>` : ''; if (d) dl = d; return sep + msgWrapHTML(m, c?.group, m === lastMine || m._al?.includes(lastMine) ? readHTML(lastMine, c) : ''); }).join('')
     : CH.mraw == null ? '<p class="muted mload" style="margin:auto" aria-busy="true">Lädt …</p>' : '<p class="muted" style="margin:auto">Noch keine Nachrichten. Schreib die erste.</p>';
@@ -20029,13 +20027,15 @@ function e2Pack(o){ const j = {...o}; let bin = null;
   const js = E2_TX.encode(JSON.stringify(j)), out = new Uint8Array(4 + js.length + (bin ? bin.length : 0)); new DataView(out.buffer).setUint32(0, js.length); out.set(js, 4); if (bin) out.set(bin, 4 + js.length); return out; }
 function e2Unpack(u){ const n = new DataView(u.buffer, u.byteOffset, u.byteLength).getUint32(0), j = JSON.parse(E2_RX.decode(u.subarray(4, 4 + n)));
   if (j.img && typeof j.img === 'object') j.img = j.img.bin && /^image\/(jpeg|png|webp|gif)$/.test(j.img.t) ? `data:${j.img.t};base64,${b64e(u.subarray(4 + n))}` : ''; return j; }
+/* v1457: Nachricht ohne jeden Inhalt (nur Uhrzeit): wird weder gesendet noch gezeigt */
+const msgLeer = m => !m.kind && !m.call && !String(m.text || '').trim() && !/^data:image\//.test(m.img || '') && !['stk', 'gif', 'post', 'story', 'audio', 'clip', 'gift', 'prof', 'game'].some(k => m[k]);
 function e2Clean(o){ const r = {}; if (!o || typeof o !== 'object') return r; // nur bekannte Felder übernehmen
   if (typeof o.text === 'string') r.text = o.text.slice(0, 2000);
   if (typeof o.img === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(o.img)) r.img = o.img;
   for (const f of ['stk', 'gif']) if (o[f]) { const p = sgClean(o[f]); if (p) r[f] = p; }
   if (typeof o.alb?.id === 'string' && /^[\w-]{4,40}$/.test(o.alb.id)) r.alb = {id:o.alb.id}; /* v1341: zusammen gesendete Bilder */
   for (const f of ['post', 'story', 'audio', 'clip']) if (o[f] && typeof o[f] === 'object' && !Array.isArray(o[f])) r[f] = o[f];
-  if (o.gift && typeof o.gift.g === 'string' && /^[\w-]{10,220}$/.test(o.gift.g)) r.gift = {g:o.gift.g, i:String(o.gift.i || '').replace(/[^\w-]/g, '').slice(0, 60)}; /* Geschenk-Nachricht */
+  if (o.gift && typeof o.gift.g === 'string' && /^[\w:-]{10,220}$/.test(o.gift.g)) r.gift = {g:o.gift.g, i:String(o.gift.i || '').replace(/[^\w:-]/g, '').slice(0, 60)}; /* v1457: Möbel heißen m:<id>, der Doppelpunkt muss durch (sonst blieb ein leeres Kästchen mit Uhrzeit) */ /* Geschenk-Nachricht */
   if (o.prof && typeof o.prof.u === 'string' && /^[\w-]{6,64}$/.test(o.prof.u)) r.prof = {u:o.prof.u};
   if (o.game && typeof o.game.id === 'string' && /^[\w-]{4,40}$/.test(o.game.id) && /^(ttt|c4|hang|qz|mr|br|nd|mn|ns|im|mb)$/.test(o.game.k || '')) r.game = {id:o.game.id, k:o.game.k}; /* v1095: Spiel im Chat */
   if (o.kind === 'invite') r.kind = 'invite';
@@ -20086,7 +20086,7 @@ async function e2mPut(cid, ck, m){ try { if (!social) return; const k = await e2
 function e2mLoad(cid){ if (!social) return Promise.resolve(); const lk = social.uid + '|' + cid; if (E2M.load[lk]) return E2M.load[lk];
   return E2M.load[lk] = (async () => { try { const k = await e2mKey(), db = await e2mDb();
       const rows = await new Promise((ok, no) => { const out = [], r = db.transaction('m').objectStore('m').openCursor(IDBKeyRange.bound(lk + '|', lk + '|\uffff')); r.onsuccess = () => { const c = r.result; if (!c) return ok(out); out.push([c.key, c.value]); c.continue(); }; r.onerror = () => no(r.error); });
-      const one = async ([key, v]) => { const ck = key.slice(lk.length + 1); if (E2E.dec[ck]) return; try { E2E.dec[ck] = JSON.parse(E2_RX.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:v.iv}, k, v.ct))); } catch {} }; rows.sort((a, b) => (+(b[0].split('@').pop()) || 0) - (+(a[0].split('@').pop()) || 0)); for (let i = 0; i < rows.length; i += 64) await Promise.all(rows.slice(i, i + 64).map(one)); /* v1088: neueste zuerst und 64 gleichzeitig statt eine nach der anderen */
+      const one = async ([key, v]) => { const ck = key.slice(lk.length + 1); if (E2E.dec[ck]) return; try { const x = JSON.parse(E2_RX.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:v.iv}, k, v.ct))); if (!msgLeer(x)) E2E.dec[ck] = x; /* v1457: leer gemerkte nochmal vom Original lesen */ } catch {} }; rows.sort((a, b) => (+(b[0].split('@').pop()) || 0) - (+(a[0].split('@').pop()) || 0)); for (let i = 0; i < rows.length; i += 64) await Promise.all(rows.slice(i, i + 64).map(one)); /* v1088: neueste zuerst und 64 gleichzeitig statt eine nach der anderen */
     } catch {} })(); }
 // Nachrichten für die Anzeige: verschlüsselte im Hintergrund entschlüsseln
 function e2View(cid, raw){ const lk = social ? social.uid + '|' + cid : '';
@@ -20259,12 +20259,14 @@ function e2Card(){ if (!social) return '';
     <p class="note">Deine Geräte geben sich den Chatverlauf automatisch frei. Dein Schlüssel ist mit deinem Passwort gesichert, ein gutes Passwort schützt ihn am besten.</p>
   </div></div>`; }
 async function sendMsg(cid, text, extra={}){
+  if (msgLeer({text, ...extra})) { toastNow('Das ging nicht raus. Versuch es nochmal.'); return false; }
   if (!extra.re && !extra.kind && CH.re && CH.re.cid === cid && (text || extra.img || extra.audio || extra.clip || extra.stk || extra.gif || extra.gift || extra.post || extra.prof || extra.story)) { /* v899 (Inaya): Antworten geht mit allem (Sprachnachricht, Foto, Video, Geschenk, Sticker, GIF …) */
     const r = CH.re; extra = {...extra, re:{id:r.id, from:r.from, t:r.t, ...(r.s ? {s:r.s} : {})}}; CH.re = null; setTimeout(() => { try { chRePaint(); } catch {} }, 0); }
   const ts = Date.now(), mid = 'm' + ts.toString(36) + Math.random().toString(36).slice(2, 6);
   try {
     if (e2Chat(cid)) { // privat: nur verschlüsselt, nie im Klartext an den Server
-      const doc = await e2Seal(cid, mid, ts, {text, ...extra}, e2Members(cid)); E2E.dec[mid + '@' + ts] = e2Clean({text, ...extra});
+      const rein = e2Clean({text, ...extra}); if (msgLeer(rein)) { console.warn('leer', Object.keys(extra)); toastNow('Das ging nicht raus. Versuch es nochmal.'); return false; }
+      const doc = await e2Seal(cid, mid, ts, {text, ...extra}, e2Members(cid)); E2E.dec[mid + '@' + ts] = rein;
       await social.db.doc('chats/' + cid + '/m/' + mid).set(doc); await social.db.doc('chats/' + cid).update({last:ts, lastText:'🔒', lastFrom:social.uid}); taskHit('ch'); return mid; } /* v769: Aufgabe zählt auch in verschlüsselten Chats */
     await social.db.doc('chats/' + cid + '/m/' + mid).set({from:social.uid, text, ts, ...extra});
     if (!cid.startsWith('zimmer_') && !cid.startsWith('wall_')) await social.db.doc('chats/' + cid).update({last:ts, lastText:(text || (extra.gift ? '🎁 Geschenk' : extra.stk ? 'Sticker' : extra.gif ? 'GIF' : extra.post ? '🖼 Beitrag' : extra.prof ? '👤 Profil' : extra.game ? 'Spiel: ' + (CGM_G[extra.game.k]?.n || '') : extra.story ? '📖 Story' : extra.img ? '📷 Foto' : extra.clip ? '🎬 Video' : extra.audio ? '♪ ' + (extra.audio.name || 'Lied') : '')).slice(0, 60), lastFrom:social.uid});
