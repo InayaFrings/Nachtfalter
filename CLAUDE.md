@@ -1904,3 +1904,11 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Neue Besucher sehen die Startseite sofort: Der Bau nimmt sie in Chrome auf und legt sie in die ersten Zeilen (`nfV`). Tippt man, bevor das Programm da ist, wird der Knopf danach gedrückt.
 - Fehlt ein Stück, lädt die Seite sich einmal frisch (`nfX`, `?neu=`), dann die ganze Fassung `/nachtfalter/`. Der Service Worker hält die Stücke in `nf-fest-1` und räumt alte weg (`stuecke`).
 - Sprachwechsel zur Laufzeit lädt das Wörterbuch nach (`NF_EN.hol` in `setLang`). `klStart` und `petPre` warten beim allerersten Besuch.
+
+## Hintergründe, Krallenhände, Accessoires ohne Unterteilung (v1478, 26.12.2026)
+
+- Neu im Shop, im Code gezeichnet, Frau und Mann: Krallenhände (350), Blumengirlande, Rosen-Dornenherz, Lichtervorhang (nicht einfärbbar), Kirchenfenster, Riesiges Spinnennetz (je 500). Werkstatt `~/noctibat-werkstatt-kleidung/accessoires/`: `a_24.js` Blüten aus einzelnen Blütenblättern (`A.bluhen`), `a_25.js` Girlande, Kirschzweig, Rosenherz, `a_26.js` Fenster, Netz, Lichter, `a_20.js` Roboterteile, `a_23.js` Krallen; `alle_neu.sh` zeichnet alles.
+- Reiter Accessoires hat KEINE zweite Zeile mit Arten (Wunsch: „nicht in Kategorien einteilen, cool durchmischen“), Reihenfolge über `sv2Misch`. Nicht wieder einbauen.
+- `sub` der Accessoires bestimmt nur noch, was sich ersetzt: `fl`, `sw`, `ha`, `hals`, `maske`, dazu `ruecken` (auf dem Rücken), `koerper` (Körperteile), `um` (um dich herum), `hg` (Hintergrund), `boden`. Körperteile liegen immer auf der Haut unter jeder Kleidung; Arme und Beine gibt es links und rechts einzeln (`koTeil`, Seite aus dem Namen), Hände an beiden Armen ersetzen beide. `hi: 1` = ganz hinter der Figur (alle Hintergründe, Schwerter, Flügel, Schwänze).
+- Zwei Teile im Shop dürfen nie gleich heißen (eine Linse heißt schon „Spinnennetz mit Tau“). Vor neuen Arten `reihe.cjs` laufen lassen (alle Anzieh-Reihenfolgen).
+- Verworfen: gepunktetes Halstuch, alle weiteren Masken (ruhen), geklammerter Übergang am Roboterarm.
