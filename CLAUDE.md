@@ -1758,3 +1758,9 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Wünsche: Die Farbe läuft am Rand weich ins Schwarz des Lidstrichs, vom echten Auge scheint nie etwas durch, direkt unter dem Lid keine hellen Glanzstreifen (sehen aus wie Augenweiß). Große und kleine Linsen haben verschiedene Designs. Grund der Tintentropfen: eine Farbe, Mitte heller, Rand dunkler, ohne Pupille und Strahlen.
 - `mk: 3` = Aufsatz ist Tinte: Beim Einfärben in Schwarz wird sie weiß (`AV2_INK` in `av2SVG`), sonst bleibt sie schwarz.
 - Verworfen: große Herzaugen, Glutrisse, Dornen, Adern, Sonnenfinsternis, Kirchenfenster, Knochen, Giftschleim, Flüssigchrom, Kein Signal, Equalizer, Cyborg, Lädt, Pixelherz, der bunte Glitch und die nasse Tinte mit schmelzender Pupille. Katzenaugen, Spinnennetz und kleine Herzaugen sind gezeichnet, aber auch nicht im Shop.
+
+## Glasaugen und Tränen-Make-up (26.12.2026)
+
+- Neu im Shop, im Code gezeichnet, Frau und Mann: Totenkopfaugen, Kreuzaugen, Herzaugen (100, nur Iris), Rosenaugen, Katzenaugen (120, ganzes Auge), alle einfärbbar (`lt`); bei Schwarz wird das Motiv weiß (`mk: 3`). Dazu das Make-up „Tränen“ (150, klar, ohne Farben), es passt über jede Linse.
+- Werkstatt `~/noctibat-werkstatt-kleidung/linsen/glas/`: `glas.glsl` rechnet jedes Auge wie ein echtes (Hornhaut bricht das Licht, das Motiv liegt in der Tiefe), `designs.json` = Liste, `node glas.cjs <k,…|alle>` zeichnet in etwa 5 s, `schau.cjs` zeigt es am Gesicht (mit `+` mehrere Ebenen), `../pub2.cjs` + `../ersetzen_l.py` + `../preise.py` (mit `JF=glas/ersetzen.json`) veröffentlichen, `../lprobe2.cjs` prüft in der echten App.
+- Wünsche dazu: Motive nie wie aufgeklebte Sticker, sondern plastisch, mit Tiefe und Glanz.
