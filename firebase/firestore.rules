@@ -28,8 +28,13 @@ service cloud.firestore {
     // Profilbild und Titelbild nur als echtes Rasterbild (JPEG, PNG, WebP, GIF als data:-URL), nie SVG oder Text mit Code (Inaya, 2026-10-15)
     function picOk(d, k) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() < 600000
       && d[k].matches('data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*')); }
+    // v1473 (26.12.2026): grobe Sperre direkt in der Datenbank, auch für alle, die die App umgehen. Die genaue Prüfung macht functions/pruef.js.
+    function sauber(s) { return !(s is string) || !s.lower().matches('(?s).*(p[o0]rnhub|xvideos|xnxx|xhamster|chaturbate|kinderporn|childporn|n[i1]gg[e3]r|heil hitler|sieg heil|judensau|h[i1]tler88).*'); }
+    function sauberF(d, k) { return !(k in d) || sauber(d[k]); }
+    // Protokoll der automatischen Prüfung: schreibt nur der Server, liest nur die Owner
+    match /mod/{id} { allow read: if isOwner(); }
     match /profiles/{uid} { allow read: if invited();
-      allow create, update: if me(uid) && notBanned() && picOk(request.resource.data, 'pic') && picOk(request.resource.data, 'cover');
+      allow create, update: if me(uid) && notBanned() && sauberF(request.resource.data, 'name') && sauberF(request.resource.data, 'handle') && sauberF(request.resource.data, 'headline') && sauberF(request.resource.data, 'about') && picOk(request.resource.data, 'pic') && picOk(request.resource.data, 'cover');
       allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['handle', 'name']); // v1465: Namen ändern
       allow delete: if me(uid) || isOwner(); }
     // nur Unterordner (z. B. e2ee); {rest=**} allein würde auch das Profil selbst treffen und die Bildprüfung aushebeln
@@ -40,7 +45,7 @@ service cloud.firestore {
     // v930: ap = Abo-Art (Regenbogen-Story-Kreis bei Premium), nur passend zu subs/<uid>
     function apOk(uid) { return !('ap' in request.resource.data) || request.resource.data.ap == '' || (resource != null && resource.data.get('ap', '') == request.resource.data.ap)
       || (exists(/databases/$(database)/documents/subs/$(uid)) && get(/databases/$(database)/documents/subs/$(uid)).data.p == request.resource.data.ap); }
-    match /handles/{uid} { allow read: if invited(); allow create, update: if me(uid) && notBanned() && abOk(uid) && apOk(uid); allow delete: if me(uid) || isOwner();
+    match /handles/{uid} { allow read: if invited(); allow create, update: if me(uid) && notBanned() && sauberF(request.resource.data, 'h') && sauberF(request.resource.data, 'n') && abOk(uid) && apOk(uid); allow delete: if me(uid) || isOwner();
       // v1465 (Inaya): Die Owner darf verbotene Namen ändern, sonst nichts
       allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['h', 'n', 'ht', 'ov']); }
     // v928: Abo-Status {p: plus|premium, e: Ablauf ms, ps: Beginn des bezahlten Zeitraums ms, src}. Schreibt nur der Server (Cloud Function nach Stripe, Admin-SDK);
@@ -122,7 +127,8 @@ service cloud.firestore {
 
     match /chats/{cid}/m/{mid} {
       allow read: if invited() && mayRead(cid);
-      allow create: if invited() && !inAuszeit() && (cid.matches('wall_.+')
+      // v1473: niemand schreibt im Namen einer anderen Person (Feld by)
+      allow create: if invited() && !inAuszeit() && request.resource.data.get('by', request.auth.uid) == request.auth.uid && sauberF(request.resource.data, 'text') && sauberF(request.resource.data, 'url') && (cid.matches('wall_.+')
         ? (request.resource.data.from == request.auth.uid && friendsWith(cid.split('_')[1]))
         // v1317 (Inaya, 24.12.2026): Streicheln und Füttern dürfen alle, bei privaten Profilen nur Freunde.
         // v754: Begleiter besuchen: chats/pv_<besitzer>/m/<besucher>_<tag>_<pet|feed> = {by, a, d, ts} (v769: Streicheln und Leckerli je einmal am Tag, alte Form <besucher>_<tag> bleibt erlaubt)
@@ -132,8 +138,8 @@ service cloud.firestore {
         : (isDm(cid) || isGroup(cid)) ? (mayWrite(cid) && request.resource.data.from == request.auth.uid) : true);
       // Verschlüsselte Nachrichten: der Absender darf ändern, andere Mitglieder nur den übertragenen Verlauf (Feld x) ergänzen
       allow update: if invited() && !cid.matches('wall_.+') && !cid.matches('pv_.+') && ((isDm(cid) || isGroup(cid))
-        ? (mayWrite(cid) && (resource.data.from == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])))
-        : true);
+        ? (mayWrite(cid) && sauberF(request.resource.data, 'text') && (resource.data.from == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])))
+        : (!inAuszeit() && sauberF(request.resource.data, 'text') && request.resource.data.get('by', '') == resource.data.get('by', '') && (resource.data.get('by', request.auth.uid) == request.auth.uid || cid.matches('.*_' + request.auth.uid + '(_.*)?'))));
       allow delete: if invited() && (cid.matches('wall_.+')
         ? (request.auth.uid == cid.split('_')[1] || resource.data.from == request.auth.uid)
         : cid.matches('pv_.+') ? request.auth.uid == cid.split('_')[1]

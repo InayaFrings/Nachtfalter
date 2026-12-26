@@ -114,3 +114,6 @@ Object.assign(exports, require("./mails")); // E-Mails im Noctibat-Design (24.12
 
 /* 2026-11-30: KI-Aufträge für das Fashion-Studio der Owner (studioJob) */
 Object.assign(exports, require("./studio"));
+
+/* 2026-12-26: zentrale Inhalts-Prüfung (Texte, Namen, Links) */
+{ const {_test, ...pr} = require("./pruef"); Object.assign(exports, pr); }
