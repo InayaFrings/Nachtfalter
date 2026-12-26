@@ -1952,7 +1952,24 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
   - `torPruef` setzt den Haken an ausgefüllten Feldern (`TORG`), zeigt beim Geburtsdatum Sternzeichen und Alter (`torStern`, wird nicht gespeichert) und beim Namen die Vorschau „So sehen dich andere“.
 - Seit v1486 (Inaya: „Zugriff erlauben: Webseite im Standarddesign, in der App nicht doppelt fragen“): In der iPhone-App (`NFA.push`) fragt für Mitteilungen nur noch Apple, unser Fenster `pushAsk` gibt es nur auf der Webseite. Kamera, Mikrofon und Fotos hatten schon nur die Frage von Apple. Neue Berechtigungen: in der App nie ein eigenes Fenster davorsetzen.
 
-## Tempo, zweiter Durchgang: Freunde, Owner, Speichern (v1487, 26.12.2026)
+## Kluge Anzieh-Reihenfolge (v1487, 27.12.2026)
+
+- Inaya: „Eine Smart-Erkennung. Ein Schal liegt immer im Vordergrund, ein Gürtel immer über Hose oder Rock, dass man die dann nicht noch an die richtige Stelle legen muss.“ `wearItem` setzt jedes neue Teil an seinen Platz, egal in welcher Reihenfolge man sich anzieht (ersetzt v1166 „zuletzt Angezogenes ganz oben“ und die Sonderfälle seit v1379): `lyArt` erkennt die Art, `LY_R` ordnet sie (klein = unten), `lyRel` vergleicht zwei Teile, `lyPlatz` sucht die Stelle.
+- Haare liegen über Kleidung und Taschen, Schal und Stola über den Haaren. Frei nach Reihenfolge bleibt nur (`LY_FREI`): Oberteil in Hose/Rock gesteckt oder darüber, Ketten und Armschmuck an der Jacke. Schuhe kommen unter lange Röcke und weite Hosen, sonst darüber.
+- Mit den Pfeilen Verschobenes steht in `o.lym` und bleibt, auch beim Umfärben oder Tauschen gegen ein gleiches Teil. „Komplett ausziehen“ setzt es zurück. Schon getragene Outfits ändern sich erst beim nächsten Anziehen.
+- Neue Art Teil: in `lyArt` und `LY_R` eintragen. Prüfen: `~/noctibat-werkstatt-kleidung/smart/` (`hol.py <token>`, `alle.cjs` = 6.000 zufällige Outfits, `bild.cjs` = vorher/nachher).
+- Neu hochgeladene Accessoires starten in Schwarz (kein `sc`), außer Engelsflügel und Schmetterlingsflügel.
+
+## Hörner und umgeformte Ohren (v1487, 27.12.2026)
+
+- Werkstatt `~/noctibat-werkstatt-kleidung/koerper/`: Hörner als 3D-Modell (`../accessoires/r3_hn.js`, `aus.py`, `sh mach.sh`), Ohren als Zeichnung (`ohren.cjs`), `app.cjs` zieht alles in der echten App an. Hörner gehören zu den Kopfbedeckungen und lassen sich einfärben.
+- Hörner müssen am Kopf andocken (Wunsch): kein Sockel, keine gerade Schnittkante, der Ansatz läuft in kleinen Zungen aus, als kämen Haare und Haut darüber.
+- Umgeformte Ohren (`acc`, `sub:'koerper'`): Die Haut kommt aus der getragenen Figur (`hp` wie bei den Tunneln), passt also zu jedem Hautton. Fünfter Abschnitt von `hp` = wohin Helix, Ear Cuff und Industrial wandern (`ohrForm`, `ohrPi`); Läppchen, Tragus, Conch, Daith, Rook und Tunnel sitzen bei jeder Form an derselben Stelle. Neue Ohrform: Läppchen und Ohrmuschel nicht verschieben.
+- Verworfen (nicht wieder vorschlagen): Fledermausohren mit Rippen innen. Posen sind auf Wunsch gestrichen, bis sie wieder danach fragt.
+- Seit v1488 (Inaya: „es öffnet sich immer wieder der Musiker-Account, wenn ich die App starte“): Ursache war die Musiker-Vorschau im Owner-Bereich (`MUPV`). Sie zählte in `offen()` als ungespeicherte Arbeit, darum ging die App nie in den Salon und auch das Update lud nicht. Vorschauen (`MUPV`, `REGPV`) zählen jetzt nie mehr als offen und enden beim Zurückkommen sofort.
+  - Musiker-Seiten (`muSeite`) öffnen sich nur, wenn seit dem Öffnen der App getippt wurde (`TIPP`, geprüft in `go`), und `navBoot` stellt sie nie wieder her. Ein eingefügter Musik-Link zählt nur noch auf der Seite „Deine Musik“ als offene Arbeit. Neue Vorschauen nie in `offen()` aufnehmen.
+
+## Tempo, zweiter Durchgang: Freunde, Owner, Speichern (v1489, 26.12.2026)
 
 - Auftrag: ganze Plattform schneller, besonders Freundesliste und Owner-Bereich mit Andy und Juliet. Regeln dazu in `PERFORMANCE_GUIDELINES.md` („Lange Listen und Unsichtbares“, „Speichern“, „Datenbank“).
 - Lange Listen über `liste()` (30 Einträge, Rest beim Scrollen über `.limehr`): Chats, Neuer Chat, Gruppen-Mitglieder wählen, Seite Freunde, Freunde-Fenster, beste Freunde (`bestPicker`, Suchtext in `BFQ`), enge Freunde, Teilen, Profil teilen, Schenken, Owner-Mitglieder. Das Freunde-Fenster wird nur gerechnet, wenn es offen ist.

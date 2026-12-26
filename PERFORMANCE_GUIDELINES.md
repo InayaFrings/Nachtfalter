@@ -30,7 +30,7 @@ Grenzen in `pruefen.mjs` nur anheben, wenn die Ursache geklärt ist, und den Gru
 - Nichts, was länger als 50 ms am Stück rechnet. Lange Listen in Häppchen (Vorbild `moeVor`, `moeWarm`), Beiträge nach und nach (`feedMore`).
 - `MutationObserver` auf die ganze Seite nur über `moRaf`, Rechnungen zur Breite nur über `onWResize`.
 
-## Lange Listen und Unsichtbares (seit v1487)
+## Lange Listen und Unsichtbares (seit v1489)
 
 - Jede Liste, die mit der Zahl der Freunde, Mitglieder oder Chats wächst, läuft über `liste(k, l, f, q, s, min)`: Sie zeichnet 30 Einträge und legt beim Scrollen nach. Ohne diese Grenze kostete der Reiter Chats mit 300 Freunden am Handy 2,3 Sekunden.
   - `k` = `'<seite>:<name>'`; beim neuen Betreten der Seite fängt sie wieder klein an (`listeFrisch`), beim Zurückgehen nicht.
@@ -41,7 +41,7 @@ Grenzen in `pruefen.mjs` nur anheben, wenn die Ursache geklärt ist, und den Gru
 - Rechnungen mit gleichem Ergebnis (Muster, Farben) über `merkZ` merken, immer mit Obergrenze. Im Vergleich von `sort` nichts rechnen, vorher merken. Datumsformate über `datF`, nie `toLocaleTimeString` je Zeile.
 - `isFriend` und Ähnliches in Schleifen immer über ein `Set`.
 
-## Speichern (seit v1487)
+## Speichern (seit v1489)
 
 - `save()` darf jederzeit gerufen werden: Mit Verbindung schreibt es gebündelt kurz danach (`saveJetzt`), beim Verlassen der Seite sofort. Nie selbst `localStorage.setItem(KEY …)`.
 - Beim Abmelden und Kontowechsel den Stand nur mit `saveWeg()` löschen, sonst schreibt ein wartender Auftrag ihn zurück.
