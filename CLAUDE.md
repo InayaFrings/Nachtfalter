@@ -1689,3 +1689,4 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Hohe Schuhe haben die Innenseite des Schafts bzw. das Fußbett als Hinterteil (`hb`, `hn: 1`).
 - Keine drei schrägen Streifen, Sterne oder andere Zeichen, die an echte Schuhmarken erinnern.
 - Seit v1412: Kacheln von hohen Stiefeln zeigen den ganzen Schuh (`av2SchuhView`, Ausschnitt richtet sich nach der Oberkante der Ebene).
+- Seit v1413 (Inaya): „Gekauft“ sitzt auch im Möbelhaus (Möbel, Wände, Böden) oben rechts in der Ecke (`.ncgek`, dort eckig wie die Karten), unten steht der Preis. Gekaufte Möbel bleiben nicht nochmal kaufbar.

@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='bb80c959e4dd';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='6838fd8c9e97';(function(){let busy=false;async function chk(){if(busy||document.visibilityState!=='visible')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/NF_BUILD='([0-9a-f]{12})'/);if(m&&m[1]!==window.NF_BUILD){const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
@@ -6834,9 +6834,9 @@ body:has(#app>.gate.azs){min-height:0!important}#app:has(>.gate.azs){min-height:
 .pbes>.pgrs{height:auto;width:78%;margin-left:11%}.pbfig>.pgrs{height:min(220px,100%)}
 @media (prefers-reduced-motion:reduce){.pgk i{animation:none}}
 
-/* v1411: Gekauft klein in der rechten oberen Ecke der Karte, links daneben bleibt Platz fuer Haekchen bzw. Tasche */
+/* v1411: Gekauft klein in der rechten oberen Ecke der Karte (v1413: auch im Moebelhaus), links daneben bleibt Platz fuer Haekchen bzw. Tasche */
 .ncitem>.ncgek{position:absolute;top:0;right:0;z-index:3;padding:4px 6px 4px 5px;border-radius:0 9px 0 7px;background:#0d0c10;color:#f3efe8;font:600 11px/1 var(--f-body);pointer-events:none}
-.ncitem.ncgkt>.thumb>:not(.ncpalb){transform:scale(.77);transform-origin:50% 100%}
+.moebel .ncitem>.ncgek{border-radius:0}.ncitem.ncgkt>.thumb>:not(.ncpalb){transform:scale(.77);transform-origin:50% 100%}
 .ncitem.ncgkt>.ncbagb,.ncitem.ncgkt.on::before,.ncitem.ncgkt.on::after{scale:.74;transform-origin:0 0;translate:-3px -2px}
 </style>
 
@@ -22925,7 +22925,7 @@ function swGo(b){ const v = b.dataset.v; if (document.getElementById('swfly')) r
 /* Mall: alle Abteilungen der Garderobe; anprobieren (nur Vorschau), in die Tasche legen, verschenken */
 /* v1411 (Inaya): „Gekauft“ steht auf der Karte, sobald man das Kleidungsstück in irgendeiner Farbe hat (ncFamHat), in der Ecke oben rechts (.ncgek); unten steht immer der Preis. Andere Farben bleiben kaufbar, die gekaufte Farbe lässt sich nur anprobieren und kommt nicht in die Tasche (ncCartTog) */
 function ncFamHat(id){ if (ncHas(id)) return true; const i = item(id); if (!i) return false; for (const g of ['w', 'm']) { const b = item(i.hfamG?.[g] || i.cfamG?.[g]) || i, pal = b.hpalG?.[g] || b.cpalG?.[g]; if (pal && Object.values(pal).some(q => WAL.d?.inv?.[q])) return true; } return false; }
-function ncCard(id, thumb, tryAct, dot = '', on = false){ const p = NCPRICE?.[id], i = ncItem(id), own = ncHas(id), inBag = NCCART.has(id), hat = !i.furn && !(i.lv && !WAL.d?.inv?.[id]) && ncFamHat(id);
+function ncCard(id, thumb, tryAct, dot = '', on = false){ const p = NCPRICE?.[id], i = ncItem(id), own = ncHas(id), inBag = NCCART.has(id), hat = !(i.lv && !WAL.d?.inv?.[id]) && ncFamHat(id);
   const foot = own && !(hat && p) ? `<span class="nctag">${i.lv && !WAL.d?.inv?.[id] ? 'Freigeschaltet' : 'Gekauft'}</span>${p && !i.lv && !i.abo ? `<button type="button" class="ncic" data-act="nc-gift" data-id="${esc(id)}" aria-label="Verschenken" title="Verschenken">${NC_GIFT}</button>` : ''}` /* v1167 (Inaya): Gekauftes lässt sich weiter für Freunde kaufen und verschenken */
     : i.lv ? `<span class="nctag lock">${NC_LOCK}Level ${i.lv}</span>`
     : p && ncEarlyLock(id) ? `<span class="nctag lock">${NC_LOCK}${esc(tr('Premium früher · ab {0}').replace('{0}', new Date(ncEarly(id)).toLocaleDateString(LOC(), {day:'numeric', month:'numeric'})))}</span>` /* v945 */
