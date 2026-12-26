@@ -14,6 +14,7 @@ Soziale Website „für den Zirkel“ von Inaya, live unter https://www.noctibat
 | `pwa/`, `manifest.webmanifest` | Icons und PWA-Manifest |
 | `nf-push-sw.js` | Service Worker: Push-Mitteilungen, dazu Bilder, Bibliotheken, Schriften und die Seite vom Gerät (seit v1476) |
 | `PERFORMANCE_GUIDELINES.md` | **Verbindliche Leistungs-Regeln für jede Änderung** (Inaya) |
+| `werkzeug/bau/bauen.mjs` | Baut aus `index.html` die ausgelieferte Seite (läuft nur bei GitHub, Ergebnis wird nie eingecheckt) |
 | `werkzeug/leistung/pruefen.mjs` | Leistungs-Prüfung, vor jeder Veröffentlichung laufen lassen |
 | `functions/` | Cloud Functions für Push-Mitteilungen (braucht Blaze). Einspielen: `firebase deploy --only functions` |
 
@@ -22,7 +23,7 @@ Soziale Website „für den Zirkel“ von Inaya, live unter https://www.noctibat
 1. `index.html` bearbeiten.
 2. `window.NF_BUILD='…'` (Zeile 6) auf einen neuen 12-stelligen Hex-Wert setzen und denselben Wert in `build.txt` schreiben. Sonst laden installierte Handy-Apps die neue Version nicht. (Die App fragt nur die winzige `build.txt` ab; erst wenn sie abweicht, wird die Seite selbst geprüft.)
 3. `cp index.html nachtfalter/index.html`, dann `node werkzeug/leistung/pruefen.mjs` (muss `BESTANDEN` melden, Regeln in `PERFORMANCE_GUIDELINES.md`)
-4. Commit `vNNN: …` und Push auf `main` (live nach etwa 30 Sekunden).
+4. Commit `vNNN: …` und Push auf `main`. GitHub baut daraus die ausgelieferte Seite (`.github/workflows/seite.yml` → `werkzeug/bau/bauen.mjs`), live nach etwa 2 bis 4 Minuten. Prüfen: `gh run list --workflow seite.yml --limit 1` und `curl -s "https://www.noctibat.com/build.txt?x=$RANDOM"` = `NF_BUILD`. **Die ausgelieferte `/` ist nicht mehr gleich `index.html`** (verkleinert und gestückelt), die ganze Fassung liegt unter `/nachtfalter/`.
 
 Die Content-Security-Policy steht als `<meta>` im `<head>`. Wer ein neues externes Skript einbindet, muss dessen Host dort bei `script-src` ergänzen, sonst blockiert der Browser es.
 
@@ -1896,3 +1897,10 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Vorladen (`moeHol`, `moeWarm`) wartet, bis die Seite steht, und pausiert beim Wischen und nach jedem Antippen (`stoert`). Adressen gemerkter Bilder entstehen erst bei Bedarf (`moeAdr`).
 - Avatar-Kacheln (`avrTeil`, `avrJob`) rechnen neben dem Hauptfaden. `railRuf` nimmt gemerkte Maße, `scrollXs` misst nur wirklich geschobene Leisten.
 - Mithörer an Beiträgen, Story-Kommentaren und Umfragen enden, wenn nichts davon zu sehen ist (`piRaum`, alle 45 s); eigene und kommentierte Beiträge bleiben (`piFest`).
+
+## Gebaute Seite und sofortige Startseite (v1477, 26.12.2026)
+
+- Inaya: „Mach auch den allerersten Besuch schneller.“ GitHub liefert nicht mehr den Ordner direkt aus, sondern baut bei jedem Push (`seite.yml`, Pages-Quelle „GitHub Actions“). `bauen.mjs` nimmt Kommentare und Leerraum heraus, trennt das englische Wörterbuch ab und schneidet Gestaltung und Programm in Stücke `/t/<prüfsumme>.js`. Zusammengesetzt laufen sie als ein Skript an derselben Stelle, Ablauf und Namen sind gleich (verglichen: HTML, Gestaltung und Preise auf 22 Seiten, deutsch und englisch).
+- Neue Besucher sehen die Startseite sofort: Der Bau nimmt sie in Chrome auf und legt sie in die ersten Zeilen (`nfV`). Tippt man, bevor das Programm da ist, wird der Knopf danach gedrückt.
+- Fehlt ein Stück, lädt die Seite sich einmal frisch (`nfX`, `?neu=`), dann die ganze Fassung `/nachtfalter/`. Der Service Worker hält die Stücke in `nf-fest-1` und räumt alte weg (`stuecke`).
+- Sprachwechsel zur Laufzeit lädt das Wörterbuch nach (`NF_EN.hol` in `setLang`). `klStart` und `petPre` warten beim allerersten Besuch.

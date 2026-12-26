@@ -62,14 +62,19 @@ self.addEventListener('fetch', e => {
 /* v1476 (Inaya: „jederzeit schnell, keine wiederholten Downloads“)
    fest: Bibliotheken mit Versionsnummer im Pfad und Schriften, einmal geladen und danach sofort vom Gerät. Neue Schriften brauchen einen neuen Dateinamen; fonts.css wird im Hintergrund aufgefrischt.
    seite: Die Startseite (etwa 1,8 MB) liegt mit ihrer Fassung (NF_BUILD) da. Bei jedem Öffnen wird zuerst die winzige build.txt gefragt: gleiche Fassung = sofort vom Gerät, neue Fassung = vom Server. Ohne Netz (oder antwortet der Server 2,5 s nicht) kommt die gemerkte Seite, sie prüft danach selbst weiter (chk in index.html). */
-const FEST = /^\/vendor\/(firebase-[\d.]+\/[\w-]+\.js|[\w-]+-\d[\w.]*\.js)$|^\/fonts\/[\w./-]+\.(css|woff2)$/, DATEI = 'nf-fest-1', SEITE = 'nf-seite-1';
+const FEST = /^\/vendor\/(firebase-[\d.]+\/[\w-]+\.js|[\w-]+-\d[\w.]*\.js)$|^\/fonts\/[\w./-]+\.(css|woff2)$|^\/t\/(e-)?[0-9a-f]{16}\.js$/, DATEI = 'nf-fest-1', SEITE = 'nf-seite-1';
 async function fest(e){ const r = e.request; let c = null, hit = null; try { c = await caches.open(DATEI); hit = await c.match(r.url); } catch {}
   const netz = () => fetch(r).then(x => { if (c && x.ok && x.status === 200 && x.type === 'basic') { const k = x.clone(); e.waitUntil(c.put(r.url, k).catch(() => {})); } return x; });
   if (hit) { if (/\.css$/.test(r.url)) e.waitUntil(netz().catch(() => {})); return hit; } return netz(); }
 async function seite(e){ let c = null, hit = null; try { c = await caches.open(SEITE); hit = await c.match('/'); } catch {}
   const fassung = () => Promise.race([fetch('/build.txt?v=' + Date.now(), {cache:'no-store'}).then(x => x.ok ? x.text() : '').catch(() => ''), new Promise(ok => setTimeout(ok, 2500, ''))]).then(t => t.trim());
-  if (hit) { const b = await fassung(); if (!b || b === hit.headers.get('x-nf-build')) return hit; }
+  if (hit) { const b = await fassung(); if (!b || b === hit.headers.get('x-nf-build')) { if (Math.random() < .1) e.waitUntil(hit.clone().text().then(stuecke).catch(() => {})); return hit; } }
   let res; try { res = await fetch(e.request); } catch (x) { if (hit) return hit; throw x; }
-  if (c && res.ok && res.status === 200 && res.type === 'basic') { const k = res.clone(); e.waitUntil((async () => { try { const t = await k.text(), m = /NF_BUILD='([0-9a-f]{12})'/.exec(t.slice(0, 20000)); if (m) await c.put('/', new Response(t, {headers:{'content-type':'text/html; charset=utf-8', 'x-nf-build':m[1]}})); } catch {} })()); }
+  if (c && res.ok && res.status === 200 && res.type === 'basic') { const k = res.clone(); e.waitUntil((async () => { try { const t = await k.text(), m = /NF_BUILD='([0-9a-f]{12})'/.exec(t.slice(0, 20000)); if (m) await c.put('/', new Response(t, {headers:{'content-type':'text/html; charset=utf-8', 'x-nf-build':m[1]}})); await stuecke(t); } catch {} })()); }
+
   return res.ok || !hit ? res : hit; }
+/* v1477: Die Seite besteht aus Stücken /t/<prüfsumme>.js (werkzeug/bau/bauen.mjs). Nach einer neuen Fassung fehlende holen und alte wegwerfen; das englische Wörterbuch bleibt, wenn es noch dazugehört */
+async function stuecke(t){ const soll = new Set((t.match(/\/t\/[0-9a-f]{16}\.js/g) || [])), en = new Set((t.match(/e-[0-9a-f]{16}\.js/g) || []).map(x => '/t/' + x)); if (!soll.size) return; const c = await caches.open(DATEI), da = new Set();
+  for (const k of await c.keys()) { const p = new URL(k.url).pathname; if (!p.startsWith('/t/')) continue; if (soll.has(p) || en.has(p)) da.add(p); else await c.delete(k); }
+  for (const p of soll) if (!da.has(p)) await c.add(new URL(p, self.location.origin).href).catch(() => {}); }
 async function aufraeumen(){ const c = await caches.open(IMG); for (const k of await c.keys()) if (/\/pwa\/(kl|moebel\/k)\//.test(k.url)) await c.delete(k); }

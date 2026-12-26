@@ -1,0 +1,55 @@
+# Baut und veröffentlicht www.noctibat.com bei jedem Push auf main (seit v1477, Inaya).
+# Bearbeitet wird weiter nur die Quelle (index.html …). werkzeug/bau/bauen.mjs verkleinert und stückelt sie, nimmt die Startseite auf
+# und prüft, dass sie startet. Schlägt etwas fehl, bleibt die bisherige Fassung online.
+# Zurück zur alten Art (GitHub liefert den Ordner direkt aus): Einstellungen → Pages → Source → „Deploy from a branch“, main, /
+name: Seite
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: seite
+  cancel-in-progress: false
+jobs:
+  seite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.raus.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bauen und prüfen
+        env:
+          NF_PW: ${{ runner.temp }}/bau
+          ESBUILD: ${{ runner.temp }}/bau/node_modules/.bin/esbuild
+          NF_LIVE: https://www.noctibat.com
+        run: |
+          npm install --prefix "$NF_PW" --no-audit --no-fund --silent esbuild@0.28.2 playwright-core@1.64.0
+          node werkzeug/bau/bauen.mjs "$RUNNER_TEMP/neu"
+          mkdir "$RUNNER_TEMP/seite"
+          rsync -a --exclude=/.git --exclude=/.github --exclude=/index.html --exclude=/nachtfalter ./ "$RUNNER_TEMP/seite/"
+          rsync -a "$RUNNER_TEMP/neu/" "$RUNNER_TEMP/seite/"
+          test -s "$RUNNER_TEMP/seite/index.html" && test -s "$RUNNER_TEMP/seite/CNAME" && test -s "$RUNNER_TEMP/seite/build.txt"
+      # Veröffentlicht nur, wenn in Einstellungen → Pages als Source „GitHub Actions“ gewählt ist. Sonst nur Probe-Bau, GitHub liefert die Quelle direkt aus
+      - id: art
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          A=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "Pages-Quelle: $A"
+          echo "art=$A" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.art.outputs.art == 'workflow'
+        with:
+          path: ${{ runner.temp }}/seite
+      - id: raus
+        if: steps.art.outputs.art == 'workflow'
+        uses: actions/deploy-pages@v4
