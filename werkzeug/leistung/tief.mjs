@@ -1,5 +1,5 @@
 /* Tiefe Leistungs-Prüfung (28.12.2026): öffnet jede Seite, jede Unterseite und jedes Fenster und drückt dort jeden Knopf einmal.
-   node werkzeug/leistung/tief.mjs [teil/von] [freunde] [breit]     z. B. 1/4 300      (vier Teile gleichzeitig dauern etwa eine Minute)
+   node werkzeug/leistung/tief.mjs [teil/von] [freunde] [breit]     z. B. 1/16 300      (16 Teile, je etwa eine Minute, höchstens drei gleichzeitig: seq 16 | xargs -P3 -I{} node … {}/16 300)
    Zeigt je Station: Zeit bis zum Bild, Datenbank-Aufrufe, Arbeit im Leerlauf; und jeden Knopf, der länger als GRENZE braucht (Chrome vierfach gebremst). */
 import { start, ZIEL } from './aufbau.mjs';
 const [teil, von] = (process.argv[2] || '1/1').split('/').map(Number), FR = +process.argv[3] || 300, BR = +process.argv[4] || 0, GRENZE = 120, NUR = process.env.NUR;

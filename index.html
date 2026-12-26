@@ -1776,6 +1776,8 @@ form:is([data-form=pcomment],[data-form=rwall]) .pcthumb{flex:none;align-self:ce
 .ico-i{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .stcrot{animation:stcrot .45s ease}@keyframes stcrot{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (min-width:99999px) /*761*/{ /* Freunde-Karten am PC: gleiche Höhe, Text bleibt in der Karte (Inaya, 2026-10-12) */
+.limehr{display:block;height:900px;margin-top:-900px;visibility:hidden;pointer-events:none}:is(.zgrid,.shgrid,.gnlist)>.limehr{grid-column:1/-1}
+#stset-l>button,.rslist>.rsrow:not(.bestrow){content-visibility:auto;contain-intrinsic-size:auto 76px}/* v1487: Auswahl-Listen: Zeilen außerhalb des Bilds werden nicht gezeichnet */
 .zgrid{align-items:stretch}
 .zgrid>*{min-width:0;height:100%}
 .zgrid .zcard{height:100%;box-sizing:border-box;grid-template-rows:auto 1fr;align-content:stretch;min-width:0}
@@ -7091,7 +7093,7 @@ function shGrid(act, sel, go, ng){ let l = shTargets();
   if (ng) { const seen = new Set(); l = l.filter(x => !x.g && x.u && !seen.has(x.u.id) && seen.add(x.u.id)).map(x => ({...x, id:'u:' + x.u.id})); } /* neue Gruppe: nur Personen */
   if (!l.length) return '<p class="note">Du hast noch keine Chats oder Freunde.</p>';
   return `<label class="shsrch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" class="shq" placeholder="Suchen" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Personen oder Gruppen suchen"></label>
-    <div class="shgrid">${l.map(x => `<button type="button" class="shti" data-act="${act}" data-id="${esc(x.id)}" data-q="${esc((x.n + ' ' + x.h).toLowerCase())}" aria-pressed="${sel.has(x.id)}"><span class="shav${x.g ? '' : ' shpor'}">${x.g ? (safePic(x.pic) ? `<span class="cameo grpic"><img src="${esc(safePic(x.pic))}" alt=""></span>` : SH_GRP) : x.u ? portrait(x.u, {...normTheme({...(x.u.theme || BLANK_THEME())}), frame:'none'}, 'small shpt') /* Teilen: ohne Rahmen, damit die Namen lesbar bleiben (Inaya, 2026-10-17) */ : '<span class="cameo"></span>'}<i class="shck" aria-hidden="true">${BAT}</i></span><span class="shn">${esc(x.n)}</span>${x.g ? '<small>Gruppe</small>' : ''}</button>`).join('')}<p class="note shnone" hidden>Niemand gefunden.</p></div>
+    <div class="shgrid">${listeFrisch('teilen') || ''}${liste('teilen:l', l, x => `<button type="button" class="shti" data-act="${act}" data-id="${esc(x.id)}" data-q="${esc((x.n + ' ' + x.h).toLowerCase())}" aria-pressed="${sel.has(x.id)}"><span class="shav${x.g ? '' : ' shpor'}">${x.g ? (safePic(x.pic) ? `<span class="cameo grpic"><img src="${esc(safePic(x.pic))}" alt=""></span>` : SH_GRP) : x.u ? portrait(x.u, {...normTheme({...(x.u.theme || BLANK_THEME())}), frame:'none'}, 'small shpt') /* Teilen: ohne Rahmen, damit die Namen lesbar bleiben (Inaya, 2026-10-17) */ : '<span class="cameo"></span>'}<i class="shck" aria-hidden="true">${BAT}</i></span><span class="shn">${esc(x.n)}</span>${x.g ? '<small>Gruppe</small>' : ''}</button>`)}<p class="note shnone" hidden>Niemand gefunden.</p></div>
     <div class="shbar">${go === 'shp-go' ? `<input type="text" class="shmsg" maxlength="1000" placeholder="Nachricht schreiben …" aria-label="Nachricht dazu"${sel.size ? '' : ' hidden'}>` : ''}<button type="button" class="btn shgo" data-act="${go}"${ng ? ' data-ng="1"' : ''}>${ng ? ngGoTxt(sel.size) : shGoTxt(sel.size)}</button></div>`; }
 const ngGoTxt = n => n ? `Gruppe erstellen (${n})` : 'Gruppe erstellen';
 // Gruppenbild (Inaya, 2026-10-14): klein als JPEG im Chat-Dokument (pic), steht vor dem Gruppennamen
@@ -7113,7 +7115,7 @@ const shGoTxt = n => n ? `❦ An ${n === 1 ? '1 Chat' : n + ' Chats'} senden` : 
 document.addEventListener('click', e => { const t = e.target.closest?.('.shti'); if (!t) return; setTimeout(() => { const g = t.closest('.shsheet, .stshp'), b = g?.querySelector('.shgo'); if (b) b.textContent = (b.dataset.ng ? ngGoTxt : shGoTxt)(g.querySelectorAll('.shti[aria-pressed="true"]').length); const mi = g?.querySelector('.shmsg'); if (mi) mi.hidden = !g.querySelector('.shti[aria-pressed="true"]'); }, 0); });
 async function shCid(id){ if (!id.startsWith('u:')) return id; const o = id.slice(2); if (isBlk(o)) return null; const a = [social.uid, o].sort(), cid = 'dm_' + a.join('_');
   if (!(CH.raw || []).some(c => c.id === cid)) { try { await social.db.doc('chats/' + cid).set({group:false, members:a, ts:Date.now()}, {merge:true}); } catch { return null; } } return cid; }
-document.addEventListener('input', e => { if (!e.target.classList?.contains('shq')) return; const q = e.target.value.trim().toLowerCase().replace(/^@/, ''), g = e.target.closest('.shsheet')?.querySelector('.shgrid'); if (!g) return; let n = 0; g.querySelectorAll('.shti').forEach(t => { t.hidden = !!q && !t.dataset.q.includes(q); if (!t.hidden) n++; }); const no = g.querySelector('.shnone'); if (no) no.hidden = !!n; });
+document.addEventListener('input', e => { if (!e.target.classList?.contains('shq')) return; const q = e.target.value.trim().toLowerCase().replace(/^@/, ''), g = e.target.closest('.shsheet')?.querySelector('.shgrid'); if (!g) return; listeAlle(g); let n = 0; g.querySelectorAll('.shti').forEach(t => { t.hidden = !!q && !t.dataset.q.includes(q); if (!t.hidden) n++; }); const no = g.querySelector('.shnone'); if (no) no.hidden = !!n; });
 document.addEventListener('focusin', e => { if (e.target.classList?.contains('shq')) e.target.closest('.shsheet')?.classList.add('tall'); });
 let SHD = null; // Griff ziehen: hoch = groß, runter = kleiner bzw. zu
 document.addEventListener('pointerdown', e => { const g = e.target.closest?.('.shsheet .stshg, .shsheet .shtop'); if (!g || e.target.closest('input,button')) return; const sh = g.closest('.shsheet'); SHD = {sh, y:e.clientY, h:sh.getBoundingClientRect().height}; sh.style.transition = 'none'; try { g.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); });
@@ -13202,7 +13204,9 @@ const mutedFor = (fg, bg) => { if (!/^#[0-9a-f]{6}$/i.test(fg) || !/^#[0-9a-f]{6
 const cRatio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 // Schriftfarbe lesbar halten: eigene Farbe nur, wenn sie sich genug vom Hintergrund abhebt, sonst automatisch hell/dunkel
 const readFg = (bg, fg) => /^#[0-9a-f]{6}$/i.test(fg || '') && cRatio(bg, fg) >= 1.05 ? fg : ''; /* v580: jede Farbe geht (Inaya), nur fast dieselbe wie der Kasten nicht */
-function patternURL(name, mode, op=.08, col=''){
+const MUZ = new Map(), merkZ = (M, k, f, max) => { let v = M.get(k); if (v !== undefined) return v; v = f(); if (M.size >= max) M.delete(M.keys().next().value); M.set(k, v); return v; }; /* v1487: Muster und Farben je Einstellung einmal rechnen, vorher für jede Zeile und jeden Beitrag alle Muster neu */
+const patternURL = (name, mode, op = .08, col = '') => merkZ(MUZ, name + '|' + mode + '|' + op + '|' + col, () => patternURL0(name, mode, op, col), 400);
+function patternURL0(name, mode, op, col){
   const c = col || (mode === 'tag' ? '#000000' : '#ffffff'), x = 'xmlns="http://www.w3.org/2000/svg"';
   if (typeof name === 'string' && name.startsWith('os_') && OSM[name.slice(3)]) { const k = name.slice(3), M = OSM[k], o = Math.min(1, op * 3.4).toFixed(2), key = [name, c, o].join('|'); return ANIT[key] || (ANIT[key] = aniSvg(M.w, M.h, `<g opacity="${o}">${M.f(c)}</g>`)); } /* v968: Oldschool-Muster, kräftiger als die alten */
   const F = (k=1) => `fill="${c}" fill-opacity="${Math.min(1, op*k)}"`, L = (k=1.6, w=1.2) => `fill="none" stroke="${c}" stroke-opacity="${Math.min(1, op*k)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
@@ -13251,7 +13255,8 @@ const CF_L = ['#b57cf2', '#cfa8ff', '#9b5cf0', '#ecdcff', '#5b23a8', '#3a1470'];
 function likCol(box){ const b = isHex(box) ? box : '#0e0e10', [R, G, B] = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16) / 255), x = Math.max(R, G, B), m = Math.min(R, G, B), d = x - m, h = !d ? 0 : (x === R ? ((G - B) / d + 6) % 6 : x === G ? (B - R) / d + 2 : (R - G) / d + 4) * 60, k = cRatio('#d76f95', b);
   if (k >= 4 || (k >= 2.2 && !(d > .12 && (h > 285 || h < 28)))) return '#d76f95'; return cRatio('#fff4f8', b) >= 2.6 ? '#fff4f8' : '#a30f45'; }
 function cfCol(box){ const b = isHex(box) ? box : '#0e0e10'; for (const c of CF_L.slice(0, 3)) if (cRatio(c, b) >= 3.6) return c; return cRatio('#ecdcff', b) >= cRatio('#3a1470', b) ? (cRatio('#f6efff', b) > cRatio('#ecdcff', b) + 1 ? '#f6efff' : '#ecdcff') : cRatio('#5b23a8', b) >= 4.5 ? '#5b23a8' : '#2a0d55'; }
-function themeStyle(t){
+const TSZ = new Map(), themeStyle = t => merkZ(TSZ, t.box + '|' + t.page + '|' + t.pattern + '|' + t.pagePattern + '|' + t.winC, () => themeStyle0(t), 600);
+function themeStyle0(t){
   const box = isHex(t.box) ? t.box : '#0e0e10', light = isLight(box), F = autoFg(box); const pg = isHex(t.page) ? t.page : '#0a0a0b'; /* v667: Knöpfe im Profil in der Farbe des Seiten-Hintergrunds (Inaya) */ /* v582: Schrift immer automatisch hell oder dunkel, je nachdem, was auf dem Kasten besser lesbar ist (Inaya) */
   return `--p-like:${likCol(box)};--p-cf:${cfCol(box)};--p-bg:${box};--p-panel:${light ? shade(box,1.35) : shade(box,1.12)};--p-fg:${F};--p-muted:${mutedFor(F, box)};--muted:var(--p-muted);--p-line:${light ? shade(box,.78) : shade(box,1.35)};--p-font:var(--f-display);--p-pattern:${patternURL(t.pattern, light ? 'tag' : 'nacht', String(t.pattern || '').startsWith('os_') ? .05 : .1)};--p-field:${light ? shade(box, 1.5) : shade(box, .72)};--p-soft:${light ? shade(box, 1.14) : shade(box, .72)};--p-page:${pg};--p-pagefg:${autoFg(pg)};--p-pageln:${isLight(pg) ? shade(pg, .7) : shade(pg, 1.6)};--p-pagepat:${patternURL(t.pagePattern, isLight(pg) ? 'tag' : 'nacht', .12)}${isHex(t.winC) ? ';--kcol:' + t.winC : ''}`; /* v1043: Rahmen-Farbe des Kasten-Stils */
 }
@@ -13677,14 +13682,21 @@ async function lookGift(col){ const u = me(); if (!u || u.lkg || u.helper || u.o
 let lookPT = 0; async function lookPull(){ if (NOWR() || !social || Date.now() - lookPT < 3000) return; lookPT = Date.now(); try { const d = await social.db.doc('profiles/' + social.uid).get(); const x = d.exists ? d.data() : null; if (lookTake(me(), x, x?.lt)) { save(); softRender(); } } catch {} }
 /* v841: Gelesen-Stand im offenen Chat: nur auf dem Gerät merken (gebündelt), nicht bei jeder Nachricht Profil und Kontosicherung hochladen; über Geräte geht er über nf-seen */
 let SAVES = null;
-function saveSoft(){ clearTimeout(SAVES); SAVES = setTimeout(() => { SAVES = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 1500); }
+function saveSoft(){ clearTimeout(SAVES); SAVES = setTimeout(() => { SAVES = null; saveJetzt(); }, 1500); }
 function save(){ clearTimeout(SAVES); SAVES = null; try { sndSoon(); } catch {} /* v872 */
   lookMark(); S.savedAt = Date.now();
   cloudQueue();
   if (typeof socialStart === 'function') { if (!social) { if (socialStart() !== false && social) presenceStart(); } else publishProfile(); }
-  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
-  catch { return !!cloud; }
+  /* v1487: Der ganze Stand (viele hundert KB, oft MB) wurde bei jedem Antippen sofort als Text geschrieben und hielt alles an. Mit Verbindung jetzt gebündelt kurz danach (saveJetzt), spätestens beim Verlassen der Seite; ohne Verbindung wie bisher sofort */
+  if (social && cloud?.loaded) { if (!SAVEQ) SAVEQ = setTimeout(() => (window.requestIdleCallback || (f => f()))(() => { if (SAVEQ) saveJetzt(); }, {timeout:600}), 350); return true; }
+  return saveJetzt() || !!cloud;
 }
+let SAVEQ = 0, SAVEKL = false;
+function saveJetzt(){ clearTimeout(SAVEQ); SAVEQ = 0; if (!SAVEKL) try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch {}
+  /* v1487: Bei vielen Freunden passt der Stand samt ihren Profilen und Bildern nicht in den Gerätespeicher (etwa 5 MB), dann wurde auf dem Gerät gar nichts mehr gespeichert. Jetzt ohne fremde Profile, die kommen aus dem Zwischenspeicher der Datenbank */
+  try { const z = typeof S.toJSON === 'function' ? S.toJSON() : S; localStorage.setItem(KEY, JSON.stringify({...z, users:Object.fromEntries(Object.entries(z.users || {}).filter(([, u]) => !u?.remote))})); SAVEKL = true; return true; } catch { return false; } }
+const saveWeg = () => { clearTimeout(SAVEQ); SAVEQ = 0; clearTimeout(SAVES); SAVES = null; try { localStorage.removeItem(KEY); } catch {} }; /* Abmelden: nichts Gebündeltes darf den Stand danach zurückschreiben */
+addEventListener('pagehide', () => { if (SAVEQ) saveJetzt(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && SAVEQ) saveJetzt(); });
 
 /* ---------- Speichern im Claude-Konto (dauerhaft, privat pro Person) ---------- */
 // Der Browser-Speicher kann im eingebetteten Fenster leer sein oder verloren gehen.
@@ -14240,12 +14252,13 @@ function earn(){} // Punkte gibt es nicht mehr
 const stufe = u => 1 + Math.floor(Math.sqrt((u.earned || 0) / 15));
 // Zurück-Pfeil überall (Inaya, 2026-10-14): jeder Seitenwechsel merkt sich, woher man kam (Seite, Reiter, Suche, offener Chat, Scrollstelle).
 // Die Hauptleiste (Salon, Profil, Chats …) fängt neu an. Android- und Browser-Zurück gehen denselben Weg.
-const NAVH = []; let navSkip = false;
+const NAVH = []; let navSkip = false, RWART = false;
 const navSnap = () => ({name:V.name, arg:V.arg, y:window.scrollY, sr:{...SR}, chatTab, ch:CH.open, chm:['group', 'gadd', 'new'].includes(CH.mode) ? (CH.open ? 'chat' : null) : CH.mode, mt:CH.mtab || null, /* v643: Entwürfe (Gruppe bearbeiten …) überleben kein Neuladen, sonst Absturz */ hp:CH.helper || null, profTab, roomMode});
 /* Beim Neuladen bleiben, wo man war (Inaya, 2026-10-15): Ansicht, offener Chat, Reiter, Scrollstelle und Zurück-Verlauf stehen je Browser-Tab
    in sessionStorage (nf-view). navBoot stellt sie VOR dem ersten Zeichnen wieder her (kein kurzer Salon), navLive verbindet den Chat, sobald die
    Datenbank bereit ist, navScroll springt an die alte Stelle, solange man nicht selbst scrollt. */
 const NAVR = {pending:null, touched:false, t:0};
+let NAVSQ = 0; const navSaveRuf = () => { if (!NAVSQ) NAVSQ = requestAnimationFrame(() => { NAVSQ = 0; navSave(); }); };
 function navSave(){ if (NOWR() || !S.me || NAVR.pending) return; try { sessionStorage.setItem('nf-view', JSON.stringify({s:navSnap(), h:NAVH.slice(-15), me:S.me, ts:Date.now()})); } catch {} }
 /* v1482 (Inaya: „Ich soll immer normal starten, auf der Webseite und in der App“): Öffnen und Neuladen beginnen immer im Salon. Nur wenn die Seite sich selbst neu lädt (Update, Sprache, Runterziehen), setzt navBleib() vorher ein Zeichen, dann bleibt man, wo man ist. */
 function navBleib(){ try { sessionStorage.removeItem('nf-view'); navSave(); sessionStorage.setItem('nf-bleib', Date.now()); } catch {} }
@@ -14308,7 +14321,7 @@ const navBackHTML = () => NAVH.length ? `<button type="button" class="navback" d
 function navBack(){ const s = NAVH.pop(); if (!s) return false; navSkip = true;
   try { Object.assign(SR, s.sr || {}); chatTab = s.chatTab || chatTab;
     if (s.name === 'chats' && s.ch && CH.list.some(c => c.id === s.ch)) { openChat(s.ch); if (s.chm && s.chm !== 'chat') { CH.mode = s.chm; } }
-    else go(s.name, s.arg);
+    else { RWART = true; try { go(s.name, s.arg); } finally { RWART = false; } } /* v1487: vorher wurde die Seite beim Zurückgehen zweimal gezeichnet */
     profTab = s.profTab ?? profTab; roomMode = s.roomMode || ''; render(); } finally { navSkip = false; }
   const y = s.y || 0; let moved = false; const stop = () => { moved = true; }; ['touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, stop, {passive:true, once:true})); /* v749: Stelle wieder herstellen, bis die Seite fertig gezeichnet ist (am iPhone landete man nach dem Archiv oben in den Einstellungen) */
   requestAnimationFrame(() => window.scrollTo(0, y)); [120, 350, 800, 1500, 2500].forEach(ms => setTimeout(() => { if (!moved && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); }, ms)); return true; }
@@ -14332,6 +14345,7 @@ function reiheVorn(nurTeile){ const los = () => { document.querySelectorAll(nurT
     const b = document.querySelector('#app .ctabs > .tabs [aria-selected="true"], #app .ctabs > .tabs [aria-pressed="true"], #app .roomtabs [aria-selected="true"]'), l = b?.parentElement; if (b && b.offsetLeft - l.offsetLeft + b.offsetWidth > l.clientWidth) l.scrollLeft = b.offsetLeft - l.offsetLeft - (l.clientWidth - b.offsetWidth) / 2; }; los(); requestAnimationFrame(los); }
 function go(name, arg=null){ self.PFWAHL = null;  if (name === 'settings' && arg === 'archiv') { name = 'archive'; arg = 'posts'; } /* v1353: ohne Zwischenseite */
   if (name === 'find' && V.name !== 'find' && !navSkip && !SR.ht) { SR.q = ''; FR.results = null; FR.q = ''; } /* v1319: Suche beginnt leer und zeigt „Zuletzt gesucht“, nur Zurück behält die Eingabe */
+  if (!navSkip && (name !== V.name || arg !== V.arg)) listeFrisch(name); /* v1487 */
   const NEUB = name !== V.name && !!BEREICH[name]; if (NEUB) bereichFrisch(name, TABKEEP); TABKEEP = false; /* v1139 (Inaya): beim Betreten von Mall, Möbelhaus, Garderobe, Zimmer ist der erste Reiter gewählt */
   if (name === 'design' && V.name !== 'design') peFresh = true;
   if (name === 'mall' && V.name !== 'mall') { try { MTRY = null; HFSEL = 'platinblond'; HFSELE = 'schwarz'; for (const id of [...NCCART.keys()]) if (!/^m:/.test(id)) NCCART.delete(id); } catch {} } /* v1148 (Inaya): Mall fängt immer frisch an, Avatar nackt, Kleidung aus der Tasche (Möbel bleiben) */
@@ -14628,7 +14642,7 @@ const BONE_ICO = `<svg class="boneico" viewBox="0 0 24 24" aria-hidden="true"><p
 const SKULL_ICO = '<svg class="skico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7.6 3 4.5 6.1 4.5 10.2c0 2.5 1.2 4.3 2.9 5.3V19a1 1 0 0 0 1 1h7.2a1 1 0 0 0 1-1v-3.5c1.7-1 2.9-2.8 2.9-5.3C19.5 6.1 16.4 3 12 3z"/><circle cx="9.3" cy="10.6" r="1.6"/><circle cx="14.7" cy="10.6" r="1.6"/><path d="M12 13.4l-.9 1.7h1.8z"/><path d="M10.5 20v-2.4M13.5 20v-2.4"/></svg>';
 const PIN_ICO = BONE_ICO;
 const isPin = (kind, id) => ((kind === 'f' ? S.pinF : S.pinC) || []).includes(id);
-const byPin = kind => { const l = (kind === 'f' ? S.pinF : S.pinC) || []; return (a, b) => l.indexOf(b.id) - l.indexOf(a.id); }; /* v641: zuletzt angepinnt ganz oben (Inaya), Rest bleibt in seiner Reihenfolge */
+const byPin = kind => { const l = (kind === 'f' ? S.pinF : S.pinC) || []; if (!l.length) return () => 0; return (a, b) => l.indexOf(b.id) - l.indexOf(a.id); }; /* v641: zuletzt angepinnt ganz oben (Inaya), Rest bleibt in seiner Reihenfolge */
 // Wie bei WhatsApp: lange drücken (oder am PC Rechtsklick / Pfeil) öffnet ein Menü mit „Anpinnen“; angepinnt steht oben mit kleiner Nadel (Inaya, 2026-10-10)
 const PIN_MAX = 3, pinMax = kind => kind === 'f' ? 4 : PIN_MAX; // angepinnte Freunde (max. 4) stehen auch auf dem Profil (Inaya, 2026-10-10)
 const pinMark = (kind, id) => `${isPin(kind, id) ? `<span class="pinm" title="Angepinnt" aria-label="Angepinnt">${PIN_ICO}</span>` : ''}<button type="button" class="pinmore" data-act="pin-menu" aria-label="Optionen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
@@ -14688,7 +14702,19 @@ const frKey = u => `${u.name || ''} ${u.handle || ''}`.toLowerCase();
 const frWrap = (u, h) => `<div data-fq="${esc(frKey(u))}"${FRQ && !frKey(u).includes(FRQ) ? ' hidden' : ''}>${h}</div>`;
 const frqHTML = () => `<label class="musearch frqw"><svg viewBox="0 0 24 24" aria-hidden="true">${MOB_ICONS.search}</svg><input type="search" class="frq" value="${esc(FRQ)}" placeholder="Suchen" aria-label="Freunde durchsuchen" autocapitalize="none" spellcheck="false" autocomplete="off"></label>`;
 document.addEventListener('input', e => { if (!e.target.classList?.contains('frq')) return; FRQ = e.target.value.trim().toLowerCase();
-  (e.target.closest('.fpbody, .card-in') || document).querySelectorAll('[data-fq]').forEach(r => { r.hidden = !!FRQ && !r.dataset.fq.includes(FRQ); }); });
+  const w = e.target.closest('.fpbody, .card-in') || document; w.querySelectorAll('[data-lic]').forEach(x => listeNeu(x, FRQ)); });
+/* v1487 (zweiter Tempo-Durchgang): Lange Listen (Freunde, Chats, Neuer Chat, Mitglieder, Schenken) zeichnen zuerst LI_N Zeilen, beim Scrollen kommen die nächsten dazu, lange bevor man das Ende sieht.
+   liste(k, einträge, zeile, suchtext, suche) liefert das HTML für einen Kasten mit data-lic="k"; gesucht wird in allen Einträgen (listeNeu), nicht nur in den gezeichneten.
+   k = '<seite>:<name>': go() fängt beim Betreten der Seite wieder klein an (listeFrisch), Zurück behält die Länge und damit die Stelle. */
+const LI = {}, LI_N = 30; let LIIO = null;
+function liste(k, l, f, q, s = '', min = 0){ const L = LI[k] || (LI[k] = {n:LI_N}); if (min > L.n) L.n = min; /* min: so viele mindestens, damit schon Gewähltes immer dasteht */ if (L.s !== s && L.s !== undefined) L.n = LI_N; L.f = f; L.q = q; L.s = s; L.alle = l; L.l = s && q ? l.filter(x => q(x).includes(s)) : l; if (L.l.length > L.n) requestAnimationFrame(listeSeh);
+  return L.l.slice(0, L.n).map(f).join('') + (L.l.length > L.n ? `<i class="limehr" data-li="${k}" aria-hidden="true"></i>` : ''); }
+function listeSeh(){ if (!LIIO) LIIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) listeMehr(e.target); }), {rootMargin:'300px 0px'}); document.querySelectorAll('.limehr').forEach(e => { if (!e._li) { e._li = 1; LIIO.observe(e); } }); }
+const listeTeil = h => { const t = document.createElement('template'); t.innerHTML = imgAsync(bildKurz(h)); for (const n of t.content.children) { n._h = hOf(n); n._t = tOf(n); } return t.content; };
+function listeMehr(e){ LIIO.unobserve(e); const L = LI[e.dataset.li]; if (!L || !e.isConnected) return; const von = L.n; L.n += LI_N; const neu = listeTeil(L.l.slice(von, L.n).map(L.f).join('')); e.parentElement.insertBefore(neu, e); if (L.l.length <= L.n) e.remove(); else LIIO.observe(e); }
+function listeNeu(el, s){ const L = LI[el?.dataset.lic]; if (!L) return 0; L.n = LI_N; el.replaceChildren(listeTeil(liste(el.dataset.lic, L.alle, L.f, L.q, s))); morphStale(el); return L.l.length; }
+const listeAlle = el => { const e = el?.querySelector(':scope > .limehr'); if (!e) return; const L = LI[e.dataset.li]; if (!L) return; e.before(listeTeil(L.l.slice(L.n).map(L.f).join(''))); L.n = L.l.length; e.remove(); }; /* Listen mit Auswahl: vor dem Suchen alles zeichnen, dann nur ausblenden, damit keine Auswahl verloren geht */
+const listeFrisch = seite => { for (const k in LI) if (k.startsWith(seite + ':')) delete LI[k]; };
 function fpRow(u, sub, act='profile', extra=''){
   const on = onlineState(u)[0];
   return `<div class="fprow" ${!u.helper && act === 'profile' ? `data-pk="f" data-pid="${esc(u.id)}" data-pn="${esc(u.name)}"` : ''}><button class="fpmain" data-act="${act}" data-id="${esc(u.id)}"><span class=\"cameo\">${headPic(u)}</span><span class="fpinfo"><b>${esc(u.name)}${u.helper ? hmark(u) : ''}${act === 'helper-chat' && hNew(u.id) ? ' <i class="dot" aria-label="neu"></i>' : ''}</b><small>${on ? '<i class="ondot"></i>' : ''}${sub}</small></span></button>${extra}</div>`;
@@ -14697,16 +14723,21 @@ function fpRow(u, sub, act='profile', extra=''){
 const fpLeer = (h, b) => `<div class="fpleer">${nbIch()}<b>${esc(tr(h))}</b>${b}</div>`;
 const fpAt = u => !u.helper && u.id !== S.me ? `data-pk="f" data-pid="${esc(u.id)}" data-pn="${esc(u.name)}"` : '';
 const fpMehr = u => `${isPin('f', u.id) ? `<span class="inpin" title="Angepinnt" aria-label="Angepinnt">${PIN_ICO}</span>` : ''}<button type="button" class="inx pinmore" data-act="pin-menu" aria-label="Optionen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500v.010M12 12v.010M12 18.500v.010"/></svg></button>`;
-const fpListe = l => `<div class="inl fpl">${l.map(u => frWrap(u, inPers(u, `<span data-raw>@${esc(u.handle || '')}</span>${u.helper || u.id === S.me ? ` · <span>${u.helper ? 'Helfer' : 'Du'}</span>` : ''}`, inKn(u) + (u.helper || u.id === S.me || fpUid ? '' : fpMehr(u)), fpAt(u)))).join('')}</div>`;
+const fpListe = l => `<div class="inl fpl" data-lic="fp:l">${liste('fp:l', l, fpZeile, frKey, FRQ)}</div>`;
+const fpZeile = u0 => { let u = u0; if (u.remote && !u.outfit) { if (u._p) u = remoteUser(u.id, PROF[u.id]); else if (PROF[u.id]) u = remoteUser(u.id, PROF[u.id]); else frHol(u.id); } return fpZeile1(u); };
+const fpZeile1 = u => frWrap(u, inPers(u, `<span data-raw>@${esc(u.handle || '')}</span>${u.helper || u.id === S.me ? ` · <span>${u.helper ? 'Helfer' : 'Du'}</span>` : ''}`, inKn(u) + (u.helper || u.id === S.me || fpUid ? '' : fpMehr(u)), fpAt(u)));
 const fpKasten = (n, l) => `<section class="fpb">${n > 4 ? frqHTML() : ''}${l}</section>`;
+const friendBtn = badge => `<button class="fpbtn ${fpOpen ? 'on' : ''}" data-act="fp-toggle" aria-expanded="${fpOpen}" aria-label="Freunde und Freunde finden"><svg viewBox="0 0 24 24" aria-hidden="true">${MOB_ICONS.friends}</svg>${badge ? `<i class="dot" aria-label="${badge} neu"></i>` : ''}</button>
+  `;
 function friendPanel(nNew){
   const reqs = FR.inc.filter(reqOpen);
   const badge = reqs.length; // Chats haben ihr eigenes Symbol, hier nur Freunde und Freunde finden (Inaya, 2026-10-10)
+  if (!fpOpen) return friendBtn(badge); /* v1487: Die Liste wurde bei jedem Zeichnen jeder Seite komplett gerechnet, auch wenn das Fenster zu war (300 Freunde: drei Viertel der Zeit) */
   if (fpTab === 'chats' || isMob()) fpTab = 'friends'; // Handy: Suche hat ihr eigenes Symbol oben (Inaya, 2026-10-12)
   const tab = (k, l) => `<button role="tab" data-act="fp-tab" data-v="${k}" aria-selected="${fpTab === k}">${l}</button>`;
   let body = '';
   let zahl = 0;
-  if (fpUid) { const L = FRL[fpUid], fr = (L?.ids || []).map(id => id === social?.uid ? me() : S.users[id] || (PROF[id] ? remoteUser(id, PROF[id]) : HELPERS[fpUid] ? nmLite(id) : null)).filter(Boolean); zahl = fr.length;
+  if (fpUid) { const L = FRL[fpUid], fr = (L?.ids || []).map(id => id === social?.uid ? me() : S.users[id] || (PROF[id] ? {id, remote:true, name:nmOf(id), handle:NM[id]?.h || PROF[id].handle || '', _p:1} : nmLite(id))).filter(Boolean); zahl = fr.length;
     body = !L || (L.busy && !L.ids) ? '<p class="note">Lädt …</p>' : fr.length ? fpKasten(fr.length, fpListe(fr)) : fpLeer('Noch keine Freunde', '');
   } else if (fpTab === 'friends') {
     const fr = Object.values(S.users).filter(u => u.helper || (u.remote && isFriend(u.id))), echt = fr.filter(u => !u.helper); zahl = fr.length;
@@ -14731,8 +14762,7 @@ function friendPanel(nNew){
     const res = FR.results == null ? '' : FR.results.length ? FR.results.map(id => { const p = PROF[id] || {}; const u = S.users[id] || remoteUser(id, p); return fpRow(u, '@' + esc(u.handle) + (isFriend(id) ? ' · befreundet' : '')); }).join('') : `<p class="note">Niemand mit @${esc(FR.q)} gefunden.</p>`;
     body = `<form data-form="fp-search" class="cform"><input type="search" id="fp-q" placeholder="@nutzername" value="${esc(FR.q || '')}" aria-label="Nach Nutzername suchen" autocapitalize="none" spellcheck="false"><button class="btn" type="submit" aria-label="Suchen"><svg viewBox="0 0 24 24" class="fpico" aria-hidden="true">${MOB_ICONS.search}</svg></button></form>${browseBtn()}${res}`;
   }
-  return `<button class="fpbtn ${fpOpen ? 'on' : ''}" data-act="fp-toggle" aria-expanded="${fpOpen}" aria-label="Freunde und Freunde finden"><svg viewBox="0 0 24 24" aria-hidden="true">${MOB_ICONS.friends}</svg>${badge ? `<i class="dot" aria-label="${badge} neu"></i>` : ''}</button>
-  ${fpOpen ? `<div class="fpback" data-act="fp-toggle"></div><aside class="fpanel fpneu" style="${fpUid ? (x => x ? themeStyle(normTheme({...x})) : myThemeStyle())(profUser(fpUid)?.theme || S.users[fpUid]?.theme) : myThemeStyle()}" aria-label="Freunde">
+  return `${friendBtn(badge)}${fpOpen ? `<div class="fpback" data-act="fp-toggle"></div><aside class="fpanel fpneu" style="${fpUid ? (x => x ? themeStyle(normTheme({...x})) : myThemeStyle())(profUser(fpUid)?.theme || S.users[fpUid]?.theme) : myThemeStyle()}" aria-label="Freunde">
     <div class="fphead"><button class="fpx" data-act="fp-toggle" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><b>${fpUid ? `Freunde von ${esc(nmOf(fpUid) || profUser(fpUid)?.name || '')}` : 'Freunde'}</b>${zahl ? `<i class="fpz">${zahl}</i>` : ''}</div>
     ${isMob() || fpUid ? '' : `<div class="fptabs" role="tablist">${tab('friends', 'Freunde')}${tab('search', 'Freunde finden')}</div>`}
     <div class="fpbody">${body}</div>
@@ -14798,6 +14828,7 @@ setTimeout(() => wegAlt().catch(() => {}), 25000);
 /* v1476: Jeder je gezeigte Beitrag hatte für immer einen Mithörer am Server. Jetzt bleiben die eigenen und kommentierten (pin) und die sichtbaren, alle anderen enden, wenn sie zwei Minuten nicht gezeichnet wurden (ihr Stand bleibt, beim nächsten Zeigen hört piWatch wieder zu). Ebenso alte Story-Kommentare und Umfragen */
 function piRaum(){ const l = Object.keys(PI).filter(k => PI[k].unsub && !PI[k].pin && Date.now() - (PI[k].t || 0) > 120000); if (l.length > 24) l.sort((a, b) => PI[a].t - PI[b].t).slice(0, l.length - 24).forEach(k => { if (document.querySelector(`[data-pi="${CSS.escape(k)}"]`)) return; try { PI[k].unsub(); } catch {} PI[k].unsub = null; });
   if (!STV && social) for (const [M, mx] of [[STC, 20], [SQ, 20]]) { const ks = Object.keys(M).filter(k => !k.startsWith(social.uid + '_')); ks.slice(0, Math.max(0, ks.length - mx)).forEach(k => { try { M[k].unsub?.(); } catch {} delete M[k]; }); }
+  if (social && !HE) { const lebt = new Set(myStories().map(x => x.id)); for (const k in STN) if (STN[k].un?.length && !lebt.has(STN[k].id)) { STN[k].un.splice(0).forEach(f => { try { f?.(); } catch {} }); const w = STC[k]; if (w?.unsub) { try { w.unsub(); } catch {} w.unsub = null; } } } /* v1487: abgelaufene eigene Storys hören nicht weiter zu, ihr Stand bleibt */
   const pk = Object.keys(PIMG); if (pk.length > 260) pk.slice(0, pk.length - 200).forEach(k => { if (!k.startsWith(social?.uid + '/') && !k.startsWith(S.me + '/') && !document.querySelector(`img[data-pimg="${CSS.escape(k)}"]`)) delete PIMG[k]; }); bildRaum(); }
 setInterval(() => { if (!document.hidden && !rqBusy()) try { piRaum(); } catch (e) { console.warn('piRaum', e); } }, 45000);
 const piFest = p => { const w = piWatch(p); if (w) w.pin = 1; return w; };
@@ -14845,9 +14876,9 @@ const PSHR_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy=
 function profShareOpen(){ const cid = CH.open; if (!cid || !social) return; if (typeof chatAttach !== 'undefined') { chatAttach = false; render(); }
   const l = FR.mine.filter(isFriend).map(id => ({id, n:nmOf(id) || '', h:NM[id]?.h || ''})).filter(x => x.n || x.h).sort((a, b) => (a.n || a.h).localeCompare(b.n || b.h));
   const m = document.createElement('div'); m.className = 'modal psmod'; m.style.zIndex = '5000'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
-  m.innerHTML = `<div class="card modal-card psmcard"><div class="psmhd"><b>Profil teilen</b><button type="button" class="psmx" data-x aria-label="Schließen">✕</button></div><input type="search" class="psmq" placeholder="Suchen" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Freunde suchen"><div class="psml">${l.length ? l.map(x => { const u = uidUser(x.id); return `<button type="button" class="mnu psmi" data-id="${esc(x.id)}" data-q="${esc((x.n + ' ' + x.h).toLowerCase())}"><span class="cameo">${u ? headPic(u, '', true) : ''}</span><span><b data-raw>${esc(x.n || x.h)}</b>${x.h ? `<small data-raw>@${esc(x.h)}</small>` : ''}</span></button>`; }).join('') : `<p class="note">Du hast noch keine Freunde.</p>`}</div></div>`;
+  m.innerHTML = `<div class="card modal-card psmcard"><div class="psmhd"><b>Profil teilen</b><button type="button" class="psmx" data-x aria-label="Schließen">✕</button></div><input type="search" class="psmq" placeholder="Suchen" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Freunde suchen"><div class="psml">${l.length ? (listeFrisch('profil-teilen') || '') + liste('profil-teilen:l', l, x => { const u = uidUser(x.id); return `<button type="button" class="mnu psmi" data-id="${esc(x.id)}" data-q="${esc((x.n + ' ' + x.h).toLowerCase())}"><span class="cameo">${u ? headPic(u, '', true) : ''}</span><span><b data-raw>${esc(x.n || x.h)}</b>${x.h ? `<small data-raw>@${esc(x.h)}</small>` : ''}</span></button>`; }) : `<p class="note">Du hast noch keine Freunde.</p>`}</div></div>`;
   m.addEventListener('click', async e => { if (e.target === m || e.target.closest('[data-x]')) { m.remove(); return; } const b = e.target.closest('.psmi'); if (!b) return; m.remove(); await sendMsg(cid, '', {prof:{u:b.dataset.id}}); });
-  m.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase().replace(/^@/, ''); m.querySelectorAll('.psmi').forEach(x => { x.hidden = !!q && !x.dataset.q.includes(q); }); });
+  m.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase().replace(/^@/, ''); listeAlle(m.querySelector('.psml')); m.querySelectorAll('.psmi').forEach(x => { x.hidden = !!q && !x.dataset.q.includes(q); }); });
   document.body.appendChild(m); if (typeof i18nRun === 'function') i18nRun(m); }
 function profCardHTML(m){ const u = m.prof.u, ou = uidUser(u); if (!ou && social && !NT.asked[u]) { NT.asked[u] = 1; loadProf(u).then(() => softRender()).catch(() => {}); }
   const h = NM[u]?.h || ou?.handle || '';
@@ -14999,9 +15030,9 @@ function ntStart(){
 }
 /* Likes und Weiterleitungen eigener Storys für die Glocke, von allen, nicht nur von Freunden (Inaya, 2026-10-17) */
 const STN = {};
-function stNtWatch(st){ const k = social.uid + '_' + st.id; if (STN[k] || !/^[\w-]+$/.test(k)) return; STN[k] = {l:[], s:[]};
-  social.db.collection('chats/sl_' + k + '/m').onSnapshot(q => { STN[k].l = q.docs.map(d => ({by:d.id, ...d.data()})); ntPing(); }, () => {});
-  social.db.collection('chats/ssh_' + k + '/m').onSnapshot(q => { STN[k].s = q.docs.map(d => d.data()); ntPing(); }, () => {}); }
+function stNtWatch(st){ const k = social.uid + '_' + st.id; if (STN[k] || !/^[\w-]+$/.test(k)) return; STN[k] = {l:[], s:[], id:st.id, un:[]};
+  STN[k].un.push(social.db.collection('chats/sl_' + k + '/m').onSnapshot(q => { STN[k].l = q.docs.map(d => ({by:d.id, ...d.data()})); ntPing(); }, () => {}));
+  STN[k].un.push(social.db.collection('chats/ssh_' + k + '/m').onSnapshot(q => { STN[k].s = q.docs.map(d => d.data()); ntPing(); }, () => {})); }
 function ntWatch(){ // die eigenen letzten Beiträge beobachten, auch wenn sie gerade nicht auf dem Bildschirm sind
   if (!social) return; ntStart();
   S.posts.filter(p => p.author === S.me).sort((a, b) => b.ts - a.ts).slice(0, 25).forEach(piFest);
@@ -17648,7 +17679,7 @@ function pcPanel(k){
   return ''; }
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('gmqi')) e.preventDefault(); });
 document.addEventListener('input', e => {
-  if (e.target.classList?.contains('gmqi')) { const q = e.target.value.trim().toLowerCase().replace(/^@/, ''), f = e.target.closest('form'); f?.querySelectorAll('label.allg[data-q]').forEach(l => { l.hidden = !!q && !l.dataset.q.includes(q); }); return; } // Leute in der Gruppe suchen (Inaya, 2026-10-12)
+  if (e.target.classList?.contains('gmqi')) { const q = e.target.value.trim().toLowerCase().replace(/^@/, ''), f = e.target.closest('form'); f?.querySelectorAll('[data-wahl]').forEach(listeAlle); f?.querySelectorAll('label.allg[data-q]').forEach(l => { l.hidden = !!q && !l.dataset.q.includes(q); }); return; } // Leute in der Gruppe suchen (Inaya, 2026-10-12)
   if (e.target.id === 'ptext') { const sg = document.getElementById('pmsug'); if (!sg) return; const q = social ? mentionQ(e.target.value, e.target.selectionEnd) : null; sg.hidden = q == null; if (q != null) sg.innerHTML = mentionList(mentionFind(q), 'pmention', q); sg.hidden = !q; }
   else if (e.target.id === 'pcrtq') { const r = document.getElementById('pcrtres'), it = PCR?.items[PCR.cur]; if (r) { const q = e.target.value.replace(/^@/, '').trim(); r.innerHTML = mentionList(mentionFind(q).filter(u => !(it?.tg || []).some(t => t.id === u.id)), 'pcr-tag-add', q); } }
   else if (e.target.id === 'sti-q' && document.getElementById('sti-ml')) { document.getElementById('sti-ml').innerHTML = mentionList(mentionFind(e.target.value.replace(/^@/, '').trim()), 'st-ifmen', e.target.value); }
@@ -17729,8 +17760,8 @@ function paudMenu(b){ document.getElementById('paudm')?.remove(); const cur = au
   setTimeout(() => document.addEventListener('pointerdown', function cl(e){ if (!e.target.closest('#paudm')) { m.remove(); } document.removeEventListener('pointerdown', cl, true); }, true), 0); }
 function cfPickOpen(go){ document.getElementById('cfpick')?.remove(); const l = stFriends(), sel = stSetG().cf;
   const m = document.createElement('div'); m.id = 'cfpick'; m.className = 'modal cfpick'; m.dataset.go = go ? '1' : '0'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', tr('Enge Freunde'));
-  m.innerHTML = `<div class="card modal-card"><h2 class="ch-h"><span class="cfst">★</span> ${esc(tr('Enge Freunde'))} <small class="muted">(<span id="cfpn">${sel.length}</span>)</small></h2><p class="note" style="margin:0">${esc(tr('Nur diese Personen sehen Beiträge und Storys, die du für „Enge Freunde“ postest.'))}</p>${l.length > 6 ? `<input class="cfpq" placeholder="${esc(tr('Suchen …'))}" autocomplete="off" aria-label="${esc(tr('Freunde suchen'))}">` : ''}<div class="cfpl">${l.length ? l.map(u => `<button type="button" class="cfpr" data-act="cfp-tog" data-id="${esc(u.id)}" data-n="${esc((u.name + ' ' + (u.handle || '')).toLowerCase())}" aria-pressed="${sel.includes(u.id)}">${stCam_(u)}<span><b data-raw>${esc(u.name)}</b>${u.handle ? `<small data-raw>@${esc(u.handle)}</small>` : ''}</span><i aria-hidden="true">✓</i></button>`).join('') : `<p class="note">${esc(tr('Du hast noch keine Freunde.'))}</p>`}</div><div class="row"><span class="sp"></span><button type="button" class="btn" data-act="cfp-done">${esc(tr('Fertig'))}</button></div></div>`;
-  document.body.appendChild(m); m.querySelector('.cfpq')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); m.querySelectorAll('.cfpr').forEach(x => { x.hidden = !!q && !x.dataset.n.includes(q); }); }); }
+  m.innerHTML = `<div class="card modal-card"><h2 class="ch-h"><span class="cfst">★</span> ${esc(tr('Enge Freunde'))} <small class="muted">(<span id="cfpn">${sel.length}</span>)</small></h2><p class="note" style="margin:0">${esc(tr('Nur diese Personen sehen Beiträge und Storys, die du für „Enge Freunde“ postest.'))}</p>${l.length > 6 ? `<input class="cfpq" placeholder="${esc(tr('Suchen …'))}" autocomplete="off" aria-label="${esc(tr('Freunde suchen'))}">` : ''}<div class="cfpl">${l.length ? (listeFrisch('enge') || '') + liste('enge:l', l, u => `<button type="button" class="cfpr" data-act="cfp-tog" data-id="${esc(u.id)}" data-n="${esc((u.name + ' ' + (u.handle || '')).toLowerCase())}" aria-pressed="${stSetG().cf.includes(u.id)}">${stCam_(u)}<span><b data-raw>${esc(u.name)}</b>${u.handle ? `<small data-raw>@${esc(u.handle)}</small>` : ''}</span><i aria-hidden="true">✓</i></button>`) : `<p class="note">${esc(tr('Du hast noch keine Freunde.'))}</p>`}</div><div class="row"><span class="sp"></span><button type="button" class="btn" data-act="cfp-done">${esc(tr('Fertig'))}</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('.cfpq')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); listeAlle(m.querySelector('.cfpl')); m.querySelectorAll('.cfpr').forEach(x => { x.hidden = !!q && !x.dataset.n.includes(q); }); }); }
 const pcAudHTML = () => social ? `<button type="button" class="paudb" data-act="paud-tog" aria-label="Wer sieht das? Antippen zum Umschalten"><svg viewBox="0 0 24 24" aria-hidden="true">${PC_AUD[aud()]}</svg>${aud() === 'pub' ? 'Öffentlich' : aud() === 'cf' ? 'Enge Freunde' : 'Nur Freunde'}<i aria-hidden="true">▾</i></button>` : '';
 /* v1333 (Inaya: „neuer Beitrag optisch besser und funktionaler, simpel, vertraut“): Man schreibt direkt in den Beitrag, so wie er später aussieht (Name, Bild, Link, Text in Profilfarben). Darunter eine Werkzeugleiste mit allem zum Dazupacken (`pcRowsHTML`, `.pct`), das Gewählte klappt darunter auf (`pcPanel`) */
 function composeHTML(){
@@ -18121,10 +18152,11 @@ async function loadPubFeed(force){
 /* v749 (Inaya: „er lädt hoch und verschwindet am nächsten Tag“): Beim Öffnen steht der Salon immer auf „Öffentlich“. Beiträge nur für Freunde
    (gepostet im Bereich „Freunde“) standen dort nicht, die eigenen wirkten verschwunden. Jetzt stehen im öffentlichen Salon immer alle eigenen Beiträge
    und die öffentlichen Beiträge von Freunden, auch wenn sie nicht unter den 40 zuletzt aktiven Profilen sind. */
+const PVZ = new Map(); function pubVon(id){ const p = PROF[id], z = PVZ.get(id), w = isFriend(id) + '|' + (NM[id]?.ab || 0) + (NM[id]?.n || '') + (NM[id]?.h || ''); if (z && z.p === p && z.w === w && Date.now() - z.t < 60000) return z.l; const l = remoteUser(id, p).posts.filter(x => x.pub); PVZ.set(id, {p, w, t:Date.now(), l}); return l; } /* v1487 */
 function pubPosts(){
   loadPubFeed();
   const seen = new Set(), out = [];
-  for (const p of [...S.posts.filter(p => p.author === S.me || S.users[p.author]?.helper), ...Object.values(S.users).filter(u => u.remote).flatMap(u => (u.posts || []).filter(p => p.pub)), ...PUBF.ids.flatMap(id => PROF[id] ? remoteUser(id, PROF[id]).posts.filter(p => p.pub) : []), ...ownerPubPosts()]) { const k = p.author + '_' + p.id; if (!seen.has(k)) { seen.add(k); out.push(p); } }
+  for (const p of [...S.posts.filter(p => p.author === S.me || S.users[p.author]?.helper), ...Object.values(S.users).filter(u => u.remote).flatMap(u => (u.posts || []).filter(p => p.pub)), ...PUBF.ids.flatMap(id => PROF[id] ? pubVon(id) : []), ...ownerPubPosts()]) { const k = p.author + '_' + p.id; if (!seen.has(k)) { seen.add(k); out.push(p); } }
   return out.filter(p => !isBlk(p.author));
 }
 /* Salon ohne Springen (Inaya, 2026-10-16): Der Feed erscheint erst, wenn alle Quellen da sind (Freundesprofile mit dem Stand vom Server,
@@ -18152,7 +18184,7 @@ function ruhWire(){ if (!('IntersectionObserver' in window)) return;
   document.querySelectorAll(RU_SEL).forEach(n => { if (n._ru) return; n._ru = 1; RUIO.observe(n); }); }
 function feedMoreWire(){ const L = document.querySelectorAll('.feedmore[data-fm]'); if (!L.length) return;
   if (!FMIO && 'IntersectionObserver' in window) FMIO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) feedMoreGo(e.target.dataset.fm); }, {rootMargin:'0px 0px 80px 0px'});
-  L.forEach(el => { if (FMIO && !el._fmw) { el._fmw = 1; FMIO.observe(el); } const q = el.getBoundingClientRect(); if (q.top < innerHeight + 80 && q.bottom > 60) feedMoreGo(el.dataset.fm); }); } /* steht die Uhr schon im Bild (kurze Liste), gleich weiter */
+  L.forEach(el => { if (FMIO) { FMIO.unobserve(el); FMIO.observe(el); /* v1487: meldet sich ein Bild später von selbst, ohne ein Layout zu erzwingen */ return; } const q = el.getBoundingClientRect(); if (q.top < innerHeight + 80 && q.bottom > 60) feedMoreGo(el.dataset.fm); }); } /* steht die Uhr schon im Bild (kurze Liste), gleich weiter */
 function homeView(){
   const pubMode = (social || PUB && S.me) && S.salonMode === 'pub'; // Auswahl bleibt auch beim Neuladen stehen
   const posts = (pubMode ? pubPosts() : [...S.posts, ...Object.values(S.users).filter(u => u.remote).flatMap(u => u.posts || []), ...ownerPubPosts()]).filter(p => p.type !== 'teilen' && postLive(p)).sort((a,b) => b.ts - a.ts); // Reposts nur auf dem Profil, nicht im Salon (Inaya, 2026-10-12)
@@ -18207,20 +18239,22 @@ function musicHTML(u, mine){
   return `<div class="music">${vid ? `<button class="btn ghost" data-act="music-toggle" data-id="${esc(u.id)}" aria-pressed="${!!playing}">♪ Musik ${playing ? 'aus' : 'an'}</button> <button class="lnk" data-act="nav" data-v="design">Song ändern</button>` : `<button class="btn ghost" data-act="nav" data-v="design">♪ Musik hinzufügen</button>`}</div>`;
 }
 // Auf jedem Profil sieht man, mit wem die Person befreundet ist, auch bei anderen (Inaya, 2026-10-10)
-const FRL = {};
+const FRL = {}, FRL_MS = 600000;
+/* v1487: Zeile ohne geladenes Profil: Name steht schon da, das Profil kommt gebündelt nach */
+const FRH = {q:new Set(), t:0}; function frHol(id){ if (!social || NT.asked[id] || FRH.q.has(id)) return; FRH.q.add(id); clearTimeout(FRH.t); FRH.t = setTimeout(() => { const l = [...FRH.q]; FRH.q.clear(); l.forEach(x => { NT.asked[x] = 1; }); for (let i = 0; i < l.length; i += 8) Promise.all(l.slice(i, i + 8).map(x => loadProf(x).catch(() => {}))).then(softRender); }, 60); }
 async function loadFriendsOf(uid){
   if (!social || FRL[uid]?.busy) return;
   FRL[uid] = {...(FRL[uid] || {}), busy:true};
   try {
     const [d, back] = await Promise.all([srvGet(social.db.doc('friends/' + uid)), srvGet(social.db.collection('friends').where('list', 'array-contains', uid))]);
     const both = new Set(back.docs.map(x => x.id)), ids = (d.exists ? d.data().list || [] : []).filter(id => id !== uid && both.has(id)); // nur gegenseitige Freunde
-    await Promise.all(ids.filter(id => id !== social.uid && !PROF[id]).map(loadProf));
-    FRL[uid] = {ids:ids.filter(id => id === social.uid || (PROF[id] && !isTestHandle(PROF[id].handle))), ts:Date.now()};
-  } catch { FRL[uid] = {ids:[], ts:Date.now()}; }
+    await NMB; /* v1487: Wer noch da ist, steht in der Namensliste. Vorher wurde das ganze Profil jedes Freundes geladen (bis 240 KB je Person), jetzt nur die Zeilen, die man sieht (frHol) */
+    FRL[uid] = {ids:ids.filter(id => id === social.uid || (NM[id]?.h ? !isTestHandle(NM[id].h) : !nmGone(id) && !isTestHandle(PROF[id]?.handle))), ts:Date.now()};
+  } catch { FRL[uid] = {ids:FRL[uid]?.ids || [], ts:Date.now()}; }
   softRender();
 }
 const PF_ASK = new Set();
-let bestOpen = false;
+let bestOpen = false, BFQ = '';
 /* Beste Freunde und Partner (seit v582, Inaya): 3 beste Freunde (Stern) und 1 Partner (Herz), klein neben dem Profilbild */
 const BF_ICO = {p:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/></svg>',
   b:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.3l2.65 5.4 5.95.85-4.3 4.2 1 5.9L12 16.85 6.7 19.65l1-5.9-4.3-4.2 5.95-.85z"/></svg>'};
@@ -18232,12 +18266,12 @@ function bestPicker(){
   const fr = Object.values(S.users).filter(f => f.remote && isFriend(f.id)).sort((a, b) => a.name.localeCompare(b.name)), best = (S.best || []).slice(0, BEST_MAX), pa = S.partner || '';
   return `<div class="bestpick"><div class="rsheet-h"><b>${esc(tr('Beste Freunde und Partner'))}</b><button type="button" class="lnk" data-act="best-open">${esc(tr('Fertig'))}</button></div>
     <p class="note bfnote"><span class="bfi p">${BF_ICO.p}</span> ${esc(tr('Partner (1)'))} · <span class="bfi b">${BF_ICO.b}</span> ${esc(tr('Beste Freunde ({0} von {1})').replace('{0}', best.length).replace('{1}', BEST_MAX))}</p>
-    ${fr.length > 1 ? `<label class="shsrch bfsrch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" class="bfq" placeholder="${esc(tr('Freunde suchen'))}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="${esc(tr('Freunde suchen'))}"></label>` : ''}
-    ${fr.length ? `<div class="rslist">${fr.map(f => { const isB = best.includes(f.id), isP = pa === f.id; return `<div class="rsrow bestrow" data-q="${esc((f.name + ' ' + (f.handle || '')).toLowerCase())}"><span class="cameo">${headPic(f)}</span><span class="rsname">${esc(f.name)}<small>@${esc(f.handle)}</small></span>
+    ${fr.length > 1 ? `<label class="shsrch bfsrch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" class="bfq" value="${esc(BFQ)}" placeholder="${esc(tr('Freunde suchen'))}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="${esc(tr('Freunde suchen'))}"></label>` : ''}
+    ${fr.length ? `<div class="rslist" data-lic="beste:l">${liste('beste:l', fr, f => { const best = (S.best || []).slice(0, BEST_MAX), pa = S.partner || '', isB = best.includes(f.id), isP = pa === f.id; return `<div class="rsrow bestrow" data-q="${esc((f.name + ' ' + (f.handle || '')).toLowerCase())}"><span class="cameo">${headPic(f)}</span><span class="rsname">${esc(f.name)}<small>@${esc(f.handle)}</small></span>
       <button type="button" class="bftog p" data-act="partner-tog" data-id="${esc(f.id)}" aria-pressed="${isP}" aria-label="${esc(tr('Als Partner'))}" title="${esc(tr('Partner'))}">${BF_ICO.p}</button>
-      <button type="button" class="bftog b" data-act="best-tog" data-id="${esc(f.id)}" aria-pressed="${isB}" ${!isB && best.length >= BEST_MAX ? 'disabled' : ''} aria-label="${esc(tr('Als besten Freund'))}" title="${esc(tr('Bester Freund'))}">${BF_ICO.b}</button></div>`; }).join('')}</div>` : `<p class="note">${esc(tr('Füg zuerst Freunde hinzu.'))}</p>`}</div>`;
+      <button type="button" class="bftog b" data-act="best-tog" data-id="${esc(f.id)}" aria-pressed="${isB}" ${!isB && best.length >= BEST_MAX ? 'disabled' : ''} aria-label="${esc(tr('Als besten Freund'))}" title="${esc(tr('Bester Freund'))}">${BF_ICO.b}</button></div>`; }, frKey, BFQ)}</div>` : `<p class="note">${esc(tr('Füg zuerst Freunde hinzu.'))}</p>`}</div>`;
 }
-document.addEventListener('input', e => { if (!e.target.classList?.contains('bfq')) return; const q = e.target.value.trim().toLowerCase(); e.target.closest('.bestpick')?.querySelectorAll('.bestrow').forEach(r => { r.hidden = !!q && !r.dataset.q.includes(q); }); }); /* v584: Suche in der Auswahl */
+document.addEventListener('input', e => { if (!e.target.classList?.contains('bfq')) return; BFQ = e.target.value.trim().toLowerCase(); listeNeu(e.target.closest('.bestpick')?.querySelector('[data-lic]'), BFQ); }); /* v584: Suche in der Auswahl */
 /* klein neben dem Profilbild: links der Partner, rechts die besten Freunde */
 function bfSide(u){ return ['', '']; /* v585: wieder an der alten Stelle (profFriends) */ if (!u || u.helper) return ['', ''];
   const own = !u.remote && u.id === S.me, pins = ((own ? S.best : u.pins) || []).slice(0, BEST_MAX), pa = own ? (S.partner || '') : (u.partner || '');
@@ -18254,10 +18288,10 @@ function profFriends(u, others){
   let list;
   if (!u.remote) list = others;
   else {
-    const c = FRL[u.id]; if (!c || (!c.busy && Date.now() - c.ts > 120000)) loadFriendsOf(u.id);
+    const c = FRL[u.id]; if (!c || (!c.busy && Date.now() - c.ts > FRL_MS)) loadFriendsOf(u.id);
     list = c?.ids ? c.ids.map(id => id === social?.uid ? me() : profUser(id)).filter(Boolean) : null;
   }
-  const n = list ? list.filter(f => !f.helper).length : 0;
+  const n = u.remote ? (FRL[u.id]?.ids || []).length : list ? list.filter(f => !f.helper).length : 0;
   // Nur angepinnte Freunde (höchstens 4) stehen auf dem Profil (Inaya, 2026-10-10)
   const partner = u.remote ? (u.partner || '') : (S.partner || '');
   /* v886 (Inaya: Herz wurde als Stern gezeigt): auf fremden Profilen steht man selbst als me() in der Liste, mit der Geräte-ID S.me statt der Konto-UID; der Vergleich mit partner (UID) schlug dann fehl */
@@ -18636,7 +18670,7 @@ async function pstkSave(){ const u = me(); if (!u || !PSTK.d) return go('profile
   const L = pstkClean(PSTK.d); u.pstk = L; PSTK.d = null; PSTK.sel = -1;
   if (social) for (const it of L) { if (!it.o || PSTK.put.has(it.o)) continue; const p = PSTK.img[social.uid + '/' + it.o]; if (!p?.img) continue; PSTK.put.add(it.o);
     social.db.doc('chats/pimg_' + social.uid + '/m/ps_' + it.o).set({img:p.img, ...(p.vid ? {vid:p.vid, sh:p.sh} : {}), by:social.uid, ts:Date.now()}).catch(() => { PSTK.put.delete(it.o); }); }
-  save(); publishProfile(true); go('profile', S.me); render(); }
+  save(); publishProfile(true); go('profile', S.me); }
 /* v1041 (Inaya): eigene Sticker erstellen nur mit Plus oder Premium (Owner immer). Schon erstellte bleiben nutzbar. */
 document.addEventListener('click', e => { const l = e.target.closest?.('label'); if (!l || !l.querySelector('#sg-file, #st-sgfile, #pstk-file') || aboFx()) return; e.preventDefault(); e.stopPropagation(); aboAsk(false); }, true);
 /* Ziehen, Drehen und Größe ändern */
@@ -18685,7 +18719,7 @@ function profileView(id){ if (heDa()) return heSicht(() => profileView(HE.id)); 
     return `<section class="themed${winC(u.theme, u)}" style="${themeStyle(u.theme)}">${panimHTML(u.theme?.anim, false, u.theme?.animC)}${pstkLayerHTML(u, own, V.name === 'pstk')}
     ${bannerHTML(u.banner, u.name, u.handle || '', glitOf(u))}
     <header class="phead"><div class="pleft"><h1 class="pname">${hmarkL(u)}${nmG(u, u.name)}${hmark(u)}</h1>${bl ? '' : profSubHTML(u, true)}<div class="ppwrap">${portrait(u, u.theme)}${ncLvHTML(u)}</div></div>
-      <div class="privcol">${(() => { const c = FRL[u.id]; if (social && (!c || (!c.busy && Date.now() - c.ts > 120000))) setTimeout(() => loadFriendsOf(u.id), 0); return pstatsHTML(u, PROF[u.id]?.np ?? (u.posts || []).length, FRL[u.id]?.ids?.length ?? PROF[u.id]?.friends ?? '–'); })()}${bl ? blkBoxHTML(u) : `<div class="privbox"><span class="privic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><div><b>Privates Profil</b><p>${FR.mine.includes(u.id) ? `Deine Anfrage ist unterwegs. Sobald ${esc(u.name)} sie annimmt, siehst du Beiträge und Zimmer.` : FR.inc.includes(u.id) && reqOpen(u.id) ? `${esc(u.name)} möchte mit dir befreundet sein. Nimm an, dann seht ihr gegenseitig Beiträge und Zimmer.` : `Nur Freunde sehen Beiträge und Zimmer. Schick ${esc(u.name)} eine Anfrage, um mehr zu sehen.`}</p></div></div>`}<div class="pactw">${bl ? (iBlocked(u.id) ? `<div class="row"><button class="btn" data-act="unblock" data-id="${esc(u.id)}">Entblockieren</button></div>` : '') : frReqHTML(u.id) + profMoreBtn(u.id)}</div></div></header>
+      <div class="privcol">${(() => { const c = FRL[u.id]; if (social && (!c || (!c.busy && Date.now() - c.ts > FRL_MS))) setTimeout(() => loadFriendsOf(u.id), 0); return pstatsHTML(u, PROF[u.id]?.np ?? (u.posts || []).length, FRL[u.id]?.ids?.length ?? PROF[u.id]?.friends ?? '–'); })()}${bl ? blkBoxHTML(u) : `<div class="privbox"><span class="privic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><div><b>Privates Profil</b><p>${FR.mine.includes(u.id) ? `Deine Anfrage ist unterwegs. Sobald ${esc(u.name)} sie annimmt, siehst du Beiträge und Zimmer.` : FR.inc.includes(u.id) && reqOpen(u.id) ? `${esc(u.name)} möchte mit dir befreundet sein. Nimm an, dann seht ihr gegenseitig Beiträge und Zimmer.` : `Nur Freunde sehen Beiträge und Zimmer. Schick ${esc(u.name)} eine Anfrage, um mehr zu sehen.`}</p></div></div>`}<div class="pactw">${bl ? (iBlocked(u.id) ? `<div class="row"><button class="btn" data-act="unblock" data-id="${esc(u.id)}">Entblockieren</button></div>` : '') : frReqHTML(u.id) + profMoreBtn(u.id)}</div></div></header>
   </section>`;
   }
   let panel = '';
@@ -19030,7 +19064,7 @@ function socialStart(){
   db.doc('site/owner').get({source:'cache'}).then(d => { if (!OWNK && d.exists) { OWNER = d.data().uid; OWNK = true; softRender(); } }).catch(() => {}); /* erst vom Gerät */
   db.doc('site/owner').get().then(async d => {
     OWNER = d.exists ? d.data().uid : null; OWNK = true; try { if (OWNER) localStorage.setItem('nf-owner', OWNER); } catch {}
-    if (amOwner && OWNER !== social.uid) { try { await db.doc('site/owner').set({uid:social.uid}); OWNER = social.uid; } catch {} } if (amOwner && !MEMBERS) loadMembers();
+    if (amOwner && OWNER !== social.uid) { try { await db.doc('site/owner').set({uid:social.uid}); OWNER = social.uid; } catch {} } /* v1487: loadMembers lud hier 30 ganze Profile für eine Liste, die es nicht mehr gibt */
     softRender();
   }).catch(() => {});
   publishProfile();
@@ -19055,8 +19089,11 @@ const profPut = (id, d) => { if (!d?.exists) return false; const x = d.data(), n
 const LPS = {}; // laufende Server-Abfragen je Profil
 /* v655 (Inaya: alles lädt zu lange): Profile sind groß (bis 240 KB). Vom Server nur, wenn der letzte Abruf länger als 15 Minuten her ist,
    höchstens 3 gleichzeitig, und solange ein Chat lädt, warten sie (der Chat hat Vorrang). */
-const LPT = (() => { try { return JSON.parse(localStorage.getItem('nf-lpt') || '{}') || {}; } catch { return {}; } })(), LPT_MS = 900000;
-const lptMark = id => { LPT[id] = Date.now(); clearTimeout(LPT.t); LPT.t = setTimeout(() => { try { const o = {}; Object.entries(LPT).filter(([k, v]) => k !== 't' && Date.now() - v < LPT_MS).forEach(([k, v]) => { o[k] = v; }); localStorage.setItem('nf-lpt', JSON.stringify(o)); } catch {} }, 2000); };
+const LPT = (() => { try { return JSON.parse(localStorage.getItem('nf-lpt') || '{}') || {}; } catch { return {}; } })(), LPT_MS = 900000, LPT_LANG = 6 * 3600e3;
+/* v1487: publishProfile meldet jede Änderung am Profil über handles.av/at (Zeichen ~ vorn). Bei solchen Konten genügt das Melden, sonst alle 15 Minuten wie bisher */
+const lptFrist = id => String(NM[id]?.av || '').startsWith('~') ? LPT_LANG : LPT_MS, lptAlt = id => Date.now() - (LPT[id] || 0) > lptFrist(id) || (NM[id]?.at || 0) > (LPT[id] || 0);
+let nmDa; const NMB = new Promise(r => { nmDa = r; setTimeout(r, 1500); }); /* erste Namensliste (auch vom Gerät) da */
+const lptMark = id => { LPT[id] = Date.now(); clearTimeout(LPT.t); LPT.t = setTimeout(() => { try { const o = {}; Object.entries(LPT).filter(([k, v]) => k !== 't' && Date.now() - v < LPT_LANG).forEach(([k, v]) => { o[k] = v; }); localStorage.setItem('nf-lpt', JSON.stringify(o)); } catch {} }, 2000); };
 const PQ = {n:0, q:[]};
 /* v1067 (Inaya: Musik und Freunde im Profil hingen auf „Lädt …“): Server-Abfragen bekommen ein Zeitlimit. Hängt die Verbindung, wird sie einmal neu aufgebaut (höchstens jede Minute), danach gilt der Gerätestand. Ein hängender Abruf blockiert die Warteschlange nicht mehr. */
 const SRVG = {rc:0};
@@ -19068,8 +19105,8 @@ async function srvGet(ref, ms = 9000){ try { return await srvTo(ref.get(), ms); 
 const pqRun = () => { while (PQ.n < 3 && PQ.q.length && !chBusy()) { const [f, res] = PQ.q.shift(); PQ.n++; srvTo(f(), 20000).then(res, () => res(null)).finally(() => { PQ.n--; pqRun(); }); } if (PQ.q.length && chBusy()) { clearTimeout(PQ.t); PQ.t = setTimeout(pqRun, 300); } };
 const pqGet = f => new Promise(res => { PQ.q.push([f, res]); pqRun(); });
 const chBusy = () => !!(CH.open && CH.mode === 'chat' && CH.mraw == null && V.name === 'chats' && Date.now() - (CH.t0 || 0) < 8000);
-async function loadProf(id){ const ref = social.db.doc('profiles/' + id);
-  try { if (profPut(id, await ref.get({source:'cache'}))) { if (!LPS[id]?.busy && (Date.now() - (LPT[id] || 0) > LPT_MS || (NM[id]?.at || 0) > (LPT[id] || 0))) { /* v680: Avatar seit dem letzten Abruf geändert (handles.at) → sofort neu */ const pr = LPS[id] = pqGet(() => srvGet(ref)).then(d => { if (d) lptMark(id); return d; }).then(d => { if (profPut(id, d)) { if (S.users[id]?.remote && isFriend(id)) S.users[id] = remoteUser(id, PROF[id]); softRender(); } }).catch(() => {}); pr.busy = true; pr.then(() => { pr.busy = false; }); } return; } } catch {} // nicht im Zwischenspeicher
+async function loadProf(id){ if (PROF[id] && !lptAlt(id)) return; /* v1487: schon da und aktuell */ const ref = social.db.doc('profiles/' + id);
+  try { if (profPut(id, await ref.get({source:'cache'}))) { await NMB; if (!LPS[id]?.busy && lptAlt(id)) { /* v680: Avatar seit dem letzten Abruf geändert (handles.at) → sofort neu */ const pr = LPS[id] = pqGet(() => srvGet(ref)).then(d => { if (d) lptMark(id); return d; }).then(d => { if (profPut(id, d)) { if (S.users[id]?.remote && isFriend(id)) S.users[id] = remoteUser(id, PROF[id]); softRender(); } }).catch(() => {}); pr.busy = true; pr.then(() => { pr.busy = false; }); } return; } } catch {} // nicht im Zwischenspeicher
   try { const d = await pqGet(() => srvGet(ref)); if (profPut(id, d)) lptMark(id); } catch {} }
 /* v680 (Inaya): neue Klamotten von anderen sofort sehen. publishProfile schreibt nach dem Speichern handles/<uid>.at (Zeit) und .av (Prüfsumme von Outfit, Pose, Begleiter);
    nmWatch sieht das live und holt das Profil neu, aber nur, wenn man es schon geladen hatte. */
@@ -19082,7 +19119,8 @@ function remoteUser0(id, p){
     joined:p.joined || Date.now(), wall:[], owned:[], sth:Array.isArray(p.sth) ? p.sth : [], str:p.str || 'all', stcm:p.stcm === 0 ? 0 : 1, hl:Array.isArray(p.hl) ? p.hl : [], stories:Array.isArray(p.stories) ? p.stories.filter(x => x && x.id && Date.now() - x.ts < STORY_H).slice(0, 12) : [], posts:(p.posts || []).filter(x => x && postSee(x)).map(x => ({...x, author:id, remote:true, reactions:{}, comments:[]}))}; /* v934: geplante und Enge-Freunde-Beiträge */
 }
 function remoteUser(id, p){ const u = remoteUser0(id, p); aboDefT(u, 'theme', u.theme, aboStripT); return aboDefT(u, 'banner', u.banner, aboStripB); } /* v1010: Abo-Gestaltung nur mit laufendem Abo */
-const isFriend = id => FR.mine.includes(id) && FR.inc.includes(id);
+const FRSET = {}, frHat = (k, id) => { const l = FR[k]; let z = FRSET[k]; if (!z || z.l !== l || z.n !== l.length) z = FRSET[k] = {l, n:l.length, s:new Set(l)}; return z.s.has(id); }; /* v1487: statt jedes Mal beide Listen zu durchsuchen */
+const isFriend = id => frHat('mine', id) && frHat('inc', id);
 /* ---------- Blockieren (Inaya, 2026-10-13) ----------
    Liste privat in S.blocked; im öffentlichen Profil nur verschlüsselte Kennungen (bk), damit der blockierte Mensch dich auch nicht mehr sieht. */
 const bkHash = str => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
@@ -19225,7 +19263,7 @@ function pubRooms(){ // nur Zimmer, deren Besitzer gerade da ist (online oder vo
 }
 // Anzahl Freunde fürs Profil: mit geteilter Datenbank die gegenseitigen, sonst alle anderen außer den Helfern
 const friendCount = () => heDa() ? hfrIds(HE.id).length : social ? FR.mine.filter(isFriend).length : Object.values(S.users).filter(x => x.id !== S.me && !x.helper).length;
-let lastFC = null;
+let lastFC = null; const FRNEU = new WeakMap(); FRNEU.t = 0;
 async function syncFriends(){ /* läuft nie doppelt; wer währenddessen ruft, löst danach genau einen weiteren Lauf aus */
   if (!FR.ready) return; if (FR.busy) { FR.again = true; return; } FR.busy = true; try { await syncFriends0(); } finally { FR.busy = false; } if (FR.again) { FR.again = false; syncFriends(); } }
 async function syncFriends0(){
@@ -19233,7 +19271,8 @@ async function syncFriends0(){
   await Promise.all(ids.map(loadProf));
   if (!FR.synced) await Promise.race([Promise.all(ids.map(id => LPS[id]).filter(Boolean)), new Promise(r => setTimeout(r, 1500))]); /* beim Start: frischen Stand abwarten, damit der Salon nur einmal zeichnet */
   for (const u of Object.values(S.users)) if (u.remote && !isFriend(u.id)) delete S.users[u.id];
-  for (const id of ids) if (isFriend(id) && PROF[id]) S.users[id] = remoteUser(id, PROF[id]);
+  for (const id of ids) if (isFriend(id) && PROF[id] && !(S.users[id]?.remote && FRNEU.get(S.users[id]) === PROF[id] && Date.now() - FRNEU.t < 1200000)) FRNEU.set(S.users[id] = remoteUser(id, PROF[id]), PROF[id]); /* v1487: nur geänderte Profile neu aufbereiten, spätestens alle 20 Minuten alle (Storys laufen ab) */
+  if (!(Date.now() - FRNEU.t < 1200000)) FRNEU.t = Date.now();
   if (friendCount() !== lastFC) { lastFC = friendCount(); publishProfile(); }
   if (FR.incReady) FR.synced = true; softRender(); ncFriendsXp();
 }
@@ -19260,14 +19299,18 @@ async function setMine(list, again){
   try { await social.db.doc('friends/' + social.uid).set({list:FR.mine, rq}); } catch { toast('Das hat nicht geklappt. Hast du Schreibrechte für Noctibat?'); }
   frGone(); syncFriends();
 }
-let deleting = false;
+let deleting = false, PPM_SRV = null;
+/* v1487: gleiche Inhalte = gleicher Text, egal in welcher Reihenfolge die Datenbank die Felder liefert */
+const kanon = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
+/* v680/v1487: anderen sagen, dass sich am Profil etwas geändert hat (Avatar, Beiträge, Storys, Gestaltung …). ~ vorn = meldet alles, andere müssen dann nicht mehr auf Verdacht nachladen */
+function profMeld(doc){ const {seen, ts, lt, friends, points, earned, ...x} = doc; if (x.pet?.kt) x.pet = (({kt, ...y}) => y)(x.pet); const av = '~' + bkHash(kanon(x)); if (!NM[social.uid] || NM[social.uid].av === av) return; NM[social.uid].av = av; social.db.doc('handles/' + social.uid).set({av, at:typeof srvNow === 'function' ? srvNow() : Date.now()}, {merge:true}).catch(() => {}); }
 let lastPubJs = '', lastPubKey = '', lastPubAt = 0, PPM_LOOK = false;
 /* Nutzername auch im Firebase-Konto (displayName), damit die E-Mail „Passwort zurücksetzen“ mit %DISPLAY_NAME% den Namen zeigt (Inaya, 2026-10-18); schreibt nichts in Firestore */
 function authNameSync(){ try { const au = window.firebase?.auth?.().currentUser, n = me()?.handle; if (au && n && au.displayName !== n) au.updateProfile({displayName:n}).catch(() => {}); } catch {} }
 /* v722 (Inaya: „Beiträge dürfen gar nicht erst verloren gehen“): zweite Sicherung neben der Kontosicherung (v720). Vor jedem Veröffentlichen liest publishProfile das eigene Profil vom Server;
    eigene Beiträge, die dort stehen, auf diesem Gerät aber fehlen (von einem anderen Gerät gepostet) und nicht gelöscht sind (S.delP), werden übernommen statt überschrieben. Großes Bild aus chats/pimg_<uid>. */
 async function profPostsMerge(){ if (!social || !Array.isArray(S.posts)) return false;
-  let d; try { d = await social.db.doc('profiles/' + social.uid).get(); } catch { return false; } if (!d.exists) return false; if (lookTake(me(), d.data(), d.data().lt)) { PPM_LOOK = true; setTimeout(() => softRender(), 0); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} cloudQueue(); } if (!Array.isArray(d.data().posts)) return false;
+  let d; try { d = await social.db.doc('profiles/' + social.uid).get(); } catch { return false; } if (!d.exists) return false; if (!d.metadata?.fromCache) PPM_SRV = d.data(); if (lookTake(me(), d.data(), d.data().lt)) { PPM_LOOK = true; setTimeout(() => softRender(), 0); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} cloudQueue(); } if (!Array.isArray(d.data().posts)) return false;
   const have = new Set(S.posts.map(p => p.id)), dp = S.delP || {}, add = [];
   for (const x of d.data().posts) { if (!x || !x.id || have.has(x.id) || dp[x.id] || trashed(x.id) || (S.trash || []).some(y => y.id === x.id)) continue;
     const p = {author:S.me, reactions:{}, comments:[]}; for (const k in x) if (x[k] !== null && x[k] !== '' && k !== 'bigimg' && k !== 'img') p[k] = x[k];
@@ -19307,10 +19350,11 @@ function publishProfile(){ if (NOWR()) return; if (S.uid && social?.uid && S.uid
     if (big() && doc.banner) doc.banner = {...doc.banner, img:null};
     if (big()) doc.pic = null;
     const js = JSON.stringify(doc), jk = JSON.stringify({...doc, seen:0, ts:0}); if (js === lastPubJs) return; // unverändert: nicht erneut 240 KB hochladen
-    if (jk === lastPubKey && Date.now() - lastPubAt < 300000) return; /* v841: nur seen/ts anders (jede gelesene Nachricht speichert): nichts lesen, nichts hochladen, höchstens alle 5 Minuten */
-    PPM_LOOK = false; if (await profPostsMerge() || PPM_LOOK) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} softRender(); publishProfile(); return; } /* v722: nie Beiträge eines anderen Geräts überschreiben (v841: erst lesen, wenn wirklich geschrieben wird) */
+    if (jk === lastPubKey && Date.now() - lastPubAt < 6 * 3600e3) /* v1487: vorher alle 5 Minuten das ganze Profil, obwohl nur die Uhrzeit anders war */ return; /* v841: nur seen/ts anders (jede gelesene Nachricht speichert): nichts lesen, nichts hochladen, höchstens alle 5 Minuten */
+    PPM_LOOK = false; PPM_SRV = null; if (await profPostsMerge() || PPM_LOOK) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} softRender(); publishProfile(); return; } /* v722: nie Beiträge eines anderen Geräts überschreiben (v841: erst lesen, wenn wirklich geschrieben wird) */
+    if (PPM_SRV && Date.now() - (+PPM_SRV.ts || 0) < 6 * 3600e3 && kanon({...PPM_SRV, seen:0, ts:0}) === kanon({...JSON.parse(js), seen:0, ts:0})) { lastPubJs = js; lastPubKey = jk; lastPubAt = Date.now(); nmGlSync(); profMeld(doc); return; } /* v1487: Beim Start steht auf dem Server oft schon genau dasselbe, dann nichts hochladen */
     try { await social.db.doc('profiles/' + social.uid).set(JSON.parse(js)); lastPubJs = js; lastPubKey = jk; lastPubAt = Date.now(); nmGlSync();
-      { const av = bkHash(JSON.stringify([doc.outfit, doc.pose, (({kt, ...x}) => x)(doc.pet || {}), ...(doc.pstk?.length ? [doc.pstk] : [])])); if (NM[social.uid] && NM[social.uid].av !== av) { NM[social.uid].av = av; social.db.doc('handles/' + social.uid).set({av, at:typeof srvNow === 'function' ? srvNow() : Date.now()}, {merge:true}).catch(() => {}); } } /* v680: anderen sagen, dass sich der Avatar geändert hat */ if (NCPOST && doc.lastPost?.id === NCPOST) { const id = NCPOST; NCPOST = null; xpGain('p', id); } } catch {}
+      profMeld(doc); /* v680: anderen sagen, dass sich der Avatar geändert hat */ if (NCPOST && doc.lastPost?.id === NCPOST) { const id = NCPOST; NCPOST = null; xpGain('p', id); } } catch {}
   }, 1500);
 }
 async function searchPeople(q){
@@ -19318,6 +19362,8 @@ async function searchPeople(q){
   if (!social && typeof socialStart === 'function') socialStart(); // Suche soll auch gehen, wenn die Verbindung gerade erst kommt
   if (!social) { FR.results = null; toast('Die Verbindung wird noch aufgebaut. Versuch es gleich noch mal.'); return; }
   if (!q.length) { FR.results = null; return; }
+  if (NM_SRV) { /* v1487: alle Namen liegen live auf dem Gerät. Vorher kamen bei jeder Tipp-Pause bis zu 12 ganze Profile (je bis 240 KB) vom Server, jetzt nur die, die noch fehlen */
+    const ids = Object.keys(NM).filter(id => id !== social.uid && (NM[id].h || '').startsWith(q) && !isTestHandle(NM[id].h)).sort((a, b) => NM[a].h < NM[b].h ? -1 : 1).slice(0, 12); await Promise.all(ids.filter(id => !PROF[id]).map(id => loadProf(id).catch(() => {}))); if (FR.q === q) FR.results = ids.filter(id => PROF[id]); return; }
   let docs = [];
   try { docs = (await social.db.collection('profiles').where('handle', '>=', q).where('handle', '<=', q + '').limit(12).get()).docs; }
   catch { try { docs = (await social.db.collection('profiles').where('handle', '==', q).limit(5).get()).docs; } catch {} }
@@ -19360,7 +19406,7 @@ function handleSync(){ if (NOWR()) return false; const u = me(), n = NM[social?.
 const NM = {}; let nmT = null;
 let NM_SRV = false; /* v1253 (Inaya: gelöschter Account war in der Suche noch da): handles einmal vom Server = gelöschte Konten sind daran zu erkennen, dass sie dort fehlen */
 const nmGone = id => NM_SRV && !NM[id] && !HELPERS[id] && !S.users[id]?.helper && id !== social?.uid;
-function nmWatch(){ social.db.collection('handles').onSnapshot({includeMetadataChanges:true}, q => { let ch = false; if (!q.metadata.fromCache && !NM_SRV) { NM_SRV = true; ch = true; }
+function nmWatch(){ social.db.collection('handles').onSnapshot({includeMetadataChanges:true}, q => { let ch = false; if (!q.empty) setTimeout(nmDa, 0); if (!q.metadata.fromCache && !NM_SRV) { NM_SRV = true; ch = true; }
   q.docChanges().forEach(c => { const id = c.doc.id, d = c.doc.data() || {}; if (c.type === 'removed') { delete NM[id]; if (!q.metadata.fromCache) { delete PROF[id]; if (S.users[id]?.remote && !isFriend(id)) delete S.users[id]; ch = true; } return; } const o = NM[id]; NM[id] = {h:d.h || '', n:d.n || '', v:d.v || '', vt:+d.vt || 0, ht:+d.ht || 0, av:d.av || '', at:+d.at || 0, gl:String(d.gl || '').slice(0, 24), ab:+d.ab || 0, ap:d.ap === 'premium' || d.ap === 'plus' ? d.ap : '', mq:+d.mq || 0, mo:+d.mo || 0, mr:d.mr && +d.mr.ts ? {ts:+d.mr.ts, t:String(d.mr.t || '').slice(0, 120), id:String(d.mr.id || '').slice(0, 20), k:d.mr.k === 's' ? 's' : 'a'} : null}; if ((o?.mr?.ts || 0) !== (NM[id].mr?.ts || 0)) ch = true; if (amOwner && (o?.mq || 0) !== NM[id].mq) ch = true; if ((o?.mo || 0) !== NM[id].mo) { ch = true; if (amOwner && NM[id].mo && MUS.v[id] && NM[id].mo > (MUS.v[id].ts || 0)) setTimeout(() => muDecide(id, null), 500); }
     if (id !== social.uid && NM[id].at && (o ? o.av !== NM[id].av : NM[id].at > (LPT[id] || 0))) setTimeout(() => profFresh(id), 400); if (id === social.uid) { if (!c.doc.metadata.hasPendingWrites && !q.metadata.fromCache && typeof muqSet === 'function' && muqGet(id) !== NM[id].mq) { muqSet(id, NM[id].mq); ch = true; } if (ovNimm(d)) claimHandle(me().handle); /* vor handleSync, sonst ist der alte Nutzername schon weg */ handleSync(); aboHandle(); nmGlSync(); if (o && o.av !== NM[id].av && NM[id].av) setTimeout(lookPull, 600); }
     if (o && (o.gl !== NM[id].gl || (NM[id].gl && o.ap !== NM[id].ap))) ch = true;
@@ -19526,7 +19572,8 @@ function msgsHTML(){ if (CHSEL && CHSEL.cid !== CH.open) CHSEL = null;
 // Erst die neuesten 60 laden (spart Lesevorgänge), ältere auf Wunsch (Inaya, 2026-10-14)
 const moreHTML = () => CH.mraw && CH.mraw.length >= (CH.lim || 60) ? '<button type="button" class="btn ghost chmore" data-act="ch-more">Ältere Nachrichten laden</button>' : '';
 /* v774: Uhrzeit an der Nachricht wie bei WhatsApp („14:32“), der Tag steht als Trenner darüber */
-const msgClock = ts => { const t = +ts; if (!t) return ''; return new Date(t).toLocaleTimeString(LOC(), {hour:'2-digit', minute:'2-digit'}); };
+const DTZ = new Map(), datF = (o, k) => merkZ(DTZ, LOC() + k, () => new Intl.DateTimeFormat(LOC(), o), 20); /* v1487: toLocale… baut jedes Mal einen neuen Formatierer, das kostet je Zeile mehr als der Rest */
+const msgClock = ts => { const t = +ts; if (!t) return ''; return datF({hour:'2-digit', minute:'2-digit'}, 'u').format(t); };
 function msgDay(ts){ const t = +ts; if (!t) return ''; const d = new Date(t), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((day(n) - day(d)) / 864e5), en = LANG === 'en';
   if (diff <= 0) return en ? 'Today' : 'Heute'; if (diff === 1) return en ? 'Yesterday' : 'Gestern';
   if (diff < 7) return d.toLocaleDateString(LOC(), {weekday:'long'});
@@ -19572,7 +19619,7 @@ document.addEventListener('mousedown', e => { if (e.target.closest?.('.inab')) e
 document.addEventListener('click', e => { const b = e.target.closest?.('button.mylos'); if (!b) return; e.preventDefault(); const i = b.parentElement.querySelector('input'); if (i?.value) i.blur(); else i?.focus(); });
 const nbStd = th => { const b = BLANK_THEME(), x = String(th?.box || '').toLowerCase(); return !th || ((x === b.box || x === '#26262b') && (!th.pattern || th.pattern === 'schlicht') && !th.bg); };
 const nbStil = (th, th2) => { const x = !nbStd(th) ? th : th2; return x ? themeStyle(normTheme({...x})) : ''; };
-function nbZeit(ts){ const t = +ts; if (!t) return ''; const d = new Date(t), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((day(n) - day(d)) / 864e5); return k <= 0 ? msgClock(t) : k === 1 ? tr('Gestern') : k < 7 ? d.toLocaleDateString(LOC(), {weekday:'short'}).replace('.', '') : d.toLocaleDateString(LOC(), {day:'numeric', month:'numeric'}); }
+function nbZeit(ts){ const t = +ts; if (!t) return ''; const d = new Date(t), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((day(n) - day(d)) / 864e5); return k <= 0 ? msgClock(t) : k === 1 ? tr('Gestern') : k < 7 ? datF({weekday:'short'}, 'w').format(d).replace('.', '') : datF({day:'numeric', month:'numeric'}, 'd').format(d); }
 /* v1334 (Inaya): Gruppen ohne Bild zeigen immer die drei, die zuletzt geschrieben haben (`L3`, auf dem Gerät gemerkt). Kommt eine Nachricht, rückt die Person nach vorn (`lastFrom`); was man verpasst hat, wird einmal aus den letzten Nachrichten nachgeholt */
 const L3 = {m:null, uid:'', live:false, q:[], busy:false}, l3M = () => { if (!L3.m || L3.uid !== (social?.uid || '')) { L3.uid = social?.uid || ''; L3.live = false; try { L3.m = JSON.parse(localStorage.getItem('nf-l3:' + L3.uid) || '{}') || {}; } catch { L3.m = {}; } } return L3.m; };
 const l3Sp = () => { try { localStorage.setItem('nf-l3:' + L3.uid, JSON.stringify(L3.m)); } catch {} };
@@ -19613,12 +19660,12 @@ function ncHubHTML(friends){ const fr = nbSort(friends), da = fr.filter(f => ONL
   /* v1334 (Inaya: „das geht noch besser“): der eigene Avatar fragt, die Suche steht in seiner Sprechblase; wer gerade da ist, kommt zuerst */
   return `<div class="cinfo ncwrap nbneu">${fr.length ? `
     <div class="nbfrag2"><label class="ncq">${NC_SVG.q}<input type="search" class="ncqi" placeholder="Wem willst du schreiben?" aria-label="Name oder @Nutzername suchen" autocomplete="off" enterkeyhint="search"></label></div>${opt}
-    <h3 class="nbh ncl">Deine Freunde</h3><section class="inl ncbox">${[...da, ...an].map(f => `<button type="button" class="inz farb ncrow" style="${inStil(f.theme)}" data-act="chat-dm" data-id="${esc(f.id)}" data-q="${nbSuch(f)}">${inBild(f.theme, nbBust(f), ONLINE.has(f.id))}${inTxt(inNam(f), `<span data-raw>@${esc(f.handle || '')}</span>`)}</button>`).join('')}</section><p class="note ncnone" hidden>Niemand gefunden.</p>`
+    <h3 class="nbh ncl">Deine Freunde</h3><section class="inl ncbox" data-lic="chats:neu">${liste('chats:neu', [...da, ...an], f => `<button type="button" class="inz farb ncrow" style="${inStil(f.theme)}" data-act="chat-dm" data-id="${esc(f.id)}" data-q="${nbSuch(f)}">${inBild(f.theme, nbBust(f), ONLINE.has(f.id))}${inTxt(inNam(f), `<span data-raw>@${esc(f.handle || '')}</span>`)}</button>`, frKey)}</section><p class="note ncnone" hidden>Niemand gefunden.</p>`
       : opt + nbNix(nbIch(), 'Noch niemand da', 'Sobald du Freunde hast, kannst du ihnen hier schreiben.', 'Freunde finden', 'data-act="nav" data-v="find"')}
   </div>`;
 }
 document.addEventListener('input', e => { if (!e.target.classList?.contains('ncqi')) return; const q = e.target.value.trim().toLowerCase().replace(/^@/, ''), w = e.target.closest('.ncwrap'); if (!w) return;
-  w.classList.toggle('ncsearch', !!q); let n = 0;
+  w.classList.toggle('ncsearch', !!q); let n = 0; w.querySelectorAll('[data-lic]').forEach(x => listeNeu(x, q));
   w.querySelectorAll('.ncbox:not(.ncoft) .ncrow').forEach(r => { const h = !!q && !r.dataset.q.includes(q); r.hidden = h; if (!h) n++; });
   w.querySelectorAll('.ncbox:not(.ncoft)').forEach(b => { b.hidden = ![...b.querySelectorAll('.ncrow')].some(r => !r.hidden); const h = b.previousElementSibling; if (h?.classList.contains('ncl')) h.hidden = b.hidden; });
   const no = w.querySelector('.ncnone'); if (no) no.hidden = !q || n > 0; });
@@ -19628,7 +19675,7 @@ const gnChips = ids => ids.map(id => `<button type="button" class="gnchip" data-
    Gleiche Person kann zweimal stehen (häufig + A–Z): beide Haken laufen gleich (gnSync). cls = g-mem (neue Gruppe) oder ga-mem (Mitglieder hinzufügen). */
 const gnSel = f => [...new Set([...(f?.querySelectorAll('.g-mem:checked, .ga-mem:checked') || [])].map(x => x.value))];
 function gnPickHTML(friends, cls, sel){ const fr = nbSort(friends);
-  return `${fr.length > 6 ? `<label class="ncq">${NC_SVG.q}<input type="search" class="gmqi" placeholder="Freund suchen" aria-label="Freunde suchen" autocomplete="off"></label>` : ''}<section class="nbgr gnlist">${fr.map(f => nbWahl(f, cls, sel.includes(f.id))).join('')}</section>
+  return `${fr.length > 6 ? `<label class="ncq">${NC_SVG.q}<input type="search" class="gmqi" placeholder="Freund suchen" aria-label="Freunde suchen" autocomplete="off"></label>` : ''}<section class="nbgr gnlist" data-wahl>${liste('chats:' + cls, fr, f => nbWahl(f, cls, sel.includes(f.id)), null, '', fr.reduce((a, f, i) => sel.includes(f.id) ? i + 1 : a, 0))}</section>
     <div class="nbbar" id="gnchipbox"${sel.length ? '' : ' hidden'}><div class="gnchips" id="gnchips">${gnChips(sel)}</div><button type="button" class="mubig" data-act="${cls === 'ga-mem' ? 'ga-go' : 'gn-next'}">${cls === 'ga-mem' ? 'Hinzufügen' : 'Weiter'}</button></div>`;
 }
 function gnPaint(){ const f = document.querySelector('form[data-form="group"], form[data-form="gadd"]'); if (!f) return; const ids = gnSel(f), el = document.getElementById('gnchips'), box = document.getElementById('gnchipbox'), c = document.getElementById('gncnt');
@@ -19918,7 +19965,7 @@ let chatTab = 'priv'; // Chats: Reiter Privatchats / Gruppenchats, Helfer ganz u
 function chatsView(){
   if ((CH.mode === 'group' && !CH.gdraft) || (['gadd', 'info', 'media'].includes(CH.mode) && !CH.open)) CH.mode = CH.open ? 'chat' : null; /* v643: nie ohne Entwurf zeichnen */
   const friends = Object.values(S.users).filter(u => u.remote);
-  const list = [...CH.list].filter(c => ctabOf(c) === chatTab).sort(byPin('c')).map(c => `<div class="clrow" data-pk="c" data-pid="${esc(c.id)}" data-pn="${esc(chatName(c))}">${nbKarte(c, c.id === CH.open && (CH.mode === 'chat' || CH.mode === 'talks'))}${pinMark('c', c.id)}</div>`).join('');
+  const list = liste('chats:' + chatTab, [...CH.list].filter(c => ctabOf(c) === chatTab).sort(byPin('c')), c => `<div class="clrow" data-pk="c" data-pid="${esc(c.id)}" data-pn="${esc(chatName(c))}">${nbKarte(c, c.id === CH.open && (CH.mode === 'chat' || CH.mode === 'talks'))}${pinMark('c', c.id)}</div>`);
   let right = ''; /* v622: kein Hinweis mehr (Inaya) */
   if (CH.mode === 'such') right = suchHTML();
   if (CH.mode === 'new') right = ncHubHTML(friends); /* v780: Neuer Chat wie bei WhatsApp (Inaya) */
@@ -20531,7 +20578,7 @@ function e2aAsk(force, out){ if (!social || E2A.kp || (E2A.asked && !force) || d
     <div class="pabtns"><button type="button" class="btn ghost" data-r="${out ? 'out' : 'x'}">${out ? 'Ohne abmelden' : 'Später'}</button><button type="submit" class="btn">${out ? 'Sichern und abmelden' : 'Speichern'}</button></div></form>`;
   m.addEventListener('click', e => { if (e.target.closest('[data-r="out"]')) { m.remove(); doLogout(); return; } if (e.target.closest('[data-r="x"]') || e.target === m) m.remove(); });
   document.body.appendChild(m); setTimeout(() => document.getElementById('e2a-pw')?.focus(), 50); }
-async function doLogout(){ clearTimeout(cloudTimer); try { CLIVE?.(); } catch {} CLIVE = null; cloud = null; await e2Logout(); NF_AUTH.signOut().finally(() => { try { localStorage.removeItem(KEY); } catch {} NF_AUTH.forget?.(); location.reload(); }); }
+async function doLogout(){ clearTimeout(cloudTimer); try { CLIVE?.(); } catch {} CLIVE = null; cloud = null; await e2Logout(); NF_AUTH.signOut().finally(() => { saveWeg(); NF_AUTH.forget?.(); location.reload(); }); }
 async function e2aCheckPw(pw){ if (PUB) return !(await NF_AUTH.reauth(pw)).error; return !!me()?.pwh && await hashPw(pw) === me().pwh; }
 // Passwort geändert: Sicherung mit dem neuen Passwort neu verschlüsseln
 async function e2aRepass(oldPw, newPw){ try { const d = await e2aRef().get(); if (!d.exists || !d.data().ct) return e2aUnlock(newPw); const x = d.data(), jwk = await e2aOpen(x, oldPw); await e2aRef().set({...x, ...(await e2aSeal(jwk, newPw)), ts:Date.now()}); return true; } catch { return false; } }
@@ -21009,7 +21056,7 @@ async function deleteAccount(pw){ // Konto und alles Zugehörige entfernen
     const uid = social.uid, r = await NF_AUTH.call('accountDelete', {});
     if (r.ok) { await Promise.race([Promise.resolve().then(() => e2Del('u:' + uid)).catch(() => {}), new Promise(z => setTimeout(z, 2000))]);
       { const si = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if (k !== KEY) return si.call(this, k, v); }; } /* bis zum Neuladen nichts mehr sichern, sonst stand das gelöschte Konto wieder auf dem Gerät */
-      try { localStorage.removeItem(KEY); } catch {} NF_AUTH.forget?.(); await Promise.race([Promise.resolve(NF_AUTH.signOut()).catch(() => {}), new Promise(z => setTimeout(z, 3000))]); location.reload(); return null; }
+      saveWeg(); NF_AUTH.forget?.(); await Promise.race([Promise.resolve(NF_AUTH.signOut()).catch(() => {}), new Promise(z => setTimeout(z, 3000))]); location.reload(); return null; }
     cloud = c0; deleting = false;
     if (r.msg && !/^(internal|not_?found)$/i.test(r.msg)) return tr(r.msg);
     if (aboRuns()) return tr('Dein Abo konnte gerade nicht beendet werden, darum wurde nichts gelöscht. Versuch es gleich nochmal oder schreib an info@noctibat.com.'); }
@@ -21028,7 +21075,7 @@ async function deleteAccount(pw){ // Konto und alles Zugehörige entfernen
   } else await cap(all(jobs), 6000);
   if (PUB) {
     const r = await NF_AUTH.deleteUser(); if (r.error) return r.error;
-    try { localStorage.removeItem(KEY); } catch {} NF_AUTH.forget?.();
+    saveWeg(); NF_AUTH.forget?.();
     location.reload(); return null;
   }
   const id = S.me;
@@ -23497,12 +23544,16 @@ async function giftCanTo(to, id){ try { const d = await social.db.doc('wallet/' 
 /* Shop: für jemanden kaufen */
 /* v1127 (Inaya: Geschenk-Symbol in der Garderobe wie im Shop): ein Teil aus dem eigenen Bestand an Freunde schicken. Fenster mit Freundesliste (step 'fr'),
    „Schenken“ läuft über giftInv (op 'give', Geschenk-Nachricht im privaten Chat), wie das Verschenken aus dem Chat. */
-async function giftWard(id){ if (!social || !giftable(id)) return; NCGIFT = {mode:'inv', id, step:'fr', st:{}, busy:true, has:{}}; giftPaint();
-  await Promise.all(FR.mine.filter(isFriend).map(async f => { if (!(await giftCanTo(f, id))) NCGIFT.st[f] = 'has'; }));
-  if (NCGIFT?.id === id && NCGIFT.step === 'fr') { NCGIFT.busy = false; giftPaint(); } }
-async function giftOpen(id){ const i = ncItem(id); if (!NCPRICE?.[id] || !social) return; NCGIFT = {mode:'buy', id, st:{}, busy:true}; giftPaint();
-  await Promise.all(FR.mine.filter(isFriend).map(async f => { if (!(await giftCanTo(f, id))) NCGIFT.st[f] = 'has'; }));
-  if (NCGIFT?.id === id) { NCGIFT.busy = false; giftPaint(); } }
+async function giftWard(id){ if (!social || !giftable(id)) return; NCGIFT = {mode:'inv', id, step:'fr', st:{}, has:{}}; giftPaint();
+  }
+async function giftOpen(id){ const i = ncItem(id); if (!NCPRICE?.[id] || !social) return; NCGIFT = {mode:'buy', id, st:{}}; giftPaint();
+  }
+/* v1487: Ob jemand das Teil schon hat, wird nur für die Freunde gefragt, die man in der Liste sieht (vorher 300 Freunde = 300 Abfragen, bevor überhaupt etwas dastand). Bis die Antwort da ist, ist der Knopf noch zu. Gemerkt für 2 Minuten, beim Schenken selbst prüfen die Regeln bzw. giftInv ohnehin noch einmal */
+const GIFTW = {}; const giftDa = f => GIFTW[f] && Date.now() - GIFTW[f].t < 120000;
+function giftZeile(f){ const G = NCGIFT, st = G.st[f] || (giftDa(f) ? GIFTW[f].inv[G.id] ? 'has' : '' : null), u = profUser(f), c = G.mode === 'buy' ? 'send' : 'invto'; if (!u) return ''; if (st === null) giftFrag(f);
+  return `<li data-gf="${esc(f)}" class="${st === 'has' ? 'has' : ''}"><span class="cameo">${headPic(u)}</span><span class="gfn" data-raw>${esc(u.name || '')}</span>${st === 'has' ? `<small class="muted">${esc(tr('hat es schon'))}</small>` : st === 'ok' ? `<small>${esc(tr('✓ Geschenkt'))}</small>` : `<button type="button" class="btn ghost" data-act="gift-${c}" data-to="${esc(f)}" ${st === null || c === 'send' && !(WAL.d && WAL.d.c >= ncDiscP(NCPRICE?.[G.id] || 0)) ? 'disabled' : ''}>${esc(tr('Schenken'))}</button>`}</li>`; }
+function giftFrag(f){ const w = GIFTW[f]; if (w?.laeuft) return; GIFTW[f] = {t:0, inv:{}, laeuft:1}; social.db.doc('wallet/' + f).get().then(d => d.exists && d.data().inv || {}, () => ({})).then(inv => { GIFTW[f] = {t:Date.now(), inv}; const li = document.querySelector(`#giftov [data-gf="${CSS.escape(f)}"]`); if (li && NCGIFT) li.replaceWith(listeTeil(giftZeile(f))); }); }
+const giftFreunde = () => FR.mine.filter(id => isFriend(id) && (S.users[id] || PROF[id]));
 /* Chat: aus dem eigenen Bestand verschenken (Garderobe oder Zimmer) */
 const giftable = id => { if (HE || isTatId(id)) return false; /* Inaya: Tattoos kann man nicht verschenken */ const i = ncItem(id); return !!(i && NCPRICE?.[id] && !i.lv && WAL.d?.inv?.[id]); }; /* v681 (Inaya): alles aus dem Bestand zeigen, auch Getragenes und Möbel im Zimmer; beim Verschenken wird es ausgezogen bzw. weggeräumt (giftDrop) */
 /* v1124 (Inaya: „Mülleimer bei allen Sachen, die man kaufen kann, mit Rückfrage Ja/Nein“): Teil aus der Garderobe löschen. Wallet op 'drop' nimmt es aus inv
@@ -23529,15 +23580,13 @@ const GF_ROOM = '<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M4 84h112
 function giftPaint(){ document.getElementById('giftov')?.remove(); if (!NCGIFT) return; const G = NCGIFT, el = document.createElement('div'); el.id = 'giftov'; el.className = 'pshov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Geschenk schicken');
   const x = '<button type="button" class="pshx" data-act="gift-x" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>', back = s => `<button type="button" class="gfback" data-act="gift-step" data-v="${s}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Zurück</button>`, hb = G.mode === 'inv' && G.step === 'list' ? back('cat') : G.mode === 'inv' && G.step === 'prev' ? back('list') : '';
   let body = '';
-  if (G.mode === 'buy') { const fr = FR.mine.filter(isFriend).map(id => profUser(id) || S.users[id]).filter(Boolean), p0 = NCPRICE?.[G.id] || 0, p = ncDiscP(p0); /* v1260: Premium-Rabatt auch auf Geschenke */
+  if (G.mode === 'buy') { const fr = giftFreunde(), p0 = NCPRICE?.[G.id] || 0, p = ncDiscP(p0); /* v1260: Premium-Rabatt auch auf Geschenke */
     body = `<span class="pshk">Verschenken</span><div class="giftit">${ncThumb(G.id)}${ncPriceHTML(p0)}</div>
-      ${G.busy ? '<p class="empty muted mload" aria-busy="true">Lädt …</p>' : fr.length ? `<ul class="giftfr">${fr.map(u => { const st = G.st[u.id];
-        return `<li class="${st === 'has' ? 'has' : ''}"><span class="cameo">${headPic(u)}</span><span class="gfn" data-raw>${esc(u.name || '')}</span>${st === 'has' ? '<small class="muted">hat es schon</small>' : st === 'ok' ? '<small>✓ Geschenkt</small>' : `<button type="button" class="btn ghost" data-act="gift-send" data-to="${esc(u.id)}" ${WAL.d && WAL.d.c >= p ? '' : 'disabled'}>Schenken</button>`}</li>`; }).join('')}</ul>` : '<p class="note">Du hast noch keine Freunde, denen du etwas schenken kannst.</p>'}
+      ${fr.length ? `<ul class="giftfr" data-lic="gift:l">${liste('gift:l', fr, giftZeile)}</ul>` : '<p class="note">Du hast noch keine Freunde, denen du etwas schenken kannst.</p>'}
       ${WAL.d && WAL.d.c < p ? `<p class="note">Dafür fehlen dir noch ${p - WAL.d.c} Nocti-Coins.</p>` : ''}`; }
-  else if (G.step === 'fr') { const fr = FR.mine.filter(isFriend).map(id => profUser(id) || S.users[id]).filter(Boolean), it = ncItem(G.id);
+  else if (G.step === 'fr') { const fr = giftFreunde(), it = ncItem(G.id);
     body = `<span class="pshk">Verschenken</span><div class="giftit">${ncThumb(G.id)}</div>${(isTatId(G.id) ? tatWorn(me().outfit).some(t => t.i === G.id) : it && isOn(me().outfit, it)) ? `<p class="note">${isTatId(G.id) ? tr('Du trägst es gerade, es wird abgelegt.') : 'Du trägst es gerade, es wird ausgezogen.'}</p>` : ''}
-      ${G.busy ? '<p class="empty muted mload" aria-busy="true">Lädt …</p>' : fr.length ? `<ul class="giftfr">${fr.map(u => { const st = G.st[u.id];
-        return `<li class="${st === 'has' ? 'has' : ''}"><span class="cameo">${headPic(u)}</span><span class="gfn" data-raw>${esc(u.name || '')}</span>${st === 'has' ? '<small class="muted">hat es schon</small>' : `<button type="button" class="btn ghost" data-act="gift-invto" data-to="${esc(u.id)}">Schenken</button>`}</li>`; }).join('')}</ul>` : '<p class="note">Du hast noch keine Freunde, denen du etwas schenken kannst.</p>'}
+      ${fr.length ? `<ul class="giftfr" data-lic="gift:l">${liste('gift:l', fr, giftZeile)}</ul>` : '<p class="note">Du hast noch keine Freunde, denen du etwas schenken kannst.</p>'}
       <p class="note">Das Teil verlässt dein Inventar, sobald du es schickst.</p>`; }
   else if (G.step === 'cat') body = `<span class="pshk">Geschenk schicken</span><p class="gfto">an <b data-raw>${esc(ncWho(G.to))}</b></p><div class="gfcats"><button type="button" class="gfcat" data-act="gift-step" data-v="list" data-c="w"><span class="gfico">${GF_WARD}</span><b>Garderobe</b></button><button type="button" class="gfcat" data-act="gift-step" data-v="list" data-c="z"><span class="gfico">${GF_ROOM}</span><b>Zimmer</b></button></div>`;
   else if (G.step === 'list') { const hs = G.has || {}, ids = Object.keys(WAL.d?.inv || {}).filter(id => giftable(id) && (G.c === 'z') === !!ncItem(id).furn).sort((a, b) => !!hs[a] - !!hs[b]);
@@ -23547,7 +23596,7 @@ function giftPaint(){ document.getElementById('giftov')?.remove(); if (!NCGIFT) 
   el.addEventListener('click', e => { if (e.target === el) { NCGIFT = null; el.remove(); } }); document.body.appendChild(el); }
 async function giftSend(to, btn){ const id = NCGIFT?.id, p0 = NCPRICE?.[id], dsc = premDisc(), p = p0 && ncDiscP(p0); if (!p || !to) return; const g = giftNew(to, id), gref = social.db.doc('gifts/' + g); if (btn) btn.disabled = true;
   const r = await walTx(async w => w.c < p ? null : {upd:{c:w.c - p, op:{t:'gift', i:id, to, g, ...(dsc ? {d:1} : {})}}, also:tt => tt.set(gref, {from:social.uid, to, i:id, st:'open', ts:Date.now(), k:'buy'})});
-  if (r?.ok) { NCGIFT.st[to] = 'ok'; giftPaint(); coinRain(btn); sendMsg(ncDm(to), '', {gift:{g, i:id}}).catch(() => {}); toast(`Geschenk ist unterwegs zu ${ncWho(to)}.`); }
+  if (r?.ok) { NCGIFT.st[to] = 'ok'; delete GIFTW[to]; giftPaint(); coinRain(btn); sendMsg(ncDm(to), '', {gift:{g, i:id}}).catch(() => {}); toast(`Geschenk ist unterwegs zu ${ncWho(to)}.`); }
   else { if (btn) btn.disabled = false; toast(r?.skip ? 'Dafür reichen deine Coins nicht.' : r?.err === 'permission-denied' ? 'Das ging nicht: Ihr müsst befreundet sein, und es darf noch nicht in ihrem Inventar liegen.' : ncErr(r?.err)); }
   ncPaint(); }
 async function giftInv(btn){ const G = NCGIFT; if (!G || G.mode !== 'inv' || !giftable(G.id)) return; G.busy = true; if (btn) btn.disabled = true;
@@ -23727,7 +23776,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ac
     if (MSEL) MSTASH[MSEL] = {c:MSELC}; MSELC = mCol(k); /* v1177: Gekauftes in seiner Farbe */ if (fs) for (const id2 of [...NCCART.keys()]) { const q = fb(id2.slice(2)); if (/^m:/.test(id2) && q !== k && FURN[q]?.surf === fs) { NCCART.delete(id2); delete MSTASH[q]; } } /* v1341 (Inaya): immer nur eine Wand und ein Boden */ if (fs) MPREV[fs] = FURN[k].key; MSEL = k; mTasche(k, true); render(); }
   else if (a === 'nc-place') ncPlace(id);
   else if (a === 'age-tap') { if (AGEO.has(id)) AGEO.delete(id); else AGEO.add(id); render(); }
-  else if (a === 'fr-list') { const fid = id && id !== S.me ? id : null; if (fid && HELPERS[fid]) { fpUid = fid; fpOpen = true; FRQ = ''; const ids = hfrIds(fid); FRL[fid] = {ids, ts:Date.now()}; render(); const miss = ids.filter(x => !S.users[x] && !PROF[x]).slice(0, 60); if (miss.length && social) Promise.all(miss.map(x => loadProf(x).catch(() => {}))).then(() => { if (fpUid === fid) render(); }); } else if (fid) { fpUid = fid; fpOpen = true; FRQ = ''; if (!FRL[fid]?.busy) loadFriendsOf(fid); render(); } else if (isMob()) { fpUid = null; fpOpen = true; fpTab = 'friends'; render(); } else go('friends'); } /* v683: auch die Freunde anderer (Inaya) */
+  else if (a === 'fr-list') { listeFrisch('fp'); const fid = id && id !== S.me ? id : null; if (fid && HELPERS[fid]) { fpUid = fid; fpOpen = true; FRQ = ''; const ids = hfrIds(fid); FRL[fid] = {ids, ts:Date.now()}; render(); } else if (fid) { fpUid = fid; fpOpen = true; FRQ = ''; if (!FRL[fid]?.busy) loadFriendsOf(fid); render(); } else if (isMob()) { fpUid = null; fpOpen = true; fpTab = 'friends'; render(); } else go('friends'); } /* v683: auch die Freunde anderer (Inaya) */
 });
 
 /* v1078 (Inaya: Antippen einer Gästebuch-Mitteilung führte nicht dorthin): Link mit der eigenen Konto-UID (Gästebuch: ?p=<eigene uid>&gb=…) öffnet das EIGENE Profil (S.me ist die Geräte-ID, nicht social.uid) und scrollt zum Gästebuch.
@@ -25100,7 +25149,7 @@ async function presenceStart(){
     lobby.presence({u:social.uid});
     lobby.onPeers(ch => { const nw = new Set(ch.peers.map(p => p.by || p.presence?.u).filter(Boolean)), t = srvNow(); if (ONLINE_OK) ONLINE.forEach(u => { if (!nw.has(u)) LSEEN[u] = t; }); ONLINE = nw; ONLINE_OK = true; paintOnline(); paintTyping(); }, () => {});
     lsWrite(true);
-    setInterval(() => { if (social && me() && !document.hidden) { social.db.doc('profiles/' + social.uid).update({seen:Date.now()}).catch(() => {}); lsWrite(true); } }, 900000);
+    setInterval(() => { if (social && me() && !document.hidden) { lsWrite(true); } }, 900000); /* v1487: vorher zusätzlich „seen“ im Profil, das weckte jedes Mal zwei Prüf-Funktionen mit dem ganzen Profil (bis 240 KB) */
   } catch {}
 }
 function onlineState(u){
@@ -25109,7 +25158,8 @@ function onlineState(u){
   if (ONLINE.has(u.id)) return [true, 'Online'];
   const seen = lastSeenOf(u.id); return [false, seen ? 'Offline · zuletzt da ' + ago(seen) : 'Offline'];
 }
-const onlineHTML = u => { const [on, t] = onlineState(u); return `<span class="onl ${on ? 'on' : ''}" data-onl="${esc(u.id)}"><i aria-hidden="true"></i>${esc(t)}</span>`; };
+const LSF = {q:new Set(), da:{}, t:0}; function lsNach(id){ if (!social || Date.now() - (LSF.da[id] || 0) < 600000) return; LSF.da[id] = Date.now(); LSF.q.add(id); clearTimeout(LSF.t); LSF.t = setTimeout(() => { const l = [...LSF.q]; LSF.q.clear(); Promise.all(l.map(x => social.db.doc('presence/lastseen/p/' + x).get().then(d => { const t = +d.data()?.t || 0; if (t > (LSEEN[x] || 0)) LSEEN[x] = t; }).catch(() => {}))).then(paintOnline); }, 120); } /* v1487: „zuletzt da“ kommt aus presence/lastseen, nur für Leute, die man gerade sieht, höchstens alle 10 Minuten */
+const onlineHTML = u => { const [on, t] = onlineState(u); if (!on && u.remote) lsNach(u.id); return `<span class="onl ${on ? 'on' : ''}" data-onl="${esc(u.id)}"><i aria-hidden="true"></i>${esc(t)}</span>`; };
 function paintOnline(){ if (document.querySelector('.rolist')) roPaint(); if (document.getElementById('rcs') && (RCS.k === 'open' || RCS.k === 'inv')) rcsPaint(); document.querySelectorAll('[data-onl]').forEach(el => { const id = el.dataset.onl, u = S.users[id] || (PROF[id] ? profUser(id) : null); if (u) el.outerHTML = onlineHTML(u); }); }
 
 /* ---------- Zimmer besuchen (höchstens 6 Leute) ---------- */
@@ -25689,10 +25739,10 @@ const likedCount = () => Object.keys(S.liked || {}).length;
 function likedSave(){ clearTimeout(LIKED.t); LIKED.t = setTimeout(() => { save(); if (V.name === 'liked' || V.name === 'settings') softRender(); }, 1500); }
 function likedMark(k, ts){ if (!k) return; S.liked = S.liked && typeof S.liked === 'object' ? S.liked : {}; if (ts) { if (S.liked[k]) return; S.liked[k] = ts; } else { if (!S.liked[k]) return; delete S.liked[k]; } likedSave(); }
 function likedSync(k, list, cached){ const uid = social?.uid; if (!uid || cached) return; const m = list.filter(x => x.kind === 'r' && x.by === uid && LIKE_IN(x.r)); if (m.length) likedMark(k, Math.max(...m.map(x => +x.ts || 0)) || Date.now()); else if (S.liked?.[k]) likedMark(k, 0); }
-async function likedScan(){ const uid = social?.uid; if (!uid || LIKED.scan) return; const lk = 'nf-likedscan:' + uid; try { if (localStorage.getItem(lk)) return; } catch {}
+async function likedScan(){ const uid = social?.uid; if (!uid || LIKED.scan || LIKED.weg === uid /* v1487: Schlug eine Abfrage fehl, fing die Suche nach jedem Zeichnen von vorn an */) return; const lk = 'nf-likedscan:' + uid; try { if (localStorage.getItem(lk)) return; } catch {}
   LIKED.scan = true; const ks = [...new Set(htPool().map(piKey).filter(Boolean))].slice(0, 400); let i = 0, ok = true;
-  const one = async () => { while (i < ks.length) { const k = ks[i++]; try { const q = await social.db.collection('chats/pi_' + k + '/m').where('by', '==', uid).get(); likedSync(k, q.docs.map(d => ({did:d.id, ...d.data()})), false); } catch { ok = false; } } };
-  await Promise.all([1, 2, 3, 4].map(one)); LIKED.scan = false; if (ok) try { localStorage.setItem(lk, Date.now()); } catch {}
+  const one = async () => { while (i < ks.length) { const k = ks[i++]; try { const q = await social.db.collection('chats/pi_' + k + '/m').where('by', '==', uid).get(); likedSync(k, q.docs.map(d => ({did:d.id, ...d.data()})), false); } catch (e) { if (e?.code !== 'permission-denied') ok = false; } } };
+  await Promise.all([1, 2, 3, 4].map(one)); LIKED.scan = false; LIKED.weg = uid; if (ok) try { localStorage.setItem(lk, Date.now()); } catch {}
   if (V.name === 'liked') softRender(); }
 function likedPost(k){ const i = k.indexOf('_'); if (i < 1) return null; const o = k.slice(0, i), pid = k.slice(i + 1);
   const a = o === social?.uid ? S.me : o.startsWith('helper-') ? o.slice(7) : o, p = postFind(a, pid); if (p) return p;
@@ -25754,6 +25804,7 @@ const newMembers = () => 0; // keine Liste „Neue Mitglieder“ mehr (Inaya, 20
 // Owner sieht in den Einstellungen nur noch, wie viele Leute Noctibat hat (Inaya, 2026-10-10)
 let USERN = null, usernTs = 0, usernBusy = false;
 async function loadUserCount(){
+  if (NM_SRV) { usernTs = Date.now(); const n = Object.values(NM).filter(x => x.h && !isTestHandle(x.h)).length; if (n !== USERN) { USERN = n; if (V.name === 'settings') softRender(); } return; } /* v1487: die Namensliste ist schon live da, vorher wurde sie alle 30 s ganz neu gelesen */
   if (!social || usernBusy) return; usernBusy = true; usernTs = Date.now();
   try { const q = await social.db.collection('handles').get(); USERN = q.docs.filter(d => d.data().h && !isTestHandle(d.data().h)).length; } catch { USERN = USERN ?? -1; }
   usernBusy = false; if (V.name === 'settings') softRender();
@@ -26542,19 +26593,24 @@ function ownPage(P){ const o = ownOpen(); if (Date.now() - usernTs > 30000) load
   ${row('o-vor', '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', 'Vorschauen', 'Anmeldung und Einführungen ansehen')}
   ${row('o-tech', '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.2L3.5 17.4l3.1 3.1 5.7-5.7a4 4 0 0 0 5.2-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>', 'Technik', 'Selbsttest, Anrufe, GIF- und Push-Schlüssel')}</div>`); }
 const OGNM = {id:null};
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="og-name"]'); if (!b || !amOwner) return; e.preventDefault(); e.stopImmediatePropagation(); OGNM.id = b.dataset.id; ownListPaint(); document.getElementById('ogn-h')?.focus({preventScroll:true}); }, true);
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="og-name"]'); if (!b || !amOwner) return; e.preventDefault(); e.stopImmediatePropagation(); const alt = OGNM.id; OGNM.id = b.dataset.id; olNeu(alt); olNeu(OGNM.id); document.getElementById('ogn-h')?.focus({preventScroll:true}); }, true);
 document.addEventListener('submit', async e => { const f = e.target; if (f.dataset?.form !== 'og-name') return; e.preventDefault(); e.stopImmediatePropagation(); if (!amOwner || !social) return;
   const id = f.dataset.id, h = normHandle(document.getElementById('ogn-h').value), n = document.getElementById('ogn-n').value.trim() || h, err = document.getElementById('ogn-err'), sb = f.querySelector('button'), no = m => { err.textContent = tr(m); err.hidden = false; };
   const bad = handleProblem(h); if (bad) return no(bad); if (nmBad(n)) return no(NM_NO); if (Object.keys(NM).some(x => x !== id && NM[x].h === h) || Object.values(HELPERS).some(x => x.handle === h)) return no('Dieser Nutzername ist bereits vergeben.');
   sb.disabled = true; const t = Date.now(), db = social.db;
   try { await db.doc('handles/' + id).set({h, n, ht:t, ov:{h, n, t}}, {merge:true}); } catch (x) { console.warn('OGNM', x); sb.disabled = false; return no('Ging gerade nicht. Versuch es gleich noch einmal.'); }
   try { await db.doc('profiles/' + id).update({handle:h, name:n}); } catch (x) { console.warn('OGNM Profil', x); } /* ohne Profil genügt handles */
-  NM[id] = {...NM[id], h, n}; for (const u of [PROF[id], S.users[id]]) if (u) { u.handle = h; u.name = n; } OGNM.id = null; ownListPaint(); toastNow(tr('Gespeichert. Das Konto heißt jetzt @{0}.').replace('{0}', h)); }, true);
-const nmPr = id => nmBad(NM[id].h) || nmBad(NM[id].n) ? 1 : 0;
+  NM[id] = {...NM[id], h, n}; for (const u of [PROF[id], S.users[id]]) if (u) { u.handle = h; u.name = n; } OGNM.id = null; olNeu(id); toastNow(tr('Gespeichert. Das Konto heißt jetzt @{0}.').replace('{0}', h)); }, true);
+/* v1487: Die Namens-Prüfung ist gründlich und kostet je Name fast eine Millisekunde; sie lief beim Sortieren für jeden Vergleich neu (300 Konten: über 2 s am Handy). Jetzt je Name einmal, in kleinen Häppchen, nachdem die Liste schon steht */
+const NAMSORT = new Intl.Collator(); const NMPZ = new Map(), nmPk = id => NM[id].h + '|' + NM[id].n, nmPr = id => NMPZ.get(nmPk(id)) || 0; let NMPT = 0;
+function nmPrNach(ids){ clearTimeout(NMPT); const l = ids.filter(id => !NMPZ.has(nmPk(id))); let neu = 0; const f = () => { const t = performance.now(); while (l.length && performance.now() - t < 8) { const id = l.shift(); if (!NM[id]) continue; const v = nmBad(NM[id].h) || nmBad(NM[id].n) ? 1 : 0; NMPZ.set(nmPk(id), v); neu += v; } if (l.length) NMPT = setTimeout(f, 12); else if (neu && !OGNM.id && !document.querySelector('#ol details[open]')) ownListPaint(); }; if (l.length) NMPT = setTimeout(f, 60); }
 function ownListPaint(){ const el = document.getElementById('ol'); if (!el) return; const k = (document.getElementById('ol-q')?.value || '').trim().toLowerCase().replace(/^@/, '');
-  const ids = Object.keys(NM).filter(id => NM[id]?.h && !isTestHandle(NM[id].h) && (!k || `${NM[id].n || ''} ${NM[id].h}`.toLowerCase().includes(k))).sort((a, b) => nmPr(b) - nmPr(a) || (NM[a].n || NM[a].h).localeCompare(NM[b].n || NM[b].h)), L = ids.slice(0, k ? 30 : 100); /* v1465: Namen, die heute nicht mehr erlaubt wären, stehen oben */
-  el.innerHTML = L.length ? L.map(id => { const u = S.users[id] || remoteUser(id, PROF[id] || {}), h = esc(NM[id].h), ab = +NM[id].ab > srvNow() ? NM[id].ap === 'premium' ? 'Premium' : 'Plus' : '';
-    return `<details class="card olr" name="olr"${OGNM.id === id ? ' open' : ''}><summary><span class="cameo">${headPic(u)}</span><span data-raw><b>${esc(NM[id].n || NM[id].h)}</b><small>@${h}</small></span>${nmPr(id) ? `<em>${tr('Name prüfen')}</em>` : ab ? `<em>${ab}</em>` : ''}</summary><div class="olb"><button type="button" class="btn ghost" data-act="profile" data-id="${esc(id)}">Profil</button><button type="button" class="btn ghost" data-act="og-an" data-v="coins" data-h="${h}">Coins schenken</button><button type="button" class="btn ghost" data-act="og-an" data-v="kn" data-h="${h}">Knöpfe schenken</button><button type="button" class="btn ghost" data-act="og-abo" data-h="${h}">Abo prüfen</button>${id === social?.uid ? '' : OGNM.id === id ? `<form class="ognf" data-form="og-name" data-id="${esc(id)}" data-raw><label for="ogn-h">${esc(tr('Nutzername'))}</label><input id="ogn-h" type="text" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" value="${h}"><label for="ogn-n">${esc(tr('Name'))}</label><input id="ogn-n" type="text" maxlength="40" autocomplete="off" value="${esc(NM[id].n || '')}"><span id="ogn-err" class="err" role="alert" hidden></span><button type="submit" class="btn">${esc(tr('Namen speichern'))}</button></form>` : `<button type="button" class="btn ghost ognb" data-act="og-name" data-id="${esc(id)}">Namen ändern</button>`}</div></details>`; }).join('') + (ids.length > L.length ? `<p class="note">${tr('Und {0} weitere. Such nach dem Namen.').replace('{0}', ids.length - L.length)}</p>` : '') : `<p class="note">${tr('Niemand mit diesem Namen gefunden.')}</p>`; i18nNode(el); }
+  const ids = Object.keys(NM).filter(id => NM[id]?.h && !isTestHandle(NM[id].h) && (!k || `${NM[id].n || ''} ${NM[id].h}`.toLowerCase().includes(k))).sort((a, b) => nmPr(b) - nmPr(a) || NAMSORT.compare(NM[a].n || NM[a].h, NM[b].n || NM[b].h)); /* v1465: Namen, die heute nicht mehr erlaubt wären, stehen oben */
+  nmPrNach(ids); delete LI['ol:l']; el.dataset.lic = 'ol:l'; el.replaceChildren(listeTeil(ids.length ? liste('ol:l', ids, olZeile) : `<p class="note">${tr('Niemand mit diesem Namen gefunden.')}</p>`)); i18nNode(el); }
+/* v1487: eine Zeile; Umbenennen tauscht nur sie (olNeu), vorher wurde die ganze Liste neu gebaut */
+function olNeu(id){ const x = id && document.querySelector(`#ol [data-ol="${CSS.escape(id)}"]`); if (!x || !NM[id]?.h) return; const auf = x.open, t = listeTeil(olZeile(id)), n = t.firstElementChild; if (auf) n.open = true; x.replaceWith(n); i18nNode(n); }
+function olZeile(id){ const u = S.users[id] || remoteUser(id, PROF[id] || {}), h = esc(NM[id].h), ab = +NM[id].ab > srvNow() ? NM[id].ap === 'premium' ? 'Premium' : 'Plus' : '';
+    return `<details class="card olr" name="olr" data-ol="${esc(id)}"${OGNM.id === id ? ' open' : ''}><summary><span class="cameo">${headPic(u)}</span><span data-raw><b>${esc(NM[id].n || NM[id].h)}</b><small>@${h}</small></span>${nmPr(id) ? `<em>${tr('Name prüfen')}</em>` : ab ? `<em>${ab}</em>` : ''}</summary><div class="olb"><button type="button" class="btn ghost" data-act="profile" data-id="${esc(id)}">Profil</button><button type="button" class="btn ghost" data-act="og-an" data-v="coins" data-h="${h}">Coins schenken</button><button type="button" class="btn ghost" data-act="og-an" data-v="kn" data-h="${h}">Knöpfe schenken</button><button type="button" class="btn ghost" data-act="og-abo" data-h="${h}">Abo prüfen</button>${id === social?.uid ? '' : OGNM.id === id ? `<form class="ognf" data-form="og-name" data-id="${esc(id)}" data-raw><label for="ogn-h">${esc(tr('Nutzername'))}</label><input id="ogn-h" type="text" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" value="${h}"><label for="ogn-n">${esc(tr('Name'))}</label><input id="ogn-n" type="text" maxlength="40" autocomplete="off" value="${esc(NM[id].n || '')}"><span id="ogn-err" class="err" role="alert" hidden></span><button type="submit" class="btn">${esc(tr('Namen speichern'))}</button></form>` : `<button type="button" class="btn ghost ognb" data-act="og-name" data-id="${esc(id)}">Namen ändern</button>`}</div></details>`; }
 
 /* ---- Knöpfe verschenken: site/kn_<uid> = {n: insgesamt geschenkt, l: zuletzt, ts} (site/ schreibt nur die Owner). Das Gerät der Person nimmt die Differenz zu p.knG auf. ---- */
 async function knGrant(uid, h, n, say){ try { const ref = social.db.doc('site/kn_' + uid); let pet = true; try { pet = (await social.db.doc('pets/' + uid).get()).exists; } catch {}
@@ -26589,9 +26645,9 @@ function friendsView(){
   const friends = Object.values(S.users).filter(u => u.id !== S.me).sort(byPin('f'));
   return `<div class="card"><h2 class="card-h">Freunde</h2><div class="card-in">
     ${reqs.length ? `<fieldset class="opt"><legend class="lbl">Freundschaftsanfragen</legend><div class="frcs">${reqs.map(id => frCard(id, (S.notifReq || {})[id] || FR.incTs[id])).join('')}</div></fieldset>` : ''}
-    <fieldset class="opt"><legend class="lbl">Deine Freunde</legend>${friends.some(f => f.remote) ? '' : `<p class="note">Noch hast du hier nur Andy und Juliet. Unter <button class="lnk" data-act="nav" data-v="find">Freunde finden</button> suchst du nach Leuten.</p>`}${friends.length > 1 ? frqHTML() : ''}<div class="zgrid">${friends.map(f => frWrap(f, `<div class="themed zcard" style="${themeStyle(f.theme)}" ${f.remote ? `data-pk="f" data-pid="${esc(f.id)}" data-pn="${esc(f.name)}"` : ''}>${f.remote ? pinMark('f', f.id) : ''}
+    <fieldset class="opt"><legend class="lbl">Deine Freunde</legend>${friends.some(f => f.remote) ? '' : `<p class="note">Noch hast du hier nur Andy und Juliet. Unter <button class="lnk" data-act="nav" data-v="find">Freunde finden</button> suchst du nach Leuten.</p>`}${friends.length > 1 ? frqHTML() : ''}<div class="zgrid" data-lic="friends:l">${liste('friends:l', friends, f => frWrap(f, `<div class="themed zcard" style="${themeStyle(f.theme)}" ${f.remote ? `data-pk="f" data-pid="${esc(f.id)}" data-pn="${esc(f.name)}"` : ''}>${f.remote ? pinMark('f', f.id) : ''}
       ${portrait(f)}<div><div class="pname">${ulink(f.id)}</div><p class="phandle">@${esc(f.handle || '')}</p>${onlineHTML(f)}<p class="phl">${esc(f.headline) || etx(f.mood)}</p>
-      ${f.remote ? `<button class="btn ghost" data-act="fr-remove" data-id="${f.id}">Entfernen</button>` : ''}</div></div>`)).join('')}</div></fieldset>
+      ${f.remote ? `<button class="btn ghost" data-act="fr-remove" data-id="${f.id}">Entfernen</button>` : ''}</div></div>`), frKey, FRQ)}</div></fieldset>
   </div></div>`;
 }
 // Übrig gebliebene Test-Profile (automatische Tests) nirgends zeigen
@@ -26602,13 +26658,13 @@ async function loadNewbies(){
   if (V.name === 'find') softRender();
 }
 // Stöbern: Profile von anderen ansehen, auch ohne Nutzernamen zu kennen (Inaya, 2026-10-10)
-const BR = {ids:null, n:30, busy:false};
+const BR = {ids:null, n:30, busy:false, srv:null}; try { BR.srv = JSON.parse(localStorage.getItem('nf-brt') || 'null'); } catch {}
 async function loadBrowse(){
   if (!social || BR.busy) return; BR.busy = true;
   /* v621: erst sofort vom Gerät (Zwischenspeicher), dann frisch vom Server */
   const q = social.db.collection('profiles').orderBy('joined', 'desc').limit(BR.n + 1), put = docs => { BR.ids = docs.filter(d => d.id !== social.uid && d.data().handle && !isTestHandle(d.data().handle)).map(d => { PROF[d.id] = d.data(); return d.id; }); BR.more = docs.length > BR.n; };
-  try { const c = await q.get({source:'cache'}); if (c.docs.length > 1) { put(c.docs); if (V.name === 'browse') softRender(); } } catch {}
-  try { put((await q.get()).docs); } catch { BR.ids = BR.ids || []; }
+  try { const c = await q.get({source:'cache'}); if (c.docs.length > 1) { put(c.docs); if (V.name === 'browse') softRender(); if (BR.srv?.n === BR.n && Date.now() - BR.srv.t < 600000) { BR.busy = false; return; } /* v1487: 31 ganze Profile, die Suche lud sie bei jedem Start vom Server */ } } catch {}
+  try { put((await q.get()).docs); BR.srv = {n:BR.n, t:Date.now()}; try { localStorage.setItem('nf-brt', JSON.stringify(BR.srv)); } catch {} } catch { BR.ids = BR.ids || []; }
   BR.busy = false; if (V.name === 'browse') softRender();
 }
 const browseBtn = () => `<button class="btn ghost brbtn" data-act="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5"/><rect x="13.5" y="3" width="7.5" height="7.5"/><rect x="3" y="13.5" width="7.5" height="7.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5"/></svg>Stöbern</button>`;
@@ -26618,9 +26674,10 @@ function browseView(){
 }
 const SR = {q:'', tab:'u', ht:''};
 async function htLoad(tag){
-  if (!social || !tag) return;
-  try { const q = await social.db.collection('profiles').where('hts', 'array-contains', tag).limit(40).get(); q.forEach(d => { const x = d.data(); if (d.id === social.uid || isTestHandle(x.handle) || (x.priv && !isFriend(d.id))) return; PROF[d.id] = x; }); } catch {}
+  if (!social || !tag || Date.now() - (HTZ[tag] || 0) < 300000) return; HTZ[tag] = Date.now(); /* v1487: je Hashtag höchstens alle 5 Minuten */
+  try { const q = await social.db.collection('profiles').where('hts', 'array-contains', tag).limit(40).get(); q.forEach(d => { const x = d.data(); if (d.id === social.uid || isTestHandle(x.handle) || (x.priv && !isFriend(d.id))) return; PROF[d.id] = x; }); } catch { delete HTZ[tag]; }
 }
+const HTZ = {};
 async function srRun(raw, lok){ /* v1352: lok = nur, was das Gerät schon kennt; steht sofort da, der Server ergänzt danach */
   const q = String(raw || '').trim(), k = q.replace(/^[#@]+/, '').toLowerCase(); SR.q = q; SR.ht = '';
   if (q.startsWith('#')) { if (SR.tab !== 'h') { SR.tab = 'h'; SR.auto = 1; } } else if (q.startsWith('@') || SR.auto) { SR.tab = 'u'; SR.auto = 0; }
@@ -27008,7 +27065,7 @@ document.addEventListener('click', async e => {
   else if (a === 'fr-ignore') { S.ignoredReq = [...new Set([...(S.ignoredReq || []), id])]; S.ignTs = {...(S.ignTs || {}), [id]:Date.now()}; save(); render(); toast('Anfrage abgelehnt'); } /* abgelehnt: verschwindet auch auf dem Profil (Inaya, 2026-10-17) */
   else if (a === 'fr-again') { if (isBlk(id)) return; if (Date.now() - (FR.rq[id] || 0) < 60000) return toast('Die Anfrage wurde gerade erst gesendet.'); await setMine(FR.mine, id); render(); toast('Anfrage erneut gesendet'); }
   else if (a === 'chat-open') openChat(id);
-  else if (a === 'chat-new') { CH.mode = 'new'; render(); scrollTo(0, 0); }
+  else if (a === 'chat-new') { CH.mode = 'new'; listeFrisch('chats'); render(); scrollTo(0, 0); }
   else if (a === 'gn-rm') { document.querySelectorAll('.g-mem, .ga-mem').forEach(i => { if (i.value === b.dataset.id) i.checked = false; }); if (CH.gdraft && !CH.gdraft.id) CH.gdraft.members = CH.gdraft.members.filter(m => m !== b.dataset.id); gnPaint(); }
   else if (a === 'gn-next') { grabGroupDraft(); if (!CH.gdraft.members.length) return toast('Such mindestens eine Person aus.'); CH.gdraft.step = 2; render(); scrollTo(0, 0); }
   else if (a === 'gn-back') { grabGroupDraft(); CH.gdraft.step = 1; render(); scrollTo(0, 0); }
@@ -27219,7 +27276,7 @@ const RQ = {scroll:0, touch:false}; let RBG = false, LASTH = '';
 addEventListener('scroll', () => { RQ.scroll = performance.now(); }, {passive:true, capture:true});
 addEventListener('touchstart', () => { RQ.touch = true; }, {passive:true, capture:true}); ['touchend', 'touchcancel'].forEach(t => addEventListener(t, e => { if (!e.touches?.length) { RQ.touch = false; RQ.scroll = performance.now(); } }, {passive:true, capture:true}));
 const rqBusy = () => RQ.touch || performance.now() - RQ.scroll < 220;
-let RCHT = 0; function render(){ if (!window.event && rqBusy() && S.me && S.unlocked && !CH.open) { softRender(); return; } if (!window.event && CH.open && S.me && S.unlocked && rqBusy() && document.getElementById('msgs')) { /* v1077 (Inaya: Chat-Scrollen stockte): Hintergrund-Neuzeichnen baut den Chat neu, das bricht den Schwung ab; erst nach dem Wischen */ if (!RCHT) RCHT = setTimeout(function w(){ if (rqBusy()) { RCHT = setTimeout(w, 160); return; } RCHT = 0; render(); }, 160); return; } if (RCHT && window.event) { clearTimeout(RCHT); RCHT = 0; } const ancV = V.name + '|' + V.arg; if (!window.event) RBG = true; try { renderInner(); } finally { RBG = false; } ncNewPop(); if (ancV === ANC.v) ancFix(); else ANC.id = null; ANC.v = ancV; drLoad(); if (VREC || document.getElementById('vrbar') || (CH.open && DR && DR.v[CH.open])) voicePaint(); if (VSEND.length) voicePend(); }
+let RCHT = 0; function render(){ if (RWART) return; if (!window.event && rqBusy() && S.me && S.unlocked && !CH.open) { softRender(); return; } if (!window.event && CH.open && S.me && S.unlocked && rqBusy() && document.getElementById('msgs')) { /* v1077 (Inaya: Chat-Scrollen stockte): Hintergrund-Neuzeichnen baut den Chat neu, das bricht den Schwung ab; erst nach dem Wischen */ if (!RCHT) RCHT = setTimeout(function w(){ if (rqBusy()) { RCHT = setTimeout(w, 160); return; } RCHT = 0; render(); }, 160); return; } if (RCHT && window.event) { clearTimeout(RCHT); RCHT = 0; } const ancV = V.name + '|' + V.arg; if (!window.event) RBG = true; try { renderInner(); } finally { RBG = false; } ncNewPop(); if (ancV === ANC.v) ancFix(); else ANC.id = null; ANC.v = ancV; drLoad(); if (VREC || document.getElementById('vrbar') || (CH.open && DR && DR.v[CH.open])) voicePaint(); if (VSEND.length) voicePend(); }
 /* v820 (Inaya): Garderobe, Zimmer einrichten und Profil bearbeiten speichern nur mit „Fertig“ oben rechts. Pfeil zurück oder Weggehen verwirft */
 let WARD_UNDO = null;
 function editGuard(){ const u = me(); if (!u) return; if (MUPV && V.name !== 'musik' && !(V.name === 'settings' && V.arg === 'musik')) muPvEnde(); if (V.name !== 'pstk' && PSTK.d) { PSTK.d = null; PSTK.sel = -1; } /* v1041: Sticker kleben verlassen = verwerfen */
@@ -27278,7 +27335,7 @@ function renderInner(){ heSeite(); /* v1445 */
   restoreX();
   const mb = document.getElementById('msgs'); if (mb && mReuse) drawMsgs(); else if (mb) { mb.dataset.h = '1'; MSGH = {cid:CH.open, h:''}; msgRest(mb, msgA); msgImgs(mb); }
   // Handy: offener Chat füllt den ganzen Bildschirm, oben der Zurück-Pfeil (Inaya, 2026-10-10)
-  navSave();
+  navSaveRuf(); /* v1487: scrollY erzwingt ein Layout */
   const full = isMob() && !matchMedia('(min-width:762px)').matches && V.name === 'chats' && (((CH.mode === 'chat' || CH.mode === 'talks') && CH.open) || CH.mode === 'helper'); document.body.classList.toggle('chatfull', full); if (full) vvFit(); else document.body.classList.remove('chatkb');
 }
 
@@ -28456,7 +28513,7 @@ document.addEventListener('click', async e => {
   if ((a === 'try' || a === 'wear') && id) ncSeen(id); if ((a === 'ftap' || a === 'place') && b.dataset.k) ncSeen(ncF(b.dataset.k)); if (a === 'wall' || a === 'floor') { const f = b.dataset.fid || surfFid(a, b.dataset.v); if (f) ncSeen(ncF(f)); } /* v714: Markierung weg beim Antippen */
   if (a === 'rmode') { const fin = roomMode === 'edit' && b.dataset.v === 'edit'; roomMode = roomMode === b.dataset.v ? '' : b.dataset.v; roomSel = null; if (roomMode !== 'edit') ROOM_UNDO = null; if (fin) { save(); publishProfile(); toast('Gespeichert'); } const auf = roomMode === 'edit'; if (auf) bereichFrisch('room'); render(); if (auf) reiheVorn(); return; }
   if (a === 'rcancel') { const u = me(); if (ROOM_UNDO) { const x = JSON.parse(ROOM_UNDO); u.room = x.room; u.deko = x.deko || u.deko; } ROOM_UNDO = null; roomMode = ''; roomSel = null; colItem = null; save(); publishProfile(); render(); toast('Änderungen verworfen'); return; } /* Abbrechen: Zimmer wie vor dem Bearbeiten (Inaya, 2026-10-17) */
-  if (a === 'fp-toggle') { fpOpen = !fpOpen; if (!fpOpen) fpUid = null; mobMore = false; render(); if (fpOpen && fpTab === 'search') document.getElementById('fp-q')?.focus(); return; }
+  if (a === 'fp-toggle') { fpOpen = !fpOpen; listeFrisch('fp'); if (!fpOpen) fpUid = null; mobMore = false; render(); if (fpOpen && fpTab === 'search') document.getElementById('fp-q')?.focus(); return; }
   if (a === 'sr-tab') { SR.tab = b.dataset.v; SR.auto = 0; render(); return; }
   if (a === 'sr-ab') { document.activeElement?.blur?.(); clearTimeout(srT); clearTimeout(srL); ++srSeq; SR.q = ''; SR.ht = ''; SR.tab = 'u'; SR.auto = 0; FR.results = null; const i = document.getElementById('fs-q'); if (i) i.value = ''; srMal(); render(); scrollTo(0, 0); return; }
   if (a === 'srh-x') { srhSet(b.dataset.k, srhOf(b.dataset.k).filter(x => x !== b.dataset.v)); render(); return; }
@@ -28573,7 +28630,7 @@ document.addEventListener('click', async e => {
     const old = () => { const x = document.getElementById('invite-link'); x.select(); x.setSelectionRange(0, 9999); let done = false; try { done = document.execCommand('copy'); } catch (e) {} done ? ok() : toast('Link markiert, jetzt kopieren'); };
     navigator.clipboard?.writeText ? navigator.clipboard.writeText(l).then(ok, old) : old(); }
   else if (a === 'reset') {
-    if (b.dataset.sure) { try { localStorage.removeItem(KEY); } catch {} S = ensureHelpers(seed()); V = {name:'home'}; save(); render(); }
+    if (b.dataset.sure) { saveWeg(); S = ensureHelpers(seed()); V = {name:'home'}; save(); render(); }
     else { b.dataset.sure = '1'; b.textContent = 'Wirklich alles löschen? Nochmal klicken.'; }
   }
   else if (a === 'ctype') { composeType = b.dataset.t; render(); }
@@ -28671,7 +28728,7 @@ document.addEventListener('click', async e => {
     u.points -= i.price; u.owned.push(id); wearItem(u.outfit, i); trial = null;
     save(); render(); toast(`${i.name} gekauft. Es liegt jetzt in deiner Garderobe.`);
   }
-  else if (a === 'best-open') { bestOpen = !bestOpen; render(); }
+  else if (a === 'best-open') { bestOpen = !bestOpen; BFQ = ''; listeFrisch('beste'); render(); }
   else if (a === 'best-tog') { bestClean(); const l = (S.best || []).filter(x => x !== S.partner).slice(0, BEST_MAX); S.best = l.includes(id) ? l.filter(x => x !== id) : l.length < BEST_MAX ? [...l, id] : l; if (S.partner === id && S.best.includes(id)) S.partner = ''; save(); publishProfile(); render(); }
   else if (a === 'partner-tog') { bestClean(); S.partner = S.partner === id ? '' : id; if (S.partner) S.best = (S.best || []).filter(x => x !== id); save(); publishProfile(); render(); }
   else if (a === 'rposeopen') { rPoseOpen = !rPoseOpen; render(); }
