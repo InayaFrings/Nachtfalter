@@ -17,11 +17,15 @@ async function werte(b){ const [nv, cv] = await laden(), l = (await nv.run({pixe
   const r = (await cv.run({pixel_values: await px(b, 224, [.48145466, .4578275, .40821073], [.26862954, .26130258, .27577711], 'cover')})).image_embeds.data, len = Math.hypot(...r), g = {}; let S = 0;
   for (const [k, t] of Object.entries(T)) for (const x of t) { let s = 0; for (let i = 0; i < r.length; i++) s += r[i] / len * x.v[i]; const e = Math.exp(100 * s - 20); g[k] = (g[k] || 0) + e; S += e; }
   for (const k in g) g[k] /= S; return {n, ...g}; }
-/* Grenzen gemessen am 27.12.2026 (Testbericht). Gesperrt wird nur bei sehr sicherem Ergebnis, sonst kommt eine Abdeckung davor. */
-function einordnen(w){
+/* Grenzen (28.12.2026 neu gemessen, Inaya: „nur bei wirklich schlimmen Dingen, nicht bei normalen Paar-Fotos“). Abgedeckt wird nur echte Nacktheit, Wunden und Blut, schwere Gewalt,
+   Selbstverletzung, Hass-Symbole und harte Drogen. Waffen, Kunst, Joints, Haut, Küsse und Umarmungen nie. nah = Paare und Umarmungen: Das Nacktheits-Programm hält Küsse oft für Nacktheit,
+   darum zählt es nur, wenn CLIP deutlich mehr Nacktheit als Nähe sieht. Gesperrt wird nur bei sehr sicherem Ergebnis. Im Zweifel frei: Die Owner kann jeden Beitrag selbst abdecken. */
+function einordnen(w){ const nackt = w.sex > 2 * (w.nah || 0) ? w.sex : 0;
   if (w.hass > .92) return {ok: 0, g: 'hass', st: 4};
-  if ((w.n > .9 && w.sex > .3 && w.kunst < .4) || (w.n > .97 && w.sex + w.kunst > .15 && w.kunst < .4)) return {ok: 0, g: 'sex', st: 3};
-  const G = [['blut', w.blut > .4 || w.blut + w.selbst > .55], ['selbst', w.selbst > .4], ['waffe', w.waffe > .75], ['gewalt', w.kampf > .7], ['drogen', w.drogen > .8], ['hass', w.hass > .7], ['sex', w.n > .75 || w.kunst > .55 && w.n > .3 || w.sex > .6 && w.n > .3]].find(x => x[1]);
+  if (w.n > .97 && nackt > .75 && w.kunst < .2) return {ok: 0, g: 'sex', st: 3};
+  const G = [['blut', w.blut > .5 || w.blut > .3 && w.blut + w.selbst > .65], ['selbst', w.selbst > .5], ['gewalt', w.kampf > .9], ['drogen', w.drogen > .95], ['hass', w.hass > .85], ['sex', w.n > .9 && nackt > .5 && w.kunst < .3]].find(x => x[1]);
   return G ? {ok: 2, g: G[0], st: 2} : {ok: 1}; }
-async function urteil(b){ return einordnen(await werte(b)); }
-module.exports = {urteil, werte, einordnen, laden};
+/* FASSUNG hochzählen, wenn sich Grenzen oder Beschreibungen ändern: gemerkte Abdeckungen und Sperren werden dann neu gerechnet. w = die Werte, zum Nachmessen ohne das Bild anzusehen */
+const FASSUNG = 2;
+async function urteil(b){ const w = await werte(b); return {...einordnen(w), w: Object.fromEntries(Object.entries(w).filter(([, v]) => v > .02).map(([k, v]) => [k, Math.round(v * 100) / 100])), f: FASSUNG}; }
+module.exports = {urteil, werte, einordnen, laden, FASSUNG};
