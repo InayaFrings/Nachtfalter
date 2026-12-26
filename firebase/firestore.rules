@@ -325,15 +325,17 @@ service cloud.firestore {
           : (k == 'j' || k == 'k' || k == 'b') ? (!((k + ref) in W().gx) && N().gx.diff(W().gx).affectedKeys().hasOnly([k + ref]) && N().fx == W().fx && xdOk(k, ''))
           : (N().fx == W().fx && N().gx == W().gx && xdOk(k, k + ':' + (k == 'm' ? op.d : ref)))); }
     // Preise: site/prices = {p: {<item>: Coins}}; was dort fehlt, ist gratis oder nicht käuflich
-    function price(i) { return get(/databases/$(database)/documents/site/prices).data.p.get(i, 0); }
-    // Einkaufstasche: bis zu 12 Teile auf einmal
-    function pAt(l, n) { return l.size() > n ? price(l[n]) : 0; }
-    function sumP(l) { return pAt(l, 0) + pAt(l, 1) + pAt(l, 2) + pAt(l, 3) + pAt(l, 4) + pAt(l, 5) + pAt(l, 6) + pAt(l, 7) + pAt(l, 8) + pAt(l, 9) + pAt(l, 10) + pAt(l, 11); }
-    function okAt(l, n) { return l.size() <= n || price(l[n]) > 0; }
-    function allP(l) { return okAt(l, 0) && okAt(l, 1) && okAt(l, 2) && okAt(l, 3) && okAt(l, 4) && okAt(l, 5) && okAt(l, 6) && okAt(l, 7) && okAt(l, 8) && okAt(l, 9) && okAt(l, 10) && okAt(l, 11); }
+    // v1459: weitere Farben eines Möbels heißen m:<möbel>--<farbe> und kosten so viel wie das Möbel selbst
+    function prs() { return get(/databases/$(database)/documents/site/prices).data.p; }
+    function price(i) { return prs().get(i.split('--')[0], 0); }
+    // Einkaufstasche: bis zu 12 Teile auf einmal (v1459: Preisliste nur einmal nachschlagen, sonst reichte die Rechengrenze mit Premium-Rabatt nur für 5 Teile)
+    function pAt(p, l, n) { return l.size() > n ? p.get(l[n].split('--')[0], 0) : 0; }
+    function sumP(l) { let p = prs(); return pAt(p, l, 0) + pAt(p, l, 1) + pAt(p, l, 2) + pAt(p, l, 3) + pAt(p, l, 4) + pAt(p, l, 5) + pAt(p, l, 6) + pAt(p, l, 7) + pAt(p, l, 8) + pAt(p, l, 9) + pAt(p, l, 10) + pAt(p, l, 11); }
+    function okAt(p, l, n) { return l.size() <= n || p.get(l[n].split('--')[0], 0) > 0; }
+    function allP(l) { let p = prs(); return okAt(p, l, 0) && okAt(p, l, 1) && okAt(p, l, 2) && okAt(p, l, 3) && okAt(p, l, 4) && okAt(p, l, 5) && okAt(p, l, 6) && okAt(p, l, 7) && okAt(p, l, 8) && okAt(p, l, 9) && okAt(p, l, 10) && okAt(p, l, 11); }
     // v945: Premium (laufendes Abo Premium oder die Owner) kauft mit 20 % Rabatt (abgerundet zugunsten der Person)
     function premOk() { return isOwner() || (exists(subP()) && get(subP()).data.e > request.time.toMillis() && get(subP()).data.p == 'premium'); }
-    function buyD(l) { let s = sumP(l); return N().c == W().c - (s - s / 5); }
+    function buyD(l) { return N().c == W().c - (sumP(l) * 4 + 4) / 5; } // v1459: gleich viel wie s - s / 5, aber die Summe wird nur einmal gerechnet
     function invAdded(l) { return N().inv.diff(W().inv).addedKeys() == l.toSet() && N().inv.diff(W().inv).removedKeys().size() == 0 && N().inv.diff(W().inv).changedKeys().size() == 0; }
     // Was man vor dem Shop schon trug bzw. im Zimmer stehen hatte (einmalig übernommen)
     function wornSet(o) { return [o.get('back', ''), o.get('front', ''), o.get('top', ''), o.get('bottom', ''), o.get('shoes', ''), o.get('jacket', ''), o.get('eyeform', ''), o.get('lips', ''), o.get('face', ''), o.get('beard', '')].toSet()
