@@ -1855,3 +1855,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Engelsflügel (500 Coins, Karte startet in Weiß) sind im Shop: eine Vorderkante mit glatter Linie, Federn werden nach oben kleiner, oben an der Schulter angesetzt, zwischen Kopf und Flügel bleibt immer eine Lücke (Wunsch). Zeichnung `a_8.js`.
 - Fertig gezeichnet, aber NICHT im Shop: die 8 übrigen Flügel, 5 Schwänze mit passenden Ohren und Hörnern, Skateboard, Kopfhörer, Krawatte, flauschige Stola, Strickschal (alle Namen in `alle_namen.json`). Nur einstellen, wenn es ausdrücklich gewünscht wird.
 - Verworfen (Zeichnungen in `alt/`): Laterne, Kürbiseimer, Regenschirm, Radio, Rosen, Lolli, Fächer, Besen, Sense, Mondstab, Ballons, Schlange, große Schleife, Umhang, Rabe und Fledermaus auf der Schulter.
+
+## Mindestalter 13 (v1468, 26.12.2026)
+
+- Mindestalter (v1468, Inaya: „App und Webseite beides ab 13“): `MIN_AGE = 13` überall, auch in Nutzungsbedingungen und Datenschutzerklärung. Zum Zeitpunkt der Umstellung gab es kein Konto unter 13 (42 Konten ohne Geburtsdatum werden beim Öffnen danach gefragt).
