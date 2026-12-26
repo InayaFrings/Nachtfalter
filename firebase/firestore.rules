@@ -30,6 +30,7 @@ service cloud.firestore {
       && d[k].matches('data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*')); }
     match /profiles/{uid} { allow read: if invited();
       allow create, update: if me(uid) && notBanned() && picOk(request.resource.data, 'pic') && picOk(request.resource.data, 'cover');
+      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['handle', 'name']); // v1464: Namen ändern
       allow delete: if me(uid) || isOwner(); }
     // nur Unterordner (z. B. e2ee); {rest=**} allein würde auch das Profil selbst treffen und die Bildprüfung aushebeln
     match /profiles/{uid}/{sub}/{rest=**} { allow read: if invited(); allow write: if me(uid); }
@@ -39,7 +40,9 @@ service cloud.firestore {
     // v930: ap = Abo-Art (Regenbogen-Story-Kreis bei Premium), nur passend zu subs/<uid>
     function apOk(uid) { return !('ap' in request.resource.data) || request.resource.data.ap == '' || (resource != null && resource.data.get('ap', '') == request.resource.data.ap)
       || (exists(/databases/$(database)/documents/subs/$(uid)) && get(/databases/$(database)/documents/subs/$(uid)).data.p == request.resource.data.ap); }
-    match /handles/{uid} { allow read: if invited(); allow create, update: if me(uid) && notBanned() && abOk(uid) && apOk(uid); allow delete: if me(uid) || isOwner(); }
+    match /handles/{uid} { allow read: if invited(); allow create, update: if me(uid) && notBanned() && abOk(uid) && apOk(uid); allow delete: if me(uid) || isOwner();
+      // v1464 (Inaya): Die Owner darf verbotene Namen ändern, sonst nichts
+      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['h', 'n', 'ht', 'ov']); }
     // v928: Abo-Status {p: plus|premium, e: Ablauf ms, ps: Beginn des bezahlten Zeitraums ms, src}. Schreibt nur der Server (Cloud Function nach Stripe, Admin-SDK);
     // Inaya darf sich zum Testen selbst ein Test-Abo geben
     match /subs/{uid} { allow read: if me(uid) || isOwner();
