@@ -60,14 +60,14 @@ exports.mailChange = fn.https.onCall(async (data, ctx) => { const uid = ctx.auth
    Maßgeblich ist allein emailVerified bei Firebase Authentication. Die Datenbank-Regeln (signedIn) lassen nur bestätigte Konten herein, eine App ohne diese Ansicht nützt also nichts.
    mailCode/<uid> (nur Server) = {h: Prüfwert, s: Zufall, e: Adresse, art: 'verify'|'wechsel', exp, n: falsche Versuche}. Der Code selbst wird nirgends gespeichert oder protokolliert,
    der Prüfwert hängt zusätzlich an einem Geheimnis, das nicht in der Datenbank steht. 10 Minuten gültig, 5 Versuche je Code, 40 falsche Versuche am Tag, ein neuer Code macht den alten ungültig.
+   codeSenden {lang, art: 'loeschen'}: Code zum Löschen des Kontos (nur kurz nach Eingabe des Passworts; ohne bestätigte Adresse {ohne: true}, dann reicht das Passwort). Eingelöst wird er in accountDelete (abo.js), codePruefen nimmt ihn nicht an.
    codeSenden {lang, email?}: ohne email für die eingetragene Adresse, mit email = Adresse ändern (nur kurz nach Eingabe des Passworts). Die alte Adresse bleibt, bis der Code stimmt.
    codePruefen {code}: {ok} oder Fehler falsch|abgelaufen|zuviele. */
-const GUELTIG = 10 * 60e3, VERS = 5, PAUSE = 60;
-const pepper = () => crypto.createHash('sha256').update('nf-code:' + (process.env.SMTP_PASS || (EMU ? 'emulator' : ''))).digest();
-const siegel = (uid, e, s, code) => crypto.createHmac('sha256', pepper()).update([uid, e, s, code].join('|')).digest('hex');
+const GUELTIG = 10 * 60e3, PAUSE = 60, {siegel, pruefen, FEHLER} = require('./code');
 exports.codeSenden = fn.https.onCall(async (data, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'anmelden'); if (!EMU && !process.env.SMTP_PASS) throw err('unavailable', 'smtp');
   const u = await admin.auth().getUser(uid), neu = String(data && data.email || '').trim().toLowerCase(), alt = String(u.email || '').toLowerCase(); if (u.disabled) throw err('permission-denied', 'gesperrt');
-  const art = neu && neu !== alt ? 'wechsel' : 'verify', ziel = art === 'wechsel' ? neu : alt; if (!RX.test(ziel)) throw err('invalid-argument', 'adresse');
+  const weg = !!data && data.art === 'loeschen'; if (weg && !u.emailVerified) return {ok: true, ohne: true}; if (weg && Date.now() / 1000 - (ctx.auth.token.auth_time || 0) > 600) throw err('failed-precondition', 'passwort');
+  const art = weg ? 'loeschen' : neu && neu !== alt ? 'wechsel' : 'verify', ziel = art === 'wechsel' ? neu : alt; if (!RX.test(ziel)) throw err('invalid-argument', 'adresse');
   if (art === 'verify' && u.emailVerified) return {ok: true, schon: true};
   if (art === 'wechsel') { if (Date.now() / 1000 - (ctx.auth.token.auth_time || 0) > 600) throw err('failed-precondition', 'passwort'); let da = null; try { da = await admin.auth().getUserByEmail(ziel); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; } if (da && da.uid !== uid) throw err('already-exists', 'vergeben'); }
   const ip = String(ctx.rawRequest && ctx.rawRequest.ip || ''); if (ip && !await brake('ci:' + ip, 60, 0)) throw err('resource-exhausted', 'tag');
@@ -75,16 +75,11 @@ exports.codeSenden = fn.https.onCall(async (data, ctx) => { const uid = ctx.auth
   if (!await brake('cu:' + uid, 10, 0) || !await brake('ce:' + ziel, 10, 0)) throw err('resource-exhausted', 'tag');
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0'), s = crypto.randomBytes(16).toString('hex'), ts = Date.now();
   await ref.set({h: siegel(uid, ziel, s, code), s, e: ziel, art, exp: ts + GUELTIG, n: 0, ts});
-  try { await send('code', data && data.lang, u.displayName, ziel, '', code); } catch (e) { await ref.delete().catch(() => {}); throw e; }
+  try { await send(weg ? 'loeschen' : 'code', data && data.lang, u.displayName, ziel, '', code); } catch (e) { await ref.delete().catch(() => {}); throw e; }
   if (EMU) await db.doc('mailTest/' + uid).set({code}); /* nur im Test-Emulator, damit der Test den Code lesen kann */
   return {ok: true, an: ziel, pause: PAUSE, minuten: GUELTIG / 60e3}; });
 exports.codePruefen = fn.https.onCall(async (data, ctx) => { const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'anmelden'); const code = String(data && data.code || '').replace(/\D/g, ''); if (code.length !== 6) throw err('invalid-argument', 'falsch');
-  const ref = db.doc('mailCode/' + uid), tag = db.doc('mailCnt/' + sha('cf:' + uid)), now = Date.now(), day = Math.floor(now / 864e5);
-  /* lesen, vergleichen und verbrauchen in einem Schritt, damit gleichzeitige Versuche nicht mehr als VERS Tipps ergeben */
-  const r = await db.runTransaction(async t => { const [d, z] = await Promise.all([t.get(ref), t.get(tag)]), x = d.data(), f = z.data() || {}, n = f.day === day ? f.n || 0 : 0; if (n >= 40) return {f: 'zuviele'}; if (!x) return {f: 'abgelaufen'}; if (now > x.exp) { t.delete(ref); return {f: 'abgelaufen'}; }
-    const a = Buffer.from(siegel(uid, x.e, x.s, code), 'hex'), b = Buffer.from(String(x.h), 'hex'); if (a.length === b.length && crypto.timingSafeEqual(a, b)) { t.delete(ref); return {x}; }
-    t.set(tag, {day, n: n + 1, ts: now}); if ((x.n || 0) + 1 >= VERS) { t.delete(ref); return {f: 'zuviele'}; } t.update(ref, {n: (x.n || 0) + 1}); return {f: 'falsch', rest: VERS - (x.n || 0) - 1}; });
-  if (r.f) throw new functions.https.HttpsError(r.f === 'zuviele' ? 'resource-exhausted' : r.f === 'abgelaufen' ? 'deadline-exceeded' : 'invalid-argument', r.f, {rest: r.rest || 0});
+  const r = await pruefen(uid, code, false); if (r.f) throw new functions.https.HttpsError(FEHLER[r.f], r.f, {rest: r.rest || 0});
   const u = await admin.auth().getUser(uid), alt = String(u.email || '').toLowerCase();
   if (r.x.art === 'verify') { if (alt !== r.x.e) throw err('deadline-exceeded', 'abgelaufen'); if (!u.emailVerified) await admin.auth().updateUser(uid, {emailVerified: true}); }
   else { try { await admin.auth().updateUser(uid, {email: r.x.e, emailVerified: true}); } catch (e) { throw err(e.code === 'auth/email-already-exists' ? 'already-exists' : 'internal', e.code === 'auth/email-already-exists' ? 'vergeben' : 'fehler'); }
