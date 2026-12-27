@@ -1,82 +1,33 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://*.googleapis.com https://*.cloudfunctions.net https://*.firebaseio.com http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self' https://*.googleapis.com https://*.cloudfunctions.net https://*.firebaseio.com http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Fashion-Studio · Noctibat</title>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="studio.css?v=a2aaddd55c">
+<link rel="stylesheet" href="studio.css?v=a2b52ab217">
 </head>
 <body>
 <div id="gate" class="gate" hidden></div>
 <div id="app" hidden>
  <header class="top">
-  <h1>Fashion-Studio</h1><span class="tag">Owner</span><span class="tbr"></span>
-  <button class="pill ico" id="b-helfer" title="Helfer: Anfragen freischalten" aria-label="Helfer" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.2c2.4.1 4 1.7 4.5 4.3"/></svg></button>
-  <button class="pill ico" id="b-ha" title="Haut &amp; Augen: Hautfarben und Augenfarben zuschneiden und einstellen" aria-label="Haut und Augen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-  <button class="pill ico" id="b-ordner" title="Ordner: gespeicherte Entwürfe" aria-label="Ordner"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg></button>
-  <button class="pill ico" id="b-info" title="Info: alle Werkzeuge und wie sie funktionieren" aria-label="Info"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button>
+  <button id="zurueck" aria-label="Zurück" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="seg" id="modus"><button data-m="kl">Klamotten</button><button data-m="ha">Haare</button></div>
   <div class="seg" id="gender"><button data-g="frau">Frau</button><button data-g="mann">Mann</button></div>
  </header>
- <nav class="kats" id="kats"></nav>
-<div class="katname" id="katname"></div>
- <nav class="subs" id="subs"></nav>
- <main class="grid">
-  <section class="stagewrap">
-   <div class="stage" id="stage"><canvas id="cv" width="768" height="1664"></canvas>
-    <div class="stagebar"><button class="pill ico" id="b-voll" title="Arbeitsbereich groß: ganzer Bildschirm, Werkzeuge links, Ebenen rechts" aria-label="Arbeitsbereich groß"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button class="pill ico" id="b-bg" title="Hintergrund: dunkel, hell oder Karo" aria-label="Hintergrund wechseln"></button><button class="pill ico" id="b-figed" title="Grundfigur bearbeiten" aria-label="Grundfigur bearbeiten"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="5" r="2.4"/><path d="M5.5 21v-8.5L4 15M12.5 21v-8.5L14 15M6.5 10h5"/><path d="M21 12l-6 6-2.5.6.6-2.5 6-6z"/></svg></button><button class="pill ico" id="b-fig"></button><button class="pill ico" id="b-zone"></button><button class="pill ico" id="b-fit"></button></div>
-    <div class="raum" id="raum" hidden></div>
-    <div class="stagebar stagel" id="stageL" hidden></div>
-    <div class="stagem" id="stageM"></div>
-    <div class="tools" id="tools" hidden></div>
-    <div class="lay" id="lay"></div>
-   </div>
-   <p class="note" id="zinfo"></p>
-  </section>
-  <section class="panel" id="panel"></section>
- </main>
- <div class="toast" id="toast" hidden></div>
- <div class="ordner" id="ordner" hidden></div>
- <div class="ordner ha" id="ha" hidden></div>
- <div class="ordner hov" id="helferov" hidden></div>
- <div class="ordner iov" id="infoov" hidden></div>
+ <nav id="reiter" aria-label="Kategorien"></nav>
+ <main id="seite"></main>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 <input type="file" id="f-ref" accept="image/*" multiple hidden>
-<input type="file" id="f-upl" accept="image/*" hidden>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-auth-compat.js"></script>
 <script src="/vendor/firebase-10.14.1/firebase-firestore-compat.js"></script>
-<script src="zonen.js?v=a2aaddd55c"></script>
-<script src="store.js?v=a2aaddd55c"></script>
-<script src="passform.js?v=a2aaddd55c"></script>
-<script src="ki.js?v=a2aaddd55c"></script>
-<script src="moebel.js?v=a2aaddd55c"></script>
-<script src="symbole.js?v=a2aaddd55c"></script>
-<script src="studio.js?v=a2aaddd55c"></script>
-<script type="module" src="sam.js?v=a2aaddd55c"></script>
-<script src="werkzeug.js?v=a2aaddd55c"></script>
-<script src="hautaugen.js?v=a2aaddd55c"></script>
-<script src="haare.js?v=a2aaddd55c"></script>
-<script src="haarshop.js?v=a2aaddd55c"></script>
-<script src="ausrichten.js?v=a2aaddd55c"></script>
-<script src="auto.js?v=a2aaddd55c"></script>
-<script src="haarobj.js?v=a2aaddd55c"></script>
-<script src="objfit.js?v=a2aaddd55c"></script>
-<script src="ebenen.js?v=a2aaddd55c"></script>
-<script src="farbpinsel.js?v=a2aaddd55c"></script>
-<script src="hintergrund.js?v=a2aaddd55c"></script>
-<script src="kante.js?v=a2aaddd55c"></script>
-<script src="schminke.js?v=a2aaddd55c"></script>
-<script src="makeup.js?v=a2aaddd55c"></script>
-<script src="muwerk.js?v=a2aaddd55c"></script>
-<script src="formgitter.js?v=a2aaddd55c"></script>
-<script src="verlauf.js?v=a2aaddd55c"></script>
-<script src="mehrebenen.js?v=a2aaddd55c"></script>
-<script src="info.js?v=a2aaddd55c"></script>
-<script src="objekte.js?v=a2aaddd55c"></script>
-<script src="farbreihe.js?v=a2aaddd55c"></script>
-<script src="formfamilie.js?v=a2aaddd55c"></script>
-<script src="aufdruck.js?v=a2aaddd55c"></script>
-<script type="module" src="freistellen.js?v=a2aaddd55c"></script>
+<script src="store.js?v=a2b52ab217"></script>
+<script src="haare.js?v=a2b52ab217"></script>
+<script src="ansicht.js?v=a2b52ab217"></script>
+<script src="symbole.js?v=a2b52ab217"></script>
+<script src="studio.js?v=a2b52ab217"></script>
 </body></html>
