@@ -1,0 +1,7 @@
+/* Nebel-Schwaden für „Seite → Effekt“: nahtlos kachelbar, nur Deckkraft (Farbe kommt per CSS). node nebel.mjs → rk/e2/nebel.webp */
+import { createRequire } from 'module'; const sharp = createRequire('/Users/swibblemacmini/noctibat/avatar-studio/')('sharp');
+const W = 640, H = 260, m = (v, k) => (v % k + k) % k, rn = (x, y, s) => { let h = Math.imul(x * 374761 + y * 668265 + s * 9973, 1274126177); h = Math.imul(h ^ h >>> 13, 1103515245); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, s = v => v * v * v * (v * (v * 6 - 15) + 10);
+const z = (x, y, nx, k) => { const g = W / nx, X = x / g, Y = y / (g * .5), i = Math.floor(X), j = Math.floor(Y), f = s(X - i), q = s(Y - j), r = (a, b) => rn(m(a, nx), b + 40, k); return (r(i, j) * (1 - f) + r(i + 1, j) * f) * (1 - q) + (r(i, j + 1) * (1 - f) + r(i + 1, j + 1) * f) * q; };
+const fbm = (x, y, k) => z(x, y, 4, k) * .46 + z(x, y, 8, k + 1) * .27 + z(x, y, 16, k + 2) * .15 + z(x, y, 32, k + 3) * .08 + z(x, y, 64, k + 4) * .04, b = Buffer.alloc(W * H * 4, 255);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = fbm(x + (fbm(x, y, 20) - .5) * 90, y + (fbm(x, y, 30) - .5) * 60, 1), hoch = Math.pow(y / H, .9), unten = 1; b[(y * W + x) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (v - .34) * 2.300 * hoch * unten * Math.min(1, y / 50)))); }
+await sharp(b, {raw:{width:W, height:H, channels:4}}).webp({quality:60, alphaQuality:70}).toFile('rk/e2/nebel.webp');
