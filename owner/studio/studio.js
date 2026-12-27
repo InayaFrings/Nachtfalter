@@ -3,7 +3,7 @@
    Klamotten: je Kategorie alles aus dem Shop und das Neue von Claude, am Avatar ansehen, Textfeld für Wünsche.
    Haare: Frisur mit KI erzeugen (haare.js: vorne und hinten, automatisch ausgeschnitten), dann „Nachzeichnen lassen“.
    Claude liest und beantwortet alles mit werkzeug/studio/studio.mjs. */
-const STUDIO_BUILD = 'a2b52ab217';
+const STUDIO_BUILD = 'a2b52d59ff';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 let toastT; function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }
