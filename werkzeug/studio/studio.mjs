@@ -5,6 +5,7 @@
        {"name", "k", "sub", "m": {"ld":1,"mk":1,…}, "von": <frisur>?, "ersetzt": <shop-id der Frau>?, "frau": {"v":"datei.png","ml","hb","hm"}, "mann": {…}}
        v = Teil (färbt sich), ml = Aufsatz (bleibt), hb = Hinterteil, hm = fester Aufsatz hinten. Dateien 768 × 1664, PNG oder WebP, Pfade neben der JSON-Datei
    … hole <wunsch> <ordner>                                   Fotos an einem Wunsch und die Stift-Markierung über dem Teil (markierung-frau.png / -mann.png)
+   … an <wunsch|frisur> …                                     IMMER ZUERST: im Studio steht dann „Claude arbeitet daran“
    … antwort <wunsch> "Text"                                  Wunsch als erledigt melden, mit Antwort
    … weg <teil>                                               neues Teil wieder herausnehmen
    … shop <teil> [preis]                                      NUR NACH AUSDRÜCKLICHEM JA: in den Shop (mit "ersetzt" auf denselben Shop-Platz, Gekauftes bleibt)
@@ -33,8 +34,8 @@ async function markierung(w, ordner) {
 }
 
 if (was === 'liste') {
- const [w, f, t] = await Promise.all(['wunsch', 'frisur', 'teil'].map(c => lesen('studio/data/' + c))), offen = w.filter(x => x.st === 'offen').sort((x, y) => x.ts - y.ts), nach = f.filter(x => x.st === 'wunsch' && !t.some(q => q.von === x.id));
- console.log(`${offen.length} offene Wünsche`); for (const x of offen) console.log(`\n${x.id}  ${zeit(x.ts)}  ${x.art === 'neu' ? 'NEUES TEIL' : x.art === 'alle' ? 'GILT FÜR ALLE' : `NUR ${x.art} ${x.ziel}`}  ${x.titel || ''}${x.k ? ` (${x.k}${x.sub ? '/' + x.sub : ''})` : ''}${(x.refs || []).length ? `  ${x.refs.length} Foto(s): hole ${x.id} <ordner>` : ''}${(x.mal || []).length ? `  MARKIERUNG: hole ${x.id} <ordner>` : ''}\n  ${(x.text || '(ohne Text)').replace(/\n/g, '\n  ')}`);
+ const [w, f, t] = await Promise.all(['wunsch', 'frisur', 'teil'].map(c => lesen('studio/data/' + c))), offen = w.filter(x => x.st !== 'fertig').sort((x, y) => x.ts - y.ts), nach = f.filter(x => ['wunsch', 'arbeit'].includes(x.st) && !t.some(q => q.von === x.id));
+ console.log(`${offen.length} offene Wünsche`); for (const x of offen) console.log(`\n${x.id}  ${zeit(x.ts)}  ${x.st === 'arbeit' ? 'IN ARBEIT  ' : ''}${x.art === 'neu' ? 'NEUES TEIL' : x.art === 'alle' ? 'GILT FÜR ALLE' : `NUR ${x.art} ${x.ziel}`}  ${x.titel || ''}${x.k ? ` (${x.k}${x.sub ? '/' + x.sub : ''})` : ''}${(x.refs || []).length ? `  ${x.refs.length} Foto(s): hole ${x.id} <ordner>` : ''}${(x.mal || []).length ? `  MARKIERUNG: hole ${x.id} <ordner>` : ''}\n  ${(x.text || '(ohne Text)').replace(/\n/g, '\n  ')}`);
  console.log(`\n${nach.length} Frisuren nachzuzeichnen`); for (const x of nach) console.log(`${x.id}  ${x.name}  „${x.prompt || ''}“`);
  console.log(`\n${t.filter(x => x.st !== 'shop').length} neue Teile zum Ansehen`); for (const x of t) if (x.st !== 'shop') console.log(`${x.id}  ${x.name}  ${x.k}${x.sub ? '/' + x.sub : ''}${x.ersetzt ? '  ersetzt ' + x.ersetzt : ''}${x.von ? '  nach Frisur ' + x.von : ''}`);
 } else if (was === 'hole') {
@@ -48,6 +49,8 @@ if (was === 'liste') {
  const t = {name: J.name, k: J.k, sub: J.sub || null, m: J.m || {}, ts: Date.now(), st: 'neu', ...(J.von ? {von: J.von} : {}), ...(J.ersetzt ? {ersetzt: J.ersetzt} : {}), ...(J.preis ? {preis: J.preis} : {})};
  for (const g of ['frau', 'mann']) if (J[g]) { if (!J[g].v) throw new Error(g + ': v fehlt'); t[g] = {}; for (const q of LAGEN) if (J[g][q]) t[g][q] = await bildSpeichern(url(path.join(D, J[g][q]))); }
  const id = uid('t'); await schreib([setz('studio/data/teil/' + id, t)]); console.log(id, t.name, 'liegt im Studio');
+} else if (was === 'an') {
+ for (const id of process.argv.slice(3)) { const c = await eins('studio/data/wunsch/' + id) ? 'wunsch' : await eins('studio/data/frisur/' + id) ? 'frisur' : null; if (!c) throw new Error(id + ' gibt es nicht'); await schreib([setz(`studio/data/${c}/${id}`, {st: 'arbeit', tb: Date.now()}, 1)]); console.log(id, 'steht auf „Claude arbeitet daran“'); }
 } else if (was === 'antwort') {
  if (!await eins('studio/data/wunsch/' + a) || !b) throw new Error('Wunsch oder Text fehlt'); await schreib([setz('studio/data/wunsch/' + a, {st: 'fertig', antwort: b, ta: Date.now()}, 1)]); console.log('beantwortet');
 } else if (was === 'weg') {
