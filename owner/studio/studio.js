@@ -4,7 +4,7 @@
    Klamotten: je Kategorie alles aus dem Shop und das Neue von Claude, am Avatar ansehen, Textfeld für Wünsche.
    Haare: Frisur mit KI erzeugen (haare.js: vorne und hinten, automatisch ausgeschnitten), dann „Nachzeichnen lassen“.
    Claude liest und beantwortet alles mit werkzeug/studio/studio.mjs. */
-const STUDIO_BUILD = 'a2b5743b3e';
+const STUDIO_BUILD = 'a2b5acf167';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 let toastT; function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }
@@ -123,9 +123,9 @@ function frisch(col) {
 }
 
 /* ---------- Haare erzeugen ---------- */
-const HAAR = {refs: [], los: false, txt: ''}; KI.provider = merk('mac') ? 'mac' : 'cloudflare'; KI.model = merk('modell') === 'klein9' ? 'klein9' : 'klein';
-const WEGE = [['klein', 'Schnell'], ['klein9', 'Genauer'], ['mac', 'Mac']], weg = () => KI.provider === 'mac' ? 'mac' : KI.model;
-const WINFO = {klein: 'Gratis reicht das für etwa 20 bis 40 Frisuren am Tag.', klein9: 'Schöner, gratis aber nur etwa 2 bis 3 Frisuren am Tag.', mac: 'Unbegrenzt gratis. Dein Mac muss an sein, dauert einige Minuten.'};
+const HAAR = {refs: [], los: false, txt: ''}; KI.provider = 'cloudflare'; merk('mac', null); /* der Weg „Mac“ ist seit 27.12.2026 raus (Modelle vom Mac gelöscht) */ KI.model = merk('modell') === 'klein9' ? 'klein9' : 'klein';
+const WEGE = [['klein', 'Schnell'], ['klein9', 'Genauer']], weg = () => KI.model;
+const WINFO = {klein: 'Gratis reicht das für etwa 20 bis 40 Frisuren am Tag.', klein9: 'Schöner, gratis aber nur etwa 2 bis 3 Frisuren am Tag.'};
 function haarHTML() { return `<h1>Neue Frisur</h1><label for="h-text">Wie sollen die Haare aussehen?</label><textarea id="h-text" rows="4" maxlength="1200" placeholder="Zum Beispiel: Lange glatte Haare mit Pony und zwei hohen Zöpfen">${esc(merk('h-text') || '')}</textarea>
  ${refsHTML(HAAR.refs, 'refweg')}
  <div class="seg wege">${WEGE.map(([k, l]) => `<button data-weg="${k}" class="${weg() === k ? 'on' : ''}">${l}</button>`).join('')}</div><p class="note">${WINFO[weg()]}</p>
@@ -141,7 +141,7 @@ async function haareLos() {
   const kurz = prompt.replace(/\s+/g, ' '), name = !prompt ? 'Frisur nach Foto' : kurz.length <= 40 ? kurz : kurz.slice(0, 40).replace(/\s+\S*$/, '') + ' …'; await STORE.setzen('frisur', id, {name, prompt, refs: refI, vorn, hinten, roh, rohH, st: 'neu', ts: Date.now()});
   HAAR.los = false; HAAR.refs = []; merk('h-text', null); toast(a.haut > .06 ? 'Fertig, aber die KI hat Haut mitgemalt. Am besten nochmal erzeugen.' : hl ? 'Fertig: vorne und hinten.' : 'Fertig, aber ohne Hinterhaare. Am besten nochmal erzeugen.');
   if (M.modus === 'ha' && !M.auf) return oeffne({art: 'frisur', id}); zeichne();
- } catch (e) { HAAR.los = false; const m = String(e.message || e); toast(/neuron|allocation|quota/i.test(m) ? 'Für heute ist das Gratis-Kontingent aufgebraucht. Morgen geht es weiter, oder nimm „Mac“.' : 'Hat nicht geklappt: ' + m); if (M.modus === 'ha' && !M.auf) zeichne(); }
+ } catch (e) { HAAR.los = false; const m = String(e.message || e); toast(/neuron|allocation|quota/i.test(m) ? 'Für heute ist das Gratis-Kontingent aufgebraucht. Morgen geht es weiter.' : 'Hat nicht geklappt: ' + m); if (M.modus === 'ha' && !M.auf) zeichne(); }
 }
 async function fotoKlein(f) { const im = await bild(URL.createObjectURL(f)), k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .9); }
 
@@ -191,7 +191,7 @@ document.addEventListener('click', async e => {
  else if (d.auf) oeffne({art: d.auf, id: d.id});
  else if (d.fass) { M.fass = +d.fass; document.querySelectorAll('[data-fass]').forEach(x => x.classList.toggle('on', x === b)); malen(); }
  else if ('mehr' in d) { M.voll += 120; $('kach').innerHTML = kachelnHTML(); beob(); }
- else if (d.weg) { KI.provider = d.weg === 'mac' ? 'mac' : 'cloudflare'; if (d.weg !== 'mac') { KI.model = d.weg; merk('modell', d.weg); } merk('mac', d.weg === 'mac' ? 1 : null); kastenNeu(); }
+ else if (d.weg) { KI.model = d.weg; merk('modell', d.weg); kastenNeu(); }
  else if (d.refweg) { HAAR.refs.splice(+d.refweg, 1); kastenNeu(); }
  else if (d.fotoweg) { const z = b.closest('.wunsch').dataset.ziel; FOTO[z].splice(+d.fotoweg, 1); fotoNeu(z); }
  else if (d.tun) { M.tun = d.tun; merk('tun', d.tun); kastenNeu(); }
