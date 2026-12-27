@@ -97,6 +97,16 @@ Jeder neue Speicher braucht eine Obergrenze und jemanden, der aufräumt. In der 
 
 - Nur `transform` und `opacity` bewegen, nichts Unsichtbares laufen lassen (`ruhWire`, `aoffWire`), `prefers-reduced-motion` beachten.
 - Tippen muss sofort sichtbar wirken, die Arbeit kommt ein Bild später (Vorbild `TAPNOW`).
+- Neue endlose Bewegungen, die nicht in einem der Kästen aus `RU_SEL` liegen, dort eintragen (v1557): Die kleine Uhr am Ende des Salons (`.feedmore`) lief ungesehen weiter und kostete dauernd 16 % (vierfach gebremst), jetzt 1 %. Messen mit `node werkzeug/leistung/bewegt.mjs salon` (auch `profil`, `farben`): `anim` = laufende Bewegungen, `layout` muss im Stehen nahe 0 sein.
+- Werte an `:root` gesammelt setzen (Vorbild `PFQ` in `pixFarbe`), jedes einzelne Setzen rechnet die ganze Seite neu.
+- Alle Breiten auf einmal prüfen: `node werkzeug/leistung/breiten.mjs 320,375,820,1280` (mit `NF_BILDER=<ordner>` samt Bildern).
+
+## Teilen aus anderen Apps
+
+- Das Vorbauen (`tvLauf`) wartet über `tvRuhe`/`tvStoert` beim Wischen, beim Tippen, kurz nach jedem Antippen und solange ein Chat lädt. Neue Schritte darin immer hinter `await tvRuhe()`. Messen: `node werkzeug/pruef/konten.mjs vorratruck` (300 Freunde, vierfach gebremst; `NF_OHNE=1` = ohne Vorbauen). Nur auf ruhigem Rechner aussagekräftig (`uptime` vorher ansehen).
+- Lässt sich ein Bild nicht laden, wird die Kachel ohne es abgelegt und erst nach fünf Minuten neu versucht (`f`), nie bei jedem Durchlauf.
+- Verschickt wird in `teiSend` mit Nachrichten-Nummern, die vorher feststehen (`d.p`): Nach einem Abbruch wird zuerst nachgesehen (`teiDa`), nie blind neu geschickt. Was währenddessen dazukommt, wartet in `TEI.q`. Prüfen: `node werkzeug/pruef/konten.mjs teilensicher`.
+- `publishProfile` schreibt nie, bevor die Kontosicherung geladen ist (`cloud.loaded`), auch nicht beim frühen Start (`TEI.los` in `cloudInit`).
 
 ## Begründete Ausnahmen
 
