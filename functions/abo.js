@@ -27,7 +27,7 @@ const SECRETS = EMU ? [] : ['STRIPE_SECRET', 'STRIPE_WHSEC'];
 const fn = functions.region(REGION).runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30, secrets: SECRETS});
 
 /* Preise in Cent, wie in der App (ABO_P). Bei Änderung beide Stellen anpassen. */
-const PLANS = {plus: {n: 'Noctibat Plus', m: 199, y: 1999}, premium: {n: 'Noctibat Premium', m: 1499, y: 14999}};
+const PLANS = {plus: {n: 'Noctibat Plus', m: 199, y: 1999}, premium: {n: 'Noctibat Premium', m: 999, y: 9999}};
 const TRIAL_DAYS = 30;
 /* v1018: Coin-Pakete (wie COIN_P in der App) */
 const COINS = {c1: {n: 1000, ct: 99}, c3: {n: 3000, ct: 399}, c6: {n: 6000, ct: 699}};
