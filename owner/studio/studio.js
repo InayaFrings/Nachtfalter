@@ -3,7 +3,7 @@
    Klamotten: je Kategorie alles aus dem Shop und das Neue von Claude, am Avatar ansehen, Textfeld für Wünsche.
    Haare: Frisur mit KI erzeugen (haare.js: vorne und hinten, automatisch ausgeschnitten), dann „Nachzeichnen lassen“.
    Claude liest und beantwortet alles mit werkzeug/studio/studio.mjs. */
-const STUDIO_BUILD = 'a2b52d59ff';
+const STUDIO_BUILD = 'a2b532b852';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 let toastT; function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }
@@ -40,7 +40,7 @@ function verlaufHTML(ziel) { return wuensche(ziel).map(w => `<article class="wz 
 async function wunschSenden(form) {
  const ta = form.querySelector('textarea'), text = ta.value.trim(), ziel = form.dataset.ziel; if (!text) { ta.focus(); return toast('Schreib erst, was Claude machen soll.'); }
  const r = reiter(), a = M.auf, k = form.querySelector('button'); k.disabled = true;
- try { await STORE.setzen('wunsch', uid('w'), {art: a ? a.art : 'neu', ziel, titel: a ? titelVon(a) : r.l, k: r.k, sub: r.s ? r.s[0] : null, text, ts: Date.now(), st: 'offen', ...vonMir()}); ta.value = ''; merk('t-' + ziel, null); toast('Gespeichert. Sag Claude im Chat kurz Bescheid.'); }
+ try { await STORE.setzen('wunsch', uid('w'), {art: a ? a.art : 'neu', ziel, titel: a ? titelVon(a) : r.l, k: r.k, sub: r.s ? r.s[0] : null, text, ts: Date.now(), st: 'offen', ...vonMir()}); ta.value = ''; merk('t-' + ziel, null); toast(HELFER ? 'Gespeichert. Inaya sieht es jetzt.' : 'Gespeichert. Sag Claude im Chat kurz Bescheid.'); }
  catch (e) { toast('Nicht gespeichert: ' + (e.message || e)); } k.disabled = false;
 }
 
@@ -161,7 +161,7 @@ document.addEventListener('click', async e => {
  else if (d.weg) { KI.provider = d.weg === 'mac' ? 'mac' : 'cloudflare'; if (d.weg !== 'mac') { KI.model = d.weg; merk('modell', d.weg); } merk('mac', d.weg === 'mac' ? 1 : null); document.querySelector('.haare .kasten').innerHTML = haarHTML(); }
  else if (d.refweg) { HAAR.refs.splice(+d.refweg, 1); document.querySelector('.haare .kasten').innerHTML = haarHTML(); }
  else if ('haarlos' in d) haareLos();
- else if ('nach' in d) { b.disabled = true; try { await STORE.setzen('frisur', M.auf.id, {st: 'wunsch', tw: Date.now()}); toast('Gespeichert. Sag Claude im Chat kurz Bescheid.'); zeichne(); } catch (x) { b.disabled = false; toast('Hat nicht geklappt: ' + (x.message || x)); } }
+ else if ('nach' in d) { b.disabled = true; try { await STORE.setzen('frisur', M.auf.id, {st: 'wunsch', tw: Date.now()}); toast(HELFER ? 'Gespeichert. Inaya sieht es jetzt.' : 'Gespeichert. Sag Claude im Chat kurz Bescheid.'); zeichne(); } catch (x) { b.disabled = false; toast('Hat nicht geklappt: ' + (x.message || x)); } }
  else if ('fweg' in d) { const f = D.frisur.find(x => x.id === M.auf.id); if (!f || !confirm('Diese Frisur wirklich löschen?')) return; try { await STORE.loeschen('frisur', f.id); oeffne(null); [f.vorn, f.hinten, f.roh, f.rohH, ...(f.refs || [])].filter(Boolean).forEach(i => STORE.deleteImg(i).catch(() => {})); toast('Gelöscht.'); } catch (x) { toast('Hat nicht geklappt: ' + (x.message || x)); } }
  else if (d.wweg) { if (confirm('Diesen Wunsch zurücknehmen?')) STORE.loeschen('wunsch', d.wweg).catch(x => toast('Hat nicht geklappt: ' + (x.message || x))); }
 });
@@ -188,7 +188,7 @@ async function start() {
    $('g-form').onsubmit = async e => { e.preventDefault(); try { await fbAuth.signInWithEmailAndPassword($('g-mail').value.trim(), $('g-pw').value); location.reload(); } catch (x) { $('g-err').textContent = /password|credential|user-not-found|invalid-login/.test((x && x.code) || '') ? 'E-Mail oder Passwort stimmt nicht.' : 'Anmeldung hat nicht geklappt.'; } }; }
   else if (r.why === 'netz') G.innerHTML = '<h1>Fashion-Studio</h1><p class="note">Gerade keine Verbindung. Bitte später nochmal öffnen.</p>';
   else { G.innerHTML = `<h1>Fashion-Studio</h1><p class="note">${T[r.why] || T.zu}</p><button class="btn" id="g-aus">Abmelden</button>`; $('g-aus').onclick = async () => { await fbAuth.signOut().catch(() => {}); location.reload(); };
-   if (r.why === 'warten') r.ref.onSnapshot(q => { const d = q.data() || {}; if (d.ok === true || d.x) location.reload(); }, () => {}); } return; }
+   if (r.why === 'warten') r.ref.onSnapshot(q => { const d = q.data() || {}; if (!q.metadata.hasPendingWrites && (d.ok === true || d.x)) location.reload(); }, () => {}); } return; }
  $('app').hidden = false; zeichne(); fetch('/pwa/kl/kl.json').then(x => x.json()).then(j => { D.kl = j.m || {}; if (!M.auf && $('kach')) { $('kach').innerHTML = kachelnHTML(); beob(); } }).catch(() => {});
  const fehl = () => toast('Ein Teil der Daten ließ sich nicht laden. Bitte neu öffnen.'); for (const c of ['teil', 'frisur', 'wunsch']) STORE.live(c, l => { D[c] = l; frisch(c); }, fehl); STORE.shop(s => { D.shop = s; frisch('shop'); }).catch(fehl);
  if (!HELFER) STORE.live('h', l => { D.h = l; const n = l.filter(x => !x.ok && !x.x).length; $('b-helfer').hidden = false; $('b-helfer').dataset.n = n || ''; if (!$('helfer').hidden) $('helfer').innerHTML = helferHTML(); }, () => {});
