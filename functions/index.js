@@ -15,7 +15,7 @@ const SITE = 'https://www.noctibat.com/';
 const DRY = process.env.NF_PUSH_DRY === '1' || !!process.env.FUNCTIONS_EMULATOR; // lokal testen: nur protokollieren, nichts verschicken
 const fn = functions.region(REGION).runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30, secrets: ['APNS_KEY']});
 
-/* Blockiert (v1511): sperren/<wer>_<wen>. Wer jemanden blockiert hat, bekommt von dieser Person keine Mitteilung, auch nicht aus gemeinsamen Gruppen (die App zeigt ihre Nachrichten dort ebenfalls nicht). */
+/* Blockiert (v1511): sperren/<wer>_<wen>. Wer jemanden blockiert hat, bekommt von dieser Person keine Mitteilung. In Gruppen gilt das nicht (v1512). */
 async function sperrt(wer, wen){ if (!wer || !wen || /\//.test(wer + wen)) return false; try { return (await db.doc('sperren/' + wer + '_' + wen).get()).exists; } catch (e) { console.error('sperren', e.message); return false; } }
 
 async function nameOf(uid){
@@ -76,7 +76,7 @@ async function sendTo(uid, pref, msg, key){
 
 exports.pushCall = fn.firestore.document('rings/{uid}/r/{rid}').onCreate(async (snap, ctx) => {
   const r = snap.data() || {}; if (!r.from || !r.cid) return;
-  if (await sperrt(ctx.params.uid, r.from)) return;
+  if (/^dm_/.test(r.cid) && await sperrt(ctx.params.uid, r.from)) return;
   const [who, chat] = await Promise.all([nameOf(r.from), db.doc('chats/' + r.cid).get()]);
   const c = chat.exists ? chat.data() : {};
   await sendTo(ctx.params.uid, 'calls', T => ({kind: 'call', ttl: 45, tag: 'call-' + ctx.params.rid,
@@ -98,7 +98,7 @@ exports.pushMsg = fn.firestore.document('chats/{cid}/m/{mid}').onCreate(async (s
   const what = T => m.e2e ? T.newMsg // verschlüsselt: der Server kennt den Inhalt nicht
     : m.text ? String(m.text).slice(0, 140) : m.audio?.voice ? T.voice : m.audio ? T.music : m.img ? T.photo : m.clip ? T.clip : m.stk ? T.sticker : m.gif ? T.gif : m.post ? T.post : m.story ? T.story : T.newMsg;
   const title = T => c.group ? who + T.inGrp(c.name || T.group) : who;
-  await Promise.all(to.filter(u => !on.has(u)).map(async u => await sperrt(u, m.from) ? null : sendTo(u, 'msgs', T => ({tag: 'chat-' + cid, title: title(T), body: what(T), link: SITE + '?c=' + encodeURIComponent(cid) + '&m=' + encodeURIComponent(mid)}), 'm_' + cid + '_' + mid).catch(e => console.error('push', u, e.message))));
+  await Promise.all(to.filter(u => !on.has(u)).map(async u => !c.group && await sperrt(u, m.from) ? null : sendTo(u, 'msgs', T => ({tag: 'chat-' + cid, title: title(T), body: what(T), link: SITE + '?c=' + encodeURIComponent(cid) + '&m=' + encodeURIComponent(mid)}), 'm_' + cid + '_' + mid).catch(e => console.error('push', u, e.message))));
 });
 
 exports.pushFriend = fn.firestore.document('friends/{uid}').onWrite(async (ch, ctx) => {
