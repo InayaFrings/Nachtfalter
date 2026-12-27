@@ -1,5 +1,5 @@
 /* Test der Prüf-Regeln: node werkzeug/pruef/test.cjs */
-const {wfBad, nmBad, linkBad, lnkIn} = require('../../functions/pruef-regeln.js'); let fehler = 0;
+const {wfBad, nmBad, linkBad, lnkIn, SEN_TXT} = require('../../functions/pruef-regeln.js'); let fehler = 0;
 const w = s => s.trim().split(/\s+/), z = (n, l) => { if (l.length) fehler++; console.log(l.length ? 'FEHLER' : 'ok', n, l.length ? l : ''); };
 const N = x => nmBad(x) || wfBad(x, 1);
 z('Namen gesperrt', w('porn p0rn p.o.r.n pornhub xvideos_lea xnxx rule34 xxx hentai sexchat sex_dm free.sex nudes.dm teensex kindersex nazi n4zi hitler88 h1tler nsdap 1488 isis.terror is.soldat nigger n1gga n.i.g.g.e.r kanake neger schlitzauge kuemmeltuerke white.power judenraus schwuchtel hurensohn untermensch kill.jews killyou amoklauf terrorist fentanyl kokain mdma weed.verkauf crack_dealer phishing ph1shing scammer free_coins_24 noctibat noctibat_support noctibat_admin n0ctibat admin administrator moderator support staff system official admin_lea instagram.support tiktok_official paypal.service my.onlyfans onlyfans.link selbstmord').filter(x => !N(x)));
@@ -11,4 +11,6 @@ T('Texte mit Links gesperrt', ['schau mal pornhub.com', 'www.xvideos.com/abc!', 
 T('Texte ohne gesperrte Links', ['Ich hab OnlyFans gesehen lol', '@sex.lea ist da', 'bis morgen.Sex ist toll', 'young.adult Buch', 'z.B. noctibat.com', 'onlyfans.com ist eine Seite'], lnkIn);
 T('Texte gesperrt', ['du hurensohn', 'Juden raus', 'white power', 'h e i l hitler heil hitler', 'schau pornhub', 'scheiß nigger', 'kill all jews'], x => !wfBad(x));
 T('Texte erlaubt', ['Ich finde OnlyFans komisch', 'Instagram und TikTok', 'scheiße ist das kalt', 'Tod und Blut', 'Rassismus ist scheiße', 'Der Film über Hitler war traurig', 'raus aus dem Bett'], x => wfBad(x));
+T('Triggerwarnung deckt ab', ['TW: Blut', 'tw suizid', 'Triggerwarnung!', 'Achtung, Trigger-Warnung: Essen', 'trigger warning', 'langer Text\n\nTW Wunden', '(TW) heute', 'CW: food'], x => !SEN_TXT.test(x));
+T('Themen allein decken nie ab', ['Ich habe über Suizid gelesen', 'Magersucht ist eine Krankheit', 'btw das ist cool', 'twitter und twice', 'Bulimie', 'Blut und Tod', '@tw.lea ist da', 'mein tw_konto', 'cwen', 'noctibat.com/tw'], x => SEN_TXT.test(x));
 process.exit(fehler ? 1 : 0);
