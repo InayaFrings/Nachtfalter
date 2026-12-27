@@ -134,6 +134,9 @@ service cloud.firestore {
 
     function petOpen(uid) { return get(/databases/$(database)/documents/profiles/$(uid)).data.get('priv', false) != true; }
 
+    // Inaya, 27.12.2026: Kommentare unter Beiträgen (pi_<besitzer>_<beitrag>) und Storys (sc_<besitzer>_<story>) löschen nur
+    // wer ihn geschrieben hat, wem der Beitrag bzw. die Story gehört, und die Owner. Vorher ging das an der App vorbei mit jedem Konto.
+    function kommWeg(cid) { return resource.data.get('by', '') == request.auth.uid || cid.split('_')[1] == request.auth.uid || isOwner(); }
     match /chats/{cid}/m/{mid} {
       allow read: if invited() && mayRead(cid) && (!cid.matches('pimg_.*') || cid == 'pimg_' + request.auth.uid || resource == null || !('img' in resource.data || 'vid' in resource.data) || resource.data.get('ok', 0) > 0 || isOwner());
       // v1474: niemand schreibt im Namen einer anderen Person (Feld by)
@@ -152,7 +155,8 @@ service cloud.firestore {
       allow delete: if invited() && (cid.matches('wall_.+')
         ? (request.auth.uid == cid.split('_')[1] || resource.data.from == request.auth.uid)
         : cid.matches('pv_.+') ? request.auth.uid == cid.split('_')[1]
-        : (isDm(cid) || isGroup(cid)) ? mayWrite(cid) : true);
+        : (isDm(cid) || isGroup(cid)) ? mayWrite(cid)
+        : (cid.matches('(pi|sc)_.+') && resource != null && resource.data.get('kind', '') == 'c') ? kommWeg(cid) : true);
     }
 
     // Chat-Dokumente: Liste nur über die eigene Mitgliedschaft oder öffentliche Gruppen
