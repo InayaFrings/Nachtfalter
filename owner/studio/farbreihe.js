@@ -86,7 +86,7 @@ async function frLos() { const p = ST.cur, V = ST.vor, F = FR; if (!p || !V || !
     p.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0}; p.status = 'freigegeben'; p.shopTs = Date.now(); meinOrdner(p, true); } else toast(`„${p.name}“ selbst hat Prüffehler und kommt nicht in den Shop, die neuen Farben schon.`); }
   else await STORE.shopMeta(shopId(p), {cfam: root, cf: p.cf, cfn: p.cfn || null});
   await saveCur(true); } catch (e) { toast('Original: ' + (e.message || e)); }
- let ok = 0; for (const q of neu) { try { const v = q.versions[0], {layer, back, thumb} = await pubLayer(q, v);
+ let ok = 0; for (const q of neu) { try { const v = q.versions[0], {layer, back, thumb, ml} = await pubLayer(q, v);
    await STORE.publish({id: q.id, name: q.name, k: q.k, sub: q.sub || null, g: q.g, paar: null, fam: q.fam || null, cfam: root, cf: q.cf, ...(q.cfn ? {cfn: q.cfn} : {}), t0: t0 + 1 + ok, preis, thumb}, layer, back, ml);
    q.shop = {preis, version: v.id, status: 'freigegeben', ts: Date.now(), t0}; q.status = 'freigegeben'; q.shopTs = Date.now(); meinOrdner(q, true); await STORE.saveProject(q); ok++; } catch (e) { toast('Veröffentlichen „' + q.name + '“: ' + (e.message || e)); } }
  paintPanel(); toast(`${ok} Farben im Shop, zusammen mit „${p.name}“ eine Farbfamilie. Alles liegt im Ordner „Veröffentlichen“ unter „${stamm}“.`); }
