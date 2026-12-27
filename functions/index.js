@@ -94,7 +94,7 @@ exports.pushMsg = fn.firestore.document('chats/{cid}/m/{mid}').onCreate(async (s
   const what = T => m.e2e ? T.newMsg // verschlüsselt: der Server kennt den Inhalt nicht
     : m.text ? String(m.text).slice(0, 140) : m.audio?.voice ? T.voice : m.audio ? T.music : m.img ? T.photo : m.clip ? T.clip : m.stk ? T.sticker : m.gif ? T.gif : m.post ? T.post : m.story ? T.story : T.newMsg;
   const title = T => c.group ? who + T.inGrp(c.name || T.group) : who;
-  await Promise.all(to.filter(u => !on.has(u)).map(u => sendTo(u, 'msgs', T => ({tag: 'chat-' + cid, title: title(T), body: what(T), link: SITE + '?c=' + encodeURIComponent(cid)}), 'm_' + cid + '_' + mid).catch(e => console.error('push', u, e.message))));
+  await Promise.all(to.filter(u => !on.has(u)).map(u => sendTo(u, 'msgs', T => ({tag: 'chat-' + cid, title: title(T), body: what(T), link: SITE + '?c=' + encodeURIComponent(cid) + '&m=' + encodeURIComponent(mid)}), 'm_' + cid + '_' + mid).catch(e => console.error('push', u, e.message))));
 });
 
 exports.pushFriend = fn.firestore.document('friends/{uid}').onWrite(async (ch, ctx) => {
@@ -103,7 +103,7 @@ exports.pushFriend = fn.firestore.document('friends/{uid}').onWrite(async (ch, c
   const who = await nameOf(ctx.params.uid);
   for (const u of added.slice(0, 10)) {
     const theirs = await db.doc('friends/' + u).get(); const mutual = theirs.exists && (theirs.data().list || []).includes(ctx.params.uid);
-    await sendTo(u, 'friends', T => ({tag: 'fr-' + ctx.params.uid, title: mutual ? T.accepted(who) : T.request(who), body: '', link: SITE + '?p=' + encodeURIComponent(ctx.params.uid)}), 'f_' + ctx.params.uid + '_' + u + '_' + (mutual ? 'a' : 'q') + '_' + new Date().toISOString().slice(0, 10)).catch(() => {});
+    await sendTo(u, 'friends', T => ({tag: 'fr-' + ctx.params.uid, title: mutual ? T.accepted(who) : T.request(who), body: '', link: SITE + '?p=' + encodeURIComponent(ctx.params.uid) + (mutual ? '' : '&fr=1')}), 'f_' + ctx.params.uid + '_' + u + '_' + (mutual ? 'a' : 'q') + '_' + new Date().toISOString().slice(0, 10)).catch(() => {});
   }
 });
 
