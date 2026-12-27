@@ -4,7 +4,7 @@
    Klamotten: je Kategorie alles aus dem Shop und das Neue von Claude, am Avatar ansehen, Textfeld für Wünsche.
    Haare: Frisur mit KI erzeugen (haare.js: vorne und hinten, automatisch ausgeschnitten), dann „Nachzeichnen lassen“.
    Claude liest und beantwortet alles mit werkzeug/studio/studio.mjs. */
-const STUDIO_BUILD = 'a2b53d9ec0';
+const STUDIO_BUILD = 'a2b5743b3e';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 let toastT; function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }
@@ -40,7 +40,9 @@ const zeit = t => new Date(t).toLocaleString('de-DE', {day: 'numeric', month: 'n
 const FOTO = {}, BILD = new Map(), schl = r => r.k + (r.s ? '-' + r.s[0] : '');
 const refsHTML = (l, attr) => `<div class="refs">${l.map((r, i) => `<span class="ref"><img alt="Vorlage ${i + 1}" src="${r}"><button type="button" data-${attr}="${i}" aria-label="Foto entfernen">×</button></span>`).join('')}${l.length < 3 ? '<label class="ref add" for="f-ref"><b>+</b>Foto</label>' : ''}</div>`;
 function feldHTML({ziel, titel, platz, knopf, info}) { return `<form class="wunsch" data-ziel="${esc(ziel)}"><label for="w-text">${titel}</label><textarea id="w-text" maxlength="2000" rows="4" placeholder="${esc(platz)}">${esc(merk('t-' + ziel) || '')}</textarea>${refsHTML(FOTO[ziel] || [], 'fotoweg')}<button class="go">${knopf}</button><p class="note">${info}</p></form><div class="verlauf" data-verlauf="${esc(ziel)}">${verlaufHTML(ziel)}</div>`; }
-function verlaufHTML(ziel) { return wuensche(ziel).map(w => `<article class="wz ${w.st === 'fertig' ? 'ok' : ''}"><header><b>${w.st === 'fertig' ? 'Erledigt' : 'Offen'}</b><time>${zeit(w.ts)}</time>${w.st === 'fertig' ? '' : `<button type="button" class="x" data-wweg="${w.id}" aria-label="Wunsch zurücknehmen">×</button>`}</header>${w.text ? `<p>${esc(w.text)}</p>` : ''}${(w.refs || []).length ? `<div class="refs">${w.refs.map(i => `<span class="ref"><img alt="Vorlage" data-bild="${i}"></span>`).join('')}</div>` : ''}${(w.mal || []).length ? `<button type="button" class="btn" data-zeig="${w.id}">Markierung zeigen</button>` : ''}${w.antwort ? `<p class="antw"><b>Claude</b>${esc(w.antwort)}</p>` : ''}</article>`).join(''); }
+const WST = {offen: 'Wartet auf Claude', arbeit: 'Claude arbeitet daran', fertig: 'Erledigt'};   /* arbeit setzt Claude mit studio.mjs an <wunsch> */
+const punkt = id => { const l = wuensche(id).filter(w => w.st !== 'fertig'); return l.length ? `<i class="punkt${l.some(w => w.st === 'arbeit') ? ' lauf' : ''}" title="${l.some(w => w.st === 'arbeit') ? WST.arbeit : WST.offen}"></i>` : ''; };
+function verlaufHTML(ziel) { return wuensche(ziel).map(w => `<article class="wz ${{fertig: 'ok', arbeit: 'arb'}[w.st] || ''}"><header><b>${w.st === 'arbeit' ? '<i class="lauf"></i>' : ''}${WST[w.st] || WST.offen}</b><time>${zeit(w.ts)}</time>${w.st !== 'offen' ? '' : `<button type="button" class="x" data-wweg="${w.id}" aria-label="Wunsch zurücknehmen">×</button>`}</header>${w.text ? `<p>${esc(w.text)}</p>` : ''}${(w.refs || []).length ? `<div class="refs">${w.refs.map(i => `<span class="ref"><img alt="Vorlage" data-bild="${i}"></span>`).join('')}</div>` : ''}${(w.mal || []).length ? `<button type="button" class="btn" data-zeig="${w.id}">Markierung zeigen</button>` : ''}${w.antwort ? `<p class="antw"><b>Claude</b>${esc(w.antwort)}</p>` : ''}</article>`).join(''); }
 const GESENDET = {neu: 'Gespeichert. Sag Claude im Chat Bescheid, dann wird es gezeichnet.', alle: 'Gespeichert, gilt für alle. Sag Claude im Chat kurz Bescheid.'};
 async function wunschSenden(form) {
  const ta = form.querySelector('textarea'), text = ta.value.trim(), ziel = form.dataset.ziel, fotos = [...(FOTO[ziel] || [])], a = M.auf, r = reiter(), art = a ? a.art : ziel.split(':')[0], mal = a ? striche() : []; if (!text && !mal.length && !(art === 'neu' && fotos.length)) { ta.focus(); return toast('Schreib erst, was Claude machen soll.'); }
@@ -57,15 +59,15 @@ function shopKachel(p) {
  const g = p[M.g] ? M.g : p.frau ? 'frau' : 'mann', d = p[g], m = D.kl[d.id]; let bilder = `<span class="kfehlt">${sym(reiter().i)}</span>`;
  if (m && m.b) { const [x, y, w, h] = m.b.split(' ').map(Number), fig = `<img class="kfig" loading="lazy" alt="" src="/pwa/av2/${g}.webp" style="width:${76800 / w}%;left:${-x / w * 100}%;top:${-y / h * 100}%">`, v = klBild(d.id, g, d) + klBild(d.ml, g, d), h2 = klBild(d.hb, g, d) + klBild(d.hm, g, d);
   bilder = `<span class="krahm" style="aspect-ratio:${w}/${h};${w > h ? 'width:100%' : 'height:100%'}">${d.hi ? v : ''}${h2}${fig}${d.hi ? '' : v}</span>`; }
- const offen = wuensche(p.id).some(w => w.st === 'offen'); return `<button class="kach" data-auf="shop" data-id="${p.id}"><span class="kb">${bilder}</span><span class="kn">${esc(p.name)}</span>${offen ? '<i class="punkt" title="Offener Wunsch"></i>' : ''}</button>`;
+ return `<button class="kach" data-auf="shop" data-id="${p.id}"><span class="kb">${bilder}</span><span class="kn">${esc(p.name)}</span>${punkt(p.id)}</button>`;
 }
 /* Eigene Bilder (Frisuren, Neues von Claude) werden mit ansicht() gezeichnet, sobald die Kachel zu sehen ist */
-const eigenKachel = (art, x, txt) => `<button class="kach" data-auf="${art}" data-id="${x.id}"><span class="kb" data-mal="${art}:${x.id}"></span><span class="kn">${esc(x.name || 'Ohne Namen')}</span>${txt ? `<span class="ks">${txt}</span>` : ''}${wuensche(x.id).some(w => w.st === 'offen') ? '<i class="punkt"></i>' : ''}</button>`;
+const eigenKachel = (art, x, txt) => `<button class="kach" data-auf="${art}" data-id="${x.id}"><span class="kb" data-mal="${art}:${x.id}"></span><span class="kn">${esc(x.name || 'Ohne Namen')}</span>${txt ? `<span class="ks">${txt}</span>` : ''}${punkt(x.id)}</button>`;
 const MALIO = new IntersectionObserver(l => l.forEach(async e => { if (!e.isIntersecting) return; MALIO.unobserve(e.target); const [art, id] = e.target.dataset.mal.split(':'), F = fassungen({art, id}), f = F[F.length - 1]; if (!f) return;
  try { const s = await f.svg(M.g), v = (NAH[f.k] || [20, 60, 728, 1600]).join(' '); e.target.innerHTML = s.replace(/viewBox="[^"]+"/, `viewBox="${v}"`); } catch (x) { console.warn('Kachel', x); } }), {rootMargin: '200px'});
 
 /* ---------- Fassungen eines Teils: [{l: Beschriftung, k, svg(g)}], die letzte ist die neueste ---------- */
-const st = {neu: 'Neu', wunsch: 'Wird nachgezeichnet'};
+const st = {neu: 'Neu', wunsch: 'Wartet auf Claude', arbeit: 'Claude arbeitet daran'};
 function fassungen({art, id}) {
  const teilF = (t, l) => ({l, k: t.k, von: 'teil:' + t.id, g: ['frau', 'mann'].filter(g => t[g]), svg: g => { const e = t[g] || t.frau || t.mann, lad = q => e[q] ? () => STORE.loadImg(e[q]) : null; return ansicht(t[g] ? g : t.frau ? 'frau' : 'mann', {id: t.id, ts: t.ts, k: t.k, sub: t.sub, ...(t.m || {})}, {v: lad('v'), ml: lad('ml'), hb: lad('hb'), hm: lad('hm')}, e.dy || 0); }});
  if (art === 'teil') { const t = (D.teil || []).find(x => x.id === id); return t ? [teilF(t, 'Neu')] : []; }
@@ -105,7 +107,7 @@ function detailHTML() {
  const f = a.art === 'frisur' ? (D.frisur || []).find(x => x.id === a.id) : null, gez = F.length > 1;
  return `<section class="buehne" id="buehne"><div id="bild"><p class="note">Lädt …</p></div><div class="stift"><label class="dicke" id="dicke" hidden><i></i><input type="range" min="1" max="44" step="1" value="${dicke()}" aria-label="Dicke vom Stift"></label><button id="b-stift" aria-label="Stift: Stelle markieren" title="Stelle markieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.4 6.2l3.4 3.4"/></svg></button><button id="b-stiftweg" aria-label="Markierung löschen" title="Markierung löschen" hidden>×</button></div>${F.length > 1 ? `<div class="seg fass">${F.map((x, n) => `<button data-fass="${n}" class="${n === i ? 'on' : ''}">${x.l}</button>`).join('')}</div>` : ''}</section>
  <aside class="kasten"><h1>${esc(titelVon(a))}</h1>${f && f.prompt && f.prompt !== f.name ? `<p class="note">${esc(f.prompt)}</p>` : ''}
- ${f && !gez ? f.st === 'wunsch' ? '<p class="stand">Wird nachgezeichnet, sobald du Claude im Chat Bescheid sagst.</p>' : '<button class="go" data-nach>Von Claude nachzeichnen lassen</button>' : ''}
+ ${f && !gez ? f.st === 'wunsch' ? '<p class="stand">Wartet auf Claude. Sag im Chat kurz Bescheid.</p>' : f.st === 'arbeit' ? '<p class="stand"><i class="lauf"></i>Claude zeichnet sie gerade nach.</p>' : '<button class="go" data-nach>Von Claude nachzeichnen lassen</button>' : ''}
  ${feldHTML({ziel: a.id, titel: 'Was stört dich noch? Was soll besser werden?', platz: f ? 'Zum Beispiel: Der Pony soll länger sein.' : 'Schreib einfach, was dir auffällt.', knopf: 'Abschicken', info: 'Gilt nur für dieses Teil.'})}
  ${f ? '<button class="btn rot" data-fweg>Frisur löschen</button>' : ''}</aside>`;
 }
