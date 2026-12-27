@@ -1,6 +1,6 @@
 /* Prüfung mit mehreren Konten (v1507): zwei normale Konten (Mila, Leo) und die Owner in einem Nachbau des Servers mit den ECHTEN Regeln aus firebase/firestore.rules. Alles läuft über die echte Oberfläche, nichts geht ins echte Projekt.
    node werkzeug/pruef/konten.mjs anlegen            (zuerst: Registrierung von drei Konten, dann Begleiter und Freundschaft; Stand in NF_STAND bzw. im Temp-Ordner)
-   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag shop owner gruppe story zimmer ausfall kaputt spiele (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
+   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag shop owner gruppe story zimmer ausfall kaputt spiele block (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
 import {nachbau, OWNER} from './nachbau.mjs'; import fs from 'fs'; import os from 'os'; import path from 'path';
 const S = process.env.NF_STAND || path.join(os.tmpdir(), 'nf-konten'), TEIL = process.argv[2], ART = process.argv[3] || 'cr'; fs.mkdirSync(S, {recursive:true});
 async function start(stand,opt={}){setTimeout(()=>{schlecht++;console.log('ZEIT ÜBERSCHRITTEN');ende()},opt.zeit||105000);let schlecht=0;const N=await nachbau({art:ART});N.laden(S+'/'+stand);
@@ -117,7 +117,7 @@ await M.E(()=>{document.querySelector('#cgmov [data-act=cgm-x]')?.click()});awai
 pr('Blockiert, keine Freunde mehr',await M.E(u=>!isFriend(u)&&iBlocked(u),ul));
 const cid='dm_'+[um,ul].sort().join('_');const v=Object.keys(N.db).length;
 await M.w(3500);pr('Blockiert: im Profil verschlüsselt vermerkt',N.db['profiles/'+um].bk?.length===1&&!JSON.stringify(N.db['profiles/'+um].bk).includes(ul));await L.p.reload();await L.w(3500);await L.E(u=>go('profile',u),um);await L.w(1500);console.log('Leo sieht bei Mila:',(await L.text('.main')).slice(0,200));
-await L.E(([c,a])=>social.db.doc('chats/'+c).set({group:false,members:a,ts:Date.now(),last:Date.now(),lastText:'🔒',lastFrom:social.uid},{merge:true}),[cid,[um,ul].sort()]);await M.w(1200);await M.E(()=>go('chats'));await M.w(900);pr('Mila sieht nichts vom Blockierten',!/Leo \/|leo_rabe/.test(await M.text('.main')),(await M.text('.main')).slice(0,300));
+pr('Server lehnt den Chat eines Blockierten ab',(await L.E(([c,a])=>social.db.doc('chats/'+c).set({group:false,members:a,ts:Date.now(),last:Date.now(),lastText:'🔒',lastFrom:social.uid},{merge:true}),[cid,[um,ul].sort()]).then(()=>'ERLAUBT',e=>e.message)).includes('permission-denied'));await M.w(1200);await M.E(()=>go('chats'));await M.w(900);pr('Mila sieht nichts vom Blockierten',!/Leo \/|leo_rabe/.test(await M.text('.main')),(await M.text('.main')).slice(0,300));
 ende(); };
 T.story = async () => { const {N,auf,ende,pr,uid} = await start('stand2.json');
 const mi='mila@test.de',le='leo@test.de';const um=uid(mi),ul=uid(le);const [M,L]=await Promise.all([auf(mi),auf(le)]);
@@ -185,6 +185,31 @@ for(const k of arten){const f=M.fehler.length+L.fehler.length,ab=N.abgelehnt.len
  await L.w(400);await L.E(()=>{const b=[...document.querySelectorAll('#msgs [data-act=cgm-open]')].pop();b?.click()});await L.w(300);await L.E(()=>document.querySelector('#cgmov [data-act=cgm-join]')?.click());await L.w(700);await M.E(()=>document.querySelector('#cgmov [data-act=cgm-xgo]')?.click());await M.w(700);const G=N.db[id];
  for(let i=0;i<4;i++)for(const x of [M,L]){await x.E(()=>{const b=[...document.querySelectorAll('#cgmov .cgmb button:not([disabled]),#cgmov button[data-act^=cgm-]:not([disabled])')].filter(b=>b.getClientRects().length&&!/cgm-(x|stop|give|xleave|end|menu|chat|again|open|xr|xm|em|xskip|undo)$/.test(b.dataset.act));b[0]?.click()});await x.w(90)}
  await M.w(500);pr('Spiel '+k,N.db[id].n>=G.n&&M.fehler.length+L.fehler.length===f&&N.abgelehnt.length===ab,[G.st,N.db[id].st,G.n,N.db[id].n,M.fehler.slice(-2),N.abgelehnt.slice(ab)]);console.log('   ',k,G.st,'→',N.db[id].st,'Züge',N.db[id].n)}
+ende(); };
+T.block = async () => { const {N,auf,ende,pr,uid} = await start('stand2.json');
+const mi='mila@test.de',le='leo@test.de',um=uid(mi),ul=uid(le),uo=uid(OWNER),cid='dm_'+[um,ul].sort().join('_'),co='dm_'+[ul,uo].sort().join('_'),g='gspiel1',Z=Date.now();
+N.db['chats/'+cid]={group:false,members:[um,ul].sort(),ts:1,last:1};N.db['chats/'+cid+'/m/alt']={from:ul,text:'alt',ts:1};N.db['chats/'+co]={group:false,members:[ul,uo].sort(),ts:1};N.db['chats/'+g]={group:true,pub:true,name:'G',members:[um,ul,uo],createdBy:um,ts:Z,last:Z};
+const [M,L]=await Promise.all([auf(mi),auf(le)]);
+/* was Leo an der App vorbei versucht */
+const versuch=()=>L.E(async([um,ul,uo,cid,co,g])=>{const d=social.db,o={},v=async(n,f)=>{try{await f();o[n]='ERLAUBT'}catch(e){o[n]=e.code}},ts=Date.now(),z=ts.toString(36);
+ await v('Nachricht',()=>d.doc('chats/'+cid+'/m/n'+z).set({from:ul,text:'x',ts}));await v('alte Nachricht ändern',()=>d.doc('chats/'+cid+'/m/alt').update({text:'neu'+z}));await v('Vorschau ändern',()=>d.doc('chats/'+cid).update({last:ts,lastText:'x',lastFrom:ul}));
+ await v('Anruf',()=>d.doc('rings/'+um+'/r/'+cid+'~audio').set({from:ul,cid,tid:'audio',kind:'audio',at:ts}));await v('Gruppenanruf',()=>d.doc('rings/'+um+'/r/'+g+'~a').set({from:ul,cid:g,tid:'a',kind:'audio',at:ts}));
+ await v('Kommentar',()=>d.doc('chats/pi_'+um+'_p1/m/k'+z).set({kind:'c',by:ul,text:'x',ts}));await v('Like',()=>d.doc('chats/pi_'+um+'_p1/m/'+ul+'_klike').set({kind:'r',by:ul,ts}));await v('Story-Kommentar',()=>d.doc('chats/sc_'+um+'_1/m/k'+z).set({kind:'c',by:ul,text:'x',ts}));await v('Erwähnung',()=>d.doc('chats/ment_'+um+'/m/k'+z).set({by:ul,text:'x',ts}));await v('Zimmer-Chat',()=>d.doc('chats/zimmer_'+um+'/m/k'+z).set({from:ul,text:'x',ts}));await v('Gästebuch',()=>d.doc('chats/wall_'+um+'/m/k'+z).set({from:ul,text:'x',ts}));
+ o._frei={};const f=async(n,x)=>{try{await x();o._frei[n]='ok'}catch(e){o._frei[n]=e.code}};await f('Nachricht an andere',()=>d.doc('chats/'+co+'/m/n'+z).set({from:ul,text:'x',ts}));await f('Nachricht in Gruppe',()=>d.doc('chats/'+g+'/m/n'+z).set({from:ul,text:'x',ts}));await f('Kommentar bei anderen',()=>d.doc('chats/pi_'+uo+'_p1/m/k'+z).set({kind:'c',by:ul,text:'x',ts}));await f('eigenes Gästebuch',()=>d.doc('chats/wall_'+ul+'/m/k'+z).set({from:ul,text:'x',ts}));await f('eigener Like',()=>d.doc('chats/pi_'+ul+'_p/m/'+ul+'_klike').set({kind:'r',by:ul,ts}));await f('Verlauf für neues Gerät',()=>d.doc('chats/'+cid+'/m/alt').update({x:{a:ts}}));return o},[um,ul,uo,cid,co,g]);
+const zeig=(wann,r,soll)=>{for(const k in r)if(k!=='_frei')pr(wann+': '+k+(soll==='ERLAUBT'?' geht':' abgelehnt'),r[k]===soll,r[k]);for(const k in r._frei)pr(wann+': '+k+' geht',r._frei[k]==='ok',r._frei[k])};
+zeig('vorher',await versuch(),'ERLAUBT');for(const k of Object.keys(N.db))if(k.startsWith('rings/')||k.includes('_klike'))delete N.db[k];
+await M.E(u=>go('profile',u),ul);await M.w(700);await M.k('pmore-open');await M.k('block');await M.E(()=>[...document.querySelectorAll('.modal button')].reverse().find(b=>b.getClientRects().length&&/lockieren/.test(b.innerText)&&b.dataset.act!=='block')?.click());await M.w(1500);
+pr('Blockierung steht auf dem Server',N.db['sperren/'+um+'_'+ul]?.an===ul,Object.keys(N.db).filter(k=>k.startsWith('sperren')));N.abgelehnt.length=0;
+zeig('blockiert',await versuch(),'permission-denied');
+const S2=await L.E(async([um,ul,uo])=>{const d=social.db,o={},v=async(n,f)=>{try{await f();o[n]='ERLAUBT'}catch(e){o[n]=e.code}};await v('Sperre selbst löschen',()=>d.doc('sperren/'+um+'_'+ul).delete());await v('Sperre lesen',()=>d.doc('sperren/'+um+'_'+ul).get());await v('alle Sperren lesen',()=>d.collection('sperren').get());await v('für andere sperren',()=>d.doc('sperren/'+uo+'_'+ul).set({by:uo,an:ul,ts:1}));await v('falsche Kennung',()=>d.doc('sperren/'+ul+'_'+um).set({by:ul,an:uo,ts:1}));return o},[um,ul,uo]);for(const k in S2)pr('Leo darf nicht: '+k,S2[k]==='permission-denied',S2[k]);
+/* Neuladen: Sperre bleibt, keine Fehler; verlorener Merker trägt nach */
+await M.E(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('nf-sperr:'))localStorage.removeItem(k)});delete N.db['sperren/'+um+'_'+ul];await M.w(3500);await M.p.reload();await M.w(9500);pr('frühere Blockierung wird beim Öffnen nachgetragen',!!N.db['sperren/'+um+'_'+ul],await M.E(()=>S.blocked?.length));
+/* Aufheben */
+await M.E(u=>unblockUser(u),ul);await M.w(1200);pr('Aufheben entfernt die Sperre',!N.db['sperren/'+um+'_'+ul]);zeig('aufgehoben',await versuch().then(r=>{delete r['Gästebuch'];return r}),'ERLAUBT');
+/* Aufheben, während der Server nicht antwortet */
+await M.E(async u=>{S.blocked=[{id:u,name:'Leo'}];await sperrSync()},ul);pr('wieder blockiert',!!N.db['sperren/'+um+'_'+ul]);N.stoerung.fehler=/^sperren/;await M.E(u=>unblockUser(u),ul);await M.w(3500);pr('Ausfall: Sperre noch da',!!N.db['sperren/'+um+'_'+ul]);N.stoerung.fehler=null;await M.p.reload();await M.w(9500);pr('Aufheben wird nachgeholt',!N.db['sperren/'+um+'_'+ul]);
+/* schnell hin und her */
+await M.E(async u=>{const a=[{id:u,name:'Leo'}];S.blocked=a;sperrSync();S.blocked=[];sperrSync();S.blocked=a;sperrSync()},ul);await M.w(1500);pr('schnell hin und her: letzter Stand gilt',!!N.db['sperren/'+um+'_'+ul]);
 ende(); };
 if (!T[TEIL]) { console.log('Teile:', Object.keys(T).join(' ')); process.exit(1); }
 await T[TEIL]();
