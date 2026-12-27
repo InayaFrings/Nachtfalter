@@ -20,7 +20,7 @@ const LAGEN = ['v', 'ml', 'hb', 'hm'];
 
 if (was === 'liste') {
  const [w, f, t] = await Promise.all(['wunsch', 'frisur', 'teil'].map(c => lesen('studio/data/' + c))), offen = w.filter(x => x.st === 'offen').sort((x, y) => x.ts - y.ts), nach = f.filter(x => x.st === 'wunsch' && !t.some(q => q.von === x.id));
- console.log(`${offen.length} offene Wünsche`); for (const x of offen) console.log(`\n${x.id}  ${zeit(x.ts)}  ${x.art === 'neu' ? 'NEUES TEIL' : `zu ${x.art} ${x.ziel}`}  ${x.hn ? '[Helfer ' + x.hn + '] ' : ''}${x.titel || ''} (${x.k}${x.sub ? '/' + x.sub : ''})\n  ${x.text.replace(/\n/g, '\n  ')}`);
+ console.log(`${offen.length} offene Wünsche`); for (const x of offen) console.log(`\n${x.id}  ${zeit(x.ts)}  ${x.art === 'neu' ? 'NEUES TEIL' : `zu ${x.art} ${x.ziel}`}  ${x.titel || ''} (${x.k}${x.sub ? '/' + x.sub : ''})\n  ${x.text.replace(/\n/g, '\n  ')}`);
  console.log(`\n${nach.length} Frisuren nachzuzeichnen`); for (const x of nach) console.log(`${x.id}  ${x.name}  „${x.prompt || ''}“`);
  console.log(`\n${t.filter(x => x.st !== 'shop').length} neue Teile zum Ansehen`); for (const x of t) if (x.st !== 'shop') console.log(`${x.id}  ${x.name}  ${x.k}${x.sub ? '/' + x.sub : ''}${x.ersetzt ? '  ersetzt ' + x.ersetzt : ''}${x.von ? '  nach Frisur ' + x.von : ''}`);
 } else if (was === 'hole') {
