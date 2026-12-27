@@ -1,0 +1,49 @@
+/* Noctibat: Vorschau zu einem Link (Titel, Künstler, Bild), geholt von unserem Server (27.12.2026, Inaya: „coolere Vorschau, wo man sieht, was das für ein Lied ist“)
+   Warum der Server: Der fremde Dienst erfährt so nichts über die Leute, die einen Beitrag ansehen. Jeder Link läuft zuerst durch linkziel.js, jedes Bild durch die Bild-Prüfung,
+   jeder Text durch die Wort-Prüfung. Ist etwas davon nicht sauber, fehlt es in der Vorschau.
+   Musikdienste: nur über ihre offenen Schnittstellen (Spotify und SoundCloud oEmbed, Apple lookup, Deezer API), nie durch Auslesen ihrer Seiten. Spotify verbietet dauerhafte Kopien,
+   darum gilt für alle Musikdienste: höchstens TAGE_MUSIK gemerkt, danach gelöscht und neu geholt. Cover nie beschneiden. */
+'use strict';
+const http = require('http'), https = require('https'), dns = require('dns').promises, net = require('net'), sharp = require('sharp');
+const {linkZiel, privat, station} = require('./linkziel'), {linkBad, wfBad} = require('./pruef-regeln');
+const TAG = 86400e3, TAGE_MUSIK = 1, TAGE = 7, ZEIT = 5000;
+const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', eacute: 'é', middot: '·', raquo: '»', laquo: '«', copy: '©', reg: '®'};
+const klar = (s, n) => { const t = String(s || '').replace(/&#(x?)([0-9a-f]+);/gi, (m, x, c) => { const v = parseInt(c, x ? 16 : 10); return v > 31 && v < 0x110000 ? String.fromCodePoint(v) : ' '; }).replace(/&([a-z]+);/gi, (m, k) => ENT[k] ?? m).replace(/&#(\d+);/g, (m, c) => +c > 31 && +c < 0x110000 ? String.fromCodePoint(+c) : ' ').replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim(); const l = [...t]; return l.length > n ? l.slice(0, n - 1).join('').trim() + '…' : t; };
+/* Sperr- und Zustimmungsseiten statt des echten Inhalts */
+const ZU = /^(client challenge|just a moment|attention required|access denied|are you a (human|robot)|captcha|robot check|security check|forbidden|error|not found|page not found|seite nicht gefunden|before you continue|bevor sie|log ?in|sign in|anmelden|einloggen|40[0-9]|50[0-9])\b/i;
+const text = (s, n) => { const t = klar(s, n); return t && !wfBad(t, 0) ? t : ''; };
+const json = async u => { const r = await fetch(u, {headers: {accept: 'application/json'}, signal: AbortSignal.timeout(ZEIT), redirect: 'error'}); if (!r.ok) throw new Error('status ' + r.status); return r.json(); };
+
+/* ein Bild sicher laden: nur öffentliche Adressen, höchstens 6 MB */
+async function bildLaden(url, tiefe = 0){ const U = new URL(url); if (!/^https?:$/.test(U.protocol) || U.username || (U.port && !['80', '443'].includes(U.port)) || linkBad(U.href)) return null; const host = U.hostname.replace(/^\[|\]$/g, '');
+  const ips = net.isIP(host) ? [{address: host, family: net.isIP(host)}] : await dns.lookup(host, {all: true}); if (!ips.length || ips.some(x => privat(x.address))) return null; const ip = ips[0];
+  const r = await new Promise((ok, no) => { let zu = false; const ende = (f, v) => { if (!zu) { zu = true; clearTimeout(uhr); f(v); q.destroy(); } }, uhr = setTimeout(() => ende(no, new Error('zeit')), ZEIT);
+    const q = (U.protocol === 'https:' ? https : http).request({protocol: U.protocol, hostname: host, servername: net.isIP(host) ? undefined : host, path: U.pathname + U.search, agent: false, headers: {'user-agent': 'Mozilla/5.0 (compatible; NoctibatLinkCheck/1.0; +https://www.noctibat.com)', accept: 'image/webp,image/jpeg,image/png,image/*;q=.8'}, lookup: (h, o, cb) => o && o.all ? cb(null, [ip]) : cb(null, ip.address, ip.family)}, s => {
+      if (s.statusCode >= 300 && s.statusCode < 400 && s.headers.location) return ende(ok, {nach: s.headers.location}); if (s.statusCode !== 200 || !/^image\/(jpe?g|png|webp|gif|avif)/i.test(s.headers['content-type'] || '')) return ende(ok, null);
+      const T = []; let n = 0; s.on('data', x => { n += x.length; if (n > 6e6) return ende(ok, null); T.push(x); }); s.on('end', () => ende(ok, {b: Buffer.concat(T)})); s.on('error', e => ende(no, e)); }); q.on('error', e => ende(no, e)); q.end(); });
+  if (r && r.nach) return tiefe < 3 ? bildLaden(new URL(r.nach, U).href, tiefe + 1) : null; return r ? r.b : null; }
+/* verkleinern (nie beschneiden), prüfen, als kurzen Text zurück */
+async function bildFertig(url, breit, pruefe){ if (!url) return {}; try { const b = await bildLaden(url); if (!b) return {}; const {data, info} = await sharp(b, {limitInputPixels: 4e7}).rotate().resize({width: breit, height: breit, fit: 'inside', withoutEnlargement: true}).flatten({background: '#ffffff'}).jpeg({quality: 78, mozjpeg: true}).toBuffer({resolveWithObject: true});
+    if (info.width < 60 || info.height < 60) return {}; if ((await pruefe(data)).ok !== 1) return {}; return {img: 'data:image/jpeg;base64,' + data.toString('base64'), w: info.width, h: info.height}; } catch { return {}; } }
+
+const SP = {album: 'album', track: 'song', playlist: 'playlist', artist: 'artist', show: 'podcast', episode: 'folge', user: 'profil'};
+const DIENST = [
+  [/(^|\.)spotify\.(com|link)$/, async U => { const j = await json('https://open.spotify.com/oembed?url=' + encodeURIComponent(U.href)), k = (String(j.iframe_url || U.pathname).match(/\/(album|track|playlist|artist|show|episode|user)\//) || [])[1]; return {p: 'sp', k: SP[k] || '', t: j.title, bild: j.thumbnail_url}; }],
+  [/(^|\.)soundcloud\.com$/, async U => { const j = await json('https://soundcloud.com/oembed?format=json&url=' + encodeURIComponent(U.origin + U.pathname)), m = String(j.title || '').match(/^(.*) by (.*)$/), t = U.pathname.split('/').filter(Boolean); return {p: 'sc', k: t.length < 2 ? 'artist' : t[1] === 'sets' ? 'playlist' : 'song', t: m ? m[1] : j.title, a: m ? m[2] : j.author_name, bild: /placeholder|fb_placeholder/.test(j.thumbnail_url || '') ? '' : j.thumbnail_url}; }],
+  [/^(music|itunes|embed\.music)\.apple\.com$/, async U => { const lied = U.searchParams.get('i'), m = U.pathname.match(/\/(album|song|artist)\/(?:[^/]+\/)?(?:id)?(\d+)/), land = (U.pathname.match(/^\/([a-z]{2})\//) || [])[1] || 'de', id = lied || (m && m[2]); if (!id) return null; const j = await json(`https://itunes.apple.com/lookup?id=${id}&country=${land}`), r = (j.results || [])[0]; if (!r) return null;
+    const k = r.wrapperType === 'artist' ? 'artist' : r.wrapperType === 'track' ? 'song' : / - (Single|EP)$/.test(r.collectionName || '') ? 'single' : 'album'; return {p: 'am', k, t: k === 'artist' ? r.artistName : k === 'song' ? r.trackName : String(r.collectionName || '').replace(/ - (Single|EP)$/, ''), a: k === 'artist' ? '' : r.artistName, bild: String(r.artworkUrl100 || '').replace(/100x100bb/, '300x300bb')}; }],
+  [/(^|\.)deezer\.com$/, async U => { const m = U.pathname.match(/\/(album|track|playlist|artist)\/(\d+)/); if (!m) return null; const j = await json(`https://api.deezer.com/${m[1]}/${m[2]}`); if (j.error) return null; return {p: 'dz', k: {track: 'song'}[m[1]] || (j.record_type === 'single' ? 'single' : m[1]), t: j.title || j.name, a: m[1] === 'artist' ? '' : (j.artist || j.creator || {}).name, bild: j.cover_medium || j.picture_medium || (j.album || {}).cover_medium}; }]];
+/* Profile in sozialen Netzen: kein fremdes Profilbild holen, die App zeigt nur @name */
+const SOZIAL = /(^|\.)(instagram|facebook|tiktok|snapchat|threads|x|twitter|youtube)\.(com|net)$|^youtu\.be$/;
+const attr = (tag, n) => { const m = tag.match(new RegExp('\\s' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? m[2] ?? m[3] ?? m[4] : ''; };
+function kopf(html){ const M = {}; for (const [tag] of html.matchAll(/<meta\s[^>]*>/gi)) { const k = (attr(tag, 'property') || attr(tag, 'name')).toLowerCase(), v = attr(tag, 'content'); if (k && v && !M[k]) M[k] = v; }
+  return {t: M['og:title'] || M['twitter:title'] || (html.match(/<title[^>]*>([^<]*)/i) || [])[1], n: M['og:site_name'], d: M['og:description'] || M.description || M['twitter:description'], bild: M['og:image:secure_url'] || M['og:image'] || M['og:image:url'] || M['twitter:image'], typ: M['og:type'] || ''}; }
+/* eine normale Seite: Weiterleitungen folgen, jede Station erneut prüfen */
+async function seiteHolen(U){ for (let i = 0; i < 4; i++) { if (!/^https?:$/.test(U.protocol) || U.username || (U.port && !['80', '443'].includes(U.port)) || linkBad(U.href)) return null; const s = await station(U); if (s.privat) return null; if (s.nach) { U = new URL(s.nach, U); continue; } return s.status === 200 && s.html ? {U, ...kopf(s.html)} : null; } return null; }
+
+/* url → {leer:1} oder {t, a, k, p, n, d, img, w, h}; dazu bis = Zeitpunkt, ab dem es weg muss */
+async function vorschau(url, pruefe, meld = () => {}){ /* meld: Text schon da, Bild wird noch geprüft */ const leer = tage => ({leer: 1, bis: Date.now() + tage * TAG}); let U; try { U = new URL(url); } catch { return leer(7); } if (SOZIAL.test(U.hostname.toLowerCase())) return leer(7); if (linkBad(url) || !(await linkZiel(url)).ok) return leer(1);
+  const h = U.hostname.toLowerCase().replace(/^www\./, ''), D = DIENST.find(([rx]) => rx.test(h));
+  try { if (D) { const x = await D[1](U); if (!x) return leer(1); const o = {t: text(x.t, 140), a: text(x.a, 90), k: x.k || '', p: x.p, bis: Date.now() + TAGE_MUSIK * TAG}; meld(o); return {...o, ...(o.t ? await bildFertig(x.bild, 300, pruefe) : {})}; }
+    const x = await seiteHolen(U); if (!x) return leer(1); const t = text(x.t, 140); if (!t || ZU.test(t)) return leer(1); const o = {t, d: text(x.d, 170), n: text(x.n, 40), bis: Date.now() + TAGE * TAG}; meld(o); return {...o, ...(await bildFertig(x.bild ? new URL(klar(x.bild, 2000), x.U).href : '', 600, pruefe))}; } catch { return leer(.1); } }
+module.exports = {vorschau, kopf, klar, TAGE_MUSIK};

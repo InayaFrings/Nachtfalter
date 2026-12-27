@@ -8,4 +8,5 @@ const z = new URL('functions/pruef-regeln.js', w);
 if (process.argv[2] === 'test') { const ok = fs.existsSync(z) && fs.readFileSync(z, 'utf8') === aus; console.log(ok ? 'gleich' : 'VERALTET'); process.exit(ok ? 0 : 1); }
 fs.writeFileSync(z, aus); console.log('geschrieben', aus.length);
 { const v = fs.readFileSync(new URL('functions/verstoss.js', w), 'utf8'); fs.writeFileSync(new URL('functions-bild/verstoss.js', w), '/* Kopie von functions/verstoss.js, nicht von Hand ändern (werkzeug/pruef/bau.mjs) */\n' + v); }
+for (const f of ['linkziel.js', 'pruef-regeln.js']) fs.writeFileSync(new URL('functions-bild/' + f, w), '/* Kopie von functions/' + f + ', nicht von Hand ändern (werkzeug/pruef/bau.mjs) */\n' + fs.readFileSync(new URL('functions/' + f, w), 'utf8'));
 fs.writeFileSync(new URL('functions-bild/bestaetigt.js', w), fs.readFileSync(new URL('functions/bestaetigt.js', w), 'utf8'));

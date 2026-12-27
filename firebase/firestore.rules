@@ -112,6 +112,22 @@ service cloud.firestore {
       || (request.auth.uid in get(/databases/$(database)/documents/friends/$(uid)).data.list
         && uid in get(/databases/$(database)/documents/friends/$(request.auth.uid)).data.list); }
 
+    // Blockieren (v1511): sperren/<wer>_<wen> = {by, an, ts}. Nur wer blockiert, schreibt und sieht den Eintrag. Damit gilt eine Blockierung auch für alle, die die App umgehen.
+    function sperrt(wer, wen) { return exists(/databases/$(database)/documents/sperren/$(wer + '_' + wen)); }
+    // hat mich die andere Person in diesem privaten Chat blockiert?
+    function dmZu(cid) { return sperrt(cid.split('_')[1], request.auth.uid) || sperrt(cid.split('_')[2], request.auth.uid); }
+    // alles, was einer Person gehört: Gästebuch, Beiträge, Storys, Erwähnungen, Begleiter, Zimmer
+    function beiZu(cid) { return cid.matches('(wall|pi|sc|sl|ssh|sv|sq|ment|pv|zimmer)_.+') && sperrt(cid.split('_')[1], request.auth.uid); }
+    // v1512 (Inaya: „in Gruppen soll das nicht gelten“): Erwähnung in einer gemeinsamen Gruppe geht auch, wenn man blockiert ist
+    function mentGruppe(cid) { return cid.matches('ment_.+') && request.resource.data.get('c', '') is string && isGroup(request.resource.data.get('c', ''))
+      && request.resource.data.keys().hasOnly(['by', 'name', 'c', 'text', 'ts', 'm', 'all']) && chatDoc(request.resource.data.c).members.hasAll([request.auth.uid, cid.split('_')[1]]); }
+    match /sperren/{id} {
+      allow get: if invited() && id.split('_')[0] == request.auth.uid;
+      allow list: if invited() && resource.data.by == request.auth.uid;
+      allow create, update: if invited() && request.resource.data.keys().hasOnly(['by', 'an', 'ts']) && request.resource.data.by == request.auth.uid
+        && request.resource.data.an is string && request.resource.data.an != request.auth.uid && request.resource.data.an.matches('[A-Za-z0-9]+') && request.resource.data.ts is number && id == request.auth.uid + '_' + request.resource.data.an;
+      allow delete: if invited() && id.split('_')[0] == request.auth.uid; }
+
     // Private Chats (dm_<a>_<b>) und Gruppen (g…): nur Mitglieder (Inaya, 2026-10-13).
     // Vorher konnte jedes angemeldete Konto alle Chats lesen und Mitgliederlisten ändern.
     function isDm(cid) { return cid.matches('dm_[A-Za-z0-9]+_[A-Za-z0-9]+'); }
@@ -134,6 +150,11 @@ service cloud.firestore {
 
     function petOpen(uid) { return get(/databases/$(database)/documents/profiles/$(uid)).data.get('priv', false) != true; }
 
+    // Inaya, 27.12.2026: Kommentare unter Beiträgen (pi_<besitzer>_<beitrag>) und Storys (sc_<besitzer>_<story>) löschen nur
+    // wer ihn geschrieben hat, wem der Beitrag bzw. die Story gehört, und die Owner. Vorher ging das an der App vorbei mit jedem Konto.
+    function kommWeg(cid) { return resource.data.get('by', '') == request.auth.uid || cid.split('_')[1] == request.auth.uid || isOwner() || gbMein(cid); }
+    // Wer einen Gästebuch-Eintrag geschrieben hat, darf mit ihm auch die Kommentare darunter löschen (pi_<gästebuch>_gb<eintrag>)
+    function gbMein(cid) { return cid.matches('pi_[A-Za-z0-9]+_gb[A-Za-z0-9]+') && get(/databases/$(database)/documents/chats/$('wall_' + cid.split('_')[1])/m/$(cid.split('_gb')[1])).data.from == request.auth.uid; }
     match /chats/{cid}/m/{mid} {
       allow read: if invited() && mayRead(cid) && (!cid.matches('pimg_.*') || cid == 'pimg_' + request.auth.uid || resource == null || !('img' in resource.data || 'vid' in resource.data) || resource.data.get('ok', 0) > 0 || isOwner());
       // v1474: niemand schreibt im Namen einer anderen Person (Feld by)
@@ -144,15 +165,17 @@ service cloud.firestore {
         : cid.matches('pv_.+') ? (request.resource.data.by == request.auth.uid && cid.split('_')[1] != request.auth.uid && (petOpen(cid.split('_')[1]) || friendsWith(cid.split('_')[1]))
           && (mid == request.auth.uid + '_' + dayS() || mid == request.auth.uid + '_' + dayS() + '_' + request.resource.data.a) && request.resource.data.d == today() && request.resource.data.a in ['pet', 'feed']
           && request.resource.data.keys().hasOnly(['by', 'a', 'd', 'ts']))
-        : (isDm(cid) || isGroup(cid)) ? (mayWrite(cid) && request.resource.data.from == request.auth.uid) : true);
+        : (isDm(cid) || isGroup(cid)) ? (mayWrite(cid) && request.resource.data.from == request.auth.uid) : true)
+        && (isDm(cid) ? !dmZu(cid) : (!beiZu(cid) || mentGruppe(cid)));
       // Verschlüsselte Nachrichten: der Absender darf ändern, andere Mitglieder nur den übertragenen Verlauf (Feld x) ergänzen
       allow update: if invited() && okFrei() && !cid.matches('wall_.+') && !cid.matches('pv_.+') && ((isDm(cid) || isGroup(cid))
-        ? (mayWrite(cid) && sauberF(request.resource.data, 'text') && (resource.data.from == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])))
-        : (!inAuszeit() && sauberF(request.resource.data, 'text') && request.resource.data.get('by', '') == resource.data.get('by', '') && (resource.data.get('by', request.auth.uid) == request.auth.uid || cid.matches('.*_' + request.auth.uid + '(_.*)?'))));
+        ? (mayWrite(cid) && sauberF(request.resource.data, 'text') && ((resource.data.from == request.auth.uid && !(isDm(cid) && dmZu(cid))) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])))
+        : (!inAuszeit() && !beiZu(cid) && sauberF(request.resource.data, 'text') && request.resource.data.get('by', '') == resource.data.get('by', '') && (resource.data.get('by', request.auth.uid) == request.auth.uid || cid.matches('.*_' + request.auth.uid + '(_.*)?'))));
       allow delete: if invited() && (cid.matches('wall_.+')
         ? (request.auth.uid == cid.split('_')[1] || resource.data.from == request.auth.uid)
         : cid.matches('pv_.+') ? request.auth.uid == cid.split('_')[1]
-        : (isDm(cid) || isGroup(cid)) ? mayWrite(cid) : true);
+        : (isDm(cid) || isGroup(cid)) ? mayWrite(cid)
+        : (cid.matches('(pi|sc)_.+') && resource != null && resource.data.get('kind', '') == 'c') ? kommWeg(cid) : true);
     }
 
     // Chat-Dokumente: Liste nur über die eigene Mitgliedschaft oder öffentliche Gruppen
@@ -160,11 +183,11 @@ service cloud.firestore {
       allow get: if invited() && (isDm(cid) ? inDm(cid) : isGroup(cid) ? (request.auth.uid in resource.data.members || resource.data.pub == true) : true);
       allow list: if invited() && (request.auth.uid in resource.data.members || resource.data.pub == true);
       allow create: if invited() && (isDm(cid)
-        ? (inDm(cid) && request.resource.data.members.hasOnly(cid.split('_')))
+        ? (inDm(cid) && request.resource.data.members.hasOnly(cid.split('_')) && !dmZu(cid))
         : petG(cid) ? (isOwner() && request.resource.data.pub == true)
         : isGroup(cid) ? request.auth.uid in request.resource.data.members : true);
       // Gruppe: Mitglieder dürfen ändern; einer öffentlichen Gruppe darf man selbst beitreten, einer privaten nur mit Einladung (chats/<gruppe>/inv/<uid>, Inaya 2026-10-14)
-      allow update: if invited() && (isDm(cid) ? inDm(cid)
+      allow update: if invited() && (isDm(cid) ? (inDm(cid) && !dmZu(cid))
         : petG(cid) ? (isOwner()
           || (!(request.auth.uid in resource.data.members) && petMine(cid)
             && request.resource.data.members.hasAll(resource.data.members)
@@ -224,6 +247,7 @@ service cloud.firestore {
       allow read, delete: if signedIn() && (request.auth.uid == uid || resource.data.from == request.auth.uid);
       allow create, update: if signedIn() && request.resource.data.from == request.auth.uid
         && (isDm(request.resource.data.cid) || isGroup(request.resource.data.cid))
+        && !(isDm(request.resource.data.cid) && sperrt(uid, request.auth.uid)) // v1512: in Gruppen gilt das Blockieren nicht
         && uid in chatDoc(request.resource.data.cid).members && request.auth.uid in chatDoc(request.resource.data.cid).members;
     }
     // Lesebestätigungen: jede Person schreibt nur ihren eigenen Lesestand (Inaya, 2026-10-13)
@@ -240,45 +264,6 @@ service cloud.firestore {
     match /site/{rest=**} { allow read: if invited(); allow write: if isOwner(); }
     // Fashion-Studio der Owner (/owner/studio/, Inaya 2026-11-30): Entwürfe, Bilder, Aufträge nur für die Owner
     match /studio/{rest=**} { allow read, write: if isOwner(); }
-    // Helfer im Fashion-Studio (Inaya 2026-12-02): studio/data/h/<uid> = {h, n, ts, ok}. Die Anfrage legt das Konto selbst an (ok:false), freischalten (ok:true)
-    // oder ablehnen (x:true) nur die Owner. Helfer lesen und schreiben nur Entwürfe mit von:'helfer' (Ordner „Helfer“), nie etwas im Shop; die ausgebesserten
-    // Grundfiguren (fig_frau/fig_mann) und Objekte der Owner (Galerie) nur lesen. Bilder und Passformen mit by = eigene uid, Aufträge nur eigene.
-    function stHelfer() { return signedIn() && exists(/databases/$(database)/documents/studio/data/h/$(request.auth.uid))
-      && get(/databases/$(database)/documents/studio/data/h/$(request.auth.uid)).data.get('ok', false) == true; }
-    match /studio/data/h/{u} {
-      allow read: if signedIn() && request.auth.uid == u;
-      allow create: if signedIn() && request.auth.uid == u && request.resource.data.ok == false && request.resource.data.keys().hasOnly(['h', 'n', 'ts', 'ok'])
-        && (!('h' in request.resource.data) || (request.resource.data.h is string && request.resource.data.h.size() <= 40))
-        && (!('n' in request.resource.data) || (request.resource.data.n is string && request.resource.data.n.size() <= 60));
-    }
-    match /studio/data/p/{id} {
-      allow read: if stHelfer() && (id in ['fig_frau', 'fig_mann'] || resource.data.von == 'helfer' || resource.data.k == 'objekt');
-      allow create: if stHelfer() && request.resource.data.von == 'helfer' && request.resource.data.get('shop', null) == null;
-      allow update: if stHelfer() && resource.data.von == 'helfer' && request.resource.data.von == 'helfer'
-        && request.resource.data.get('shop', null) == resource.data.get('shop', null);
-      allow delete: if stHelfer() && resource.data.von == 'helfer' && resource.data.get('shop', null) == null;
-    }
-    match /studio/data/i/{id} {
-      allow read: if stHelfer();
-      allow create: if stHelfer() && request.resource.data.by == request.auth.uid;
-      allow update, delete: if stHelfer() && resource.data.get('by', '') == request.auth.uid;
-      match /c/{n} {
-        allow read: if stHelfer();
-        allow create, update: if stHelfer() && getAfter(/databases/$(database)/documents/studio/data/i/$(id)).data.get('by', '') == request.auth.uid;
-        allow delete: if stHelfer() && (!exists(/databases/$(database)/documents/studio/data/i/$(id))
-          || get(/databases/$(database)/documents/studio/data/i/$(id)).data.get('by', '') == request.auth.uid);
-      }
-    }
-    match /studio/data/j/{id} {
-      allow read, delete: if stHelfer() && resource.data.get('by', '') == request.auth.uid;
-      allow create: if stHelfer() && request.resource.data.by == request.auth.uid && request.resource.data.status == 'wartet';
-    }
-    match /studio/data/pf/{id} {
-      allow read: if stHelfer();
-      allow create: if stHelfer() && request.resource.data.by == request.auth.uid;
-      allow update: if stHelfer() && resource.data.get('by', '') == request.auth.uid && request.resource.data.by == request.auth.uid;
-      allow delete: if stHelfer() && resource.data.get('by', '') == request.auth.uid;
-    }
     // Freigegebene Teile aus dem Fashion-Studio (für die neuen Avatare): lesen alle Mitglieder, schreiben nur die Owner
     match /shopv2/{rest=**} { allow read: if invited(); allow write: if isOwner(); }
 

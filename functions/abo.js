@@ -249,21 +249,23 @@ exports.aboRefresh = fn.https.onCall(async (data, ctx) => { const me = ctx.auth 
 exports.aboCancel = fn.https.onCall(async (data, ctx) => { const {S, sid} = await mySub(ctx); await writeSub(await S.subscriptions.update(sid, {cancel_at_period_end: true})); return {ok: true}; });
 exports.aboResume = fn.https.onCall(async (data, ctx) => { const {S, sid} = await mySub(ctx); await writeSub(await S.subscriptions.update(sid, {cancel_at_period_end: false})); return {ok: true}; });
 
-/* 24.12.2026: Konto löschen, siehe konto.js. Das Passwort hat die App direkt vorher geprüft (frische Anmeldung, höchstens 10 Minuten alt). */
-exports.accountDelete = functions.region(REGION).runWith({maxInstances: 5, memory: '512MB', timeoutSeconds: 300, secrets: SECRETS}).https.onCall(async (data, ctx) => {
+/* 24.12.2026: Konto löschen, siehe konto.js. Das Passwort hat die App direkt vorher geprüft (frische Anmeldung, höchstens 10 Minuten alt).
+   27.12.2026: dazu der Code aus der E-Mail (codeSenden mit art 'loeschen', code.js). Nur ohne bestätigte Adresse reicht das Passwort. Klappt danach das Beenden des Abos nicht, gilt der Code weiter. */
+exports.accountDelete = functions.region(REGION).runWith({maxInstances: 5, memory: '512MB', timeoutSeconds: 300, secrets: EMU ? [] : [...SECRETS, 'SMTP_PASS']}).https.onCall(async (data, ctx) => {
   const me = ctx.auth && ctx.auth.uid; if (!me) throw err('unauthenticated', 'Bitte melde dich an.');
   const K = require('./konto'); let uid = me, own = false;
   if (data && data.uid && data.uid !== me) { const o = await db.doc('site/owner').get(); if (!(o.exists && o.data().uid === me)) throw err('permission-denied', 'Nur die Owner.'); uid = String(data.uid); own = true; }
   else if (Date.now() / 1000 - (ctx.auth.token.auth_time || 0) > 600) throw err('failed-precondition', 'Bitte gib dein Passwort noch einmal ein.');
+  let zurueck = async () => {}; if (!own && (await admin.auth().getUser(uid)).emailVerified) { const C = require('./code'), r = await C.pruefen(uid, data && data.code, true); if (r.f) throw new functions.https.HttpsError(C.FEHLER[r.f], r.f, {rest: r.rest || 0}); zurueck = () => db.doc('mailCode/' + uid).set(r.x).catch(() => {}); }
   const [k, d] = await Promise.all([db.doc('aboCus/' + uid).get(), db.doc('subs/' + uid).get()]), S = stripe();
   const paid = d.exists && d.data().src === 'stripe' && d.data().e > Date.now();
-  if (!S && paid && !EMU) throw err('unavailable', 'Dein Abo konnte gerade nicht beendet werden.');
+  if (!S && paid && !EMU) { await zurueck(); throw err('unavailable', 'Dein Abo konnte gerade nicht beendet werden.'); }
   let n = 0;
-  try { if (S) n = await K.stopBilling(S, await cusOf(S, uid, k, d), uid); } catch (e) { console.error('KONTO Abo', uid, e && e.message); throw err('unavailable', 'Dein Abo konnte gerade nicht beendet werden.'); }
+  try { if (S) n = await K.stopBilling(S, await cusOf(S, uid, k, d), uid); } catch (e) { console.error('KONTO Abo', uid, e && e.message); await zurueck(); throw err('unavailable', 'Dein Abo konnte gerade nicht beendet werden.'); }
   if (own) { console.log('KONTO Owner', JSON.stringify({uid, abos: n})); return {ok: true, abos: n}; }
   await db.doc('aboCus/' + uid).set({del: Date.now()});
   const bad = await K.wipe(uid);
-  if (bad) throw err('internal', 'Es konnte nicht alles gelöscht werden. Bitte versuch es noch einmal.');
+  if (bad) await zurueck(); if (bad) throw err('internal', 'Es konnte nicht alles gelöscht werden. Bitte versuch es noch einmal.');
   await admin.auth().deleteUser(uid);
   console.log('KONTO gelöscht', JSON.stringify({uid, abos: n}));
   return {ok: true, abos: n};
