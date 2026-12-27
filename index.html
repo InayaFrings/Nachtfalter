@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='df4f165a0a5d';(function(){let busy=false,weg=0,da=0,tap=0;try{if(sessionStorage.getItem('nf-bleib'))tap=Date.now();}catch(e){}addEventListener('pointerdown',()=>{tap=Date.now();},true);async function chk(){if(document.visibilityState!=='visible'){weg=Date.now();return;}if(weg>da)da=Date.now();if(busy||window.NF_OFFEN&&window.NF_OFFEN())return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches);const r=await fetch(sw?location.pathname+'?v='+Date.now():location.pathname,{cache:sw?'no-store':'reload'});const h=await r.text(),m=h.match(/NF_BUILD='([0-9a-f]{12})'/);if(r.ok&&m&&m[1]!==window.NF_BUILD){if(sw&&location.pathname==='/')try{await(await caches.open('nf-seite-1')).put('/',new Response(h,{headers:{'content-type':'text/html; charset=utf-8','x-nf-build':m[1]}}));}catch(e){}await Promise.all((h.match(/\/t\/[0-9a-f]{16}\.js(?=">)/g)||[]).map(x=>fetch(x).catch(()=>{})));const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){if(window.NF_OFFEN&&window.NF_OFFEN()){busy=false;return;}sessionStorage.setItem(k,'1');if(tap>da||da&&da-weg<60000)sessionStorage.setItem('nf-bleib',Date.now());else sessionStorage.removeItem('nf-bleib');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='2c0d217fa9bc';(function(){let busy=false,weg=0,da=0,tap=0;try{if(sessionStorage.getItem('nf-bleib'))tap=Date.now();}catch(e){}addEventListener('pointerdown',()=>{tap=Date.now();},true);async function chk(){if(document.visibilityState!=='visible'){weg=Date.now();return;}if(weg>da)da=Date.now();if(busy||window.NF_OFFEN&&window.NF_OFFEN())return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches);const r=await fetch(sw?location.pathname+'?v='+Date.now():location.pathname,{cache:sw?'no-store':'reload'});const h=await r.text(),m=h.match(/NF_BUILD='([0-9a-f]{12})'/);if(r.ok&&m&&m[1]!==window.NF_BUILD){if(sw&&location.pathname==='/')try{await(await caches.open('nf-seite-1')).put('/',new Response(h,{headers:{'content-type':'text/html; charset=utf-8','x-nf-build':m[1]}}));}catch(e){}await Promise.all((h.match(/\/t\/[0-9a-f]{16}\.js(?=">)/g)||[]).map(x=>fetch(x).catch(()=>{})));const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){if(window.NF_OFFEN&&window.NF_OFFEN()){busy=false;return;}sessionStorage.setItem(k,'1');if(tap>da||da&&da-weg<60000)sessionStorage.setItem('nf-bleib',Date.now());else sessionStorage.removeItem('nf-bleib');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <!-- v1476 (Inaya: „keine unnötigen Wartezeiten“): Bei langsamem Netz blieb der Bildschirm schwarz, bis fast die ganze Seite da war. Dieses Logo steht in den ersten Zeilen und erscheint sofort, #splash löst es deckungsgleich ab -->
 <div id="sp0" aria-hidden="true" style="position:fixed;inset:0;z-index:5001;display:grid;place-items:center;background:#0a0a0b"><style>@keyframes sp0{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}</style><img src="/pwa/logo-start.webp?v=1" alt="" width="640" height="363" fetchpriority="high" style="width:min(210px,56vw);height:auto;margin-bottom:12vh;animation:sp0 .6s ease both"></div><script>(function(){window.SP0=performance.now();try{var n=performance.getEntriesByType('navigation')[0];if((n&&n.type!=='navigate')||sessionStorage.getItem('nf-spl')||/NoctibatApp/.test(navigator.userAgent))document.getElementById('sp0').firstChild.nextSibling.remove();}catch(e){}})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
@@ -4137,7 +4137,7 @@ section.themed{position:relative}
 .pstkf{position:relative;width:100%;height:100%;display:grid;place-items:center}
 .pstkf svg{width:100%;height:100%;display:block;overflow:visible}
 .pstkf img,.pstkf video{width:100%;height:100%;object-fit:contain;display:block}
-.pstkl.ed .pstk{touch-action:none;cursor:grab;pointer-events:auto}
+.pstkl.ed .pstk{touch-action:pan-y;cursor:pointer;pointer-events:auto}.pstkl.ed .pstk.sel{touch-action:none;cursor:grab}
 .card.fullav,.card.gbcard{position:relative}.pstk.zp{top:calc(var(--yp) * 1%)}.pstkl.pstkz.ed{outline-offset:-4px}
 .pstkl.ed.drg{overflow:visible;z-index:60}
 .pstkbgl{position:absolute;left:0;top:0;right:auto;bottom:auto;width:100%;z-index:3}.pstkbgl .pstk.pstkoff{display:none}
@@ -7565,7 +7565,7 @@ body[data-pg=profile] .main section.themed.pzu{margin-bottom:var(--pzx,0px)!impo
 /* v1527 (Inaya): Pixelrahmen um Beiträge und Kästen als border-image aus echten GIFs, siehe PFR_R */
 .post.pfr{--po:-10;box-shadow:none!important}.feed.insta>.post.pfr{--po:-6}
 .kpx :is(.psteck,.pfr:has(.pz),.mutab,.card.fullav,.card.gbcard,.kstm)::before{--pfr:var(--kpr);--pfu:var(--kpu)}
-.post.pfr::after,.kpx :is(.psteck,.pfr:has(.pz),.mutab,.card.fullav,.card.gbcard,.kstm)::before{content:"";position:absolute;z-index:2;pointer-events:none;inset:calc((var(--po,0) + var(--pi,0))*1px - var(--pfr)*var(--pz,1.3333)*1px)!important;border:calc((var(--pfr) + 24)*var(--pz,1.3333)*1px) solid transparent;border-image:var(--pfu) calc(var(--pfr) + 24) round;image-rendering:pixelated}
+.post.pfr::after,.kpx :is(.psteck,.pfr:has(.pz),.mutab,.card.fullav,.card.gbcard,.kstm)::before{content:"";position:absolute;z-index:2;pointer-events:none;inset:calc((var(--po,0) + var(--pi,0))*1px - var(--pfr)*var(--pz,1.3333)*1px)!important;border:calc((var(--pfr) + 24)*var(--pz,1.3333)*1px) solid transparent;border-image:var(--pfu) calc(var(--pfr) + 24) round;image-rendering:pixelated;background:linear-gradient(#0000,#0000)}/* der unsichtbare Verlauf muss bleiben: liegt der Rahmen in Safari auf einer eigenen Ebene (z. B. neben dem drehenden Story-Schimmer), malt das iPhone sonst gar nichts */
 .post.pfr-stacheln{--pi:4}.post.pfr-spitze{--pi:3}.post:is(.pfr-stachel,.pfr-glitzer,.pfr-nieten){--pi:1}
 .feed>.post.pfr-feuer{margin-top:22px!important}.feed>.post:is(.pfr-ketten,.pfr-perlen){margin-bottom:18px!important}
 .pfrprev .post.pfr{--po:-5;--pi:0;--pz:.5;margin:0!important}
@@ -7591,7 +7591,7 @@ body[data-pg=profile] .main section.themed.pzu{margin-bottom:var(--pzx,0px)!impo
 .setmehr .pacard,.setsub[data-p=abo] .pacard{--pfr:var(--mr);--pfu:var(--mu)}
 .setsub[data-p=abo] .pacard:has(.abobox[data-k=plus]){--pfr:8;--pfu:url(/pwa/rahmen/b-glitzer.gif?v=1528)}.setsub[data-p=abo] .pacard:has(.abobox[data-k=premium]){--pfr:4;--pfu:url(/pwa/rahmen/b-regen.gif?v=1528)}
 @media (prefers-reduced-motion:reduce){.setsub[data-p=abo] .pacard:has(.abobox[data-k=plus]){--pfu:url(/pwa/rahmen/b-glitzer-s.gif?v=1528)}.setsub[data-p=abo] .pacard:has(.abobox[data-k=premium]){--pfu:url(/pwa/rahmen/b-regen-s.gif?v=1528)}}
-.setmehr .pacard::before,.setsub[data-p=abo] .pacard::before{content:"";position:absolute;z-index:2;pointer-events:none;inset:calc(1px - var(--pfr)*1.3333px);border:calc((var(--pfr) + 24)*1.3333px) solid transparent;border-image:var(--pfu) calc(var(--pfr) + 24) round;image-rendering:pixelated}
+.setmehr .pacard::before,.setsub[data-p=abo] .pacard::before{content:"";position:absolute;z-index:2;pointer-events:none;inset:calc(1px - var(--pfr)*1.3333px);border:calc((var(--pfr) + 24)*1.3333px) solid transparent;border-image:var(--pfu) calc(var(--pfr) + 24) round;image-rendering:pixelated;background:linear-gradient(#0000,#0000)}/* der unsichtbare Verlauf muss bleiben: liegt der Rahmen in Safari auf einer eigenen Ebene (z. B. neben dem drehenden Story-Schimmer), malt das iPhone sonst gar nichts */
 .setg.setmehr{margin-block:22px}.setg.setmehr .pacard{padding:20px 20px 10px}.setg.setmehr h2{margin-bottom:6px;font:600 18px/1.2 var(--f-display);color:var(--p-fg)}
 .setmehr .setl[data-v=abo]>small{padding:4px 8px;border-radius:3px;background:#d98aa6;color:#1a1016;font:700 12px/1.2 var(--f-body);opacity:1;text-shadow:none}
 .setsub[data-p=abo] .pushask{margin-top:10px}.setsub[data-p=abo] .pacard{padding:24px 18px 20px}
@@ -19171,7 +19171,7 @@ function ownerPubPosts(){
   return PROF[OWNER] ? remoteUser(OWNER, PROF[OWNER]).posts.filter(p => p.pub) : [];
 }
 // Salon: Beiträge von Freunden oder öffentliche Beiträge von allen (Inaya, 2026-10-10)
-const PUBF = {ids:[], ts:0, busy:false};
+const PUBF = {ids:[], ts:0, busy:false, top:false}; /* top: die neuesten Beiträge sind frisch vom Server da */
 async function loadPubFeed(force){
   if (!social || PUBF.busy || (!force && Date.now() - PUBF.ts < 300000)) return; /* v655: alle 5 statt jede Minute */
   PUBF.busy = true;
@@ -19179,9 +19179,11 @@ async function loadPubFeed(force){
      ältere Beiträge aus den 40 Profilen und sie verschwanden aus dem öffentlichen Salon */
   const col = social.db.collection('profiles'), qs = [col.orderBy('ppTs', 'desc').limit(40), col.orderBy('pubTs', 'desc').limit(20)];
   const take = (l, keep) => { const ids = []; for (const q of l) q.forEach(d => { const x = d.data(); if (d.id === social.uid || isTestHandle(x.handle) || x.priv || ids.includes(d.id)) return; if (keep || !PROF[d.id]) PROF[d.id] = x; ids.push(d.id); }); return ids; };
-  if (!PUBF.ts) { try { const l = (await Promise.all(qs.map(q => q.get({source:'cache'}).catch(() => null)))).filter(Boolean); if (l.some(q => !q.empty)) { PUBF.ids = take(l, false); PUBF.cached = true; softRender(); } } catch {} } // erst sofort vom Gerät
+  if (!PUBF.ts) { try { const l = (await Promise.all(qs.map(q => q.get({source:'cache'}).catch(() => null)))).filter(Boolean); PUBF.ids = take(l, false); if (PUBF.ids.length) { PUBF.cached = true; softRender(); } } catch {} } /* vom Gerät; das eigene Profil allein zählt nicht (dann standen nur eigene Beiträge und die der Helfer da) */
+  /* Beim Öffnen zuerst nur die zuletzt aktiven Profile vom Server: darin stecken sicher alle neuesten Beiträge, der Salon steht oben also gleich richtig und springt nicht mehr. Der Rest kommt danach weiter unten dazu. */
+  if (!PUBF.top && !force) { const r = await srvGet(qs[0].limit(10)).catch(() => null); if (r?.docs?.length) { PUBF.ids = [...new Set([...take([r], true), ...PUBF.ids])]; if (r.docs.length === 10) { PUBF.frisch = new Set(r.docs.map(d => d.id)); PUBF.gr = +r.docs[9].data().ppTs || 0; const z = r.docs[9], voll = qs[0]; qs[0] = {get:async () => { const d = await voll.startAfter(z).limit(30).get(); return {forEach:f => { r.forEach(f); d.forEach(f); }}; }}; } } PUBF.top = true; softRender(); }
   if (PUBF.cached && !force) { let lt = 0; try { lt = +localStorage.getItem('nf-pubft') || 0; } catch {} if (Date.now() - lt < 300000) { PUBF.ts = Date.now(); PUBF.busy = false; return; } await new Promise(r => setTimeout(r, 4000)); } /* v655: Gerätestand reicht, wenn der Server-Stand frisch ist */
-  try { const l = []; for (const q of qs) { const r = await pqGet(() => q.get()).catch(() => null); if (r) l.push(r); } if (!l.length) throw 0; try { localStorage.setItem('nf-pubft', Date.now()); } catch {} PUBF.ids = take(l, true); } catch {}
+  try { const l = []; for (const q of qs) { const r = await pqGet(() => q.get()).catch(() => null); if (r) l.push(r); } if (!l.length) throw 0; try { localStorage.setItem('nf-pubft', Date.now()); } catch {} PUBF.ids = take(l, true); PUBF.gr = 0; } catch {}
   PUBF.ts = Date.now(); PUBF.busy = false; softRender();
 }
 /* v749 (Inaya: „er lädt hoch und verschwindet am nächsten Tag“): Beim Öffnen steht der Salon immer auf „Öffentlich“. Beiträge nur für Freunde
@@ -19191,18 +19193,20 @@ const PVZ = new Map(); function pubVon(id){ const p = PROF[id], z = PVZ.get(id),
 function pubPosts(){
   loadPubFeed();
   const seen = new Set(), out = [];
-  for (const p of [...S.posts.filter(p => p.author === S.me || S.users[p.author]?.helper), ...Object.values(S.users).filter(u => u.remote).flatMap(u => (u.posts || []).filter(p => p.pub)), ...PUBF.ids.flatMap(id => PROF[id] ? pubVon(id) : []), ...ownerPubPosts()]) { const k = p.author + '_' + p.id; if (!seen.has(k)) { seen.add(k); out.push(p); } }
+  for (const p of [...S.posts.filter(p => p.author === S.me || S.users[p.author]?.helper), ...Object.values(S.users).filter(u => u.remote).flatMap(u => (u.posts || []).filter(p => p.pub)), ...PUBF.ids.flatMap(id => PROF[id] ? !PUBF.gr || PUBF.frisch.has(id) ? pubVon(id) : pubVon(id).filter(x => x.ts <= PUBF.gr) /* Neueres im Gerätestand gibt es auf dem Server nicht mehr (gelöscht) */ : []), ...ownerPubPosts()]) { const k = p.author + '_' + p.id; if (!seen.has(k)) { seen.add(k); out.push(p); } }
   return out.filter(p => !isBlk(p.author));
 }
 /* Salon ohne Springen (Inaya, 2026-10-16): Der Feed erscheint erst, wenn alle Quellen da sind (Freundesprofile mit dem Stand vom Server,
    öffentliche Beiträge, Beiträge der Owner für alle), dann einmal in der richtigen Reihenfolge. Vorher Platzhalter, höchstens FEEDW.max ms.
    Vorher kamen erst ältere Beiträge (Gerätestand, eigene, Helfer) und die neueren schoben sich nach und nach darüber. */
-const FEEDW = {t0:Date.now(), max:3000, was:false}; /* v998 (Inaya: höchstens etwa 3 s Laden): vorher 6 s */
+const FEEDW = {t0:Date.now(), max:6000, ohne:25000, was:false}; /* max: so lange auf den Server warten, wenn Beiträge vom Gerät da sind; ohne: wenn noch gar nichts von anderen da ist (nie nur eigene und Helfer-Beiträge zeigen) */
 const FEED_SKEL = `<div class="fskel" aria-busy="true" aria-label="Lädt …">${'<div class="fsk fsk2"><header><i></i><b></b></header><em></em><nav><u></u><u></u><u></u><u class="r"></u></nav><span></span><span class="s"></span></div>'.repeat(3)}</div>`; /* v569: sieht aus wie ein Beitrag */
-function feedWait(pubMode){ if (!(social || PUB && S.me) || Date.now() - FEEDW.t0 > FEEDW.max) return false;
-  const own = !social || (OWNK && (!OWNER || OWNER === social.uid || S.users[OWNER] || OWNR));
-  return pubMode ? !(PUBF.ts || PUBF.cached) || !own : !FR.synced && !Object.values(S.users).some(u => u.remote && (u.posts || []).length) || !own; } /* seit v565: Gerätestand reicht, der Server gleicht danach ab (Inaya: Beiträge sofort da) */
-setTimeout(() => { if (FEEDW.was) softRender(); }, FEEDW.max + 60);
+function feedWait(pubMode){ if (!(social || PUB && S.me)) return false;
+  const t = Date.now() - FEEDW.t0, own = !!social && OWNK && (!OWNER || OWNER === social.uid || S.users[OWNER] || OWNR);
+  if (own && (pubMode ? (PUBF.ts || PUBF.top) && (FR.synced || t > 3500) : FR.synced)) return false; /* alles Wichtige ist frisch da: einmal richtig zeichnen */
+  const da = pubMode ? PUBF.ts || PUBF.cached : Object.values(S.users).some(u => u.remote && (u.posts || []).length);
+  return t < (navigator.onLine === false ? 1500 : da ? FEEDW.max : FEEDW.ohne); }
+[1560, 3560, FEEDW.max + 60, FEEDW.ohne + 60].forEach(t => setTimeout(() => { if (FEEDW.was) softRender(); }, t));
 /* v1184 (Inaya: „wie bei Insta: erst die ersten paar Beiträge, beim Runterscrollen unten eine kleine alte Standuhr, dann die nächsten“):
    Salon und Profil zeichnen zuerst FEED_STEP Beiträge; erreicht man die Uhr unten (.feedmore), kommen nach kurzem Pendeln die nächsten dazu.
    Gemerkt je Bereich in FEEDN (sessionStorage nf-feedn), damit Zurück und Neuladen an derselben Stelle bleiben. Weniger Beiträge im DOM = weniger Laden und Ruckeln beim Scrollen. */
@@ -19734,12 +19738,19 @@ async function pstkSave(){ const u = me(); if (!u || !PSTK.d) return go('profile
 /* v1041 (Inaya): eigene Sticker erstellen nur mit Plus oder Premium (Owner immer). Schon erstellte bleiben nutzbar. */
 document.addEventListener('click', e => { const l = e.target.closest?.('label'); if (!l || !l.querySelector('#sg-file, #st-sgfile, #pstk-file') || (l.querySelector('#pstk-file') ? premFx() : aboFx())) return; e.preventDefault(); e.stopPropagation(); aboAsk(!!l.querySelector('#pstk-file')); }, true);
 /* Ziehen, Drehen und Größe ändern */
+let pstkTipp = null, pstkHin = 0;
+document.addEventListener('pointermove', e => { const p = pstkTipp; if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) < 12) return; pstkTipp = null; if (!PSTK.drag && !pstkHin) { pstkHin = 1; toastNow(tr('Erst antippen, dann verschieben.')); } }, true);
+document.addEventListener('pointercancel', () => { pstkTipp = null; }, true);
+document.addEventListener('pointerup', e => { const p = pstkTipp; pstkTipp = null; if (!p || p.id !== e.pointerId || !PSTK.d?.[p.i]) return; PSTK.drag = null; PSTK.sel = p.i; pstkPaint(); }, true);
 document.addEventListener('pointerdown', e => { if (!PSTK.d || V.name !== 'pstk') return; const l = e.target.closest?.('.pstkl.ed');
   if (!l) { if (PSTK.sel >= 0 && !e.target.closest?.('.pstkpk, .rail, .ptabs, .cgrid-bg')) { PSTK.sel = -1; pstkPaint(); } return; } /* v1055: Ebene lässt Tippen durch (Reiter wechseln), daneben tippen wählt ab */
   if (e.target.closest('.pstkx, .pstkm')) return;
-  const el = e.target.closest('.pstk'); if (!el) return;
-  const i = +el.dataset.i, it = PSTK.d[i]; if (!it) return; e.preventDefault();
-  if (PSTK.sel !== i) { PSTK.sel = i; pstkPaint(); }
+  const el = e.target.closest('.pstk'); if (!el || !e.isPrimary) return;
+  /* wie bei den Möbeln: Antippen wählt aus, erst ein ausgewählter Sticker lässt sich ziehen, drehen und in der Größe ändern */
+  let i = +el.dataset.i; if (!PSTK.d[i]) return; pstkTipp = null;
+  if (PSTK.sel !== i) { const q = document.querySelector(`.pstkl.ed .pstk[data-i="${PSTK.sel}"]`)?.getBoundingClientRect(); pstkTipp = {i, x:e.clientX, y:e.clientY, id:e.pointerId}; if (e.pointerType === 'mouse') e.preventDefault();
+    if (!q || e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) return; i = PSTK.sel; }
+  const it = PSTK.d[i]; if (!it) return; e.preventDefault();
   const nel = document.querySelector(`.pstkl.ed .pstk[data-i="${i}"]`), l2 = nel.closest('.pstkl'), H = l2.getBoundingClientRect().height || 1, W = l.getBoundingClientRect().width / 100, U = Math.min(W, 4.2), box = nel.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
   const rot = !!e.target.closest('.pstkr'), siz = !!e.target.closest('.pstkh'), a0 = Math.atan2(e.clientY - cy, e.clientX - cx), d0 = Math.hypot(e.clientX - cx, e.clientY - cy) || 1;
   PSTK.drag = {i, el:nel, l:l2, H, rot, siz, x0:e.clientX, y0:e.clientY, it0:{...it}, cx, cy, a0, d0, W, U, id:e.pointerId}; try { nel.setPointerCapture(e.pointerId); } catch {} });
@@ -19747,7 +19758,7 @@ document.addEventListener('pointermove', e => { const D = PSTK.drag; if (!D || e
   /* v1054 (Inaya): Drehen oben rechts, Größe unten rechts, getrennt */
   if (D.rot) { const a = Math.atan2(e.clientY - D.cy, e.clientX - D.cx); let r = D.it0.r + (a - D.a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; if (Math.abs(r) < 4) r = 0; it.r = Math.round(r); D.el.style.setProperty('--r', it.r + 'deg'); }
   else if (D.siz) { const d = Math.hypot(e.clientX - D.cx, e.clientY - D.cy); it.s = pstkNum(Math.round(D.it0.s * d / D.d0 * 10) / 10, 6, 70, D.it0.s); D.el.style.setProperty('--s', it.s); }
-  else { D.mv = 1; D.l.classList.add('drg'); it.x = pstkNum(D.it0.x + (e.clientX - D.x0) / D.W, -150, 250, it.x); D.el.style.setProperty('--x', it.x);
+  else { if (!D.mv && Math.hypot(e.clientX - D.x0, e.clientY - D.y0) < 4) return; D.mv = 1; D.l.classList.add('drg'); it.x = pstkNum(D.it0.x + (e.clientX - D.x0) / D.W, -150, 250, it.x); D.el.style.setProperty('--x', it.x);
     if (it.z && it.z !== 'bg') { it.yp = pstkNum(D.it0.yp + (e.clientY - D.y0) / D.H * 100, -400, 500, it.yp); D.el.style.setProperty('--yp', it.yp); } else { it.y = pstkNum(D.it0.y + (e.clientY - D.y0) / D.U, -400, 4000, it.y); D.el.style.setProperty('--y', it.y); } } }, {passive:false});
 /* v1055: losgelassen über einem anderen Kasten (Profil, Avatar, Begleiter, Gästebuch) = Sticker wandert dorthin */
 function pstkDrop(D){ const it = PSTK.d?.[D.i]; D.l.classList.remove('drg'); if (!it || !D.mv) return; const b = D.el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
