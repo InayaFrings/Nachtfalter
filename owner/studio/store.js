@@ -4,7 +4,7 @@
 
    studio/data/frisur/<id> = von der KI erzeugte Frisur: {name, prompt, refs:[bild], vorn, hinten (Ebenen), roh, rohH (KI-Bilder), st:'neu'|'wunsch', ts}
    studio/data/teil/<id>   = von Claude gezeichnet, noch nicht im Shop: {name, k, sub, ts, frau:{v, ml, hb, hm}, mann:{…}, m:{ld, mt, mk …}, von: Frisur, ersetzt: Shop-Teil}
-   studio/data/wunsch/<id> = Text aus dem Textfeld: {art:'neu'|'teil', ziel, titel, k, sub, text, ts, st:'offen'|'fertig', antwort, ta}
+   studio/data/wunsch/<id> = Text aus dem Textfeld: {art:'neu'|'alle'|'shop'|'teil'|'frisur', ziel, titel, k, sub, text, refs:[bild]?, mal:[Strich]? + von:'shop:<id>' (Stift, siehe studio.js), ts, st:'offen'|'fertig', antwort, ta}
    studio/data/i/<id> + c/<n> = Bilder in Stücken, studio/data/j/<id> = KI-Aufträge (functions/studio.js) */
 const FB = {apiKey: 'AIzaSyBAN0OV756ln_ELGwTgcS6yvHYL3m_VeRQ', authDomain: 'nachtfalter-fe3d1.firebaseapp.com', projectId: 'nachtfalter-fe3d1',
  storageBucket: 'nachtfalter-fe3d1.firebasestorage.app', messagingSenderId: '276441792597', appId: '1:276441792597:web:aa561493db5fbfcd33d4dc'};
