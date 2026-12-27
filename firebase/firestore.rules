@@ -118,6 +118,9 @@ service cloud.firestore {
     function dmZu(cid) { return sperrt(cid.split('_')[1], request.auth.uid) || sperrt(cid.split('_')[2], request.auth.uid); }
     // alles, was einer Person gehört: Gästebuch, Beiträge, Storys, Erwähnungen, Begleiter, Zimmer
     function beiZu(cid) { return cid.matches('(wall|pi|sc|sl|ssh|sv|sq|ment|pv|zimmer)_.+') && sperrt(cid.split('_')[1], request.auth.uid); }
+    // v1512 (Inaya: „in Gruppen soll das nicht gelten“): Erwähnung in einer gemeinsamen Gruppe geht auch, wenn man blockiert ist
+    function mentGruppe(cid) { return cid.matches('ment_.+') && request.resource.data.get('c', '') is string && isGroup(request.resource.data.get('c', ''))
+      && request.resource.data.keys().hasOnly(['by', 'name', 'c', 'text', 'ts', 'm', 'all']) && chatDoc(request.resource.data.c).members.hasAll([request.auth.uid, cid.split('_')[1]]); }
     match /sperren/{id} {
       allow get: if invited() && id.split('_')[0] == request.auth.uid;
       allow list: if invited() && resource.data.by == request.auth.uid;
@@ -163,7 +166,7 @@ service cloud.firestore {
           && (mid == request.auth.uid + '_' + dayS() || mid == request.auth.uid + '_' + dayS() + '_' + request.resource.data.a) && request.resource.data.d == today() && request.resource.data.a in ['pet', 'feed']
           && request.resource.data.keys().hasOnly(['by', 'a', 'd', 'ts']))
         : (isDm(cid) || isGroup(cid)) ? (mayWrite(cid) && request.resource.data.from == request.auth.uid) : true)
-        && (isDm(cid) ? !dmZu(cid) : !beiZu(cid));
+        && (isDm(cid) ? !dmZu(cid) : (!beiZu(cid) || mentGruppe(cid)));
       // Verschlüsselte Nachrichten: der Absender darf ändern, andere Mitglieder nur den übertragenen Verlauf (Feld x) ergänzen
       allow update: if invited() && okFrei() && !cid.matches('wall_.+') && !cid.matches('pv_.+') && ((isDm(cid) || isGroup(cid))
         ? (mayWrite(cid) && sauberF(request.resource.data, 'text') && ((resource.data.from == request.auth.uid && !(isDm(cid) && dmZu(cid))) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])))
@@ -244,7 +247,7 @@ service cloud.firestore {
       allow read, delete: if signedIn() && (request.auth.uid == uid || resource.data.from == request.auth.uid);
       allow create, update: if signedIn() && request.resource.data.from == request.auth.uid
         && (isDm(request.resource.data.cid) || isGroup(request.resource.data.cid))
-        && !sperrt(uid, request.auth.uid)
+        && !(isDm(request.resource.data.cid) && sperrt(uid, request.auth.uid)) // v1512: in Gruppen gilt das Blockieren nicht
         && uid in chatDoc(request.resource.data.cid).members && request.auth.uid in chatDoc(request.resource.data.cid).members;
     }
     // Lesebestätigungen: jede Person schreibt nur ihren eigenen Lesestand (Inaya, 2026-10-13)
