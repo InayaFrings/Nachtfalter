@@ -136,7 +136,9 @@ service cloud.firestore {
 
     // Inaya, 27.12.2026: Kommentare unter Beiträgen (pi_<besitzer>_<beitrag>) und Storys (sc_<besitzer>_<story>) löschen nur
     // wer ihn geschrieben hat, wem der Beitrag bzw. die Story gehört, und die Owner. Vorher ging das an der App vorbei mit jedem Konto.
-    function kommWeg(cid) { return resource.data.get('by', '') == request.auth.uid || cid.split('_')[1] == request.auth.uid || isOwner(); }
+    function kommWeg(cid) { return resource.data.get('by', '') == request.auth.uid || cid.split('_')[1] == request.auth.uid || isOwner() || gbMein(cid); }
+    // Wer einen Gästebuch-Eintrag geschrieben hat, darf mit ihm auch die Kommentare darunter löschen (pi_<gästebuch>_gb<eintrag>)
+    function gbMein(cid) { return cid.matches('pi_[A-Za-z0-9]+_gb[A-Za-z0-9]+') && get(/databases/$(database)/documents/chats/$('wall_' + cid.split('_')[1])/m/$(cid.split('_gb')[1])).data.from == request.auth.uid; }
     match /chats/{cid}/m/{mid} {
       allow read: if invited() && mayRead(cid) && (!cid.matches('pimg_.*') || cid == 'pimg_' + request.auth.uid || resource == null || !('img' in resource.data || 'vid' in resource.data) || resource.data.get('ok', 0) > 0 || isOwner());
       // v1474: niemand schreibt im Namen einer anderen Person (Feld by)
