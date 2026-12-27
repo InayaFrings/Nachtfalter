@@ -4,7 +4,7 @@
 
    studio/data/frisur/<id> = von der KI erzeugte Frisur: {name, prompt, refs:[bild], vorn, hinten (Ebenen), roh, rohH (KI-Bilder), st:'neu'|'wunsch', ts}
    studio/data/teil/<id>   = von Claude gezeichnet, noch nicht im Shop: {name, k, sub, ts, frau:{v, ml, hb, hm}, mann:{…}, m:{ld, mt, mk …}, von: Frisur, ersetzt: Shop-Teil}
-   studio/data/wunsch/<id> = Text aus dem Textfeld: {art:'neu'|'teil', ziel, titel, k, sub, text, ts, st:'offen'|'fertig', antwort, ta}
+   studio/data/wunsch/<id> = Text aus dem Textfeld: {art:'neu'|'teil', ziel, titel, k, sub, text, ts, st:'offen'|'fertig', antwort, ta, hu?, hn?}
    studio/data/i/<id> + c/<n> = Bilder in Stücken, studio/data/j/<id> = KI-Aufträge (functions/studio.js) */
 const FB = {apiKey: 'AIzaSyBAN0OV756ln_ELGwTgcS6yvHYL3m_VeRQ', authDomain: 'nachtfalter-fe3d1.firebaseapp.com', projectId: 'nachtfalter-fe3d1',
  storageBucket: 'nachtfalter-fe3d1.firebasestorage.app', messagingSenderId: '276441792597', appId: '1:276441792597:web:aa561493db5fbfcd33d4dc'};
@@ -19,14 +19,24 @@ function kvOpen() { return idb || (idb = new Promise((res, rej) => { const r = i
 async function kvGet(k) { const d = await kvOpen(); return new Promise(res => { const t = d.transaction('kv').objectStore('kv').get(k); t.onsuccess = () => res(t.result); t.onerror = () => res(undefined); }); }
 async function kvPut(k, v) { const d = await kvOpen(); return new Promise(res => { const t = d.transaction('kv', 'readwrite'); v === undefined ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => res(); }); }
 
-/* Owner oder nicht entscheiden die Firestore-Regeln, die Adresse steht nicht im Code */
+/* Rollen: Owner und Helfer (Wunsch vom 27.12.2026: „es soll weiterhin Helfer geben, Bria soll drin bleiben“). Wer kein Owner ist, stellt mit der Anmeldung eine Anfrage
+   (studio/data/h/<uid> = {h, n, ts, ok:false}), die Owner schalten im Studio frei (ok:true) oder lehnen ab (x:true). Helfer sehen alles, schreiben Wünsche und erzeugen Haare
+   (Feld hu = uid, hn = Name) und löschen nur Eigenes. Durchgesetzt in firebase/firestore.rules (stHelfer), wer Owner ist, entscheiden allein die Regeln. Lokal: ?helfer */
+let HELFER = null;
+const vonMir = () => HELFER ? {hu: HELFER.uid, hn: HELFER.n} : {}, darf = x => !HELFER || x.hu === HELFER.uid;
 async function stLogin() {
- if (LOCAL) return {ok: true};
+ if (LOCAL) { if (new URLSearchParams(location.search).has('helfer')) HELFER = {uid: 'lokal', n: 'Test'}; return {ok: true}; }
  const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(EMU ? {...FB, projectId: 'demo-noctibat'} : FB); fbAuth = app.auth(); fbDb = app.firestore();
  if (EMU && !fbDb._emu) { fbAuth.useEmulator('http://127.0.0.1:9098'); fbDb.useEmulator('127.0.0.1', 8085); fbDb._emu = 1; }
  fbUser = await new Promise(r => { const off = fbAuth.onAuthStateChanged(u => { off(); r(u); }); });
- if (!fbUser) return {ok: false, why: 'login'};
- try { await fbDb.collection('studio/data/wunsch').limit(1).get(); return {ok: true}; } catch (e) { return {ok: false, why: e && e.code === 'permission-denied' ? 'fremd' : 'netz'}; }
+ if (!fbUser) return {ok: false, why: 'login'}; const zu = e => e && e.code === 'permission-denied';
+ try { await fbDb.collection('studio/data/h').limit(1).get(); return {ok: true}; } catch (e) { if (!zu(e)) return {ok: false, why: 'netz'}; }   /* die Liste der Helfer dürfen nur die Owner lesen */
+ if (!fbUser.emailVerified) return {ok: false, why: 'mail'};
+ const ref = fbDb.doc('studio/data/h/' + fbUser.uid); let d = null;
+ try { const s = await ref.get(); d = s.exists ? s.data() : null; if (!d) { const h = (await fbDb.doc('handles/' + fbUser.uid).get().catch(() => null)), x = (h && h.data()) || {}; d = {h: String(x.h || '').slice(0, 40), n: String(x.n || '').slice(0, 60), ts: Date.now(), ok: false}; await ref.set(d); } }
+ catch (e) { return {ok: false, why: zu(e) ? 'zu' : 'netz'}; }
+ if (d.ok === true) { HELFER = {uid: fbUser.uid, n: d.n || d.h || 'Helfer'}; return {ok: true}; }
+ return {ok: false, why: d.x ? 'nein' : 'warten', ref};
 }
 
 const stueckeLesen = async pfad => { const q = await fbDb.collection(pfad).get(); return q.docs.sort((a, b) => +a.id - +b.id).map(d => d.data().d).join('') || null; };

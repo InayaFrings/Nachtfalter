@@ -36,11 +36,11 @@ const wuensche = ziel => (D.wunsch || []).filter(w => w.ziel === ziel).sort((a, 
 /* ---------- Textfeld und Wünsche ---------- */
 const zeit = t => new Date(t).toLocaleString('de-DE', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'});
 function feldHTML(ziel, titel, platz, knopf) { return `<form class="wunsch" data-ziel="${esc(ziel)}"><label for="w-text">${titel}</label><textarea id="w-text" maxlength="2000" rows="4" placeholder="${esc(platz)}">${esc(merk('t-' + ziel) || '')}</textarea><button class="go">${knopf}</button></form><div class="verlauf" data-verlauf="${esc(ziel)}">${verlaufHTML(ziel)}</div>`; }
-function verlaufHTML(ziel) { return wuensche(ziel).map(w => `<article class="wz ${w.st === 'fertig' ? 'ok' : ''}"><header><b>${w.st === 'fertig' ? 'Erledigt' : 'Offen'}</b><time>${zeit(w.ts)}</time>${w.st === 'fertig' ? '' : `<button type="button" class="x" data-wweg="${w.id}" aria-label="Wunsch zurücknehmen">×</button>`}</header><p>${esc(w.text)}</p>${w.antwort ? `<p class="antw"><b>Claude</b>${esc(w.antwort)}</p>` : ''}</article>`).join(''); }
+function verlaufHTML(ziel) { return wuensche(ziel).map(w => `<article class="wz ${w.st === 'fertig' ? 'ok' : ''}"><header><b>${w.st === 'fertig' ? 'Erledigt' : 'Offen'}</b><time>${zeit(w.ts)}</time>${w.hn ? `<span>${esc(w.hn)}</span>` : ''}${w.st === 'fertig' || !darf(w) ? '' : `<button type="button" class="x" data-wweg="${w.id}" aria-label="Wunsch zurücknehmen">×</button>`}</header><p>${esc(w.text)}</p>${w.antwort ? `<p class="antw"><b>Claude</b>${esc(w.antwort)}</p>` : ''}</article>`).join(''); }
 async function wunschSenden(form) {
  const ta = form.querySelector('textarea'), text = ta.value.trim(), ziel = form.dataset.ziel; if (!text) { ta.focus(); return toast('Schreib erst, was Claude machen soll.'); }
  const r = reiter(), a = M.auf, k = form.querySelector('button'); k.disabled = true;
- try { await STORE.setzen('wunsch', uid('w'), {art: a ? a.art : 'neu', ziel, titel: a ? titelVon(a) : r.l, k: r.k, sub: r.s ? r.s[0] : null, text, ts: Date.now(), st: 'offen'}); ta.value = ''; merk('t-' + ziel, null); toast('Gespeichert. Sag Claude im Chat kurz Bescheid.'); }
+ try { await STORE.setzen('wunsch', uid('w'), {art: a ? a.art : 'neu', ziel, titel: a ? titelVon(a) : r.l, k: r.k, sub: r.s ? r.s[0] : null, text, ts: Date.now(), st: 'offen', ...vonMir()}); ta.value = ''; merk('t-' + ziel, null); toast('Gespeichert. Sag Claude im Chat kurz Bescheid.'); }
  catch (e) { toast('Nicht gespeichert: ' + (e.message || e)); } k.disabled = false;
 }
 
@@ -81,7 +81,7 @@ function zeichne() {
 const beob = () => document.querySelectorAll('[data-mal]:empty').forEach(e => MALIO.observe(e));
 function kachelnHTML() {
  const r = reiter(), neu = M.modus === 'ha' ? (D.frisur || []).slice().sort((a, b) => b.ts - a.ts) : teilListe(r), shop = D.shop ? Object.values(paare()).filter(p => passt(r, p) && !p.aus && p[M.g]).sort((a, b) => b.t0 - a.t0) : null;
- const l1 = neu.length ? `<h2>${M.modus === 'ha' ? 'Deine Frisuren' : 'Neu von Claude'}</h2><div class="kacheln">${neu.map(x => eigenKachel(M.modus === 'ha' ? 'frisur' : 'teil', x, M.modus === 'ha' ? (fassungen({art: 'frisur', id: x.id}).length > 1 ? 'Nachgezeichnet' : st[x.st] || '') : x.ersetzt ? 'Neue Fassung' : '')).join('')}</div>` : '';
+ const l1 = neu.length ? `<h2>${M.modus === 'ha' ? 'Deine Frisuren' : 'Neu von Claude'}</h2><div class="kacheln">${neu.map(x => eigenKachel(M.modus === 'ha' ? 'frisur' : 'teil', x, M.modus === 'ha' ? (fassungen({art: 'frisur', id: x.id}).length > 1 ? 'Nachgezeichnet' : st[x.st] || '') + (x.hn ? ' · ' + esc(x.hn) : '') : x.ersetzt ? 'Neue Fassung' : '')).join('')}</div>` : '';
  return l1 + `<h2>Im Shop${shop ? ` <small>${shop.length}</small>` : ''}</h2>${!shop ? '<p class="note">Lädt …</p>' : shop.length ? `<div class="kacheln">${shop.slice(0, M.voll).map(shopKachel).join('')}</div>${shop.length > M.voll ? '<button class="btn mehr" data-mehr>Mehr anzeigen</button>' : ''}` : '<p class="note">Hier gibt es noch nichts.</p>'}`;
 }
 const listeHTML = () => `<aside class="kasten">${M.modus === 'ha' ? haarHTML() : feldHTML('neu:' + M.tab, `Was soll Claude bei „${reiter().l}“ neu zeichnen?`, 'Beschreib es einfach: Schnitt, Länge, Stil, was drauf sein soll.', 'Abschicken')}</aside><section id="kach">${kachelnHTML()}</section>`;
@@ -90,9 +90,9 @@ function detailHTML() {
  const f = a.art === 'frisur' ? (D.frisur || []).find(x => x.id === a.id) : null, gez = F.length > 1;
  return `<section class="buehne" id="buehne"><div id="bild"><p class="note">Lädt …</p></div>${F.length > 1 ? `<div class="seg fass">${F.map((x, n) => `<button data-fass="${n}" class="${n === i ? 'on' : ''}">${x.l}</button>`).join('')}</div>` : ''}</section>
  <aside class="kasten"><h1>${esc(titelVon(a))}</h1>${f && f.prompt && f.prompt !== f.name ? `<p class="note">${esc(f.prompt)}</p>` : ''}
- ${f && !gez ? f.st === 'wunsch' ? '<p class="stand">Wird nachgezeichnet, sobald du Claude im Chat Bescheid sagst.</p>' : '<button class="go" data-nach>Von Claude nachzeichnen lassen</button>' : ''}
+ ${f && !gez ? f.st === 'wunsch' ? '<p class="stand">Wird nachgezeichnet, sobald du Claude im Chat Bescheid sagst.</p>' : darf(f) ? '<button class="go" data-nach>Von Claude nachzeichnen lassen</button>' : '' : ''}
  ${feldHTML(a.id, 'Was stört dich noch? Was soll besser werden?', f ? 'Zum Beispiel: Der Pony soll länger sein.' : 'Schreib einfach, was dir auffällt.', 'Abschicken')}
- ${f ? '<button class="btn rot" data-fweg>Frisur löschen</button>' : ''}</aside>`;
+ ${f && darf(f) ? '<button class="btn rot" data-fweg>Frisur löschen</button>' : ''}</aside>`;
 }
 let malN = 0;
 async function malen() { const n = ++malN, F = fassungen(M.auf), f = F[M.fass]; if (!f) return; const el = $('bild');
@@ -121,7 +121,7 @@ async function haareLos() {
   const p = {id, prompt, refs}, r = await haarObjRun(p, refs, haarStand); haarStand('Haare werden ausgeschnitten …'); await new Promise(q => setTimeout(q, 30));
   const a = await haarObjAnlegen(r.img, 'frau', r.back), leer = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) return false; return true; };
   haarStand('Wird gespeichert …'); const s = d => STORE.saveImg(d), hl = !leer(a.unter), [vorn, hinten, roh, rohH, refI] = await Promise.all([s(a.ebene.toDataURL('image/png')), hl ? s(a.unter.toDataURL('image/png')) : null, s(r.img), r.back ? s(r.back) : null, Promise.all(refs.map(s))]);
-  const kurz = prompt.replace(/\s+/g, ' '), name = !prompt ? 'Frisur nach Foto' : kurz.length <= 40 ? kurz : kurz.slice(0, 40).replace(/\s+\S*$/, '') + ' …'; await STORE.setzen('frisur', id, {name, prompt, refs: refI, vorn, hinten, roh, rohH, st: 'neu', ts: Date.now()});
+  const kurz = prompt.replace(/\s+/g, ' '), name = !prompt ? 'Frisur nach Foto' : kurz.length <= 40 ? kurz : kurz.slice(0, 40).replace(/\s+\S*$/, '') + ' …'; await STORE.setzen('frisur', id, {name, prompt, refs: refI, vorn, hinten, roh, rohH, st: 'neu', ts: Date.now(), ...vonMir()});
   HAAR.los = false; HAAR.refs = []; merk('h-text', null); toast(a.haut > .06 ? 'Fertig, aber die KI hat Haut mitgemalt. Am besten nochmal erzeugen.' : hl ? 'Fertig: vorne und hinten.' : 'Fertig, aber ohne Hinterhaare. Am besten nochmal erzeugen.');
   if (M.modus === 'ha' && !M.auf) return oeffne({art: 'frisur', id}); zeichne();
  } catch (e) { HAAR.los = false; const m = String(e.message || e); toast(/neuron|allocation|quota/i.test(m) ? 'Für heute ist das Gratis-Kontingent aufgebraucht. Morgen geht es weiter, oder nimm „Mac“.' : 'Hat nicht geklappt: ' + m); if (M.modus === 'ha' && !M.auf) zeichne(); }
@@ -169,17 +169,29 @@ document.addEventListener('submit', e => { const f = e.target.closest('.wunsch')
 document.addEventListener('input', e => { if (e.target.id === 'w-text') merk('t-' + e.target.form.dataset.ziel, e.target.value); if (e.target.id === 'h-text') merk('h-text', e.target.value); });
 document.addEventListener('change', async e => { if (e.target.id !== 'f-ref') return; const l = [...e.target.files].slice(0, 3 - HAAR.refs.length); e.target.value = ''; for (const f of l) try { HAAR.refs.push(await fotoKlein(f)); } catch (x) { toast('Das Foto ließ sich nicht lesen.'); } const k = document.querySelector('.haare .kasten'); if (k) k.innerHTML = haarHTML(); });
 
+/* ---------- Helfer (nur Owner) ---------- */
+function helferHTML() { const l = (D.h || []).slice().sort((a, b) => (a.ok ? 1 : a.x ? 2 : 0) - (b.ok ? 1 : b.x ? 2 : 0) || b.ts - a.ts);
+ return `<div class="blatt" role="dialog" aria-label="Helfer"><header><h1>Helfer</h1><button class="x" data-hzu aria-label="Schließen">×</button></header><p class="note">Helfer sehen alles, schreiben Wünsche und erzeugen Haare. In den Shop kommt nur, was du erlaubst.</p>
+ ${l.map(x => `<div class="hz"><span><b>${esc(x.n || x.h || 'Ohne Namen')}</b><small>${x.h ? '@' + esc(x.h) + ' · ' : ''}${x.ok ? 'Helfer' : x.x ? 'Kein Zugang' : 'Möchte helfen'}</small></span>${x.ok ? `<button class="btn rot" data-h="${x.id}" data-ok="0">Entfernen</button>` : `<button class="go" data-h="${x.id}" data-ok="1">Freischalten</button>${x.x ? '' : `<button class="btn" data-h="${x.id}" data-ok="0">Ablehnen</button>`}`}</div>`).join('') || '<p class="stand">Noch niemand. Wer helfen möchte, meldet sich mit dem eigenen Noctibat-Konto auf noctibat.com/owner/studio an, dann steht die Anfrage hier.</p>'}</div>`; }
+document.addEventListener('click', async e => { const o = $('helfer'); if (e.target.closest('#b-helfer')) { o.innerHTML = helferHTML(); o.hidden = false; return; } if (e.target === o || e.target.closest('[data-hzu]')) { o.hidden = true; return; }
+ const b = e.target.closest('[data-h]'); if (!b) return; const x = (D.h || []).find(q => q.id === b.dataset.h), ja = b.dataset.ok === '1'; if (!x || (!ja && x.ok && !confirm(`${x.n || x.h} den Zugang wegnehmen?`))) return; b.disabled = true;
+ try { await STORE.setzen('h', x.id, ja ? {ok: true, x: false} : {ok: false, x: true}); toast(ja ? 'Freigeschaltet.' : 'Kein Zugang mehr.'); } catch (y) { b.disabled = false; toast('Hat nicht geklappt: ' + (y.message || y)); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('helfer').hidden) $('helfer').hidden = true; else if (M.auf && !/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) oeffne(null); });
+
 /* ---------- Start ---------- */
 async function buildCheck() { try { const b = (await (await fetch('build.txt?_=' + Date.now(), {cache: 'no-store'})).text()).trim(); if (b && b !== STUDIO_BUILD && !LOCAL && !HAAR.los && sessionStorage.getItem('nf-studio-b') !== b) { sessionStorage.setItem('nf-studio-b', b); location.replace('?b=' + b); } } catch (e) { /* ohne Netz */ } }
 async function start() {
  const r = await stLogin().catch(() => ({ok: false, why: 'netz'}));
  if (!r.ok) { const G = $('gate'); G.hidden = false;
-  if (r.why === 'login') { G.innerHTML = '<h1>Fashion-Studio</h1><p class="note">Mit deinem Noctibat-Konto anmelden.</p><form id="g-form"><input type="email" id="g-mail" placeholder="E-Mail" autocomplete="username" required><input type="password" id="g-pw" placeholder="Passwort" autocomplete="current-password" required><button class="go">Anmelden</button><p class="note" id="g-err" role="alert"></p></form>';
+  const T = {mail: 'Bestätige zuerst deine E-Mail-Adresse in Noctibat, dann öffne das Studio nochmal.', warten: 'Deine Anfrage als Helfer ist da. Sobald Inaya dich freischaltet, geht das Studio hier von selbst auf.', nein: 'Inaya hat dich nicht als Helfer freigeschaltet.', zu: 'Du hast gerade keinen Zugang zum Studio.'};
+  if (r.why === 'login') { G.innerHTML = '<h1>Fashion-Studio</h1><p class="note">Mit deinem Noctibat-Konto anmelden. Wer helfen möchte, wird danach von Inaya freigeschaltet.</p><form id="g-form"><input type="email" id="g-mail" placeholder="E-Mail" autocomplete="username" required><input type="password" id="g-pw" placeholder="Passwort" autocomplete="current-password" required><button class="go">Anmelden</button><p class="note" id="g-err" role="alert"></p></form>';
    $('g-form').onsubmit = async e => { e.preventDefault(); try { await fbAuth.signInWithEmailAndPassword($('g-mail').value.trim(), $('g-pw').value); location.reload(); } catch (x) { $('g-err').textContent = /password|credential|user-not-found|invalid-login/.test((x && x.code) || '') ? 'E-Mail oder Passwort stimmt nicht.' : 'Anmeldung hat nicht geklappt.'; } }; }
-  else if (r.why === 'fremd') { G.innerHTML = '<h1>Fashion-Studio</h1><p class="note">Das Studio ist nur für die Owner von Noctibat.</p><button class="btn" id="g-aus">Abmelden</button>'; $('g-aus').onclick = async () => { await fbAuth.signOut().catch(() => {}); location.reload(); }; }
-  else G.innerHTML = '<h1>Fashion-Studio</h1><p class="note">Gerade keine Verbindung. Bitte später nochmal öffnen.</p>'; return; }
+  else if (r.why === 'netz') G.innerHTML = '<h1>Fashion-Studio</h1><p class="note">Gerade keine Verbindung. Bitte später nochmal öffnen.</p>';
+  else { G.innerHTML = `<h1>Fashion-Studio</h1><p class="note">${T[r.why] || T.zu}</p><button class="btn" id="g-aus">Abmelden</button>`; $('g-aus').onclick = async () => { await fbAuth.signOut().catch(() => {}); location.reload(); };
+   if (r.why === 'warten') r.ref.onSnapshot(q => { const d = q.data() || {}; if (d.ok === true || d.x) location.reload(); }, () => {}); } return; }
  $('app').hidden = false; zeichne(); fetch('/pwa/kl/kl.json').then(x => x.json()).then(j => { D.kl = j.m || {}; if (!M.auf && $('kach')) { $('kach').innerHTML = kachelnHTML(); beob(); } }).catch(() => {});
  const fehl = () => toast('Ein Teil der Daten ließ sich nicht laden. Bitte neu öffnen.'); for (const c of ['teil', 'frisur', 'wunsch']) STORE.live(c, l => { D[c] = l; frisch(c); }, fehl); STORE.shop(s => { D.shop = s; frisch('shop'); }).catch(fehl);
+ if (!HELFER) STORE.live('h', l => { D.h = l; const n = l.filter(x => !x.ok && !x.x).length; $('b-helfer').hidden = false; $('b-helfer').dataset.n = n || ''; if (!$('helfer').hidden) $('helfer').innerHTML = helferHTML(); }, () => {});
  buildCheck(); setInterval(buildCheck, 3e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) buildCheck(); });
 }
 start();
