@@ -1,4 +1,4 @@
-/* Alle Seiten in allen Breiten, Deutsch und Englisch (v1557): Läuft etwas seitlich über, fehlt eine Datei, bricht etwas ab, blieb etwas unübersetzt?
+/* Alle Seiten in allen Breiten, Deutsch und Englisch (v1558): Läuft etwas seitlich über, fehlt eine Datei, bricht etwas ab, blieb etwas unübersetzt?
    node werkzeug/leistung/breiten.mjs [320,375,390,820,1280] [cr|wk]     NF_BILDER=<ordner> legt Bilder ab */
 import { start, ZIEL } from './aufbau.mjs'; import fs from 'fs'; const BR = (process.argv[2] || '320,375,820,1280').split(',').map(Number), art = process.argv[3] || 'cr'; setTimeout(() => { console.log('ZEIT ÜBERSCHRITTEN'); process.exit(1); }, 280000); let schlecht = 0;
 for (const w of BR) { const {p, b, E, PE} = await start(art, {freunde:30, breit:w, hoch:w < 700 ? (w === 320 ? 568 : 780) : 1000, bremse:1}); const F = new Set(); p.on('response', r => { if (r.status() === 404 && !/\/voll\//.test(r.url())) F.add(new URL(r.url()).pathname); });

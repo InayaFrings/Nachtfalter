@@ -1,4 +1,4 @@
-/* Kosten der Bewegung (v1557): Salon voller Beiträge mit bewegten Rahmen, Profil mit Aura, Effekt, bewegtem Hintergrund und Namen; ruhig stehend und beim Wischen, gegen dasselbe ohne Verzierung.
+/* Kosten der Bewegung (v1558): Salon voller Beiträge mit bewegten Rahmen, Profil mit Aura, Effekt, bewegtem Hintergrund und Namen; ruhig stehend und beim Wischen, gegen dasselbe ohne Verzierung.
    node werkzeug/leistung/bewegt.mjs [salon|profil|farben]     (Chrome vierfach gebremst; cpu = Anteil des Hauptfadens, stil/layout = Neuberechnungen je Sekunde) */
 import { start } from './aufbau.mjs'; const was = process.argv[2] || 'salon'; setTimeout(() => { console.log('ZEIT ÜBERSCHRITTEN'); process.exit(1); }, 150000);
 const {p, c, E, PE} = await start('cr', {freunde:40});

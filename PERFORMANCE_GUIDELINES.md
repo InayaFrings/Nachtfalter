@@ -97,7 +97,7 @@ Jeder neue Speicher braucht eine Obergrenze und jemanden, der aufräumt. In der 
 
 - Nur `transform` und `opacity` bewegen, nichts Unsichtbares laufen lassen (`ruhWire`, `aoffWire`), `prefers-reduced-motion` beachten.
 - Tippen muss sofort sichtbar wirken, die Arbeit kommt ein Bild später (Vorbild `TAPNOW`).
-- Neue endlose Bewegungen, die nicht in einem der Kästen aus `RU_SEL` liegen, dort eintragen (v1557): Die kleine Uhr am Ende des Salons (`.feedmore`) lief ungesehen weiter und kostete dauernd 16 % (vierfach gebremst), jetzt 1 %. Messen mit `node werkzeug/leistung/bewegt.mjs salon` (auch `profil`, `farben`): `anim` = laufende Bewegungen, `layout` muss im Stehen nahe 0 sein.
+- Neue endlose Bewegungen, die nicht in einem der Kästen aus `RU_SEL` liegen, dort eintragen (v1558): Die kleine Uhr am Ende des Salons (`.feedmore`) lief ungesehen weiter und kostete dauernd 16 % (vierfach gebremst), jetzt 1 %. Messen mit `node werkzeug/leistung/bewegt.mjs salon` (auch `profil`, `farben`): `anim` = laufende Bewegungen, `layout` muss im Stehen nahe 0 sein.
 - Werte an `:root` gesammelt setzen (Vorbild `PFQ` in `pixFarbe`), jedes einzelne Setzen rechnet die ganze Seite neu.
 - Alle Breiten auf einmal prüfen: `node werkzeug/leistung/breiten.mjs 320,375,820,1280` (mit `NF_BILDER=<ordner>` samt Bildern).
 
