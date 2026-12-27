@@ -68,6 +68,7 @@ async function fest(e){ const r = e.request; let c = null, hit = null; try { c =
   if (hit) { if (/\.css$/.test(r.url)) e.waitUntil(netz().catch(() => {})); return hit; } return netz(); }
 async function seite(e){ let c = null, hit = null; try { c = await caches.open(SEITE); hit = await c.match('/'); } catch {}
   const fassung = () => Promise.race([fetch('/build.txt?v=' + Date.now(), {cache:'no-store'}).then(x => x.ok ? x.text() : '').catch(() => ''), new Promise(ok => setTimeout(ok, 2500, ''))]).then(t => t.trim());
+  if (hit && /[?&]teilen=1\b/.test(new URL(e.request.url).search)) return hit; /* v1547: Zum Verschicken aus dem Teilen-Menü zählt jede Zehntelsekunde: sofort vom Gerät; eine neue Fassung holt die Seite danach selbst */
   if (hit) { const b = await fassung(); if (!b || b === hit.headers.get('x-nf-build')) { if (Math.random() < .1) e.waitUntil(hit.clone().text().then(stuecke).catch(() => {})); return hit; } }
   let res; try { res = await fetch(e.request); } catch (x) { if (hit) return hit; throw x; }
   if (c && res.ok && res.status === 200 && res.type === 'basic') { const k = res.clone(); e.waitUntil((async () => { try { const t = await k.text(), m = /NF_BUILD='([0-9a-f]{12})'/.exec(t.slice(0, 20000)); if (m) await c.put('/', new Response(t, {headers:{'content-type':'text/html; charset=utf-8', 'x-nf-build':m[1]}})); await stuecke(t); } catch {} })()); }
