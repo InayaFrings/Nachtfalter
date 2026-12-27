@@ -3,7 +3,7 @@
 <title>Noctibat</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="pwa/icon-180.png"><link rel="icon" type="image/png" href="pwa/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noctibat"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#000000">
-<script>window.NF_BUILD='52fb13314a5e';(function(){let busy=false,weg=0,da=0,tap=0;try{if(sessionStorage.getItem('nf-bleib'))tap=Date.now();}catch(e){}addEventListener('pointerdown',()=>{tap=Date.now();},true);async function chk(){if(document.visibilityState!=='visible'){weg=Date.now();return;}if(weg>da)da=Date.now();if(busy||window.NF_OFFEN&&window.NF_OFFEN())return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches);const r=await fetch(sw?location.pathname+'?v='+Date.now():location.pathname,{cache:sw?'no-store':'reload'});const h=await r.text(),m=h.match(/NF_BUILD='([0-9a-f]{12})'/);if(r.ok&&m&&m[1]!==window.NF_BUILD){if(sw&&location.pathname==='/')try{await(await caches.open('nf-seite-1')).put('/',new Response(h,{headers:{'content-type':'text/html; charset=utf-8','x-nf-build':m[1]}}));}catch(e){}await Promise.all((h.match(/\/t\/[0-9a-f]{16}\.js(?=">)/g)||[]).map(x=>fetch(x).catch(()=>{})));const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){if(window.NF_OFFEN&&window.NF_OFFEN()){busy=false;return;}sessionStorage.setItem(k,'1');if(tap>da||da&&da-weg<60000)sessionStorage.setItem('nf-bleib',Date.now());else sessionStorage.removeItem('nf-bleib');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
+<script>window.NF_BUILD='81d6a4d6fc87';(function(){let busy=false,weg=0,da=0,tap=0;try{if(sessionStorage.getItem('nf-bleib'))tap=Date.now();}catch(e){}addEventListener('pointerdown',()=>{tap=Date.now();},true);async function chk(){if(document.visibilityState!=='visible'){weg=Date.now();return;}if(weg>da)da=Date.now();if(busy||window.NF_OFFEN&&window.NF_OFFEN())return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;busy=true;try{const b=await fetch('/build.txt?v='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').catch(()=>'');if(/^[0-9a-f]{12}$/.test(b.trim())&&b.trim()===window.NF_BUILD){busy=false;return;}const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller&&window.caches);const r=await fetch(sw?location.pathname+'?v='+Date.now():location.pathname,{cache:sw?'no-store':'reload'});const h=await r.text(),m=h.match(/NF_BUILD='([0-9a-f]{12})'/);if(r.ok&&m&&m[1]!==window.NF_BUILD){if(sw&&location.pathname==='/')try{await(await caches.open('nf-seite-1')).put('/',new Response(h,{headers:{'content-type':'text/html; charset=utf-8','x-nf-build':m[1]}}));}catch(e){}await Promise.all((h.match(/\/t\/[0-9a-f]{16}\.js(?=">)/g)||[]).map(x=>fetch(x).catch(()=>{})));const k='nf-up-'+m[1];if(!sessionStorage.getItem(k)){if(window.NF_OFFEN&&window.NF_OFFEN()){busy=false;return;}sessionStorage.setItem(k,'1');if(tap>da||da&&da-weg<60000)sessionStorage.setItem('nf-bleib',Date.now());else sessionStorage.removeItem('nf-bleib');location.reload();}}}catch(e){}busy=false;}document.addEventListener('visibilitychange',chk);setTimeout(chk,2500);})();</script>
 <!-- v1476 (Inaya: „keine unnötigen Wartezeiten“): Bei langsamem Netz blieb der Bildschirm schwarz, bis fast die ganze Seite da war. Dieses Logo steht in den ersten Zeilen und erscheint sofort, #splash löst es deckungsgleich ab -->
 <div id="sp0" aria-hidden="true" style="position:fixed;inset:0;z-index:5001;display:grid;place-items:center;background:#0a0a0b"><style>@keyframes sp0{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}</style><img src="/pwa/logo-start.webp?v=1" alt="" width="640" height="363" fetchpriority="high" style="width:min(210px,56vw);height:auto;margin-bottom:12vh;animation:sp0 .6s ease both"></div><script>(function(){window.SP0=performance.now();try{var n=performance.getEntriesByType('navigation')[0];if((n&&n.type!=='navigate')||sessionStorage.getItem('nf-spl')||/NoctibatApp/.test(navigator.userAgent))document.getElementById('sp0').firstChild.nextSibling.remove();}catch(e){}})();</script>
 <script src="/vendor/firebase-10.14.1/firebase-app-compat.js"></script>
@@ -19473,7 +19473,7 @@ function socialStart(){
     if (amOwner && OWNER !== social.uid) { try { await db.doc('site/owner').set({uid:social.uid}); OWNER = social.uid; } catch {} } /* v1489: loadMembers lud hier 30 ganze Profile für eine Liste, die es nicht mehr gibt */
     softRender();
   }).catch(() => {});
-  publishProfile();
+  setTimeout(sperrSync, 5000); publishProfile();
 }
 // Hintergrund-Updates (Freunde, Chats, Profile …) kommen oft kurz nacheinander: zu einem Neuzeichnen bündeln
 let softT = null;
@@ -19547,13 +19547,21 @@ const chVis = c => !isPetG(c.id) && !(/^dm_/.test(c.id) && (c.members || []).som
 /* v869: Freundschaftsanfragen zählen an der Glocke nur, bis man die Mitteilungen geöffnet hat */ const reqNew = () => !seenOk() ? 0 : FR.inc.filter(id => reqOpen(id) && (+(FR.incTs || {})[id] || 0) > (S.notifSeen || 0)).length;
 const reqOpen = id => !FR.mine.includes(id) && !(S.ignoredReq || []).includes(id) && !isBlk(id);
 function chRefilter(){ if (CH.raw) CH.list = CH.raw.filter(chVis); }
+/* v1511: Blockierungen stehen auch auf dem Server (sperren/<ich>_<person>), die Regeln und die Handy-Mitteilungen richten sich danach. S.blocked bleibt die Liste für die Anzeige.
+   nf-sperr:<uid> = was von diesem Gerät schon eingetragen ist, w = Aufhebungen, die noch nicht ankamen. */
+let SPSYN = 0;
+async function sperrSync(){ if (!social || NOWR() || !cloud?.loaded || S.uid !== social.uid) return; if (SPSYN) { SPSYN = 2; return; } SPSYN = 1; const uid = social.uid, K = 'nf-sperr:' + uid; let x = {}; try { x = JSON.parse(localStorage.getItem(K)) || {}; } catch {}
+  const da = new Set(Array.isArray(x.da) ? x.da : []), weg = new Set(Array.isArray(x.w) ? x.w : []), soll = new Set((S.blocked || []).map(b => b.id).filter(i => /^[A-Za-z0-9]+$/.test(i || '') && i !== uid)), merk = () => { try { localStorage.setItem(K, JSON.stringify({da:[...da], w:[...weg]})); } catch {} };
+  for (const i of da) if (!soll.has(i)) { da.delete(i); weg.add(i); } for (const i of soll) weg.delete(i); merk(); const ref = i => social.db.doc('sperren/' + uid + '_' + i);
+  try { for (const i of weg) { await ref(i).delete(); weg.delete(i); merk(); } for (const i of soll) if (!da.has(i)) { await ref(i).set({by:uid, an:i, ts:Date.now()}); da.add(i); merk(); } } catch (e) { console.warn('sperren', e?.code || e?.message); }
+  const nochmal = SPSYN === 2; SPSYN = 0; if (nochmal) sperrSync(); }
 async function blockUser(id){
   const u = S.users[id] || profUser(id) || remoteUser(id, PROF[id] || {}); if (!u || !social) return;
   if (!await askYesNo(`Möchtest du ${u.name}${u.handle ? ' (@' + u.handle + ')' : ''} wirklich blockieren? Ihr seid dann keine Freunde mehr und seht gegenseitig keine Beiträge, Storys oder Nachrichten.`, 'Blockieren', 'Abbrechen')) return;
   const pic = safePic(u.pic).length < 60000 ? safePic(u.pic) : '';
   S.blocked = [...(S.blocked || []).filter(x => x.id !== id), {id, name:u.name || '', handle:u.handle || '', pic, outfit:pic ? null : u.outfit || null, ts:Date.now()}];
   if (isFriend(id)) { S.ignoredReq = [...new Set([...(S.ignoredReq || []), id])]; S.ignTs = {...(S.ignTs || {}), [id]:srvNow()}; } /* v1282: nach dem Entblockieren steht die alte Freundschaft nicht als Anfrage da */
-  save(); chRefilter(); if (FR.mine.includes(id)) await setMine(FR.mine.filter(x => x !== id)); publishProfile();
+  save(); sperrSync(); chRefilter(); if (FR.mine.includes(id)) await setMine(FR.mine.filter(x => x !== id)); publishProfile();
   if (CH.open && /^dm_/.test(CH.open) && CH.open.includes(id)) { CH.open = null; CH.mode = null; }
   toast(`${u.name} ist jetzt blockiert`); render(); }
 // Owner entfernt ein fremdes Konto (Inaya, 2026-10-19): Profil, Name und Freundesliste weg, Eintrag in banned/<uid>,
@@ -19630,7 +19638,7 @@ async function azEnd(id){ const u = S.users[id] || profUser(id); if (!await askY
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-act="az-open"],[data-act="az-end"],[data-act="az-out"]'); if (!b) return; const a = b.dataset.act; if (a === 'az-out') return doLogout(); document.getElementById('pmorebox')?.remove(); if (a === 'az-open') azOpen(b.dataset.id, b.dataset.r); else azEnd(b.dataset.id); });
 var BANNED = false; // eigenes Konto wurde von der Owner entfernt
 function unblockUser(id){ const x = (S.blocked || []).find(y => y.id === id); S.blocked = (S.blocked || []).filter(y => y.id !== id); 
-  save(); chRefilter(); publishProfile(); toast(`${x?.name || 'Die Person'} ist nicht mehr blockiert`); render(); }
+  save(); sperrSync(); chRefilter(); publishProfile(); toast(`${x?.name || 'Die Person'} ist nicht mehr blockiert`); render(); }
 const BLK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7"/><path d="M5.900 5.900l12.200 12.200"/></svg>'; /* v662: Symbole im ⋯-Menü */
 const UNFR_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.2" cy="7.6" r="3.5"/><path d="M2.800 20c.2-4.300 2.400-6.300 4.400-6.500l2 2.400 2-2.400c2 .2 4.200 2.200 4.400 6.500"/><path d="M15.800 9.500h6"/></svg>', PCHEV_ICO = '<svg class="pchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg>'; /* v663 */
 /* v663: „Befreundet ▾“ wie „Gefolgt“ bei Instagram: kleines Menü zum Entfreunden */
@@ -22072,7 +22080,7 @@ function callPaint(){ const C = CALL; if (!C) return; callStatus(); if (C.min) {
   if (C.barH !== bar) { C.barH = bar; el.querySelector('.cbar').innerHTML = bar; } } // nur bei Änderung neu, sonst flackert die Leiste
 
 /* ---- Klingeln (private Chats und private Gruppen) ---- */
-function ringOut(C, c){ if (C.ringStarted) return; C.ringStarted = 1; const to = (c.members || []).filter(u => u !== social.uid && (/^dm_/.test(C.cid) || !tkFresh(C.room).includes(u))).slice(0, 8);
+function ringOut(C, c){ if (C.ringStarted) return; C.ringStarted = 1; const to = (c.members || []).filter(u => u !== social.uid && !isBlk(u) && (/^dm_/.test(C.cid) || !tkFresh(C.room).includes(u))).slice(0, 8);
   for (const u of to) { const path = `rings/${u}/r/${C.cid}~${C.tid}`; C.ring.push(path); social.db.doc(path).set({from:social.uid, cid:C.cid, tid:C.tid, kind:C.kind, at:srvNow(), sid:C.sid}).catch(e => { if (CALL !== C || C.ringFail) return; C.ringFail = 1; // vorher still verschluckt: dann kam der Anruf einfach nie an
       toast(e?.code === 'permission-denied' ? (amOwner ? 'Das Klingeln wurde von der Datenbank abgelehnt: Die Firestore-Regeln sind veraltet. Spiel firebase/firestore.rules in der Firebase-Konsole ein.' : 'Das Klingeln konnte nicht zugestellt werden (fehlende Berechtigung). Sag Inaya Bescheid.') : 'Das Klingeln konnte gerade nicht zugestellt werden. Prüf deine Verbindung.'); }); }
   C.ringing = true; callPaint(); C.ringT = setTimeout(() => { if (CALL !== C) return; C.ring.forEach(r => social.db.doc(r).delete().catch(() => {})); C.ring = []; C.ringing = false;

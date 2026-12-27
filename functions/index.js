@@ -15,6 +15,9 @@ const SITE = 'https://www.noctibat.com/';
 const DRY = process.env.NF_PUSH_DRY === '1' || !!process.env.FUNCTIONS_EMULATOR; // lokal testen: nur protokollieren, nichts verschicken
 const fn = functions.region(REGION).runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30, secrets: ['APNS_KEY']});
 
+/* Blockiert (v1511): sperren/<wer>_<wen>. Wer jemanden blockiert hat, bekommt von dieser Person keine Mitteilung, auch nicht aus gemeinsamen Gruppen (die App zeigt ihre Nachrichten dort ebenfalls nicht). */
+async function sperrt(wer, wen){ if (!wer || !wen || /\//.test(wer + wen)) return false; try { return (await db.doc('sperren/' + wer + '_' + wen).get()).exists; } catch (e) { console.error('sperren', e.message); return false; } }
+
 async function nameOf(uid){
   try { const h = await db.doc('handles/' + uid).get(); if (h.exists && h.data().n) return h.data().n; } catch {}
   try { const p = await db.doc('profiles/' + uid).get(); if (p.exists && p.data().name) return p.data().name; } catch {}
@@ -73,6 +76,7 @@ async function sendTo(uid, pref, msg, key){
 
 exports.pushCall = fn.firestore.document('rings/{uid}/r/{rid}').onCreate(async (snap, ctx) => {
   const r = snap.data() || {}; if (!r.from || !r.cid) return;
+  if (await sperrt(ctx.params.uid, r.from)) return;
   const [who, chat] = await Promise.all([nameOf(r.from), db.doc('chats/' + r.cid).get()]);
   const c = chat.exists ? chat.data() : {};
   await sendTo(ctx.params.uid, 'calls', T => ({kind: 'call', ttl: 45, tag: 'call-' + ctx.params.rid,
@@ -85,7 +89,7 @@ exports.pushMsg = fn.firestore.document('chats/{cid}/m/{mid}').onCreate(async (s
   if (!m.from || mid.startsWith('r_') || m.kind === 'react' || /^(zimmer_|pimg_)/.test(cid)) return; // Reaktionen, Zimmer, Bilder: keine Mitteilung
   if (Date.now() - (+m.ts || Date.now()) > 600000) return; // alte Nachrichten (z. B. Verlauf übertragen) nicht melden
   const who = await nameOf(m.from);
-  if (cid.startsWith('wall_')) { const owner = cid.slice(5); if (owner === m.from) return;
+  if (cid.startsWith('wall_')) { const owner = cid.slice(5); if (owner === m.from || await sperrt(owner, m.from)) return;
     if ((await onlineOf([owner])).has(owner)) return; // App offen: steht schon in der Glocke (v1078)
     return sendTo(owner, 'gb', T => ({tag: 'gb-' + owner, title: T.gb(who), body: String(m.text || '').slice(0, 140), link: SITE + '?p=' + encodeURIComponent(owner) + '&gb=' + encodeURIComponent(mid)}), 'm_' + cid + '_' + mid); }
   const chat = await db.doc('chats/' + cid).get(); if (!chat.exists) return;
@@ -94,14 +98,14 @@ exports.pushMsg = fn.firestore.document('chats/{cid}/m/{mid}').onCreate(async (s
   const what = T => m.e2e ? T.newMsg // verschlüsselt: der Server kennt den Inhalt nicht
     : m.text ? String(m.text).slice(0, 140) : m.audio?.voice ? T.voice : m.audio ? T.music : m.img ? T.photo : m.clip ? T.clip : m.stk ? T.sticker : m.gif ? T.gif : m.post ? T.post : m.story ? T.story : T.newMsg;
   const title = T => c.group ? who + T.inGrp(c.name || T.group) : who;
-  await Promise.all(to.filter(u => !on.has(u)).map(u => sendTo(u, 'msgs', T => ({tag: 'chat-' + cid, title: title(T), body: what(T), link: SITE + '?c=' + encodeURIComponent(cid) + '&m=' + encodeURIComponent(mid)}), 'm_' + cid + '_' + mid).catch(e => console.error('push', u, e.message))));
+  await Promise.all(to.filter(u => !on.has(u)).map(async u => await sperrt(u, m.from) ? null : sendTo(u, 'msgs', T => ({tag: 'chat-' + cid, title: title(T), body: what(T), link: SITE + '?c=' + encodeURIComponent(cid) + '&m=' + encodeURIComponent(mid)}), 'm_' + cid + '_' + mid).catch(e => console.error('push', u, e.message))));
 });
 
 exports.pushFriend = fn.firestore.document('friends/{uid}').onWrite(async (ch, ctx) => {
   const before = new Set((ch.before.exists && ch.before.data().list) || []), after = (ch.after.exists && ch.after.data().list) || [];
   const added = after.filter(u => !before.has(u) && u !== ctx.params.uid); if (!added.length) return;
   const who = await nameOf(ctx.params.uid);
-  for (const u of added.slice(0, 10)) {
+  for (const u of added.slice(0, 10)) { if (await sperrt(u, ctx.params.uid)) continue;
     const theirs = await db.doc('friends/' + u).get(); const mutual = theirs.exists && (theirs.data().list || []).includes(ctx.params.uid);
     await sendTo(u, 'friends', T => ({tag: 'fr-' + ctx.params.uid, title: mutual ? T.accepted(who) : T.request(who), body: '', link: SITE + '?p=' + encodeURIComponent(ctx.params.uid) + (mutual ? '' : '&fr=1')}), 'f_' + ctx.params.uid + '_' + u + '_' + (mutual ? 'a' : 'q') + '_' + new Date().toISOString().slice(0, 10)).catch(() => {});
   }
