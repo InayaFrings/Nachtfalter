@@ -17643,7 +17643,7 @@ const VOL_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.800 9.60
 const pvolOn = v => v.startsWith('pv:') ? (stAuSrc === v.slice(3) || (PVOLMU[v] && stAuSrc && stAuSrc === stMuPv(PVOLMU[v]))) && !stAu.paused && !stAu.muted : !!(PSP && PSP.url === v.slice(3) && PSP.playing);
 const PVOLMU = {}; /* v1075: Ton-Knopf merkt sich den ganzen Sound (Apple-/Deezer-Hörproben brauchen nb/ap, sonst spielt nichts) */
 const pvolHTML = (v, mu) => { if (mu && v.startsWith('pv:')) PVOLMU[v] = mu; return `<button type="button" class="pvol" data-act="pvol" data-v="${esc(v)}"${mu && mu.l ? ` data-s="${+mu.s || 0}" data-l="${+mu.l}"` : ''} aria-label="${pvolOn(v) ? 'Ton aus' : 'Ton an'}">${pvolOn(v) ? VOL_ON : VOL_OFF}</button>`; };
-function pvolMark(){ document.querySelectorAll('.pvol').forEach(b => { const on = pvolOn(b.dataset.v); b.innerHTML = on ? VOL_ON : VOL_OFF; b.setAttribute('aria-label', on ? 'Ton aus' : 'Ton an'); }); }
+function pvolMark(){ document.querySelectorAll('.pvol[data-v]').forEach(b => { const on = pvolOn(b.dataset.v); b.innerHTML = on ? VOL_ON : VOL_OFF; b.setAttribute('aria-label', on ? 'Ton aus' : 'Ton an'); }); }
 function muMarkPrev(){ pvolMark(); document.querySelectorAll('.phmu').forEach(b => b.classList.toggle('on', stAuSrc === b.dataset.pv && !stAu.paused)); document.querySelectorAll('.muprev').forEach(b => { const r = STMRES[+b.dataset.i]; b.innerHTML = r && stAuSrc === stMuPv(r) && !stAu.paused ? MU_PAUSE : MU_PLAY; });
   document.querySelectorAll('[data-act=pmu-play]').forEach(b => { b.innerHTML = stAuSrc === b.dataset.pv && !stAu.paused ? MU_PAUSE : MU_PLAY; }); }
 stAu.addEventListener('pause', () => setTimeout(muMarkPrev)); stAu.addEventListener('play', () => setTimeout(muMarkPrev));
