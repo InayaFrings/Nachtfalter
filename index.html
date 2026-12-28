@@ -7408,7 +7408,7 @@ input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=button],[
 #msgs .bubble:has(>.vmsg){width:min(var(--bm),250px)!important;padding:8px 11px 6px!important}#msgs .bubble .vmsg{width:100%!important;max-width:100%}#msgs .vm2 .vmr{flex:1 1 0;min-width:0!important}#msgs .vm2 .vmw{min-width:0!important}#msgs .vm2 .vmw i{min-width:0!important;flex:1 1 0}
 #msgs .polab .pola{width:min(220px,var(--bm))}#msgs .pobi img{max-height:270px}#msgs .polas:is(.n2,.n3) .pola{width:186px}#msgs .polas:is(.n2,.n3){zoom:.86}#msgs .cmrow .polas:is(.n2,.n3),#msgs .rebl .polas:is(.n2,.n3){zoom:.8}
 #msgs .bubble.rebl:has(.polas:is(.n2,.n3)){width:min(var(--bm),250px)}
-#msgs .bubble :is(.mshst,.mshpo,.mshfull,.kmkarte,.cgmc,.mvclip,.gifph,.memb){box-sizing:border-box;max-width:min(var(--bm),260px)}#msgs .bubble.rebl :is(.mshst,.mshpo,.mshfull,.kmkarte,.cgmc,.mvclip,.gifph,.memb){max-width:100%}
+#msgs .bubble :is(.mshst,.mshpo,.mshfull,.kmkarte,.cgmc,.mvclip,.gifph,.memb){box-sizing:border-box;max-width:min(var(--bm) - 24px,260px)}#msgs .bubble.rebl :is(.mshst,.mshpo,.mshfull,.kmkarte,.cgmc,.mvclip,.gifph,.memb){max-width:100%}
 #msgs .mprof{min-width:0}#msgs .bubble.media>.mvclip,#msgs .bubble.rebl>.mvclip{display:grid;place-items:center;width:100%;min-width:0;min-height:0;height:auto;padding:0;margin:0!important}#msgs .mvclip>*{grid-area:1/1}#msgs .mvclip>img{position:static;width:100%;height:auto;max-height:270px;object-fit:cover}#msgs .bubble.media{padding:5px 5px 6px;gap:4px!important}#msgs .bubble.media:has(>.mvclip){width:min(var(--bm),236px)}#msgs .bubble.media>.who{margin:0;padding:2px 4px 4px!important}#msgs .bubble.shcard :is(.mshpo,.mshfull,.kmkarte,.mshst){max-width:min(var(--bm),260px)}
 @container (max-width:330px){#msgs .rebl .polas:is(.n2,.n3){zoom:.68}}
 @container (max-width:310px){#msgs .polas:is(.n2,.n3){zoom:.74}#msgs .cmrow .polas:is(.n2,.n3){zoom:.62}#msgs .rebl .polas:is(.n2,.n3){zoom:.56}#msgs .mact{width:26px}#msgs .cmrow{--bm:calc(100cqi - 90px)}}
@@ -7957,7 +7957,7 @@ body :is(.pmtabs,.stmusty2)>button{width:40px!important;height:40px!important;mi
 /* Rundgang 28.12.2026: schmale Handys. Einstellungen mit Umschalter: Text über die ganze Breite, Umschalter darunter (vorher 7 Zeilen in einer winzigen Spalte bzw. übereinander). Personenzeilen: kleinere Flügel und Knöpfe, damit der Name lesbar bleibt. Möbelhaus: Preis stößt nicht ans Geschenk */
 @media (max-width:460px){.setl.setsw{row-gap:10px;padding:12px 0}.setl.setsw>span:not(.seg){flex:1 0 calc(100% - 38px);max-width:calc(100% - 38px)}.setl.setsw>.seg{flex:1 0 auto;margin-left:38px}
 .inz .hmark.awing .awsvg{transform-origin:center;width:18px;height:8px}.inz .int>b:has(>.awing){gap:2px}.inz .hmark.awing{margin:0}.inz:has(>.ine .inbt){gap:8px}.inz .ine .inbt{padding-left:9px;padding-right:9px}}
-@media (max-width:359px){.moebel .shopgrid.hsl .ncprice .ncico{display:none}.inz .hmark.awing .awsvg{width:12px;height:6px}.inz .ine .inbt{padding-left:8px;padding-right:8px;font-size:13px}}
+@media (max-width:359px){.rail>.mhead .mhtl,.rail>.mhead b{font-size:18px}.moebel .shopgrid.hsl .ncprice .ncico{display:none}.inz .hmark.awing .awsvg{width:12px;height:6px}.inz .ine .inbt{padding-left:8px;padding-right:8px;font-size:13px}}
 </style>
 
 <div id="splash" aria-hidden="true"><span class="logo-mark logo-img"></span><small>ein Ort für Freunde</small></div>
@@ -14957,16 +14957,17 @@ async function cloudPostsMerge(last){ if (!Array.isArray(S.posts)) return false;
   try { const cu = await cloudAreaGet(last, 'users'); const x = cu?.[S.me]; if (x && lookTake(me(), x, x.lookTs)) { ch = true; setTimeout(() => softRender(), 0); } } catch {} /* v724: neueren Look eines anderen Geräts nicht überschreiben */
   if (!ch) return false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} setTimeout(() => { try { publishProfile(); } catch {} }, 0); return true; }
 async function cloudWrite(){ if (NOWR()) return; if (S.uid && cloud?.uid && S.uid !== cloud.uid) return;   /* v1249: nie den Stand eines anderen Kontos sichern */
-  if (!cloud || !cloud.loaded) return; // erst nach erfolgreichem Laden (vorher konnte ein leerer Start den echten Stand überschreiben)
+  if (!cloud?.col || !cloud.loaded) return; // erst nach erfolgreichem Laden (vorher konnte ein leerer Start den echten Stand überschreiben)
+  const c0 = cloud, weg = () => cloud !== c0; /* v1603: Abmelden oder Kontowechsel mitten im Sichern: sofort aufhören, nie in ein anderes Konto weiterschreiben */
   let last = CLAST || {}; // mit dem Stand in der Cloud vergleichen, nicht mit dem eigenen letzten: ein anderes Gerät kann dazwischen gespeichert haben
-  let cur = {}; try { const cm = await cloud.col.doc('nf-meta').get(); cur = cm.exists && cm.data().v === 2 ? cm.data().h || {} : {}; } catch {}
+  let cur = {}; try { const cm = await c0.col.doc('nf-meta').get(); cur = cm.exists && cm.data().v === 2 ? cm.data().h || {} : {}; } catch {}
   if (CLAST) last = cur; /* ohne CLAST wird alles neu geschrieben, die Beiträge werden trotzdem vorher abgeglichen */
-  if (await cloudPostsMerge(cur)) softRender();
+  if (weg()) return; if (await cloudPostsMerge(cur)) softRender(); if (weg()) return;
   const parts = cloudParts(), ks = {}, h = {}, jobs = [];
-  for (const [k, l] of Object.entries(parts)) { ks[k] = l.length; l.forEach((c, i) => { const id = k + '.' + i, x = hstr(c); h[id] = x; if (last[id] !== x) jobs.push(cloud.col.doc('nf2-' + ckId(k) + '-' + i).set({s:c})); }); }
+  for (const [k, l] of Object.entries(parts)) { ks[k] = l.length; l.forEach((c, i) => { const id = k + '.' + i, x = hstr(c); h[id] = x; if (last[id] !== x) jobs.push(c0.col.doc('nf2-' + ckId(k) + '-' + i).set({s:c})); }); }
   try {
-    await Promise.all(jobs);
-    await cloud.col.doc('nf-meta').set({v:2, ks, h, ts:S.savedAt || Date.now(), dv:CDEV}); CLAST = h; CSNAPU = (parts.users || []).join(''); CLOUDSTAT = {n:Object.keys(h).length, w:jobs.length, kb:Math.round(Object.values(parts).flat().reduce((a, c) => a + c.length, 0) / 1024), t:Date.now()};
+    await Promise.all(jobs); if (weg()) return;
+    await c0.col.doc('nf-meta').set({v:2, ks, h, ts:S.savedAt || Date.now(), dv:CDEV}); if (weg()) return; CLAST = h; CSNAPU = (parts.users || []).join(''); CLOUDSTAT = {n:Object.keys(h).length, w:jobs.length, kb:Math.round(Object.values(parts).flat().reduce((a, c) => a + c.length, 0) / 1024), t:Date.now()};
     if (!cloud.ok) { cloud.ok = true; refreshFoot(); }
   } catch (e) { if (e?.code === 'resource_exhausted') toast('Speicher voll: Das Foto ist zu groß.'); }
 }
@@ -15480,7 +15481,7 @@ function i18nStart(){ document.documentElement.lang = LANG; I18N.ob?.disconnect(
 function setLang(l){ if (!LANGS[l]) return; if (l === 'en' && window.NF_EN && !NF_EN.da) { NF_EN.hol().then(() => setLang(l)).catch(() => toastNow('Kein Netz. Versuch es gleich nochmal.')); return; } /* v1477: das Wörterbuch lädt nur, wer Englisch nutzt (werkzeug/bau/bauen.mjs) */ try { localStorage.setItem('nf-lang', l); } catch {} try { window.firebase?.auth?.() && (firebase.auth().languageCode = l); } catch {} const u = S.me ? S.users[S.me] : null; if (u) { u.lang = l; save(); } try { if (CGM.ov) setTimeout(() => { cgmPaint(); document.querySelectorAll('.cgmc[data-cgm]').forEach(e => cgmUpd(e.dataset.cgm)); }, 0); } catch {} if (social && pushMine()) social.db.doc(`data/users/${social.uid}/nf-push`).set({lang:l}, {merge:true}).catch(() => {});
   if (l === LANG) return; LANG = l; I18N.cache.clear(); I18N.seen.clear();
   { const v = id => document.getElementById(id)?.value?.trim() || ''; if (document.getElementById('reg-contact')) S.pending = {...(S.pending || {}), contact:v('reg-contact'), birth:v('reg-birth') || S.pending?.birth || ''}; } // Eingetipptes bleibt beim Wechsel stehen
-  i18nStart(); render(); if (l === 'de') document.querySelectorAll('body > :not(#app):not(script)').forEach(e => { if (e.id === 'toast' || e.classList.contains('toast')) e.hidden = true; }); } /* nur ausblenden: entfernt, ging danach keine Meldung mehr */
+  VC.clear(); LASTH = ''; try { document.querySelectorAll('#app *').forEach(morphStale); } catch {} /* sonst blieben unveränderte Stücke in der alten Sprache stehen („Your story“) */ i18nStart(); render(); if (l === 'de') document.querySelectorAll('body > :not(#app):not(script)').forEach(e => { if (e.id === 'toast' || e.classList.contains('toast')) e.hidden = true; }); } /* nur ausblenden: entfernt, ging danach keine Meldung mehr */
 // Fehlende Übersetzungen auf dieser Seite (zum Ergänzen von I18N_EN)
 const i18nMissing = () => [...I18N.seen];
 const langSwHTML = () => `<div class="langsw" data-raw role="group" aria-label="Sprache · Language">${Object.entries(LANGS).map(([k, l]) => `<button type="button" class="lnk" data-act="lang" data-v="${k}" aria-pressed="${k === LANG}">${l}</button>`).join('<span aria-hidden="true">·</span>')}</div>`;
