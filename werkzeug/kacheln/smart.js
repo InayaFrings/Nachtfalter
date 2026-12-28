@@ -1,4 +1,4 @@
-/* Smart-Erkennung beim Einfärben (v1629, Inaya: „auf Schwarz sieht man die schwarzen Schleifen nicht mehr“).
+/* Smart-Erkennung beim Einfärben (v1632, Inaya: „auf Schwarz sieht man die schwarzen Schleifen nicht mehr“).
    smartMessen(g, m, W, H, z): g = färbbare Ebene, m = Aufsatz (beide RGBA, W × H, z = Bildpunkte je Figur-Einheit).
    Sucht im Aufsatz Flächen, die auf bestimmten Stofffarben verschwinden würden, und gibt je Gruppe ein Graubild zurück (Mitte 128 = Grundton, dunkler = Falten, 0 = Kontur):
    1 = dunkle Zierteile (Schleifen, Aufdruck), 2 = dunkle Riemen, Gürtel, Sohlen, 3 = helles Muster ohne eigene Kontur (Herzen, Streifen).
