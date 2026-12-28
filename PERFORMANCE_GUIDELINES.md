@@ -103,6 +103,7 @@ Jeder neue Speicher braucht eine Obergrenze und jemanden, der aufräumt. In der 
 
 ## Teilen aus anderen Apps
 
+- Nichts, was man beim Teilen sieht, wartet auf die Verbindung (v1607): Leute, Farben und Bilder kommen vom Gerät (`shTargets`, `snapTeil`), die schnelle Liste (`bzLauf`) braucht kein Netz. Prüfen: `node werkzeug/pruef/konten.mjs teilenschnell` (Server antwortet erst nach neun Sekunden).
 - Das Vorbauen (`tvLauf`) wartet über `tvRuhe`/`tvStoert` beim Wischen, beim Tippen, kurz nach jedem Antippen und solange ein Chat lädt. Neue Schritte darin immer hinter `await tvRuhe()`. Messen: `node werkzeug/pruef/konten.mjs vorratruck` (300 Freunde, vierfach gebremst; `NF_OHNE=1` = ohne Vorbauen). Nur auf ruhigem Rechner aussagekräftig (`uptime` vorher ansehen).
 - Lässt sich ein Bild nicht laden, wird die Kachel ohne es abgelegt und erst nach fünf Minuten neu versucht (`f`), nie bei jedem Durchlauf.
 - Verschickt wird in `teiSend` mit Nachrichten-Nummern, die vorher feststehen (`d.p`): Nach einem Abbruch wird zuerst nachgesehen (`teiDa`), nie blind neu geschickt. Was währenddessen dazukommt, wartet in `TEI.q`. Prüfen: `node werkzeug/pruef/konten.mjs teilensicher`.
