@@ -3,7 +3,8 @@ function start(el, key, O){ const F = N[key]; if (!F || !el) return null; const 
   const st = {}, C = {...O, c:/^#[0-9a-f]{6}$/i.test(O.c || '') ? O.c.toLowerCase() : '#b57cf2'}; let id = 0, t0 = 0, letzt = -1, aus = false, pau = O.pause ?? .9;
   const mal = T => { if (P.vorn) P.vorn.b.fill(0); P.av = null; F.f(P, T, C, st); x.putImageData(da, 0, 0); if (F.av) { xv.putImageData(dv, 0, 0); const q = P.av; avE.style.opacity = q ? q.o : 0; if (q) avE.style.cssText += `;width:${q.h * px}px;height:${q.h * px}px;transform:translate(${Math.round(q.x * px)}px,${Math.round(q.y * px)}px)`; } };
   const leer = () => { x.clearRect(0, 0, W, H); if (F.av) { xv.clearRect(0, 0, W, H); avE.style.opacity = 0; } };
-  const lauf = t => { if (aus) return; if (!t0) t0 = t; let T = (t - t0) / 1000 + (O.start || 0); if (O.schleife) T %= O.bis ? F.d * O.bis : F.d + pau; const b = Math.floor(T * 15); if (b !== letzt) { letzt = b; if (T >= F.d) { if (!O.schleife) { aus = true; leer(); O.ende?.(); return; } leer(); } else mal(b / 15); } id = requestAnimationFrame(lauf); };
+  const sicht = () => { const r = el.getBoundingClientRect(), k = el.closest('.psbody')?.getBoundingClientRect(); return r.bottom > (k ? k.top : 0) && r.top < (k ? k.bottom : innerHeight); }; /* Kacheln außerhalb der Liste ruhen */
+  const lauf = t => { if (aus) return; if (!t0) t0 = t; let T = (t - t0) / 1000 + (O.start || 0); if (O.schleife) T %= O.bis ? F.d * O.bis : F.d + pau; const b = Math.floor(T * 15); if (b !== letzt) { letzt = b; if (T >= F.d) { if (!O.schleife) { aus = true; leer(); O.ende?.(); return; } leer(); } else if (!O.bis || sicht()) mal(b / 15); } id = requestAnimationFrame(lauf); };
   if (O.bild !== undefined) mal(O.bild); else { mal(0); id = requestAnimationFrame(lauf); }
   return {stopp(){ aus = true; cancelAnimationFrame(id); }, mal, d:F.d}; }
 window.NFINTRO = {start, dauer:k => N[k]?.d || 0, da:Object.keys(N)};
