@@ -1,4 +1,4 @@
-/* Avatar-Prüfung (v1632, 28.12.2026: „je nachdem, was ich anziehe, liegt ein schwarzer Kasten über meinem Avatar“).
+/* Avatar-Prüfung (v1634, 28.12.2026: „je nachdem, was ich anziehe, liegt ein schwarzer Kasten über meinem Avatar“).
    Zieht echte Shop-Teile an (zufällige volle Outfits mit Mützen, Jacken, Taschen, Tattoos oder jedes Teil einzeln), rechnet das fertige Profilbild und meldet:
    „nicht fertig“ (Bild wird nie fertig, dann bleibt der Avatar aus Dutzenden großen Bildern stehen), „zu“ (etwas ist gemalt, wo gar kein Stoff liegt = Kasten), „filter“ (SVG-Filter am Avatar in Safari, verboten).
    Aufruf:  node werkzeug/pruef/avatar.mjs <cr|wk> [wie viele Outfits, 60] [Startzahl, 7]      node werkzeug/pruef/avatar.mjs <cr|wk> teile 1/20   (jedes Teil einzeln, ein Zwanzigstel davon)
