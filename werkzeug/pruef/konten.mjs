@@ -1,6 +1,6 @@
 /* Prüfung mit mehreren Konten (v1507): zwei normale Konten (Mila, Leo) und die Owner in einem Nachbau des Servers mit den ECHTEN Regeln aus firebase/firestore.rules. Alles läuft über die echte Oberfläche, nichts geht ins echte Projekt.
    node werkzeug/pruef/konten.mjs anlegen            (zuerst: Registrierung von drei Konten, dann Begleiter und Freundschaft; Stand in NF_STAND bzw. im Temp-Ordner)
-   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag aussen shop preise farbe owner gruppe story zimmer ausfall kaputt spiele block teilen teilensicher vorrat vorratviele vorratruck teilenschnell sofort (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
+   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag aussen shop preise profil farbe owner gruppe story zimmer ausfall kaputt spiele block teilen teilensicher vorrat vorratviele vorratruck teilenschnell sofort (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
 import {nachbau, OWNER} from './nachbau.mjs'; import fs from 'fs'; import os from 'os'; import path from 'path';
 const S = process.env.NF_STAND || path.join(os.tmpdir(), 'nf-konten'), TEIL = process.argv[2], ART = process.argv[3] || 'cr'; fs.mkdirSync(S, {recursive:true});
 async function start(stand,opt={}){setTimeout(()=>{schlecht++;console.log('ZEIT ÜBERSCHRITTEN');ende()},opt.zeit||105000);let schlecht=0;const N=await nachbau({art:ART});N.laden(S+'/'+stand);
@@ -102,6 +102,16 @@ await M.p.getByText('Jährlich').first().click();await M.w(500);pr(W+'Abos im Ja
 await M.E(()=>go('settings','coins'));await M.w(900);const c=(await M.p.locator('.coinpr').allInnerTexts()).map(x=>z(x).trim());pr(W+'Coins',c.join()===[P.c1,P.c3,P.c6].join(),c);if(B)await M.p.screenshot({path:path.join(B,'coins'+app+'.png')});
 if(!app){await M.E(()=>coinBuyOpen('c3'));await M.w(400);const k=z(await M.E(()=>document.querySelector('.abobp')?.innerText||''));pr(W+'Kauf-Fenster 3.000 Coins',k.includes(P.c3),k);await M.p.keyboard.press('Escape')}
 await M.p.context().close().catch(()=>{})}
+ende()};
+/* 28.12.2026: Profil teilen → in Noctibat (eigenes, fremdes, Andy) kommt als Profilkarte im Chat an. NF_BILD=<ordner> legt Bilder ab */
+T.profil = async () => { const {auf,ende,pr,uid} = await start('stand2.json'); const B=process.env.NF_BILD,mi='mila@test.de',le='leo@test.de',um=uid(mi),ul=uid(le);const [M,L]=await Promise.all([auf(mi),auf(le)]);
+const bild=async(G,n)=>{if(B)await G.p.screenshot({path:path.join(B,n+'.png')})};
+const teile=async(id,n)=>{await M.E(i=>pshOpen(i||S.me),id);await M.w(500);await bild(M,'fenster-'+n);await M.k('psh-in');await M.w(700);const t=await M.text('#shpick');pr(n+': Fenster heißt Profil teilen',/Profil teilen/.test(t)&&!/Kontakt/.test(t),t);await bild(M,'wahl-'+n);await M.p.locator('#shpick [data-act=shp-sel]').filter({hasText:'Leo'}).first().click();await M.w(300);await M.k('shp-go');await M.w(1500)};
+await teile('','eigenes');await teile('andy','andy');pr('Teilen-Fenster ist zu',await M.E(()=>!document.querySelector('#shpick')&&!document.querySelector('#pshov')));
+await L.E(u=>openChat('dm_'+[u,social.uid].sort().join('_')),um);await L.w(2000);const K=await L.E(()=>[...document.querySelectorAll('#msgs .mprof')].map(x=>[x.dataset.id,x.innerText.replace(/\n/g,' ')]));pr('Beide Karten kommen an',K.length===2&&K[0][0]===um&&/Mila/.test(K[0][1])&&K[1][0]==='andy'&&/Andy/.test(K[1][1]),K);await bild(L,'chat');
+await L.p.locator('#msgs .mprof').first().click();await L.w(900);pr('Antippen öffnet das Profil',await L.E(u=>V.name==='profile'&&V.arg===u,um),await L.E(()=>[V.name,V.arg]));
+await M.E(()=>{window.__s=[];navigator.share=async o=>{__s.push(o)};pshOpen(S.me)});await M.w(300);await M.k('psh-share');await M.w(300);pr('Andere Apps teilt weiter den Link',await M.E(()=>/\?u=mila_nacht$/.test(__s[0]?.url)),await M.E(()=>__s));
+await M.E(()=>{pshClose();setLang('en')});await M.w(300);await M.E(()=>pshOpen(S.me));await M.w(400);const en=await M.text('#pshov');pr('Englisch',/On Noctibat/.test(en)&&/Other apps/.test(en)&&!/teilen|speichern/.test(en),en);await bild(M,'en');
 ende()};
 T.shop = async () => { const {N,auf,ende,pr,uid} = await start('stand2.json');
 const mi='mila@test.de',le='leo@test.de';const um=uid(mi),ul=uid(le);
