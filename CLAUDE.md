@@ -2115,3 +2115,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
   - Behoben: Das iPhone zeigte auf Karten nach einer neuen Startfarbe weiter das alte Bild (Lippenstift: Karte rot, angezogen blau). Die Adresse der fertig gefärbten Kacheln trägt jetzt die Prüfsumme der Farbe (`klFarbU`).
   - Herzkönigin startet in Dunkelrot, Nur Oberlippe in Neongrün.
 - Seit v1620 (28.12.2026, Inaya: „optimiere alle Klamotten mit cooleren Farben, Jeans-Sachen sollen wirklich richtige Jeans-Farben kriegen“): Fast 300 Teile starten in einer genauen Farbe (`STFA_F` neben `STFA_L`, je Abteilung eine Zeile `name hex`): Jeans in echten Waschungen, Leder in Cognac und Ochsenblut, Metall in Gold `d9bb72` und Roségold `e2b3a4`. Die Startfarbe steht nicht im Namen („Weite Jeans“ statt „Weite Jeans #6483A3“). Neues Teil: dort oder in `STFA_L` eintragen, nie grelle Palettenfarbe für Jeans, danach `FARBE=1 node werkzeug/kacheln/bau.mjs`. Haare, Piercings, Linsen, Make-up und Lippenstifte haben eigene, von Inaya gewählte Startfarben.
+
+## E-Mails im Noctibat-Stil (28.12.2026)
+
+- Neues Design für alle Mails (`firebase/build-mails.py` → `functions/mail-vorlagen.json`, danach Functions einspielen): Aufbau wie vorher (Logo mit Fledermäusen, Titelbild, Text links), aber Doppelrahmen, eckig, Space Grotesk, kein Lila. Je Art ein gezeichnetes Symbol vor dem Mond (`pwa/mail/zeichen-<art>.jpg`, `firebase/mail-zeichen.mjs`). Ein Entwurf mit den Begleitern gefiel nicht: keine Begleiter in Mails, sondern Symbole.
+- Gmail auf dem iPhone kehrt im Dunkelmodus Farben um (schwarze Mail wird weiß). Darum: Flächen als Verlauf (`GR`), Text in `.gs > .gd` (Mischmodus, greift nur in Gmail über `u + .body`), Bilder nie in diese Hüllen legen.
