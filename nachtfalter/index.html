@@ -7980,7 +7980,7 @@ body :is(.pmtabs,.stmusty2)>button{width:40px!important;height:40px!important;mi
 
 /* Filter (FL): gerechnetes Bild liegt genau über Foto bzw. Video */
 .stfl{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;pointer-events:none;display:block}.stflv{inset:auto}
-/* v1621: „Lädt …“ im Chat erst nach einer halben Sekunde, meistens ist der Chat vorher da */
+/* v1623: „Lädt …“ im Chat erst nach einer halben Sekunde, meistens ist der Chat vorher da */
 @keyframes mlspaet{from{visibility:hidden}to{visibility:visible}}#msgs>.mload{animation:mlspaet .01s .5s both}
 /* v1616: großer Durchgang */
 @media (min-width:762px){.sbld{grid-template-rows:auto auto!important;align-content:center}.sbld .swsvg{width:100%;height:auto;max-height:calc(100dvh - 250px)}} /* Name direkt unter dem Haus statt ganz unten */
@@ -15770,7 +15770,7 @@ window.NF_OFFEN = () => !!S?.me && offen();
 document.addEventListener('visibilitychange', () => { const jetzt = V.name + '|' + (V.arg ?? '') + '|' + (CH.open || ''); if (document.hidden) { HEIM.t = Date.now(); HEIM.v = jetzt; TIPP = false; return; }
   const weg = HEIM.t && Date.now() - HEIM.t; HEIM.t = 0; const sofort = !!weg && !offen() && (!!MUPV || !!REGPV || muSeite(V.name, V.arg) && !muIs(social?.uid)); if (!weg || weg < HEIM.nach && !sofort || Date.now() - HEIM.link < 5000 || jetzt !== HEIM.v || offen()) return; try { if (sessionStorage.getItem('nf-open')) return; } catch {}
   if (STV) stClose(); document.querySelectorAll('#musheet, #pmorebox, #gmsh, #chmenu, #giftov, #bagov').forEach(x => x.remove()); if (REGPV) regPvEnd(); if (MUPV) muPvEnde(); if (V.name === 'home') return; navSkip = true; try { go('home'); } finally { navSkip = false; } NAVH.length = 0; });
-function navLive(){ const s = NAVR.pending; if (!s) return; NAVR.pending = null; if (s.vor && (V.name !== 'chats' || CH.open !== s.ch)) return; /* v1621: inzwischen woanders */
+function navLive(){ const s = NAVR.pending; if (!s) return; NAVR.pending = null; if (s.vor && (V.name !== 'chats' || CH.open !== s.ch)) return; /* v1623: inzwischen woanders */
   if (s.name === 'chats' && s.ch && s.chm !== 'helper') { navSkip = true; try { openChat(s.ch); if (s.chm && s.chm !== 'chat') { CH.mode = s.chm; if (s.mt) CH.mtab = s.mt; render(); } } finally { navSkip = false; } }
   else if (s.name === 'profile' && s.arg && S.users[s.arg]?.remote) loadProf(s.arg).then(() => { if (PROF[s.arg] && isFriend(s.arg)) S.users[s.arg] = remoteUser(s.arg, PROF[s.arg]); softRender(); });
   navScroll(s.y); }
@@ -21505,7 +21505,7 @@ function rmLeft(){ const i = document.getElementById('rm-in'), l = document.getE
    beim Server) und entschlüsselt (`chPre`, `CHPRE`). Beim Öffnen steht der Chat dann sofort da, die Live-Verbindung (`chSub`) kommt dahinter. Auch zuletzt offene Chats bleiben so. */
 const CHPRE = {}; let CHPRE_T = 0;
 const chPreMap = (id, docs) => docs.filter(d => !chWeg(id, d.id) && !(chAb(id) && (+d.data().ts || 0) <= chAb(id))).map(d => ({id:d.id, d:d.data(), pend:!!d.metadata?.hasPendingWrites})).reverse();
-/* v1621 (28.12.2026: „man drückt auf den Chat und dann ist er direkt sichtbar, wie bei WhatsApp“): Die letzten 60 Nachrichten jedes Chats liegen fertig gelesen auf dem Gerät (IndexedDB nf-cv, je Chat ein Paket,
+/* v1623 (28.12.2026: „man drückt auf den Chat und dann ist er direkt sichtbar, wie bei WhatsApp“): Die letzten 60 Nachrichten jedes Chats liegen fertig gelesen auf dem Gerät (IndexedDB nf-cv, je Chat ein Paket,
    verschlüsselt mit demselben nicht exportierbaren Schlüssel wie nf-e2m) und kommen beim Start in den Speicher (cvStart), noch bevor die Verbindung steht. Neue Nachrichten holt chHol gleich im Hintergrund, nur für Chats, in denen es etwas Neues gibt.
    Vorher: nur 8 Chats, nur wenn sie auf dem Gerät schon einmal offen waren, und erst nach dem Verbinden. */
 const CV = {db:null, k:{}, t:{}, h:{}, hol:{}, n:0, q:[], uid:''}, CV_N = 60, CV_MAX = 1.2e6, CV_CHATS = 40;
@@ -21545,7 +21545,7 @@ function chPre(force){ if (!social || !CH.list?.length) return; const L = [...CH
 function openVor(id){ const c = CH.list.find(x => x.id === id); if (!c || !S.uid) return; CH.open = id; CH.mode = 'chat'; CH.msgs = []; CH.mraw = null; CH.t0 = Date.now(); CH.lim = 60; CH.rx = {}; CH.typing = {}; if (CH.re?.cid !== id) CH.re = null; chatTab = ctabOf(c); NAVR.pending = {name:'chats', ch:id, chm:'chat', vor:1, y:0}; go('chats'); if (!chVor(id)) cvLad(S.uid, id).catch(() => {}); }
 /* Senden vor der Verbindung: der Text bleibt im Feld und geht raus, sobald sie steht */
 document.addEventListener('submit', e => { const f = e.target; if (social || f?.dataset?.form !== 'cmsg') return; e.preventDefault(); e.stopImmediatePropagation(); const cid = CH.open; if (f._vor) return; f._vor = 1; let n = 0; const t = setInterval(() => { if (social && CH.unsub && CH.open === cid) { clearInterval(t); const g = document.querySelector('form[data-form="cmsg"]'); f._vor = 0; if (g) g.requestSubmit(); } else if (++n > 150 || CH.open !== cid) { clearInterval(t); f._vor = 0; } }, 100); }, true);
-function openChat(id){ if (!social) return openVor(id); cvPasst(); /* v1621 */
+function openChat(id){ if (!social) return openVor(id); cvPasst(); /* v1623 */
   chZeig(id);
   if (CH.unsub) CH.unsub();
   if (CH.tunsub) CH.tunsub(); CH.typing = {};
@@ -21568,7 +21568,7 @@ function readHTML(m, c){ const mem = (c?.members || e2Members(CH.open, c) || [])
   return `<div class="mread" title="Gelesen von ${esc(names)}" aria-label="Gelesen von ${esc(names)}"><span>Gelesen</span><span class="mreadav">${show.map(u => { const p = uidUser(u); if (!p && !NT.asked[u]) { NT.asked[u] = 1; loadProf(u).then(() => drawMsgs(true)); } return `<span class="cameo">${p ? headPic(p) : ''}</span>`; }).join('')}${more > 0 ? `<b>+${more}</b>` : ''}</span></div>`; }
 function chSub(id, keep){ if (CH.unsub) CH.unsub(); let first = true;
   return new Promise(res => { CH.unsub = social.db.collection('chats/' + id + '/m').orderBy('ts', 'desc').limit(CH.lim || 60).onSnapshot({includeMetadataChanges:true}, snap => {
-    CH.mraw = snap.docs.filter(d => !chWeg(id, d.id) && !(chAb(id) && (+d.data().ts || 0) <= chAb(id))).map(d => ({id:d.id, d:d.data(), pend:!!d.metadata?.hasPendingWrites})).reverse(); if ((CH.lim || 60) <= 60 && CH.mraw.length) { CHPRE[id] = {raw:CH.mraw, last:Math.max(0, ...CH.mraw.map(x => +x.d?.ts || 0))}; cvSoon(id); } /* v1088, v1621 */ CH.msgs = e2View(id, CH.mraw); chSplit(); markSeen(); { const nl = CH.mraw.filter(x => !isRx(x.id)).pop(); /* v1076 (Inaya): eigene Reaktionen (r_…) zählen nicht als neue eigene Nachricht, sonst sprang der Chat nach unten */ const mineNew = nl && nl.id !== CH.lastMid && CH.lastMid && nl.d?.from === social.uid; CH.lastMid = nl?.id; drawMsgs(first && !keep || mineNew ? 'end' : 0); } e2Prev(id); rdMark();
+    CH.mraw = snap.docs.filter(d => !chWeg(id, d.id) && !(chAb(id) && (+d.data().ts || 0) <= chAb(id))).map(d => ({id:d.id, d:d.data(), pend:!!d.metadata?.hasPendingWrites})).reverse(); if ((CH.lim || 60) <= 60 && CH.mraw.length) { CHPRE[id] = {raw:CH.mraw, last:Math.max(0, ...CH.mraw.map(x => +x.d?.ts || 0))}; cvSoon(id); } /* v1088, v1623 */ CH.msgs = e2View(id, CH.mraw); chSplit(); markSeen(); { const nl = CH.mraw.filter(x => !isRx(x.id)).pop(); /* v1076 (Inaya): eigene Reaktionen (r_…) zählen nicht als neue eigene Nachricht, sonst sprang der Chat nach unten */ const mineNew = nl && nl.id !== CH.lastMid && CH.lastMid && nl.d?.from === social.uid; CH.lastMid = nl?.id; drawMsgs(first && !keep || mineNew ? 'end' : 0); } e2Prev(id); rdMark();
     if (first) { first = false; res(true); } }, () => { if (first) { first = false; res(false); } }); }); }
 function markSeen(){ const c = CH.list.find(x => x.id === CH.open); if (!c) return; let t = +c.last || 0; for (const m of (CH.mraw || [])) if (!m.pend && +m.d?.ts > t) t = +m.d.ts; /* v697: auch die neueste Nachricht zählt, die Chatliste kommt oft erst nach den Nachrichten */ if (t && ((S.seen || {})[c.id] || 0) < t) { S.seen = {...(S.seen || {}), [c.id]:t}; saveSoft(); seenPush(0, {[c.id]:t}); } }
 /* v699 (Inaya: Hochscrollen im Chat flüssig): Die Stelle hängt an der obersten sichtbaren Nachricht (msgAnc/msgRest), nicht mehr an scrollTop.

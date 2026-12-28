@@ -54,7 +54,7 @@ const M2=await auf(mi,{abgemeldet:1,warte:2000});await M2.p.getByText('Ich habe 
 // falsches Passwort
 const X=await auf('x@x.de',{abgemeldet:1,warte:1800});await X.p.getByText('Ich habe schon ein Konto').click();await X.w(400);await X.p.fill('#'+ids[0],'mila_nacht');await X.p.fill('#'+ids[1],'falsch999');await X.p.locator('button[type=submit]:visible').first().click();await X.w(2500);console.log('falsches Passwort:',(await X.text()).slice(0,260));
 ende(); };
-/* v1621: Chats sind beim Antippen sofort da: nie geöffnet, langsames Netz, frisch gestartete App, Senden vor der Verbindung, Abmelden */
+/* v1623: Chats sind beim Antippen sofort da: nie geöffnet, langsames Netz, frisch gestartete App, Senden vor der Verbindung, Abmelden */
 T.sofort = async () => { const {N,auf,ende,pr,uid} = await start('stand2.json');
 const mi='mila@test.de',le='leo@test.de';const um=uid(mi),ul=uid(le),cid='dm_'+[um,ul].sort().join('_');const [M,L]=await Promise.all([auf(mi),auf(le)]);
 const neu=async(g,t)=>{await g.E(async([c,t])=>{await sendMsg(c,t)},[cid,t])};
