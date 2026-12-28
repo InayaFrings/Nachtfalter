@@ -1,6 +1,6 @@
 /* Prüfung mit mehreren Konten (v1507): zwei normale Konten (Mila, Leo) und die Owner in einem Nachbau des Servers mit den ECHTEN Regeln aus firebase/firestore.rules. Alles läuft über die echte Oberfläche, nichts geht ins echte Projekt.
    node werkzeug/pruef/konten.mjs anlegen            (zuerst: Registrierung von drei Konten, dann Begleiter und Freundschaft; Stand in NF_STAND bzw. im Temp-Ordner)
-   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag aussen shop farbe owner gruppe story zimmer ausfall kaputt spiele block teilen teilensicher vorrat vorratviele vorratruck teilenschnell sofort (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
+   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag aussen shop preise farbe owner gruppe story zimmer ausfall kaputt spiele block teilen teilensicher vorrat vorratviele vorratruck teilenschnell sofort (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
 import {nachbau, OWNER} from './nachbau.mjs'; import fs from 'fs'; import os from 'os'; import path from 'path';
 const S = process.env.NF_STAND || path.join(os.tmpdir(), 'nf-konten'), TEIL = process.argv[2], ART = process.argv[3] || 'cr'; fs.mkdirSync(S, {recursive:true});
 async function start(stand,opt={}){setTimeout(()=>{schlecht++;console.log('ZEIT ÜBERSCHRITTEN');ende()},opt.zeit||105000);let schlecht=0;const N=await nachbau({art:ART});N.laden(S+'/'+stand);
@@ -90,6 +90,19 @@ await M.E(()=>{profTab='posts';render()});await M.w(600);await M.k('post-menu');
 await M.k('post-menu');await M.k('post-del');await M.w(300);await M.p.locator('.delsh button,.delfr button',{hasText:'Löschen'}).first().click();await M.w(3500);pr('Beitrag gelöscht',!JSON.stringify(N.db['profiles/'+um].posts||[]).includes('Geänderter'),N.db['profiles/'+um].posts);await M.p.reload();await M.w(4000);pr('bleibt nach Neuladen gelöscht',!(await M.text()).includes('Geänderter Text')&&!JSON.stringify(N.db['profiles/'+um].posts||[]).includes('Geänderter'));
 await M.E(()=>go('archive','trash'));await M.w(700);console.log('Papierkorb:',(await M.text('.main')).slice(0,200));
 ende(); };
+/* 28.12.2026: Abo- und Coin-Preise, auf der Website und in der iPhone-App (dort nur Apples Preise, je Produkt; Plus und 1.000 Coins kosten beide 0,99 € und dürfen sich nicht vermischen). NF_BILD=<ordner> legt Bilder ab */
+T.preise = async () => { const {auf,ende,pr} = await start('stand2.json'); const B=process.env.NF_BILD, z=t=>t.replace(/\u00a0/g,' ');
+for(const app of [0,1]){const M=await auf('mila@test.de',app?{warte:300}:{}),W=app?'App: ':'Web: ',P=app?{pm:'A1 €',py:'A2 €',rm:'A3 €',ry:'A4 €',c1:'A5 €',c3:'A6 €',c6:'A7 €'}:{pm:'0,99 €',py:'9,99 €',rm:'3,99 €',ry:'39,99 €',c1:'0,99 €',c3:'1,99 €',c6:'2,99 €'};
+if(app){await M.p.context().addInitScript(()=>{const L=['plus.month','plus.year','premium.month','premium.year','coins.1000','coins.3000','coins.6000'];window.NF_APP={os:'ios',v:'1.1',push:{getToken:async()=>'x'},iap:{list:async()=>L.map((x,i)=>({id:'com.noctibat.app.'+x,price:'A'+(i+1)+' €',trial:i<4})),open:async()=>[],done:async()=>{},buy:async()=>null}}});await M.p.reload();await M.w(4500)}
+await M.E(()=>go('settings','abo'));await M.w(1500);const kn=()=>M.p.locator('.abopr').allInnerTexts().then(L=>L.map(x=>z(x).replace(/\s*\/.*/s,'').trim()));
+pr(W+'Abos im Monat',(await kn()).join()===[P.pm,P.rm].join(),await kn());if(B)await M.p.screenshot({path:path.join(B,'abo'+app+'.png')});
+await M.E(()=>aboPick('plus'));await M.w(300);const fein=z(await M.text('.abofine'));pr(W+'Kleingedrucktes Plus',fein.includes(P.pm),fein);
+if(!app){await M.E(()=>aboBuyOpen('premium'));await M.w(400);const k=z(await M.text('#abobuy'));pr(W+'Kauf-Fenster Premium',k.includes(P.rm),k);await M.E(()=>document.getElementById('abobuy')?.remove())}
+await M.p.getByText('Jährlich').first().click();await M.w(500);pr(W+'Abos im Jahr',(await kn()).join()===[P.py,P.ry].join(),await kn());
+await M.E(()=>go('settings','coins'));await M.w(900);const c=(await M.p.locator('.coinpr').allInnerTexts()).map(x=>z(x).trim());pr(W+'Coins',c.join()===[P.c1,P.c3,P.c6].join(),c);if(B)await M.p.screenshot({path:path.join(B,'coins'+app+'.png')});
+if(!app){await M.E(()=>coinBuyOpen('c3'));await M.w(400);const k=z(await M.E(()=>document.querySelector('.abobp')?.innerText||''));pr(W+'Kauf-Fenster 3.000 Coins',k.includes(P.c3),k);await M.p.keyboard.press('Escape')}
+await M.p.context().close().catch(()=>{})}
+ende()};
 T.shop = async () => { const {N,auf,ende,pr,uid} = await start('stand2.json');
 const mi='mila@test.de',le='leo@test.de';const um=uid(mi),ul=uid(le);
 const O=await auf(OWNER,{warte:6000});pr('Preise von der Owner-App geschrieben',Object.keys(N.db['site/prices']?.p||{}).some(k=>k.startsWith('v2_')),Object.keys(N.db['site/prices']?.p||{}).length);

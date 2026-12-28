@@ -27,10 +27,10 @@ const SECRETS = EMU ? [] : ['STRIPE_SECRET', 'STRIPE_WHSEC'];
 const fn = functions.region(REGION).runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30, secrets: SECRETS});
 
 /* Preise in Cent, wie in der App (ABO_P). Bei Änderung beide Stellen anpassen. */
-const PLANS = {plus: {n: 'Noctibat Plus', m: 199, y: 1999}, premium: {n: 'Noctibat Premium', m: 999, y: 9999}};
+const PLANS = {plus: {n: 'Noctibat Plus', m: 99, y: 999}, premium: {n: 'Noctibat Premium', m: 399, y: 3999}};
 const TRIAL_DAYS = 30;
 /* v1018: Coin-Pakete (wie COIN_P in der App) */
-const COINS = {c1: {n: 1000, ct: 99}, c3: {n: 3000, ct: 399}, c6: {n: 6000, ct: 699}};
+const COINS = {c1: {n: 1000, ct: 99}, c3: {n: 3000, ct: 199}, c6: {n: 6000, ct: 299}};
 const MAIL_RX = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 
 let STRIPE = null;
@@ -211,6 +211,18 @@ exports.aboWebhook = fn.https.onRequest(async (req, res) => {
     res.json({ok: true}); }
   catch (e) { console.error('ABO webhook', e); res.status(500).send('Fehler'); }
 });
+
+/* 28.12.2026: Preise gesenkt. Laufende Stripe-Abos behalten sonst ihren alten Preis. Auftrag abojob/<id> = {trocken: 1 nur zählen} (anlegen geht nur mit Verwaltungszugang, die Regeln kennen
+   die Sammlung nicht): stellt jedes laufende Abo ab der nächsten Zahlung auf den Preis aus PLANS, nur wenn der niedriger ist. Keine Zwischenrechnung, Laufzeit und Gratis-Monat bleiben. Mehrfach aufrufbar. */
+exports.aboPreise = functions.region(REGION).runWith({maxInstances: 1, memory: '256MB', timeoutSeconds: 300, secrets: SECRETS}).firestore.document('abojob/{id}').onCreate(async snap => {
+  const J = snap.data() || {}, S = stripe(), PR = {}, R = {laufend: 0, passt: 0, um: 0, fehler: 0, live: LIVE(), arten: {}}; if (!S) { await snap.ref.update({fertig: Date.now(), grund: 'kein Stripe'}); return; }
+  for (const status of LIVE_ST) for await (const sub of S.subscriptions.list({status, limit: 100})) { const p = (sub.metadata || {}).p, it = sub.items && sub.items.data[0], pr = it && it.price; if (!PLANS[p] || !pr || !pr.recurring || pr.currency !== 'eur') continue;
+    const soll = pr.recurring.interval === 'year' ? PLANS[p].y : PLANS[p].m, art = p + '.' + pr.recurring.interval + '.' + pr.unit_amount + '.' + status; R.laufend++; R.arten[art] = (R.arten[art] || 0) + 1;
+    if (!(pr.unit_amount > soll)) { R.passt++; continue; } if (J.trocken) { R.um++; continue; }
+    const setz = product => S.subscriptions.update(sub.id, {items: [{id: it.id, price_data: {currency: 'eur', unit_amount: soll, recurring: {interval: pr.recurring.interval}, product}}], proration_behavior: 'none'});
+    try { try { await setz(String(pr.product)); } catch (e) { if (!/active/i.test(e && e.message || '')) throw e; await setz(PR[p] = PR[p] || (await S.products.create({name: PLANS[p].n})).id); } R.um++; } /* von der Bezahlseite angelegte Produkte können stillgelegt sein */
+    catch (e) { R.fehler++; console.error('ABO preis', sub.id, e && e.message); } }
+  await snap.ref.update({fertig: Date.now(), ...R}); console.log('ABO Preise', JSON.stringify(R)); });
 
 async function mySub(ctx){ const uid = ctx.auth && ctx.auth.uid; if (!uid) throw err('unauthenticated', 'Bitte melde dich an.');
   const d = await db.doc('subs/' + uid).get(); if (!d.exists || d.data().src !== 'stripe' || !d.data().sid || !sameMode(d.data())) throw err('not-found', 'Kein Abo gefunden.');
