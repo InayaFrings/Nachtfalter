@@ -154,7 +154,7 @@ const cid='dm_'+[um,ul].sort().join('_');const v=Object.keys(N.db).length;
 await M.w(3500);pr('Blockiert: im Profil verschlüsselt vermerkt',N.db['profiles/'+um].bk?.length===1&&!JSON.stringify(N.db['profiles/'+um].bk).includes(ul));await L.p.reload();await L.w(3500);await L.E(u=>go('profile',u),um);await L.w(1500);console.log('Leo sieht bei Mila:',(await L.text('.main')).slice(0,200));
 pr('Server lehnt den Chat eines Blockierten ab',(await L.E(([c,a])=>social.db.doc('chats/'+c).set({group:false,members:a,ts:Date.now(),last:Date.now(),lastText:'🔒',lastFrom:social.uid},{merge:true}),[cid,[um,ul].sort()]).then(()=>'ERLAUBT',e=>e.message)).includes('permission-denied'));await M.w(1200);await M.E(()=>go('chats'));await M.w(900);pr('Mila sieht nichts vom Blockierten',!/Leo \/|leo_rabe/.test(await M.text('.main')),(await M.text('.main')).slice(0,300));
 ende(); };
-/* v1636: nach außen teilen (Bild, Link) und den Link wieder öffnen. NF_BILD=<ordner> legt die Bilder ab */
+/* v1637: nach außen teilen (Bild, Link) und den Link wieder öffnen. NF_BILD=<ordner> legt die Bilder ab */
 T.aussen = async () => { const {N,auf,ende,pr,uid} = await start('stand2.json');
 const mi='mila@test.de',le='leo@test.de';const um=uid(mi),ul=uid(le),B=process.env.NF_BILD;const [M,L]=await Promise.all([auf(mi),auf(le)]);
 const fang=g=>g.E(()=>{window.GET=[];Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});Object.defineProperty(navigator,'share',{value:async d=>{const f=d.files?.[0];GET.push({url:d.url||'',name:f?.name||'',type:f?.type||'',size:f?.size||0,data:f&&f.type.startsWith('image')?await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)}):''})},configurable:true})});
