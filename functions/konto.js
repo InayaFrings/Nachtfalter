@@ -29,7 +29,7 @@ async function wipe(uid){ const col = p => db.recursiveDelete(db.collection(p)),
   const [ps, hs] = await Promise.all([db.doc('profiles/' + uid).get(), db.doc('handles/' + uid).get()]);
   const own = ownIds(ps.data() || {}), h = (hs.data() || {}).h || (ps.data() || {}).handle || '';
   const jobs = [col('data/users/' + uid), doc('friends/' + uid), doc('wallet/' + uid), doc('pets/' + uid), doc('subs/' + uid), delQuery(db.collection('aboAs').where('uid', '==', uid)), delQuery(db.collection('mod').where('uid', '==', uid)), delQuery(db.collection('sperren').where('by', '==', uid)), delQuery(db.collection('sperren').where('an', '==', uid)), doc('auszeit/' + uid), doc('rings/' + uid),
-    doc('presence/lastseen/p/' + uid), delQuery(db.collection('presence/lobby/p').where('by', '==', uid)), doc('studio/data/h/' + uid), doc('refd/' + uid), doc('refc/' + uid),
+    doc('presence/lastseen/p/' + uid), delQuery(db.collection('presence/lobby/p').where('by', '==', uid)), doc('refd/' + uid), doc('refc/' + uid),
     ...['wall', 'zimmer', 'pimg', 'ment', 'pv', 'fan'].map(k => doc('chats/' + k + '_' + uid)),
     ...own.posts.flatMap(i => ['pi', 'pvw'].map(k => doc('chats/' + k + '_' + uid + '_' + i))),
     ...own.stories.flatMap(i => ['sl', 'ssh', 'sc', 'sv', 'sq'].map(k => doc('chats/' + k + '_' + uid + '_' + i))),

@@ -111,3 +111,9 @@ Jeder neue Speicher braucht eine Obergrenze und jemanden, der aufräumt. In der 
 ## Begründete Ausnahmen
 
 Noch keine.
+
+## Der Start darf nie hängen (v1604, 28.12.2026)
+- Die Seite besteht aus rund 80 Stücken, die nacheinander laufen. Bleibt eines stecken, ohne einen Fehler zu melden, stand früher alles für immer beim Logo. Jetzt passt ein Wächter im `<head>` auf: 15 s ohne neues Stück = frisch laden (`?neu=…`, ohne Zwischenspeicher, höchstens zweimal), danach der Knopf „Nochmal versuchen“. `window.NF_DA` = Start hat geklappt.
+- `nf-push-sw.js`: jeder Schritt hat eine Frist (`frist`, `ganz`). Nie ein nacktes `await fetch` oder `caches.open` in den Weg der Startseite legen.
+- iPhone-App (`WebViewController.swift`): eigener Wächter, der eine hängende Ansicht ersetzt und zuletzt „Keine Verbindung“ zeigt.
+- Prüfen: `node werkzeug/bau/bauen.mjs <ordner>`, dann `node werkzeug/pruef/start.mjs <ordner> cr` und `wk`.
