@@ -7980,6 +7980,8 @@ body :is(.pmtabs,.stmusty2)>button{width:40px!important;height:40px!important;mi
 
 /* Filter (FL): gerechnetes Bild liegt genau über Foto bzw. Video */
 .stfl{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;pointer-events:none;display:block}.stflv{inset:auto}
+/* v1621: „Lädt …“ im Chat erst nach einer halben Sekunde, meistens ist der Chat vorher da */
+@keyframes mlspaet{from{visibility:hidden}to{visibility:visible}}#msgs>.mload{animation:mlspaet .01s .5s both}
 /* v1616: großer Durchgang */
 @media (min-width:762px){.sbld{grid-template-rows:auto auto!important;align-content:center}.sbld .swsvg{width:100%;height:auto;max-height:calc(100dvh - 250px)}} /* Name direkt unter dem Haus statt ganz unten */
 @media (max-width:359px){.moebel .shopgrid.hsl .ncprice.disc{grid-template-columns:auto}.moebel .shopgrid.hsl .ncprice.disc>*{grid-column:1!important}} /* alter Preis lag unter dem Geschenk-Knopf */
@@ -15763,7 +15765,7 @@ window.NF_OFFEN = () => !!S?.me && offen();
 document.addEventListener('visibilitychange', () => { const jetzt = V.name + '|' + (V.arg ?? '') + '|' + (CH.open || ''); if (document.hidden) { HEIM.t = Date.now(); HEIM.v = jetzt; TIPP = false; return; }
   const weg = HEIM.t && Date.now() - HEIM.t; HEIM.t = 0; const sofort = !!weg && !offen() && (!!MUPV || !!REGPV || muSeite(V.name, V.arg) && !muIs(social?.uid)); if (!weg || weg < HEIM.nach && !sofort || Date.now() - HEIM.link < 5000 || jetzt !== HEIM.v || offen()) return; try { if (sessionStorage.getItem('nf-open')) return; } catch {}
   if (STV) stClose(); document.querySelectorAll('#musheet, #pmorebox, #gmsh, #chmenu, #giftov, #bagov').forEach(x => x.remove()); if (REGPV) regPvEnd(); if (MUPV) muPvEnde(); if (V.name === 'home') return; navSkip = true; try { go('home'); } finally { navSkip = false; } NAVH.length = 0; });
-function navLive(){ const s = NAVR.pending; if (!s) return; NAVR.pending = null;
+function navLive(){ const s = NAVR.pending; if (!s) return; NAVR.pending = null; if (s.vor && (V.name !== 'chats' || CH.open !== s.ch)) return; /* v1621: inzwischen woanders */
   if (s.name === 'chats' && s.ch && s.chm !== 'helper') { navSkip = true; try { openChat(s.ch); if (s.chm && s.chm !== 'chat') { CH.mode = s.chm; if (s.mt) CH.mtab = s.mt; render(); } } finally { navSkip = false; } }
   else if (s.name === 'profile' && s.arg && S.users[s.arg]?.remote) loadProf(s.arg).then(() => { if (PROF[s.arg] && isFriend(s.arg)) S.users[s.arg] = remoteUser(s.arg, PROF[s.arg]); softRender(); });
   navScroll(s.y); }
@@ -16223,7 +16225,7 @@ async function chAlleWeg(cid, T){ const med = CH.open === cid ? CH.msgs.filter(m
   for (let n = 0; n < 200; n++) { const q = await social.db.collection(`chats/${cid}/m`).where('ts', '<=', T).limit(300).get(); if (q.empty) break; const bt = social.db.batch(); q.docs.forEach(d => bt.delete(d.ref)); await bt.commit(); if (q.docs.length < 300) break; }
   for (const m of med) for (const [x, base] of [[m.audio, 'pa_'], [m.clip, 'pv_']]) if (x?.k) for (let i = 0; i < x.n; i++) social.db.doc(`profiles/${social.uid}/${base}${x.k}/c${i}`).delete().catch(() => {}); }
 /* bei mir alles bis T vergessen: Verlauf, Vorschau, Markierungen, Suche */
-function chVergiss(c, T){ const cid = c.id; S.chatLeer = {...(S.chatLeer || {}), [cid]:T}; S.hidL = {...(S.hidL || {}), [cid]:{l:+c.last || 0, t:''}}; if (S.starM) S.starM = Object.fromEntries(Object.entries(S.starM).filter(([k]) => !k.startsWith(cid + '~'))); E2E.prev[cid] = ''; delete CHPRE[cid]; delete CHS.p[cid]; for (const k of [...CHS.e.keys()]) if (k.startsWith(cid + '~')) CHS.e.delete(k);
+function chVergiss(c, T){ const cid = c.id; S.chatLeer = {...(S.chatLeer || {}), [cid]:T}; S.hidL = {...(S.hidL || {}), [cid]:{l:+c.last || 0, t:''}}; if (S.starM) S.starM = Object.fromEntries(Object.entries(S.starM).filter(([k]) => !k.startsWith(cid + '~'))); E2E.prev[cid] = ''; delete CHPRE[cid]; cvWeg(cid); delete CHS.p[cid]; for (const k of [...CHS.e.keys()]) if (k.startsWith(cid + '~')) CHS.e.delete(k);
   if (CH.open === cid) { if (VMID) { VMA.pause(); VMID = null; } CH.msgs = CH.msgs.filter(m => (+m.ts || 0) > T); if (CH.mraw) CH.mraw = CH.mraw.filter(m => (+m.d?.ts || 0) > T); CH.rx = {}; if (CH.re) CH.re = null; } }
 const chStil = c => { const o = c.group ? null : c.members.find(m => m !== ichU()); return themeStyle(normTheme({...((c.group || !nbStd(c.theme) ? c.theme : uidUser(o)?.theme) || BLANK_THEME())})); };
 /* v1376 (Inaya): Chat leeren, nur bei mir oder bei allen; der Chat bleibt. In Gruppen leeren nur Admins für alle */
@@ -21498,10 +21500,47 @@ function rmLeft(){ const i = document.getElementById('rm-in'), l = document.getE
    beim Server) und entschlüsselt (`chPre`, `CHPRE`). Beim Öffnen steht der Chat dann sofort da, die Live-Verbindung (`chSub`) kommt dahinter. Auch zuletzt offene Chats bleiben so. */
 const CHPRE = {}; let CHPRE_T = 0;
 const chPreMap = (id, docs) => docs.filter(d => !chWeg(id, d.id) && !(chAb(id) && (+d.data().ts || 0) <= chAb(id))).map(d => ({id:d.id, d:d.data(), pend:!!d.metadata?.hasPendingWrites})).reverse();
-function chPre(force){ if (!social || !CH.list?.length) return; if (!force && Date.now() - CHPRE_T < 60000) return; CHPRE_T = Date.now();
-  for (const c of CH.list.slice(0, 8)) { const id = c.id; if (id === CH.open || (CHPRE[id] && CHPRE[id].last === (+c.last || 0))) continue;
-    social.db.collection('chats/' + id + '/m').orderBy('ts', 'desc').limit(60).get({source:'cache'}).then(q => { if (!q.docs.length) return; CHPRE[id] = {raw:chPreMap(id, q.docs), last:+c.last || 0}; if (e2Chat(id)) { e2mLoad(id).then(() => { const r = CHPRE[id]?.raw; if (r) e2ViewIn(id, r); }); } }).catch(() => {}); } }
-function openChat(id){
+/* v1621 (28.12.2026: „man drückt auf den Chat und dann ist er direkt sichtbar, wie bei WhatsApp“): Die letzten 60 Nachrichten jedes Chats liegen fertig gelesen auf dem Gerät (IndexedDB nf-cv, je Chat ein Paket,
+   verschlüsselt mit demselben nicht exportierbaren Schlüssel wie nf-e2m) und kommen beim Start in den Speicher (cvStart), noch bevor die Verbindung steht. Neue Nachrichten holt chHol gleich im Hintergrund, nur für Chats, in denen es etwas Neues gibt.
+   Vorher: nur 8 Chats, nur wenn sie auf dem Gerät schon einmal offen waren, und erst nach dem Verbinden. */
+const CV = {db:null, k:{}, t:{}, h:{}, hol:{}, n:0, q:[], uid:''}, CV_N = 60, CV_MAX = 1.2e6, CV_CHATS = 40;
+const cvDb = () => CV.db ||= new Promise((ok, no) => { const r = indexedDB.open('nf-cv', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }).catch(e => { CV.db = null; throw e; });
+const cvTu = async (art, f) => { const db = await cvDb(); return new Promise((ok, no) => { const t = db.transaction('c', art), q = f(t.objectStore('c')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); }); };
+const cvKey = async uid => CV.k[uid] ||= await e2Get('mk:' + uid) || (social?.uid === uid ? await e2mKey() : null);
+const cvFrei = (cid, id, ts) => !chWeg(cid, id) && !((+ts || 0) <= chAb(cid));
+const cvBin = d => Object.values(d).some(x => x && typeof x === 'object' && (x instanceof Uint8Array || typeof x.toUint8Array === 'function'));
+function cvSoon(cid){ if (NOWR() || !social || !cid || /^(wall_|zimmer_)/.test(cid)) return; clearTimeout(CV.t[cid]); CV.t[cid] = setTimeout(() => cvPut(cid).catch(() => {}), 1500); }
+async function cvPut(cid){ const uid = social?.uid, R = CHPRE[cid]?.raw; if (!uid || !R?.length) return; const k = await cvKey(uid); if (!k) return; const l = []; let gr = 0;
+  for (const {id, d, pend} of R.slice(-CV_N).reverse()) { if (pend || !cvFrei(cid, id, d.ts)) continue; let e; if (d.e2e) { const x = E2E.dec[id + '@' + d.ts]; if (!x) { if (E2E.bad[id + '@' + d.ts]) continue; return; } /* noch nicht alles gelesen: später */ const m = {}; for (const f in d) if (['string', 'number', 'boolean'].includes(typeof d[f])) m[f] = d[f]; e = {id, d:m, x}; } else if (cvBin(d)) continue; else e = {id, d}; const j = JSON.stringify(e); gr += j.length; if (gr > CV_MAX) break; l.push(j); }
+  if (!l.length) return; const j = '[' + l.reverse().join(',') + ']'; let h = j.length; for (let i = 0; i < j.length; i += 7) h = (h * 31 + j.charCodeAt(i)) | 0; if (CV.h[cid] === h || uid !== social?.uid || !CHPRE[cid]) return; CV.h[cid] = h;
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, k, E2_TX.encode(j)); if (uid !== social?.uid || !CHPRE[cid]) return; await cvTu('readwrite', s => s.put({iv, ct, last:CHPRE[cid].last || 0}, uid + '|' + cid)); }
+async function cvLad(uid, cid, v){ if (CHPRE[cid]?.raw?.length) return true; v ||= await cvTu('readonly', s => s.get(uid + '|' + cid)); const k = v && await cvKey(uid); if (!k) return false;
+  const l = JSON.parse(E2_RX.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:v.iv}, k, v.ct))).filter(e => cvFrei(cid, e.id, e.d.ts)); if (!l.length || CHPRE[cid]?.raw?.length || (social?.uid || S.uid) !== uid) return !!CHPRE[cid]; for (const e of l) if (e.x) E2E.dec[e.id + '@' + e.d.ts] ||= e.x;
+  CHPRE[cid] = {raw:l.map(({id, d}) => ({id, d, pend:false})), last:v.last || 0}; if (CH.open === cid && CH.mraw == null) chVor(cid); return true; }
+/* beim Start: die zuletzt benutzten Chats in den Speicher, neueste zuerst */
+async function cvStart(){ const uid = S.uid; if (!uid || !S.me || CV.uid === uid) return; CV.uid = uid; try { const R = IDBKeyRange.bound(uid + '|', uid + '|\uffff'), db = await cvDb(), rows = await new Promise((ok, no) => { const o = db.transaction('c').objectStore('c'), a = o.getAllKeys(R), b = o.getAll(R); b.onsuccess = () => ok(a.result.map((k, i) => [k, b.result[i]])); b.onerror = () => no(b.error); });
+    rows.sort((a, b) => (b[1].last || 0) - (a[1].last || 0)); if (CH.open) rows.sort((a, b) => (b[0] === uid + '|' + CH.open) - (a[0] === uid + '|' + CH.open)); for (let i = 0; i < Math.min(rows.length, CV_CHATS); i += 4) await Promise.all(rows.slice(i, Math.min(i + 4, CV_CHATS)).map(([k, v]) => cvLad(uid, k.slice(uid.length + 1), v).catch(() => {})));
+    for (const [k] of rows.slice(CV_CHATS * 2)) cvTu('readwrite', s => s.delete(k)).catch(() => {}); } catch {} }
+/* Vorrat eines anderen Kontos nie benutzen */
+const cvPasst = () => { if (CV.uid && CV.uid !== social.uid) for (const k in CHPRE) delete CHPRE[k]; CV.uid = social.uid; };
+const cvWeg = cid => { clearTimeout(CV.t[cid]); delete CV.h[cid]; const u = social?.uid || S.uid; if (u) cvTu('readwrite', s => s.delete(u + '|' + cid)).catch(() => {}); };
+const cvLeer = async uid => { for (const k in CV.t) clearTimeout(CV.t[k]); try { await cvTu('readwrite', s => s.delete(IDBKeyRange.bound(uid + '|', uid + '|\uffff'))); } catch {} };
+/* Vorrat des offenen Chats zeigen */
+function chVor(id){ const pre = CHPRE[id]; if (!pre?.raw.length) return false; CH.mraw = pre.raw; CH.msgs = e2View(id, CH.mraw); chSplit(); if (V.name === 'chats' && document.getElementById('msgs')) drawMsgs('end'); return true; }
+/* Neues im Hintergrund holen: höchstens 3 gleichzeitig, je Chat und Stand einmal */
+function chHol(c){ const id = c.id, last = +c.last || 0; if (!social || id === CH.open || anfrVon(c) || CV.hol[id] >= last || (CHPRE[id]?.last || 0) >= last - 3000) return; CV.hol[id] = last; CV.q = CV.q.filter(x => x.id !== id); CV.q.push(c); chHolLos(); }
+function chHolLos(){ while (CV.n < 3 && CV.q.length) { if (chBusy()) { clearTimeout(CV.w); CV.w = setTimeout(chHolLos, 700); return; } const c = CV.q.shift(), id = c.id, uid = social?.uid; if (!uid) return; CV.n++; const alt = CHPRE[id]?.raw || [], ab = Math.max(0, ...alt.map(x => +x.d?.ts || 0)); let q = social.db.collection('chats/' + id + '/m').orderBy('ts', 'desc'); if (ab) q = q.where('ts', '>', ab); let zeit;
+    Promise.race([q.limit(alt.length ? CV_N : 40).get(), new Promise((_, no) => { zeit = setTimeout(no, 15000); })]).then(r => { if (uid !== social?.uid || id === CH.open) return; const neu = chPreMap(id, r.docs), weg = new Set(neu.map(x => x.id)), raw = neu.length >= CV_N ? neu : [...(CHPRE[id]?.raw || []).filter(x => !weg.has(x.id)), ...neu].slice(-CV_N); if (!raw.length) return; CHPRE[id] = {raw, last:Math.max(+c.last || 0, ...raw.map(x => +x.d?.ts || 0))}; chLies(id); }).catch(() => { delete CV.hol[id]; }).finally(() => { clearTimeout(zeit); CV.n--; chHolLos(); }); } }
+/* still entschlüsseln, dann aufs Gerät */
+function chLies(id){ if (!e2Chat(id)) return cvSoon(id); e2mLoad(id).then(() => e2Init()).then(ok => { const r = CHPRE[id]?.raw; if (ok && r) { e2ViewIn(id, r); cvSoon(id); } }).catch(() => {}); }
+function chPre(force){ if (!social || !CH.list?.length) return; const L = [...CH.list].sort((a, b) => (+b.last || 0) - (+a.last || 0)).slice(0, CV_CHATS); cvPasst();
+  const neu = force || Date.now() - CHPRE_T > 60000; L.slice(0, 25).forEach(c => { if (CHPRE[c.id] || !neu) chHol(c); }); if (!neu) return; CHPRE_T = Date.now(); L.forEach(async (c, i) => { const id = c.id; if (id === CH.open || CHPRE[id]) return; try { if (await cvLad(social.uid, id)) return i < 25 && chHol(c); } catch {}
+    social.db.collection('chats/' + id + '/m').orderBy('ts', 'desc').limit(60).get({source:'cache'}).then(q => { if (q.docs.length && !CHPRE[id]) { const raw = chPreMap(id, q.docs); if (raw.length) { CHPRE[id] = {raw, last:Math.max(...raw.map(x => +x.d?.ts || 0))}; chLies(id); } } }).catch(() => {}).then(() => { if (i < 25) chHol(c); }); }); }
+/* Vor der Verbindung (die ersten Sekunden nach dem Öffnen): Chat aus dem Vorrat zeigen, navLive verbindet ihn, sobald es geht */
+function openVor(id){ const c = CH.list.find(x => x.id === id); if (!c || !S.uid) return; CH.open = id; CH.mode = 'chat'; CH.msgs = []; CH.mraw = null; CH.t0 = Date.now(); CH.lim = 60; CH.rx = {}; CH.typing = {}; if (CH.re?.cid !== id) CH.re = null; chatTab = ctabOf(c); NAVR.pending = {name:'chats', ch:id, chm:'chat', vor:1, y:0}; go('chats'); if (!chVor(id)) cvLad(S.uid, id).catch(() => {}); }
+/* Senden vor der Verbindung: der Text bleibt im Feld und geht raus, sobald sie steht */
+document.addEventListener('submit', e => { const f = e.target; if (social || f?.dataset?.form !== 'cmsg') return; e.preventDefault(); e.stopImmediatePropagation(); const cid = CH.open; if (f._vor) return; f._vor = 1; let n = 0; const t = setInterval(() => { if (social && CH.unsub && CH.open === cid) { clearInterval(t); const g = document.querySelector('form[data-form="cmsg"]'); f._vor = 0; if (g) g.requestSubmit(); } else if (++n > 150 || CH.open !== cid) { clearInterval(t); f._vor = 0; } }, 100); }, true);
+function openChat(id){ if (!social) return openVor(id); cvPasst(); /* v1621 */
   chZeig(id);
   if (CH.unsub) CH.unsub();
   if (CH.tunsub) CH.tunsub(); CH.typing = {};
@@ -21509,7 +21548,7 @@ function openChat(id){
   if (/^dm_/.test(id)) lsFetch(id.slice(3).split('_').find(u => u !== social.uid));
   CH.open = id; CH.mode = 'chat'; CH.msgs = []; CH.mraw = null; CH.t0 = Date.now(); CH.lim = 60; CH.rx = {}; if (CH.re?.cid !== id) CH.re = null; if (e2Chat(id)) e2Init().then(ok => ok && e2WatchDevs(e2Members(id))); { const c = CH.list.find(x => x.id === id); chatTab = c ? ctabOf(c) : id.startsWith('g') ? 'group' : 'priv'; }
   const pre = CHPRE[id]; if (pre && pre.raw.length) { CH.mraw = pre.raw; CH.msgs = e2View(id, CH.mraw); chSplit(); }
-  chSub(id); rdWatch(id); tkWatch(id);
+  chSub(id); rdWatch(id); tkWatch(id); if (!pre) cvLad(social.uid, id).catch(() => {});
   go('chats'); if (pre && CH.open === id) drawMsgs('end');
 }
 // Lesebestätigungen (Inaya, 2026-10-13): jedes Mitglied schreibt seinen Lesestand nach chats/<cid>/rd/<uid> = {ts}
@@ -21524,7 +21563,7 @@ function readHTML(m, c){ const mem = (c?.members || e2Members(CH.open, c) || [])
   return `<div class="mread" title="Gelesen von ${esc(names)}" aria-label="Gelesen von ${esc(names)}"><span>Gelesen</span><span class="mreadav">${show.map(u => { const p = uidUser(u); if (!p && !NT.asked[u]) { NT.asked[u] = 1; loadProf(u).then(() => drawMsgs(true)); } return `<span class="cameo">${p ? headPic(p) : ''}</span>`; }).join('')}${more > 0 ? `<b>+${more}</b>` : ''}</span></div>`; }
 function chSub(id, keep){ if (CH.unsub) CH.unsub(); let first = true;
   return new Promise(res => { CH.unsub = social.db.collection('chats/' + id + '/m').orderBy('ts', 'desc').limit(CH.lim || 60).onSnapshot({includeMetadataChanges:true}, snap => {
-    CH.mraw = snap.docs.filter(d => !chWeg(id, d.id) && !(chAb(id) && (+d.data().ts || 0) <= chAb(id))).map(d => ({id:d.id, d:d.data(), pend:!!d.metadata?.hasPendingWrites})).reverse(); if ((CH.lim || 60) <= 60 && CH.mraw.length) CHPRE[id] = {raw:CH.mraw, last:Math.max(0, ...CH.mraw.map(x => +x.d?.ts || 0))}; /* v1088 */ CH.msgs = e2View(id, CH.mraw); chSplit(); markSeen(); { const nl = CH.mraw.filter(x => !isRx(x.id)).pop(); /* v1076 (Inaya): eigene Reaktionen (r_…) zählen nicht als neue eigene Nachricht, sonst sprang der Chat nach unten */ const mineNew = nl && nl.id !== CH.lastMid && CH.lastMid && nl.d?.from === social.uid; CH.lastMid = nl?.id; drawMsgs(first && !keep || mineNew ? 'end' : 0); } e2Prev(id); rdMark();
+    CH.mraw = snap.docs.filter(d => !chWeg(id, d.id) && !(chAb(id) && (+d.data().ts || 0) <= chAb(id))).map(d => ({id:d.id, d:d.data(), pend:!!d.metadata?.hasPendingWrites})).reverse(); if ((CH.lim || 60) <= 60 && CH.mraw.length) { CHPRE[id] = {raw:CH.mraw, last:Math.max(0, ...CH.mraw.map(x => +x.d?.ts || 0))}; cvSoon(id); } /* v1088, v1621 */ CH.msgs = e2View(id, CH.mraw); chSplit(); markSeen(); { const nl = CH.mraw.filter(x => !isRx(x.id)).pop(); /* v1076 (Inaya): eigene Reaktionen (r_…) zählen nicht als neue eigene Nachricht, sonst sprang der Chat nach unten */ const mineNew = nl && nl.id !== CH.lastMid && CH.lastMid && nl.d?.from === social.uid; CH.lastMid = nl?.id; drawMsgs(first && !keep || mineNew ? 'end' : 0); } e2Prev(id); rdMark();
     if (first) { first = false; res(true); } }, () => { if (first) { first = false; res(false); } }); }); }
 function markSeen(){ const c = CH.list.find(x => x.id === CH.open); if (!c) return; let t = +c.last || 0; for (const m of (CH.mraw || [])) if (!m.pend && +m.d?.ts > t) t = +m.d.ts; /* v697: auch die neueste Nachricht zählt, die Chatliste kommt oft erst nach den Nachrichten */ if (t && ((S.seen || {})[c.id] || 0) < t) { S.seen = {...(S.seen || {}), [c.id]:t}; saveSoft(); seenPush(0, {[c.id]:t}); } }
 /* v699 (Inaya: Hochscrollen im Chat flüssig): Die Stelle hängt an der obersten sichtbaren Nachricht (msgAnc/msgRest), nicht mehr an scrollTop.
@@ -22450,7 +22489,7 @@ function e2View(cid, raw){ const lk = social ? social.uid + '|' + cid : '';
   const r0 = e2ViewIn(cid, raw); if (r0.some(m => m._lock === 'wait')) { clearTimeout(E2M.rt); E2M.rt = setTimeout(() => e2Redraw(cid), 6000); } return r0; }
 function e2ViewIn(cid, raw){
   return raw.map(({id, d, pend}) => { if (!d.e2e) return {...d, id, _pend:pend}; const base = {from:d.from, ts:d.ts, id, _pend:pend, _e2e:1}, ck = id + '@' + d.ts, c = E2E.dec[ck]; if (c) return {...base, ...c};
-    if (!E2E.bad[ck] && !(E2E.busy[ck] > Date.now() - 6000)) { const t0 = E2E.busy[ck] = Date.now(); e2Open(cid, id, d).then(x => { E2E.dec[ck] = x; e2mPut(cid, ck, x); }).catch(e => { const k = e?.message === 'nokey' ? 'nokey' : e?.message === 'off' ? 'off' : 'bad'; E2E.tries = E2E.tries || {}; E2E.tries[ck] = (E2E.tries[ck] || 0) + 1; if (k === 'nokey' || E2E.tries[ck] >= 3) E2E.bad[ck] = k; else E2E.busy[ck] = Date.now() - 4000; /* Netzfehler: gleich nochmal */ }).finally(() => { if (E2E.busy[ck] === t0) delete E2E.busy[ck]; e2Redraw(cid); }); }
+    if (!E2E.bad[ck] && !(E2E.busy[ck] > Date.now() - 6000)) { const t0 = E2E.busy[ck] = Date.now(); e2Open(cid, id, d).then(x => { E2E.dec[ck] = x; e2mPut(cid, ck, x); cvSoon(cid); }).catch(e => { const k = e?.message === 'nokey' ? 'nokey' : e?.message === 'off' ? 'off' : 'bad'; E2E.tries = E2E.tries || {}; E2E.tries[ck] = (E2E.tries[ck] || 0) + 1; if (k === 'nokey' || E2E.tries[ck] >= 3) E2E.bad[ck] = k; else E2E.busy[ck] = Date.now() - 4000; /* Netzfehler: gleich nochmal */ }).finally(() => { if (E2E.busy[ck] === t0) delete E2E.busy[ck]; e2Redraw(cid); }); }
     return {...base, _lock:E2E.bad[ck] || 'wait'}; }); }
 let e2RT = null;
 function e2Redraw(cid){ clearTimeout(e2RT); e2RT = setTimeout(() => { if (CH.open !== cid || !CH.mraw) return; const box = document.getElementById('msgs'), atEnd = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -22577,7 +22616,7 @@ function e2aAsk(force, out){ if (!social || E2A.kp || (E2A.asked && !force) || d
     <div class="pabtns"><button type="button" class="btn ghost" data-r="${out ? 'out' : 'x'}">${out ? 'Ohne abmelden' : 'Später'}</button><button type="submit" class="btn">${out ? 'Sichern und abmelden' : 'Speichern'}</button></div></form>`;
   m.addEventListener('click', e => { if (e.target.closest('[data-r="out"]')) { m.remove(); doLogout(); return; } if (e.target.closest('[data-r="x"]') || e.target === m) m.remove(); });
   document.body.appendChild(m); setTimeout(() => document.getElementById('e2a-pw')?.focus(), 50); }
-async function doLogout(){ clearTimeout(cloudTimer); try { await Promise.race([tvLeer(), tvW(1500)]); } catch {} /* v1544: Teilen-Fenster auf dem iPhone mit löschen */ try { CLIVE?.(); } catch {} CLIVE = null; cloud = null; await e2Logout(); NF_AUTH.signOut().finally(() => { saveWeg(); NF_AUTH.forget?.(); location.reload(); }); }
+async function doLogout(){ clearTimeout(cloudTimer); try { await Promise.race([tvLeer(), tvW(1500)]); } catch {} /* v1544: Teilen-Fenster auf dem iPhone mit löschen */ try { CLIVE?.(); } catch {} CLIVE = null; { const u = social?.uid || S.uid; if (u) try { await Promise.race([cvLeer(u), tvW(1500)]); } catch {} } cloud = null; await e2Logout(); NF_AUTH.signOut().finally(() => { saveWeg(); NF_AUTH.forget?.(); location.reload(); }); }
 async function e2aCheckPw(pw){ if (PUB) return !(await NF_AUTH.reauth(pw)).error; return !!me()?.pwh && await hashPw(pw) === me().pwh; }
 // Passwort geändert: Sicherung mit dem neuen Passwort neu verschlüsseln
 async function e2aRepass(oldPw, newPw){ try { const d = await e2aRef().get(); if (!d.exists || !d.data().ct) return e2aUnlock(newPw); const x = d.data(), jwk = await e2aOpen(x, oldPw); await e2aRef().set({...x, ...(await e2aSeal(jwk, newPw)), ts:Date.now()}); return true; } catch { return false; } }
@@ -27457,7 +27496,7 @@ async function chSelDel(){ const l = chSelMsgs(), cid = CH.open, n = l.length; i
   const v = await delSheet(n === 1 ? 'Nachricht löschen?' : tr('{0} Nachrichten löschen?').replace('{0}', n), [...(alleMein ? [['Bei allen löschen', 'alle', 1]] : []), ['Nur bei mir löschen', 'mich', 1]], '', themeStyle(normTheme({...(CH.list.find(x => x.id === cid)?.theme || BLANK_THEME())}))); if (!v || CH.open !== cid) return;
   chSelEnd(); if (v === 'mich') return msgHide(cid, l); for (const m of l) msgDelAll(cid, m.id); }
 function msgHide(cid, l){ const H = {...(S.hidM || {})}; l.forEach(m => { H[cid + '~' + m.id] = Date.now(); }); const K = Object.keys(H); if (K.length > 1500) K.sort((a, b) => H[a] - H[b]).slice(0, K.length - 1500).forEach(k => delete H[k]); S.hidM = H;
-  const ids = new Set(l.map(m => m.id)), c = CH.list.find(x => x.id === cid), neu = Math.max(...l.map(m => +m.ts || 0)); if (VMID && ids.has(VMID)) { VMA.pause(); VMID = null; } CH.msgs = CH.msgs.filter(m => !ids.has(m.id)); if (CH.mraw) CH.mraw = CH.mraw.filter(m => !ids.has(m.id)); if (CHPRE[cid]?.raw) CHPRE[cid].raw = CHPRE[cid].raw.filter(m => !ids.has(m.id));
+  const ids = new Set(l.map(m => m.id)), c = CH.list.find(x => x.id === cid), neu = Math.max(...l.map(m => +m.ts || 0)); if (VMID && ids.has(VMID)) { VMA.pause(); VMID = null; } CH.msgs = CH.msgs.filter(m => !ids.has(m.id)); if (CH.mraw) CH.mraw = CH.mraw.filter(m => !ids.has(m.id)); if (CHPRE[cid]?.raw) { CHPRE[cid].raw = CHPRE[cid].raw.filter(m => !ids.has(m.id)); if (CHPRE[cid].raw.length) cvSoon(cid); else cvWeg(cid); }
   const p = [...CH.msgs].sort((a, b) => (b.ts || 0) - (a.ts || 0))[0]; if (c && neu >= (+p?.ts || 0)) S.hidL = {...(S.hidL || {}), [cid]:{l:+c.last || 0, t:p ? e2PrevText(p).slice(0, 60) : ''}};
   save(); drawMsgs(true); }
 async function msgDelAll(cid, id){ const m = CH.msgs.find(x => x.id === id); if (!m || m.from !== ichU() || !cid) return;
@@ -31912,7 +31951,7 @@ document.addEventListener('submit', async e => {
   }
 });
 
-i18nStart(); obBoot(); snapLoad(); navBoot(); render(); window.NF_DA = 1; /* Wächter im Kopf: der Start hat geklappt */ if (NAVR.pending) navScroll(NAVR.pending.y); const NF_START = location.search; if (/[?&]teilen=1\b/.test(location.search)) try { history.replaceState(history.state, '', location.pathname); } catch {} { let weg = 0; const los = () => { if (!weg) { weg = 1; requestAnimationFrame(() => setTimeout(() => NFA?.bereit?.(), 90)); } }; if (/[?&]teilen=1\b/.test(NF_START)) { TEI.da = los; setTimeout(los, 2500); } else los(); } /* v1607: Beim Teilen bleibt das Logo der App stehen, bis das Teilen-Fenster da ist; sonst blitzte es dazwischen weg */ /* v1547: Die iPhone-App nimmt ihre Abdeckung weg, sobald unser erstes Bild steht, nicht erst wenn alles nachgeladen ist */
+i18nStart(); obBoot(); snapLoad(); navBoot(); cvStart(); render(); window.NF_DA = 1; /* Wächter im Kopf: der Start hat geklappt */ if (NAVR.pending) navScroll(NAVR.pending.y); const NF_START = location.search; if (/[?&]teilen=1\b/.test(location.search)) try { history.replaceState(history.state, '', location.pathname); } catch {} { let weg = 0; const los = () => { if (!weg) { weg = 1; requestAnimationFrame(() => setTimeout(() => NFA?.bereit?.(), 90)); } }; if (/[?&]teilen=1\b/.test(NF_START)) { TEI.da = los; setTimeout(los, 2500); } else los(); } /* v1607: Beim Teilen bleibt das Logo der App stehen, bis das Teilen-Fenster da ist; sonst blitzte es dazwischen weg */ /* v1547: Die iPhone-App nimmt ihre Abdeckung weg, sobald unser erstes Bild steht, nicht erst wenn alles nachgeladen ist */
 const cloudReady = cloudInit();
 
 // Eigenes Farbgitter statt des System-Farbwählers (Inaya, 2026-10-10): nur das Gitter, kein Spektrum, keine Regler.

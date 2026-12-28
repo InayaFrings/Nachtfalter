@@ -2120,3 +2120,8 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Neues Design für alle Mails (`firebase/build-mails.py` → `functions/mail-vorlagen.json`, danach Functions einspielen): Aufbau wie vorher (Logo mit Fledermäusen, Titelbild, Text links), aber Doppelrahmen, eckig, Space Grotesk, kein Lila. Je Art ein gezeichnetes Symbol vor dem Mond (`pwa/mail/zeichen-<art>.jpg`, `firebase/mail-zeichen.mjs`). Ein Entwurf mit den Begleitern gefiel nicht: keine Begleiter in Mails, sondern Symbole.
 - Gmail auf dem iPhone kehrt im Dunkelmodus Farben um (schwarze Mail wird weiß). Darum: Flächen als Verlauf (`GR`), Text in `.gs > .gd` (Mischmodus, greift nur in Gmail über `u + .body`), Bilder nie in diese Hüllen legen.
+
+## Chats sofort da (seit v1621, 28.12.2026)
+
+- Wunsch: „man drückt auf den Chat und dann ist er direkt sichtbar, wie bei WhatsApp“. Die letzten 60 Nachrichten je Chat (40 Chats im Speicher, 80 auf dem Gerät) liegen verschlüsselt in IndexedDB `nf-cv` (`CV`, `cvPut`/`cvLad`/`cvStart`, Schlüssel wie `nf-e2m`) und füllen `CHPRE` schon vor der Verbindung. `chHol` holt Neues im Hintergrund, nur für Chats mit neuerem `last` (höchstens 25 Chats, 3 gleichzeitig, je Stand einmal). Vor der Verbindung öffnet `openVor`, `navLive` verbindet nach; Senden wartet solange, der Text bleibt im Feld.
+- Wer Nachrichten entfernt oder Chats leert, muss auch `cvSoon`/`cvWeg` aufrufen. Abmelden löscht alles (`cvLeer`). Test: `node werkzeug/pruef/konten.mjs sofort [cr|wk]`.
