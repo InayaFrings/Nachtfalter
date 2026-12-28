@@ -2137,3 +2137,12 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 
 - Wunsch: „man drückt auf den Chat und dann ist er direkt sichtbar, wie bei WhatsApp“. Die letzten 60 Nachrichten je Chat (40 Chats im Speicher, 80 auf dem Gerät) liegen verschlüsselt in IndexedDB `nf-cv` (`CV`, `cvPut`/`cvLad`/`cvStart`, Schlüssel wie `nf-e2m`) und füllen `CHPRE` schon vor der Verbindung. `chHol` holt Neues im Hintergrund, nur für Chats mit neuerem `last` (höchstens 25 Chats, 3 gleichzeitig, je Stand einmal). Vor der Verbindung öffnet `openVor`, `navLive` verbindet nach; Senden wartet solange, der Text bleibt im Feld.
 - Wer Nachrichten entfernt oder Chats leert, muss auch `cvSoon`/`cvWeg` aufrufen. Abmelden löscht alles (`cvLeer`). Test: `node werkzeug/pruef/konten.mjs sofort [cr|wk]`.
+
+## Kein schwarzer Kasten am Avatar (seit v1632, 28.12.2026)
+
+- Wunsch: „je nachdem, was ich für Klamotten anziehe, liegt auf einmal in meinem Profil ein schwarzer Kasten über meinem Avatar, solche Fehler dürfen nicht passieren“. Der Kasten selbst ließ sich im Simulator nicht erzwingen; gefunden und behoben sind die Stellen, die ihn erzeugen können:
+  - Am iPhone (`AV2_CVT`) gibt es am Avatar KEINE SVG-Filter mehr. Aufdrucke auf hellen Farben (`LOGO_K`, `logoPx` hier und in `pwa/farbe.js`, beide gleich halten, `FARB_V` hochzählen), Fell, Ränder und Tattoo-Farben laufen über `av2CvTint`. Der alte Aufdruck-Filter malte als Zwischenschritt ein deckend schwarzes Rechteck. Neue Farb-Effekte am Avatar nie als SVG-Filter für Safari bauen.
+  - `avrJob` zählt keine Bilder mehr. Versteckte eine Mütze Haare oder Piercings, wurde das fertige Bild nie fertig und der Avatar blieb für immer aus 30 bis 70 Bildern in voller Größe. Was noch fehlt, meldet nur `avF`/`AV2F`: jede Stelle in `av2SVG0`, die etwas Ungeladenes weglässt, muss `avF` aufrufen.
+  - Bis das fertige Bild da ist, zeigt die ganze Figur die leichten Ausschnitte (`avwMal`, `KLX`).
+  - Sicherung in `avrJob`: ein Bild mit bedeckten Seitenrändern ohne Hintergrund-Teil (`hi`) wird nie gezeigt und nie gemerkt.
+- Test vor jeder Änderung an der Avatar-Zeichnung oder nach neuen Teilen: `node werkzeug/pruef/avatar.mjs wk` und `… cr` (60 zufällige volle Outfits mit echten Shop-Teilen), `… wk teile 1/20` (jedes Teil einzeln).
