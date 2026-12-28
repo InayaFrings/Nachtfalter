@@ -29,10 +29,12 @@ async function wipe(uid){ const col = p => db.recursiveDelete(db.collection(p)),
   const [ps, hs] = await Promise.all([db.doc('profiles/' + uid).get(), db.doc('handles/' + uid).get()]);
   const own = ownIds(ps.data() || {}), h = (hs.data() || {}).h || (ps.data() || {}).handle || '';
   const jobs = [col('data/users/' + uid), doc('friends/' + uid), doc('wallet/' + uid), doc('pets/' + uid), doc('subs/' + uid), delQuery(db.collection('aboAs').where('uid', '==', uid)), delQuery(db.collection('mod').where('uid', '==', uid)), delQuery(db.collection('sperren').where('by', '==', uid)), delQuery(db.collection('sperren').where('an', '==', uid)), doc('auszeit/' + uid), doc('rings/' + uid),
+    /* v1615: Geschenke, Trinkgeld und Paket-Käufe: alles an dieses Konto, vom Konto selbst nur schon Abgeholtes (Offenes gehört der anderen Person) */
+    doc('members/' + uid), ...['gifts', 'tips', 'stksale'].flatMap(k => [delQuery(db.collection(k).where('to', '==', uid)), db.collection(k).where('from', '==', uid).get().then(q => Promise.all(q.docs.filter(d => d.data().st === 'taken').map(d => d.ref.delete())))]),
     doc('presence/lastseen/p/' + uid), delQuery(db.collection('presence/lobby/p').where('by', '==', uid)), doc('refd/' + uid), doc('refc/' + uid),
     ...['wall', 'zimmer', 'pimg', 'ment', 'pv', 'fan'].map(k => doc('chats/' + k + '_' + uid)),
     ...own.posts.flatMap(i => ['pi', 'pvw'].map(k => doc('chats/' + k + '_' + uid + '_' + i))),
-    ...own.stories.flatMap(i => ['sl', 'ssh', 'sc', 'sv', 'sq'].map(k => doc('chats/' + k + '_' + uid + '_' + i))),
+    ...own.stories.flatMap(i => ['sl', 'ssh', 'sc', 'scl', 'sv', 'sq'].map(k => doc('chats/' + k + '_' + uid + '_' + i))),
     /* v1260: verschenktes Plus endet mit dem Konto, das es schenkt; war dieses Konto beschenkt, wird der Platz wieder frei */
     db.collection('subs').where('by', '==', uid).get().then(q => Promise.all(q.docs.filter(d => d.data().src === 'gift').map(d => Promise.all([d.ref.update({e: Date.now(), st: 'canceled'}), db.doc('handles/' + d.id).set({ab: 0, ap: ''}, {merge: true})])))),
     db.collection('subs').where('gf.u', '==', uid).get().then(q => Promise.all(q.docs.map(d => d.ref.update({gf: {u: '', ts: 0}})))),
