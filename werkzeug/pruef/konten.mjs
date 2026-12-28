@@ -1,6 +1,6 @@
 /* Prüfung mit mehreren Konten (v1507): zwei normale Konten (Mila, Leo) und die Owner in einem Nachbau des Servers mit den ECHTEN Regeln aus firebase/firestore.rules. Alles läuft über die echte Oberfläche, nichts geht ins echte Projekt.
    node werkzeug/pruef/konten.mjs anlegen            (zuerst: Registrierung von drei Konten, dann Begleiter und Freundschaft; Stand in NF_STAND bzw. im Temp-Ordner)
-   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag aussen shop preise farbe owner gruppe story zimmer ausfall kaputt spiele block teilen teilensicher vorrat vorratviele vorratruck teilenschnell sofort (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
+   node werkzeug/pruef/konten.mjs <teil> [cr|wk]     Teile: chat beitrag aussen shop preise profil ungesp farbe owner gruppe story zimmer ausfall kaputt spiele block teilen teilensicher vorrat vorratviele vorratruck teilenschnell sofort (je etwa eine Minute, höchstens drei gleichzeitig; wk = Safari-Technik) */
 import {nachbau, OWNER} from './nachbau.mjs'; import fs from 'fs'; import os from 'os'; import path from 'path';
 const S = process.env.NF_STAND || path.join(os.tmpdir(), 'nf-konten'), TEIL = process.argv[2], ART = process.argv[3] || 'cr'; fs.mkdirSync(S, {recursive:true});
 async function start(stand,opt={}){setTimeout(()=>{schlecht++;console.log('ZEIT ÜBERSCHRITTEN');ende()},opt.zeit||105000);let schlecht=0;const N=await nachbau({art:ART});N.laden(S+'/'+stand);
@@ -102,6 +102,50 @@ await M.p.getByText('Jährlich').first().click();await M.w(500);pr(W+'Abos im Ja
 await M.E(()=>go('settings','coins'));await M.w(900);const c=(await M.p.locator('.coinpr').allInnerTexts()).map(x=>z(x).trim());pr(W+'Coins',c.join()===[P.c1,P.c3,P.c6].join(),c);if(B)await M.p.screenshot({path:path.join(B,'coins'+app+'.png')});
 if(!app){await M.E(()=>coinBuyOpen('c3'));await M.w(400);const k=z(await M.E(()=>document.querySelector('.abobp')?.innerText||''));pr(W+'Kauf-Fenster 3.000 Coins',k.includes(P.c3),k);await M.p.keyboard.press('Escape')}
 await M.p.context().close().catch(()=>{})}
+ende()};
+/* 28.12.2026: Profil teilen → in Noctibat (eigenes, fremdes, Andy) kommt als Profilkarte im Chat an. NF_BILD=<ordner> legt Bilder ab */
+T.profil = async () => { const {auf,ende,pr,uid} = await start('stand2.json'); const B=process.env.NF_BILD,mi='mila@test.de',le='leo@test.de',um=uid(mi),ul=uid(le);const [M,L]=await Promise.all([auf(mi),auf(le)]);
+const bild=async(G,n)=>{if(B)await G.p.screenshot({path:path.join(B,n+'.png')})};
+const teile=async(id,n)=>{await M.E(i=>pshOpen(i||S.me),id);await M.w(500);await bild(M,'fenster-'+n);await M.k('psh-in');await M.w(700);const t=await M.text('#shpick');pr(n+': Fenster heißt Profil teilen',/Profil teilen/.test(t)&&!/Kontakt/.test(t),t);await bild(M,'wahl-'+n);await M.p.locator('#shpick [data-act=shp-sel]').filter({hasText:'Leo'}).first().click();await M.w(300);await M.k('shp-go');await M.w(1500)};
+await teile('','eigenes');await teile('andy','andy');pr('Teilen-Fenster ist zu',await M.E(()=>!document.querySelector('#shpick')&&!document.querySelector('#pshov')));
+await L.E(u=>openChat('dm_'+[u,social.uid].sort().join('_')),um);await L.w(2000);const K=await L.E(()=>[...document.querySelectorAll('#msgs .mprof')].map(x=>[x.dataset.id,x.innerText.replace(/\n/g,' ')]));pr('Beide Karten kommen an',K.length===2&&K[0][0]===um&&/Mila/.test(K[0][1])&&K[1][0]==='andy'&&/Andy/.test(K[1][1]),K);await bild(L,'chat');
+await L.p.locator('#msgs .mprof').first().click();await L.w(900);pr('Antippen öffnet das Profil',await L.E(u=>V.name==='profile'&&V.arg===u,um),await L.E(()=>[V.name,V.arg]));
+await M.E(()=>{window.__s=[];navigator.share=async o=>{__s.push(o)};pshOpen(S.me)});await M.w(300);await M.k('psh-share');await M.w(300);pr('Andere Apps teilt weiter den Link',await M.E(()=>/\?u=mila_nacht$/.test(__s[0]?.url)),await M.E(()=>__s));
+await M.E(()=>{pshClose();setLang('en')});await M.w(300);await M.E(()=>pshOpen(S.me));await M.w(400);const en=await M.text('#pshov');pr('Englisch',/On Noctibat/.test(en)&&/Other apps/.test(en)&&!/teilen|speichern/.test(en),en);await bild(M,'en');
+ende()};
+/* 28.12.2026: Rausgehen ohne Speichern fragt einmal (Profil bearbeiten, Garderobe, Zimmer, Sticker kleben); ohne Änderung nie. NF_BILD=<ordner> legt Bilder ab */
+T.ungesp = async () => { const {auf,ende,pr} = await start('stand2.json'); const B=process.env.NF_BILD,M=await auf('mila@test.de');
+const frage=()=>M.E(()=>[...document.querySelectorAll('.modal')].map(m=>m.innerText.replace(/\n+/g,' | ')).find(t=>/Änderungen speichern/.test(t))||'');
+const klick=async n=>{await M.p.locator('.modal [data-r="'+n+'"]').click();await M.w(700)};
+const zu=async v=>{await M.E(x=>{NAVH.length=0;UG.frei=1;go(x[0],x[0]==='profile'||x[0]==='room'?S.me:null);UG.frei=0;if(x[1])x[1]},v);await M.w(500)};
+const leiste=async v=>{await M.p.locator('.mobnav [data-v='+v+']').first().click();await M.w(700)}, wo=()=>M.E(()=>V.name), pfeil=async()=>{await M.p.locator('.mback2').first().click();await M.w(600)};
+await M.E(()=>{const u=me(),L=ITEMS.filter(i=>i.v2?.w&&(i.cat==='top'||i.cat==='bottom')&&!i.tint);window.__t=L.find(i=>i.cat==='top')?.id||L[0]?.id;WAL.d.inv={...(WAL.d.inv||{})};});
+// ohne Änderung keine Frage
+for(const s of ['design','wardrobe','pstk']){await zu([s]);await(s==='pstk'?pfeil():leiste('home'));pr(s+': ohne Änderung keine Frage',!(await frage())&&await wo()!==s,[await frage(),await wo()])}
+await zu(['room']);await M.k('rmode');await M.w(500);await leiste('home');pr('Zimmer: ohne Änderung keine Frage',!(await frage())&&await wo()==='home',await frage());
+// Profil
+await zu(['design']);await M.p.locator('#e-headline').fill('Neue Bio eins');await leiste('home');pr('Profil: Leiste fragt',/Profil/.test(await frage())&&await wo()==='design',[await frage(),await wo()]);if(B)await M.p.screenshot({path:path.join(B,'frage-'+ART+'.png')});
+await M.p.mouse.click(5,5);await M.w(500);pr('Profil: daneben tippen bleibt, Text noch da',!(await frage())&&await wo()==='design'&&await M.E(()=>document.querySelector('#e-headline').value)==='Neue Bio eins',await wo());pr('Leiste unten zeigt wieder das Profil',await M.E(()=>[...document.querySelectorAll('.mobnav .on')].map(x=>x.dataset.v).join())!=='home',await M.E(()=>[...document.querySelectorAll('.mobnav .on')].map(x=>x.dataset.v)));
+await leiste('home');await klick(1);pr('Profil: Speichern merkt und geht weiter',await wo()==='home'&&await M.E(()=>me().headline)==='Neue Bio eins',[await wo(),await M.E(()=>me().headline)]);
+await zu(['design']);pr('Profil: danach nichts mehr offen',await M.E(()=>ungesp())==='');await M.p.locator('#e-headline').fill('Verworfen');await pfeil();await klick(0);pr('Profil: Nicht speichern verwirft',await wo()==='profile'&&await M.E(()=>me().headline)==='Neue Bio eins',[await wo(),await M.E(()=>me().headline)]);
+await zu(['design']);await M.E(()=>{draft.box='#123456'});await pfeil();pr('Profil: Farbe zählt auch',!!(await frage()));await klick(1);pr('Profil: Farbe gespeichert',await M.E(()=>me().theme.box)==='#123456'&&await wo()==='profile',await wo());
+await zu(['design']);await M.p.locator('#e-headline').fill('Mit Häkchen');await M.k('pe-save');await M.w(600);pr('Profil: Häkchen fragt nicht',!(await frage())&&await wo()==='profile'&&await M.E(()=>me().headline)==='Mit Häkchen',await wo());
+await zu(['design']);await M.p.locator('#e-handle').fill('leo_rabe');await leiste('home');await klick(1);for(let i=0;i<15&&await M.E(()=>document.querySelector('#e-handle-err')?.hidden!==false);i++)await M.w(200);pr('Profil: vergebener Name bleibt auf der Seite',await wo()==='design'&&await M.E(()=>!document.querySelector('#e-handle-err').hidden),await M.E(async()=>[V.name,document.querySelector('#e-handle')?.value,me().handle,document.querySelector('#e-handle-err')?.outerHTML,await handleTaken('leo_rabe')]));await leiste('home');await klick(0);pr('Profil: danach weiter',await wo()==='home',await wo());
+// Avatar
+const an=()=>M.E(()=>{const o=me().outfit;o.ton=o.ton==='dunkel'?'blass':'dunkel';save();render();return o.ton}),ton=()=>M.E(()=>me().outfit.ton||'blass');
+const t0=await ton();await zu(['wardrobe']);const t1=await an();await leiste('home');pr('Avatar: fragt',/Avatar/.test(await frage()),await frage());await klick(0);pr('Avatar: Nicht speichern stellt zurück',await ton()===t0&&await wo()==='home',[t0,await ton()]);
+await zu(['wardrobe']);const t2=await an();await pfeil();await klick(1);pr('Avatar: Speichern behält',await ton()===t2&&await wo()!=='wardrobe',[t2,await ton(),await wo()]);
+await zu(['wardrobe']);await an();await M.k('ward-done');await M.w(500);pr('Avatar: Häkchen fragt nicht',!(await frage()));
+// Zimmer
+const zi=()=>M.E(()=>{me().room.wallC=me().room.wallC==='#112233'?'#445566':'#112233';save();render();return me().room.wallC}),wc=()=>M.E(()=>me().room.wallC||'');
+await zu(['room']);const w0=await wc();await M.k('rmode');await M.w(400);await zi();await leiste('chats');pr('Zimmer: fragt',/Zimmer/.test(await frage()),await frage());await klick(0);pr('Zimmer: Nicht speichern stellt zurück',await wc()===w0&&await wo()==='chats',[w0,await wc(),await wo()]);
+await zu(['room']);await M.k('rmode');await M.w(400);const w1=await zi();await pfeil();pr('Zimmer: Pfeil fragt',!!(await frage()));await klick(1);pr('Zimmer: Speichern behält, zurück in der Ansicht',await wc()===w1&&await M.E(()=>roomMode)===''&&await wo()==='room',[w1,await wc(),await wo()]);
+// Sticker
+const st=()=>M.E(()=>(me().pstk||[]).length);const s0=await st();await zu(['pstk']);await M.E(()=>pstkAdd(PSTK_FREE[0][0]));await pfeil();pr('Sticker: fragt',/Sticker/.test(await frage()),await frage());await klick(1);pr('Sticker: Speichern behält',await st()===s0+1&&await wo()!=='pstk',[s0,await st(),await wo()]);
+await zu(['pstk']);await M.E(()=>pstkAdd(PSTK_FREE[1][0]));await pfeil();await klick(0);pr('Sticker: Nicht speichern verwirft',await st()===s0+1,await st());
+// Zurück im Browser
+await zu(['home']);await M.E(()=>go('design'));await M.w(400);await M.p.locator('#e-headline').fill('Zurück-Taste');await M.p.goBack().catch(()=>{});await M.w(700);pr('Zurück-Taste fragt',!!(await frage()));await klick(1);pr('Zurück-Taste: gespeichert und zurück',await M.E(()=>me().headline)==='Zurück-Taste'&&await wo()==='home',await wo());
+await M.E(()=>setLang('en'));await M.w(300);await zu(['design']);await M.p.locator('#e-headline').fill('English');await leiste('home');const en=await M.E(()=>[...document.querySelectorAll('.modal')].map(x=>x.innerText).find(x=>/Save|speichern/.test(x))||'');pr('Englisch',/Save changes\?/.test(en)&&/Yes/.test(en)&&!/speichern/.test(en),en);
 ende()};
 T.shop = async () => { const {N,auf,ende,pr,uid} = await start('stand2.json');
 const mi='mila@test.de',le='leo@test.de';const um=uid(mi),ul=uid(le);
