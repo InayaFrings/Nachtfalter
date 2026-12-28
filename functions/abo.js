@@ -220,7 +220,7 @@ exports.aboPreise = functions.region(REGION).runWith({maxInstances: 1, memory: '
     const soll = pr.recurring.interval === 'year' ? PLANS[p].y : PLANS[p].m, art = p + '.' + pr.recurring.interval + '.' + pr.unit_amount + '.' + status; R.laufend++; R.arten[art] = (R.arten[art] || 0) + 1;
     if (!(pr.unit_amount > soll)) { R.passt++; continue; } if (J.trocken) { R.um++; continue; }
     const setz = product => S.subscriptions.update(sub.id, {items: [{id: it.id, price_data: {currency: 'eur', unit_amount: soll, recurring: {interval: pr.recurring.interval}, product}}], proration_behavior: 'none'});
-    try { try { await setz(String(pr.product)); } catch (e) { if (!/active/i.test(e && e.message || '')) throw e; await setz(PR[p] = PR[p] || (await S.products.create({name: PLANS[p].n})).id); } R.um++; } /* von der Bezahlseite angelegte Produkte können stillgelegt sein */
+    try { try { await setz(String(pr.product)); } catch (e) { if (!/active|archived/i.test(e && e.message || '')) throw e; await setz(PR[p] = PR[p] || (await S.products.create({name: PLANS[p].n})).id); } R.um++; } /* von der Bezahlseite angelegte Produkte können stillgelegt sein */
     catch (e) { R.fehler++; console.error('ABO preis', sub.id, e && e.message); } }
   await snap.ref.update({fertig: Date.now(), ...R}); console.log('ABO Preise', JSON.stringify(R)); });
 
