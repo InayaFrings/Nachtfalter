@@ -75,9 +75,11 @@ def netz(a,cr,g,n,seite,sub=6,rand=0):
     q=q.reshape(H,sub,W,sub,4).mean((1,3));A=q[...,3]/255;c=q[...,:3]/np.maximum(A,1e-3)[...,None];return c,A,i0,j0
 def ebene(o):
     try:
+        if o.get('lagen'):          # Piercings: von Hand gesetzte Pixelbilder (piercing.py)
+            import piercing;sch(o['nach'],piercing.ebene(o));return os.path.getsize(o['nach'])
         a=cv2.imread(o['von'],-1)
         if a.shape[2]==3:a=np.dstack([a,np.full(a.shape[:2],255,np.uint8)])
-        g='mann' if o.get('g')=='mann' else 'frau';art=o.get('art','');cr=o.get('cr');n=1.5 if art in('gesicht','piercing') else 3;se=o.get('seite','');c,A,i0,j0=netz(a,cr,g,n,se,rand=12 if cr else 0)
+        g='mann' if o.get('g')=='mann' else 'frau';art=o.get('art','');cr=o.get('cr');n=o.get('n') or (1.5 if art in('gesicht','piercing') else 3);se=o.get('seite','');c,A,i0,j0=netz(a,cr,g,n,se,rand=12 if cr else 0)
         if art=='piercing':A=np.clip((A-.16)/.42,0,1)
         elif art=='haar':
             A=np.round(np.clip(A*1.06,0,1)*4)/4;A[A<.2]=0
