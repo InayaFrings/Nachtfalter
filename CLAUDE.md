@@ -2254,3 +2254,9 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - Armbänder gibt es immer einzeln für links und rechts, genau gespiegelt (`SEITE` in `export.py`, Name endet auf „links“/„rechts“, `fam` hält sie zusammen).
 - Tattoos liegen über aller nachgezeichneten Haut (Braue unter Make-up, Hüfte unter tief sitzenden Hosen): `tatSVG` läuft nach `av2Haut`, unter Hose, Rock und Kleid gelten die Masken `tatmask-<g>-h.png`/`tatreg-<g>-rumpf-h.png` (`werkzeug/pixel/tatmaske.py`, bei neuen Figuren neu rechnen).
 - Glockenärmel (Shop-Feld `gl`, gleicher Tag) fallen immer vor Rock und Hose, auch wenn das Oberteil hineingesteckt ist. Der Spalt zwischen Hosenbeinen ist eine ruhige, gleichmäßige Linie mit durchgehender Kante (`schritt` in `farbton.py`).
+
+## Begleiter: Konturen in der gewählten Farbe (seit v1694, 29.12.2026)
+
+- Inaya: „Beim Begleiter die Konturen auch an die Farbe anpassen, so wie beim Avatar“. `petKontur(C)` = tiefer Ton der gewählten Farbe, gerechnet wie die Ränder in `goFarbe` (nie schwarz, höchstens Helligkeit .37, damit Weiß und Pastell eine klare Linie behalten); genutzt in `petTintY` (Fell und Details) und in `pklFilter(key, m, 1)` (getragene Kleidung, `pklSVG`). Möbel, Knopfaugen und zugenähte Lider behalten ihre dunkle Linie. Ungefärbt bleibt alles wie gezeichnet.
+- Rund um die Knopfaugen läuft das Fell bis an den schwarzen Knopfrand (Inaya: „Ränder um die Knöpfe vom Hasen“, vorher blieb dort ein heller Ring).
+- Dafür reichen die Masken bis auf die Linien: Tiere `begleiterpixel/konturmaske.py <repo>` (nach `tiere3.py` laufen lassen), Kleidung `kontdazu()` in `kleid3.py` (feine Linien direkt am färbbaren Stoff, nicht bei Emo-Haaren und Schlosskette). Danach Bildversion in `PET_MK` bzw. `pklImg` erhöhen. Ansehen: `pixelpuppe/juliet/petkont.cjs` (alle Farben, mit `alt` als 2. Wert zum Vergleich), `petkl.cjs` (Kleidung), `petzu.cjs` (schlafend, müde, schmutzig).
