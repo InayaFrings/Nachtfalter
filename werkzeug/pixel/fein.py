@@ -1,4 +1,4 @@
-"""Figuren und Shop-Ebenen in der leichten Pixelung (Fassung C, 29.12.2026). Ersetzt ebenen.py.
+"""Figuren und Shop-Ebenen in der leichten Pixelung (Fassung A, 29.12.2026). Ersetzt ebenen.py.
 Figur-Punkte 768 × 1664, Mittellinie x = 381, ein Kästchen = 3 Punkte, Schminke/Wimpern/Piercings halb so groß.
 python fein.py figuren <pwa/av2> <pwa/px>          Figuren in allen Hauttönen, dazu -h (ohne Shorts an den Hüften, wird unter Hosen, Röcken, Kleidern gezeigt), Augenfarben, Tattoo-Masken
 python fein.py ebenen <auftrag.json>               [{von, nach, art: haar|gesicht|piercing|stoff, g, cr, seite: ''|sym|links, fest}]"""
@@ -92,16 +92,21 @@ def ebene(o):
             t=np.zeros((1664,768,4),np.uint8);v=np.repeat(np.repeat(z,3,0),3,1);H,W=min(1664,len(v)),min(768,v.shape[1]);t[:H,:W]=v[:H,:W]
         sch(o['nach'],t);return os.path.getsize(o['nach'])
     except Exception as e:return f"{o['von']}: {type(e).__name__} {e}"
+def gross(p,n=3):
+    p=np.repeat(np.repeat(p,n,0),n,1);r=(p.shape[1]-768)//2;p=p[:1600,r:r+768];return np.pad(p,((0,1600-len(p)),(0,0),(0,0)))
 def figuren(q,z):
     for g in L.KD:
         lies=lambda t:L.gleich(cv2.imread(f'{q}/{g}{t}.webp',-1).astype(np.float32),g);st=L.stoffmaske(lies(''));rr=lambda b:np.dstack([np.roll(b,DX,1)]);blass=None
         for t in L.TON:
-            v=L.heller(lies(t),g,t,st);v=L.achsel(v,t,st) if g=='frau' else v;b=L.misch(v,t,st)
+            v=L.heller(lies(t),g,t,st);v=L.achsel(v,t,st) if g=='frau' else v;b=gross(L.pixel(v,3))          # Fassung A („Leichter“, 29.12.2026): überall 3 Punkte je Kästchen, genau wie die Kleidung
             if blass is None:blass=b.copy()
             sch(f'{z}/{g}{t}.webp',rr(b));sch(f'{z}/{g}{t}-h.webp',rr(ohne_shorts(b,blass,g)))
-        for f in('blau','braun','gruen'):
-            a=L.gleich(cv2.imread(f'{q}/auge-{g}-{f}.webp',-1).astype(np.float32),g);p=L.pixel(a,4);r=(p.shape[1]*4-768)//2;p=np.repeat(np.repeat(p,4,0),4,1)[:1600,r:r+768];sch(f'{z}/auge-{g}-{f}.webp',rr(p))
-        for f in [x for x in os.listdir(q) if x.startswith((f'tatmask-{g}',f'tatreg-{g}'))]:
+        roh=cv2.imread(f'{q}/{g}.webp',-1).astype(np.float32);fig=gross(L.pixel(L.heller(L.gleich(roh.copy(),g),g,'',st),3)).astype(int)
+        for f in('blau','braun','gruen'):          # Augenfarbe erst auf die Figur legen, dann rastern: so sitzt die Iris genau auf der Iris der Figur (29.12.2026)
+            e=cv2.imread(f'{q}/auge-{g}-{f}.webp',-1).astype(np.float32);k=e[...,3:]/255;n=roh.copy();H=min(len(n),len(e));n[:H,:,:3]=n[:H,:,:3]*(1-k[:H])+e[:H,:,:3]*k[:H]
+            p=gross(L.pixel(L.heller(L.gleich(n,g),g,'',st),3));an=np.abs(p.astype(int)-fig)[...,:3].max(-1)>5;hk=((fig[...,:3].mean(-1)>58)&(fig[...,2]-fig[...,0]>3)).astype(np.uint8);_,hk=cv2.connectedComponents(hk,connectivity=8);hk=(hk==hk[150,384]).astype(np.uint8);hk[(274 if g=='frau' else 254):]=0;an&=~(cv2.dilate(hk,np.ones((9,9),np.uint8))>0)&(fig[...,:3].mean(-1)<85)          # nur in der Iris: die schwarze Lidlinie und das Augenweiß bleiben, wie sie sind (Wunsch)
+            p[...,3]=np.where(an,255,0);p[~an]=0;sch(f'{z}/auge-{g}-{f}.webp',rr(p))
+        for f in []:          # Tattoo-Masken rechnet tatmaske.py
             a=cv2.imread(f'{q}/{f}',-1);a=a if a.ndim==3 else a[...,None];h,w=a.shape[:2];X,Y=np.meshgrid(np.arange(w,dtype=np.float32)*768/w,np.arange(h,dtype=np.float32)*768/w);S=rueck(g,X,Y,'')*w/768;s=np.dstack([cv2.remap(a[...,i].copy(),S.astype(np.float32),(Y*w/768).astype(np.float32),cv2.INTER_NEAREST,borderMode=cv2.BORDER_CONSTANT) for i in range(a.shape[2])]);cv2.imwrite(f'{z}/{f}',s.squeeze())
 if __name__=='__main__':
     if sys.argv[1]=='figuren':figuren(*sys.argv[2:4])
