@@ -14,7 +14,7 @@ def sch(p,a):os.makedirs(os.path.dirname(p) or '.',exist_ok=True);cv2.imwrite(p,
 def ohne_shorts(f,m,g):
     """f = Figur in einem Hautton, m = blasse Figur (zeigt, wo die Shorts liegen). Neben der Hüfte, über dem tiefen Bund und an den Beinen wird Haut daraus, in der Mitte bleibt ein Rest wie eine kurze Unterhose"""
     H=np.array(HU[g],np.float32);U=0 if g=='frau' else -9;k=f[1:1600:3,1::3].astype(np.float32).copy();o=k.copy();m=m[1:1600:3,1::3].astype(np.float32);h,w=k.shape[:2];hell=lambda c:c.mean(-1);Y0,Y1=(231,290) if g=='frau' else (228,287)
-    basis=np.median(k[228:234,112:122,:3].reshape(-1,3),0);li=k[222:230,:128];z=hell(li[...,:3]);lin=np.array([li[r,np.argmin(np.where((np.arange(128)>98)&(li[r,:,3]>200),z[r],999)),:3] for r in range(8)]);linie=np.median(lin,0);s0=np.zeros(w,int)
+    bq=(k[224:231,117:139] if g=='mann' else k[226:234,112:142])[...,:3].reshape(-1,3);bl=hell(bq);basis=bq[(bl>=np.percentile(bl,50))&(bl<=np.percentile(bl,92))].mean(0);li=k[222:230,:128];z=hell(li[...,:3]);lin=np.array([li[r,np.argmin(np.where((np.arange(128)>98)&(li[r,:,3]>200),z[r],999)),:3] for r in range(8)]);linie=np.median(lin,0);s0=np.zeros(w,int)
     for x in range(80,128):
         y=226
         while y<Y1 and not(m[y,x,3]>127 and hell(m[y,x,:3])<85):y+=1
@@ -22,8 +22,9 @@ def ohne_shorts(f,m,g):
     s0[80:128]=np.round(cv2.medianBlur(s0[80:128].astype(np.float32).reshape(1,-1),5)).ravel().astype(int);DL=np.zeros((w,3),np.float32)
     for x in range(80,128):DL[x]=np.clip(k[max(s0[x]-3,0):s0[x]+1,x,:3].mean(0)-basis,-22,16)
     DL[80:128]=cv2.GaussianBlur(DL[80:128],(1,17),4,borderType=cv2.BORDER_REPLICATE);stoff=(m[...,3]>127)&(m[...,:3].mean(2)<110);stoff[:216]=0;stoff[300:]=0;stoff=cv2.morphologyEx(stoff.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8))>0
+    # Seiten der Hüfte (sc): beim Mann so tief schattiert wie die Seiten am Bauch
     s=8;yy=(np.arange((Y1-Y0)*s)+.5)/s*3+Y0*3;xx=(np.arange(128*s)+.5)/s*3;yf=np.arange(676,871,1.);E=np.convolve(np.pad(np.interp(yf,H[:,0],H[:,1]),4,mode='edge'),np.ones(9)/9,'valid');e=np.interp(yy,yf,E);st=np.gradient(e,yy);D=(xx[None]-e[:,None])/np.sqrt(1+st**2)[:,None]
-    sc=np.interp(D,[0,3.6,4.2,7,11,17],[1,1,.36,.22,.09,0])[...,None];C=basis+(linie-basis)*sc;A=(D>0).astype(np.float32)[...,None];r=lambda q:q.reshape(Y1-Y0,s,128,s,-1).mean((1,3));al=r(A);co=r(C*A)/np.maximum(al,1e-3)
+    sc=np.interp(D,*(([0,4.2,5,7.5,10.5,13.5,17,23,31],[1,1,.56,.45,.34,.24,.16,.08,0]) if g=='mann' else ([0,3.6,4.2,7,11,17],[1,1,.36,.22,.09,0])))[...,None];C=basis+(linie-basis)*sc;A=(D>0).astype(np.float32)[...,None];r=lambda q:q.reshape(Y1-Y0,s,128,s,-1).mean((1,3));al=r(A);co=r(C*A)/np.maximum(al,1e-3)
     for y in range(Y0,Y1):
         a=k[y,:,3]>20;l=128
         while l>60 and a[l-1]:l-=1
@@ -45,6 +46,15 @@ def ohne_shorts(f,m,g):
                 c=c+RAST[y%4,x%4]*4
             k[y,x]=[*c,255*np.round(min(1,q*1.06)*6)/6]
         v=min(l,int(ex)-1);k[y,128:256-v]=k[y,v:128][::-1]
+    if g=='mann':          # 29.12.2026 (Wunsch: „Übergang bei tief sitzenden Hosen beim Mann sauberer“): die Leistenlinien sind schattiert wie die Bauchmuskeln (gleiche Tiefe und Breite) und werden nach unten schwächer
+        P=np.array([[100,228],[106,232.5],[112,239],[117,247],[121,256],[124,266]],np.float32);t=np.linspace(0,1,120);q=np.stack([np.interp(t,np.linspace(0,1,len(P)),P[:,i]) for i in(0,1)],1);bm=o[200:226,108:127,:3].reshape(-1,3);bh=hell(bm);tief_=np.clip(basis-bm[bh<=np.percentile(bh,16)].mean(0),3,40)          # so tief sind die Falten der Bauchmuskeln in diesem Hautton
+        for y in range(230,Y1):
+            for x in range(84,128):
+                if k[y,x,3]<200 or np.abs(k[y,x]-o[y,x]).max()<=0 or hell(k[y,x,:3])<hell(basis)*.55:continue
+                d=np.hypot(q[:,0]-x,q[:,1]-y);i=int(d.argmin());e=d[i];st_=(1-.92*t[i]**1.15)*np.clip((y-229)/5,0,1);aus=(x<q[i,0])
+                fk=.62*np.exp(-(e/1.35)**2)+(.10*np.exp(-(e/3.5)**2) if aus else .42*np.exp(-(e/5.5)**2));fk+=.16*np.exp(-((x-127.5)/1.6)**2)*np.clip((262-y)/26,0,1)          # dazu ein Hauch Mittellinie
+                k[y,x,:3]-=tief_*fk*st_
+                k[y,255-x,:3]=k[y,x,:3]
     n=np.repeat(np.repeat(k,3,0),3,1);an=np.repeat(np.repeat(np.abs(k-o).max(-1)>0,3,0),3,1);O=f.copy();Z=min(len(n),1600);O[:Z][an[:Z]]=n[:Z][an[:Z]].clip(0,255);return O
 def rueck(g,X,Y,seite):
     """Stelle in der alten, glatten Zeichnung zu einer Stelle der neuen Figur. '' = nur Mittellinie gerade gelegt, sym = beide Seiten gleich wie bei der Figur (Kopf aus der rechten, Körper aus der linken Hälfte)"""
