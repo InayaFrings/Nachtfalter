@@ -100,6 +100,14 @@ def augenweiss(b,g,leer=False):
     for s in(1,-1):
         for c in range(u,o+1):
             q=c if s>0 else 253-c;n=106 if s>0 else 147;b[y*3:y*3+3,q*3:q*3+3]=0 if leer else b[y*3+1,n*3+1]
+    for s in(1,-1):          # die Iris bleibt unten rund: ihr Rand rückt in der Mitte ein Kästchen tiefer, in jeder Augenfarbe (Wunsch)
+        k=(y-1)*3;Z=lambda c:(c if s>0 else 253-c)*3;zelle=lambda r,c:b[r+1,Z(c)+1].copy()
+        def setze(r,c,v):b[r:r+3,Z(c):Z(c)+3]=v
+        rand=zelle(k,u if g=='frau' else u).astype(float);rand[:3]*=.8          # dunkler Irisrand
+        for c in range(u+1,o):
+            setze(k,c,(zelle(k,c).astype(float)*.45+zelle(k-3,c).astype(float)*.55).round());setze(k+3,c,rand.round())
+        weich=rand*.5+np.array([214,214,214,255.])*.5;weich[3]=255
+        for c in(u,o):setze(k+3,c,weich.round())
     if leer and g=='frau':b[279:282,345:348]=0;b[279:282,414:417]=0          # einzelner farbiger Punkt an der Lidkante
     return b
 def figuren(q,z):
