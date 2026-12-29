@@ -2264,4 +2264,5 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 ## Stöbern: wer online ist, steht oben (seit v1695, 29.12.2026)
 
 - Inaya: „bei Stöbern sollen User, die online sind, immer ganz oben angezeigt werden“. `brListe()` sortiert: erst alle aus `ONLINE` (neueste Mitglieder zuerst, ohne Blockierte und Helfer), dann der Rest nach Beitritt. Wer online, aber nicht unter den geladenen Profilen ist, wird über `loadProf` nachgeholt (`brHol`, einmal je Person, höchstens 40 auf einmal).
+- Online steht auf den Karten nur als grüner Punkt unten links am Bild (`INON`), nicht als Wort „Online!“ (Inaya, v1696).
 - Kommt oder geht jemand, sortiert `brOnline` (aus `paintOnline`) gleich neu. Wer weiter als 250 px gescrollt hat, behält die Reihenfolge, bis er wieder oben ist (`BR.war`), damit nichts unter dem Finger springt. Test: `pixelpuppe/juliet/stoeb.cjs`.
