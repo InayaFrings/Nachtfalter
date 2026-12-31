@@ -1,6 +1,6 @@
 /* Avatar-Prüfung (v1634, 28.12.2026: „je nachdem, was ich anziehe, liegt ein schwarzer Kasten über meinem Avatar“).
    Zieht echte Shop-Teile an (zufällige volle Outfits mit Mützen, Jacken, Taschen, Tattoos oder jedes Teil einzeln), rechnet das fertige Profilbild und meldet:
-   „nicht fertig“ (Bild wird nie fertig, dann bleibt der Avatar aus Dutzenden großen Bildern stehen), „zu“ (etwas ist gemalt, wo gar kein Stoff liegt = Kasten), „filter“ (SVG-Filter am Avatar in Safari, verboten).
+   „nicht fertig“ (Bild wird nie fertig, dann bleibt der Avatar aus Dutzenden großen Bildern stehen), „zu“ (etwas ist gemalt, wo gar kein Stoff liegt = Kasten oder verrutschte Ebene), „fehlt“ (v1725: eine Stelle, an der etwas liegen müsste, ist leer; nur bei „teile“, denn in Outfits versteckt die App absichtlich Haare unter Mützen und Shirts unter Jacken), „filter“ (SVG-Filter am Avatar in Safari, verboten).
    Aufruf:  node werkzeug/pruef/avatar.mjs <cr|wk> [wie viele Outfits, 60] [Startzahl, 7]      node werkzeug/pruef/avatar.mjs <cr|wk> teile 1/20   (jedes Teil einzeln, ein Zwanzigstel davon)
    Braucht die gcloud-Anmeldung und die Ebenen aus node werkzeug/kacheln/bau.mjs (~/Library/Caches/noctibat-kacheln). Liest nur. */
 import http from 'http'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { execSync } from 'child_process'; import { createRequire } from 'module';
@@ -20,7 +20,7 @@ const mine=F.filter((_,i)=>i%N===T-1),t0=Date.now();let n=0,b=0;for(const [id,nm
 const im=await av2ImgLoad(AVR.m.get(K.h)),[vx,vy,vw,vh]=avrVB(K.g,'full').split(' ').map(Number),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,vx/4,vy/4,vw/4,vh/4);const d=x.getImageData(0,0,W,H).data;
 const U=[av2Fig(g,o.ton)],P=[];for(const p of K.P){const u=sv2Url(p);if(u)U.push(u)}const M=[];for(const u of U)M.push(await maske(u));let zu=0,fehlt=0;const E=new Uint8Array(W*H);for(const m of M)for(let i=0;i<m.length;i++)if(m[i]>E[i])E[i]=m[i];
 for(let y=6;y<H-6;y++)for(let q=6;q<W-6;q++){const i=y*W+q,a=d[i*4+3];if(a>90){let nah=0;for(let e=-5;e<=5&&!nah;e++)for(let f=-5;f<=5;f++)if(E[i+e*W+f]>12){nah=1;break}if(!nah)zu++}else if(a<30&&E[i]>200)fehlt++}
-const filt=AV2_CVT?(av2SVG(o,'full').match(/<filter/g)||[]).length:0;if(zu>25||filt){b++;await post(name,JSON.stringify({nm,g,zu,filter:filt,id}));}
+const filt=AV2_CVT?(av2SVG(o,'full').match(/<filter/g)||[]).length:0;if(zu>25||(art!=='kombi'&&fehlt>60)||filt){b++;await post(name,JSON.stringify({nm,g,zu,fehlt,filter:filt,id}));}
 URL.revokeObjectURL(AVR.m.get(K.h));AVR.m.delete(K.h)}catch(e){b++;await post(name,JSON.stringify({id,nm,g,f:(e?.target?.src?'Bild lädt nicht: '+e.target.src.slice(0,140):String(e).slice(0,160)),wo:String(e?.stack||'').slice(0,200)}))}
 if(n%10===0){document.title=n+'/'+mine.length;await post(name+'_los',JSON.stringify([n,mine.length,b,Math.round((Date.now()-t0)/1000)]))}}
 await post(name+'_los',JSON.stringify(['ENDE',n,b,Math.round((Date.now()-t0)/1000)]));document.title='ENDE'}catch(e){await post(name,JSON.stringify({f:'abbruch '+e.stack}));document.title='ENDE'}})();`.replaceAll('\\`', '`').replaceAll('\\$', '$');
