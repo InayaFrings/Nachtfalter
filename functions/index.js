@@ -16,7 +16,7 @@ const DRY = process.env.NF_PUSH_DRY === '1' || !!process.env.FUNCTIONS_EMULATOR;
 const fn = functions.region(REGION).runWith({maxInstances: 5, memory: '256MB', timeoutSeconds: 30, secrets: ['APNS_KEY']});
 
 /* Blockiert (v1511): sperren/<wer>_<wen>. Wer jemanden blockiert hat, bekommt von dieser Person keine Mitteilung. In Gruppen gilt das nicht (v1512). */
-async function sperrt(wer, wen){ if (!wer || !wen || /\//.test(wer + wen)) return false; try { return (await db.doc('sperren/' + wer + '_' + wen).get()).exists; } catch (e) { console.error('sperren', e.message); return false; } }
+async function sperrt(wer, wen){ if (!wer || !wen || /\//.test(wer + wen)) return false; try { const s = await db.doc('sperren/' + wer + '_' + wen).get(); if (!s.exists) return false; const o = await db.doc('site/owner').get(); /* v1723: wer Noctibat betreibt, lässt sich nicht blockieren */ return !(o.exists && o.data().uid === wen); } catch (e) { console.error('sperren', e.message); return false; } }
 
 async function nameOf(uid){
   try { const h = await db.doc('handles/' + uid).get(); if (h.exists && h.data().n) return h.data().n; } catch {}

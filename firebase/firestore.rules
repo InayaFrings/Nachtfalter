@@ -113,7 +113,8 @@ service cloud.firestore {
         && uid in get(/databases/$(database)/documents/friends/$(request.auth.uid)).data.list); }
 
     // Blockieren (v1511): sperren/<wer>_<wen> = {by, an, ts}. Nur wer blockiert, schreibt und sieht den Eintrag. Damit gilt eine Blockierung auch für alle, die die App umgehen.
-    function sperrt(wer, wen) { return exists(/databases/$(database)/documents/sperren/$(wer + '_' + wen)); }
+    // v1723 (Inaya): Wer Noctibat betreibt, lässt sich nicht blockieren.
+    function sperrt(wer, wen) { return !isOwner() && exists(/databases/$(database)/documents/sperren/$(wer + '_' + wen)); }
     // hat mich die andere Person in diesem privaten Chat blockiert?
     function dmZu(cid) { return sperrt(cid.split('_')[1], request.auth.uid) || sperrt(cid.split('_')[2], request.auth.uid); }
     // alles, was einer Person gehört: Gästebuch, Beiträge, Storys, Erwähnungen, Begleiter, Zimmer
