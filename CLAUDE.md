@@ -2366,7 +2366,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
   - **Eingesteckte Oberteile** (`lagRechne`, drei Blöcke): Sie schauen nicht zwischen den Hosenbeinen und nicht seitlich neben dem Bund heraus, und sie schließen mit einer durchgehenden Randlinie um die Bundecke. Gilt für jedes neue Teil.
   - REGELN (Inaya): Träger gerade, bündig an der Schulter, ohne Knubbel; links und rechts dasselbe Grundgerüst, außer das Teil ist gewollt schief; Borten und Rüschen ohne Lücken; keine losen Pixel.
 
-## Grimassen der Avatare (01.01.2027)
+## Grimassen der Avatare (seit v1735, 01.01.2027)
 
 - Inaya: „ich möchte, dass meine Webseite lebendiger wirkt“, „der Avatar selber soll sich nicht bewegen, nur die Grimassen machen, sonst wirkt das zu unruhig“. Große Avatare (Spiegel in Mall, Garderobe, Anmeldung; Avatar-Karte im Profil) blinzeln etwa alle 5 Sekunden und machen etwa alle 25 bis 45 Sekunden eine Grimasse: Zwinkern, Kussmund, Zunge raus, Staunen, Schmollen, skeptisch. Kein Lächeln, kein Lachen, kein Herz beim Kuss, kein Wippen (alles von ihr abgelehnt). Nicht im Zimmer, in Listen und im Tattoo-Studio.
 - Code: `pwa/px/mim/mim.js` (lädt `mimStart` in `index.html` 5 s nach dem Start, nie im Datensparmodus oder bei „Bewegung reduzieren“). Nach JEDER Änderung an Code oder Bildern dort `MIMV` in `index.html` hochzählen. `MIMF` in `av2SVG0` gibt nur die Schichten vor dem Gesicht heraus, `MIM.sp` = Outfit im Spiegel.
