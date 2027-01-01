@@ -21,7 +21,7 @@ try {
   /* andere Tasche in der Zielhand: tauschen */
   await E(x => { wearItem(me().outfit, item(x)); render(); }, A[1][1]); await w(200); await E(x => { LYSEL = x; }, A[0][0] + rot); await tipp('[data-seitw=rechts]'); await w(400); a = await st(); pr('Zwei Taschen tauschen die Hand', a.an.join() === [A[0][1] + rot, A[1][0]].sort().join(), a);
   /* ausgezogen im Modus Beide */
-  await E(() => { const o = me().outfit; for (const k of MULTI) o[k] = {}; LYSEL = null; render(); }); await tipp('[data-seitw=beide]'); await w(200); await E(x => mobWear(x), A[1][0]); await w(800); a = await st(); pr('Beide: Antippen zieht beide an', a.an.length === 2, a); await E(x => mobWear(x), A[1][0]); await w(800); a = await st(); pr('Beide: nochmal antippen zieht beide aus', a.an.length === 0, a);
+  await E(() => { const o = me().outfit; for (const k of MULTI) o[k] = {}; LYSEL = null; render(); }); pr('nichts Einseitiges ausgewählt: kein Schalter', await E(() => !document.querySelector('.seitw')), 0); await E(() => { SEITW = 'beide'; render(); }); await w(200); await E(x => mobWear(x), A[1][0]); await w(800); a = await st(); pr('Beide: Antippen zieht beide an', a.an.length === 2, a); await E(x => mobWear(x), A[1][0]); await w(800); a = await st(); pr('Beide: nochmal antippen zieht beide aus', a.an.length === 0, a);
   /* nur eine Farbe rechts besitzen: die vorhandene Farbe */
   await E(x => { delete WAL.d.inv[x]; wearItem(me().outfit, item(x.replace(PA.ha[0][1], PA.ha[0][0]))); SEITT = ''; render(); }, A[0][1] + rot); await w(300); await tipp('[data-seitw=rechts]'); await w(400); a = await st(); pr('Farbe rechts nicht gekauft: nimmt die eigene rechte', a.an.join() === A[0][1], a);
   /* Mall */
