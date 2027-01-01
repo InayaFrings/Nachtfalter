@@ -1,0 +1,39 @@
+/* v1728: Schalter Links/Beide/Rechts in Garderobe, Mall und Anmeldung: nimmt das getragene Teil mit, gleiche Farbe, Karten bleiben an ihrer Stelle.
+   node werkzeug/pruef/seiten.mjs [cr|wk] [bild.png]   (NF_PW wie bei pruefen.mjs; NF_SHOP = Liste der echten Shop-Teile, sonst die aus der Werkstatt) */
+import fs from 'fs'; import os from 'os';
+import { start } from '../leistung/aufbau.mjs';
+const S = await start(process.argv[2] || 'cr', {freunde:3, bremse:1}), {b, p, E} = S; let schlecht = 0; const pr = (n, ok, x) => { if (!ok) schlecht++; console.log(ok ? 'ok    ' : 'FALSCH', n, ok ? '' : JSON.stringify(x)); };
+const w = ms => p.waitForTimeout(ms), tipp = s => E(s => document.querySelector(s).click(), s);
+try {
+  await E(L => { const D = {}; for (const {id, ...d} of L) D[id] = sv2Dok(id, d); sv2Apply(D, true); for (const k in SV2.d) SV2.url[k + '@' + (SV2.d[k].ts || 0)] = '/voll/' + k + '.webp'; }, JSON.parse(fs.readFileSync(process.env.NF_SHOP || os.homedir() + '/noctibat-werkstatt-kleidung/system/live3.json')));
+  const V0 = await E(() => { const M = seitMap(), L = [...M].filter(([, v]) => v[0] === 'links').map(([id, v]) => [id, v[1]]), f = q => L.filter(([id]) => q(item(id))); const ha = f(i => i.bsub === 'hand'), arm = f(i => i.cat === 'jewel'), te = f(i => i.asub === 'ha'); window.PA = {ha, arm, te}; window.TRG = o => seitIds(o).sort(); return {n:L.length, ha:ha.length, arm:arm.length, te:te.length, kat:[...new Set(L.map(([id]) => item(id).cat))], einzeln:ITEMS.filter(i => i.v2 && !i.tint && !i.gone && /\s(links|rechts)$/i.test(i.name) && !M.has(i.id)).map(i => i.name)}; });
+  console.log(JSON.stringify(V0)); pr('Paare gefunden, kein Teil ohne Gegenstück', V0.ha >= 2 && V0.arm >= 2 && V0.te >= 1 && !V0.einzeln.length, V0.einzeln);
+  /* Garderobe */
+  await E(() => { const o = me().outfit; for (const k of MULTI) o[k] = {}; const B = PA.ha, fl = id => id + '--x8e1f2f'; WAL.d = {...WAL.d, inv:{}}; for (const q of [...B.flat(), ...B.slice(0, 1).flat().map(fl), ...PA.te.flat(), ...PA.arm.slice(0, 3).flat()]) WAL.d.inv[q] = true; wearItem(o, item(fl(B[0][0]))); LYSEL = null; go('wardrobe'); shopCat = 'acc'; topSub = 'tasche'; SEITT = ''; render(); }); await w(500);
+  const st = () => E(() => ({s:SEITW, an:TRG(V.name === 'mall' ? MTRY || {} : me().outfit), k:[...document.querySelectorAll('.wardrobe .shopgrid .thumb')].map(t => t.dataset.id).filter(x => x && item(x)?.v2), x:document.querySelector('.wardrobe .shopgrid')?.scrollLeft, korb:[...NCCART.keys()]}));
+  const A = await E(() => PA.ha), rot = '--x8e1f2f'; let a = await st(); pr('Garderobe: Schalter steht links, rote Tasche links', a.s === 'links' && a.an.join() === A[0][0] + rot, a);
+  await E(() => { const g = document.querySelector('.wardrobe .shopgrid'); g.scrollLeft = 60; }); await w(200); const vor = await st();
+  await tipp('[data-seitw=rechts]'); await w(500); a = await st(); pr('→ rechts: dieselbe rote Tasche rechts', a.s === 'rechts' && a.an.join() === A[0][1] + rot, a);
+  pr('Karten an derselben Stelle', a.k.length === vor.k.length && await E(([x, y]) => x.every((id, n) => id === y[n] || seitZw(item(id))?.t.id === y[n]), [vor.k, a.k]) && a.x === vor.x, [vor, a]);
+  if (process.argv[3]) await w(2500), await p.screenshot({path:process.argv[3]});
+  await tipp('[data-seitw=beide]'); await w(400); a = await st(); pr('→ Beide: links und rechts', a.an.join() === [A[0][0] + rot, A[0][1] + rot].sort().join(), a);
+  await tipp('[data-seitw=links]'); await w(400); a = await st(); pr('→ links: nur noch links', a.an.join() === A[0][0] + rot, a);
+  /* andere Tasche in der Zielhand: tauschen */
+  await E(x => { wearItem(me().outfit, item(x)); render(); }, A[1][1]); await w(200); await E(x => { LYSEL = x; }, A[0][0] + rot); await tipp('[data-seitw=rechts]'); await w(400); a = await st(); pr('Zwei Taschen tauschen die Hand', a.an.join() === [A[0][1] + rot, A[1][0]].sort().join(), a);
+  /* ausgezogen im Modus Beide */
+  await E(() => { const o = me().outfit; for (const k of MULTI) o[k] = {}; LYSEL = null; render(); }); await tipp('[data-seitw=beide]'); await w(200); await E(x => mobWear(x), A[1][0]); await w(800); a = await st(); pr('Beide: Antippen zieht beide an', a.an.length === 2, a); await E(x => mobWear(x), A[1][0]); await w(800); a = await st(); pr('Beide: nochmal antippen zieht beide aus', a.an.length === 0, a);
+  /* nur eine Farbe rechts besitzen: die vorhandene Farbe */
+  await E(x => { delete WAL.d.inv[x]; wearItem(me().outfit, item(x.replace(PA.ha[0][1], PA.ha[0][0]))); SEITT = ''; render(); }, A[0][1] + rot); await w(300); await tipp('[data-seitw=rechts]'); await w(400); a = await st(); pr('Farbe rechts nicht gekauft: nimmt die eigene rechte', a.an.join() === A[0][1], a);
+  /* Mall */
+  await E(() => { WAL.d.inv = {}; WAL.d.kp = 1; WAL.old = false; NCPRICE['m:x'] = 1; for (const q of Object.values(PA).flat(2)) NCPRICE[q] = NCPRICE[q + '--x8e1f2f'] = NCPRICE[q] || 100; WARD_UNDO = null; go('mall'); mallCat = 'acc'; topSub = 'tasche'; SEITT = ''; render(); }); await w(700);
+  const B = await E(() => { const L = [...document.querySelectorAll('.wardrobe .shopgrid .thumb')].map(t => t.dataset.id).map(x => [x, seitZw(item(x))]), g = L.find(x => x[1]?.s === 'links' && item(x[0]).bsub === 'hand'); return {id:g?.[0], l:g?.[1].g, r:g?.[1].z, doppelt:L.filter(x => x[1]?.s === 'rechts').map(x => x[0])}; }), kart = [B.id]; A[0] = [B.l, B.r]; await E(([x, t]) => { NCPRICE[x] = NCPRICE[t] = 100; }, [B.id, await E(x => seitZw(item(x)).t.id, B.id)]); pr('Mall: eine Karte je Paar', B.id && !B.doppelt.length, B);
+  await tipp(`.wardrobe .shopgrid .thumb[data-id="${kart[0]}"]`); await w(500); a = await st(); const k0 = a.an[0]; pr('Anprobe links, in der Tasche', a.an.length === 1 && a.korb.join() === k0, a);
+  await tipp('[data-seitw=rechts]'); await w(500); a = await st(); pr('→ rechts: Anprobe und Einkaufstasche wechseln mit', a.an.length === 1 && a.an[0].startsWith(A[0][1]) && a.korb.join() === a.an[0] && a.an[0].slice(A[0][1].length) === k0.slice(A[0][0].length), [k0, a]);
+  await tipp('[data-seitw=beide]'); await w(500); a = await st(); pr('→ Beide: beide in der Einkaufstasche', a.an.length === 2 && a.korb.length === 2, a);
+  await tipp('[data-seitw=links]'); await w(400); a = await st(); pr('→ links: eine in der Einkaufstasche', a.an.length === 1 && a.korb.length === 1 && a.korb[0] === k0, a);
+  const br = await E(() => { const r = document.querySelector('.seitw').getBoundingClientRect(), B = [...document.querySelectorAll('.seitw button')].map(x => [Math.round(x.getBoundingClientRect().width), x.scrollWidth <= x.clientWidth]); return [Math.round(r.left), Math.round(r.right), innerWidth, B]; }); pr('Schalter passt', br[0] >= 0 && br[1] <= br[2] && br[3].every(x => x[1] && x[0] === br[3][0][0]), br);
+  await E(() => setLang('en')); await w(600); pr('Englisch', await E(() => document.querySelector('.seitw').textContent.replace(/\u200b/g, '') === 'LeftBothRight'), await E(() => document.querySelector('.seitw').textContent));
+  /* alle Paare einmal hin und her */
+  const all = await E(() => { const F = []; SEITW = 'links'; for (const [id, v] of seitMap()) { if (v[0] !== 'links') continue; const o = {...JSON.parse(JSON.stringify(DEFAULT_OUTFIT)), body:item(id).v2.w ? 'w' : 'm'}; for (const k of MULTI) o[k] = {}; wearItem(o, item(id)); seitSetz(o, item(id), 'rechts'); if (TRG(o).join() !== v[1]) F.push(item(id).name); seitSetz(o, item(v[1]), 'beide'); if (TRG(o).length !== (taKlemmt(item(id), item(v[1])) ? 1 : 2)) F.push('beide ' + item(id).name); seitSetz(o, item(v[1]), 'links'); if (TRG(o).join() !== id) F.push('zurück ' + item(id).name); } return F; }); pr('Alle Paare: rechts, beide, links', !all.length, all);
+  pr('Keine Fehler in der Seite', !Object.keys(S.PE).length, S.PE);
+} finally { await b.close(); } console.log(schlecht ? 'NICHT BESTANDEN' : 'BESTANDEN'); process.exitCode = schlecht ? 1 : 0;
