@@ -2448,3 +2448,13 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - `rxMenu(mid)`: `#rxpop` (Emojis) über und `#rxmen` unter der Nachricht: Antworten, Kopieren, Teilen, Auswählen. Bei Bildern steht statt Kopieren „Speichern“ (`rxSave`, bei einem Stapel alle Bilder). Am PC auch Rechtsklick. `rxLage` rückt die Nachricht, wenn am Rand der Platz fehlt. Löschen, Markieren, Fixieren, Melden bleiben in der Auswahl.
 - Wischen gibt es nur noch zum Antworten, nicht mehr für Reaktionen. `.mact` ist nur noch ein unsichtbarer Knopf für Tastatur und Vorlese-Programme (und das Kennzeichen „diese Nachricht hat ein Menü“).
 - Prüfen: `halten.cjs` in der Werkstatt `pixelpuppe/juliet`.
+
+## Nichts von der Ownerin melden (v1752, 02.01.2027)
+
+- Inaya: „Man soll auch nichts von der Ownerin melden können.“ `repZu(uid)`: An ihren Beiträgen (dort auch keine drei Punkte für andere, weil das Menü leer wäre), Storys, Kommentaren, Gästebuch-Einträgen, Nachrichten, Gruppen, Sticker-Paketen und am Profil steht kein „Melden“, `repOpen2` öffnet für sie nie. Neue Melde-Stellen immer mit `repZu` prüfen. Wer Noctibat rechtlich etwas mitteilen will, schreibt an info@noctibat.com (Impressum).
+
+## @-Markierungen überall antippbar, Nasenflügel frei (v1753, 02.01.2027)
+
+- Inaya: „Wer mit @ markiert ist, soll immer anklickbar sein, egal wo in der App, auch auf dem Profil, und aufs Profil weiterleiten.“ `atL(html, gespeicherte)` macht aus jedem @Nutzernamen und jedem @Namen, den es genau einmal gibt, einen Link aufs Profil (`.stmen`, im Chat `.mnhl`). Neue Stellen mit Texten von Leuten immer als `atL(etx(text))` bauen, nicht in Vorschauen, die selbst ein Knopf sind. @alle und @everyone bleiben nur hervorgehoben.
+- @-Vorschläge beim Tippen gibt es auch in Bio, Steckbrief, Notiz, Gästebuch und Gruppenbeschreibung (`AT_F`, `#atsug`); neue Textfelder dort eintragen. Prüfen: `markiert.cjs` in der Werkstatt `pixelpuppe/juliet`.
+- Make-up (Inaya: „um die Nase liegt so ein schwarzer Kranz um die Nasenflügel, das muss weg“): Diva, Rabenflügel und Rehauge haben keine gemalten Linien mehr um die Nasenflügel. Neue Looks nie mit solchen Linien zeichnen.
