@@ -2428,3 +2428,9 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 - v1748 (Inaya: „simples Smoky Eye, nah am Auge, was auch Männer gut tragen können“, danach „das ist perfekt“): Make-up „Smoky Eyes“ (`pgmksmok…`, 220 Coins, startet in Schwarz, Werkstatt `makeup/smoky/`): Rauch eng um die Augenöffnung, weich bis in die Lidfalte, ein Hauch Kajal. Eigene Brauen bleiben, keine falschen Wimpern, keine Nasenkontur. Zwischen Make-up und Auge darf nie eine helle Linie stehen bleiben.
 - Startfarbe der Lippenstifte (`cf`/`sc`) ist ein Hexwert, dessen vier Töne klar auseinanderliegen; bei sehr hellen, blassen Werten entstehen Ringe.
 - Grimassen (`mim.js`, `mimStill`): Mit Make-up bleibt das Gesicht ganz still, auch kein Blinzeln. Nur mit Lippenstift blinzelt der Avatar, macht aber keine Grimassen. Karten der Lippenstifte zeigen den Mund der neuen Figuren mittig (`thumbView`).
+
+## Vorhänge über alles an der Wand, Profilvorschau ohne „Überspringen“ (v1749, 02.01.2027)
+
+- Inaya: „Vorhänge über Wanddeko und über Fenster legen können“. Jeder Vorhang (`rCurt`: Kennung `<kollektion>_vorhang`) lässt sich über Fenster, Poster, Bilder, Spiegel und alles andere an der Wand legen und liegt immer davor (`rCurtWin`). Die alte Regel kannte nur die früheren Kennungen. Genauso liegen die neuen Lichterketten (`<kollektion>_lichterkette`) wieder über allem. Neue Stücke so benennen.
+- Durch die Öffnung des Vorhangs tippt man das Stück dahinter an: `VLOCH` = freie Mitte je Zwölftel der Höhe, bei neuen Vorhängen aus `pwa/mp/<k>_v_o.webp` messen. Prüfen: `pixelpuppe/juliet/vorhang.cjs`, `vorhang2.cjs` in der Werkstatt.
+- Der Knopf „Überspringen“ in der „Vorschau deines Profils“ ist weg (Inaya). Antippen oder Escape beendet den Film weiterhin. Nicht wieder einbauen.
