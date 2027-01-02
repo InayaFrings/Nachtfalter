@@ -173,9 +173,10 @@ service cloud.firestore {
         ? (mayWrite(cid) && sauberF(request.resource.data, 'text') && ((resource.data.from == request.auth.uid && !(isDm(cid) && dmZu(cid))) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x'])))
         : (!inAuszeit() && !beiZu(cid) && sauberF(request.resource.data, 'text') && request.resource.data.get('by', '') == resource.data.get('by', '') && (resource.data.get('by', request.auth.uid) == request.auth.uid || cid.matches('.*_' + request.auth.uid + '(_.*)?'))));
       allow delete: if invited() && (cid.matches('wall_.+')
-        ? (request.auth.uid == cid.split('_')[1] || resource.data.from == request.auth.uid)
+        ? (request.auth.uid == cid.split('_')[1] || resource.data.from == request.auth.uid || isOwner())
         : cid.matches('pv_.+') ? request.auth.uid == cid.split('_')[1]
-        : (isDm(cid) || isGroup(cid)) ? mayWrite(cid)
+        // v1750 (Inaya, 02.01.2027): Die Owner löscht Gästebuch-Einträge und in öffentlichen Gruppen jede Nachricht und die Gruppe selbst. Private Chats und Gruppen nie.
+        : (isDm(cid) || isGroup(cid)) ? (mayWrite(cid) || (isGroup(cid) && isOwner() && groupOpen(cid)))
         : (cid.matches('(pi|sc)_.+') && resource != null && resource.data.get('kind', '') == 'c') ? kommWeg(cid) : true);
     }
 
@@ -204,7 +205,7 @@ service cloud.firestore {
             && request.resource.data.members.removeAll(resource.data.members).hasOnly([request.auth.uid])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])))
         : true);
-      allow delete: if invited() && (isDm(cid) ? inDm(cid) : petG(cid) ? isOwner() : isGroup(cid) ? request.auth.uid in resource.data.members : true);
+      allow delete: if invited() && (isDm(cid) ? inDm(cid) : petG(cid) ? isOwner() : isGroup(cid) ? (request.auth.uid in resource.data.members || (resource.data.pub == true && isOwner())) : true);
     }
     match /chats/{cid}/{sub}/{rest=**} { allow read, write: if invited() && sub != 'm' && sub != 'rd' && sub != 'talk' && mayWrite(cid); }
 
