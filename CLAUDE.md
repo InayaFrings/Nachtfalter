@@ -2393,3 +2393,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
   - Nach Änderungen an `pwa/rahmen/b-*.gif` `RPIX_V` hochzählen.
 - **Symbole:** alle in der App schlicht, eine Linie, keine grauen Flächen, nicht pixelig. Quelle `werkzeug/symbole/nfi.py` (allgemein) und `werkzeug/symbole/reiter.py` (Reiter in Garderobe, Mall, Zimmer, Möbelhaus, Gestalten; schreibt direkt in `index.html`). REGEL (Inaya): für jede Funktion nur EIN Symbol, z. B. Zimmer = offene Tür (nie das Haus, das ist der Salon), Ausziehen = durchgestrichenes Shirt, Leeren = Besen, Farbe/Gestalten = Palette. Prüfen mit `node werkzeug/pruef/knoepfe.cjs`.
 - **Shopping-Straße:** Mall und Möbelhaus gleich breit und hoch auf einer Linie, kein Name unter den Häusern.
+
+## Polaroids im Chat in der Farbe der Sprechblase (seit v1740, 02.01.2027)
+
+- Inaya: „Polaroid-Bilder ohne Fledermaus unten und in der Farbe wie die Sprechblasen“. `.pola` nimmt `--bf` (Fläche) und `--bk` (Rand) der Blase, Schrift `--p-fg` bzw. bei eigenen `--p-bg`; gilt auch für Stapel. `POLA_FLED`/`.pofl` sind raus, ohne Text steht unten nur die Uhrzeit. Nicht wieder feste Farben eintragen.
