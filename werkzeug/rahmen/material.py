@@ -6,7 +6,7 @@ import sys,os,json,random
 H=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H)
 from guss import *
 Z=H+'/../../pwa/rahmen/';M={}
-ANI={'nieten','schloss','oesen','choker','leo','kugel','kandi','zaun','netz'}
+ANI={'nieten','schloss','oesen','choker','leo','kugel','kandi','zaun','feuer'}
 def m(f):M[f.__name__[2:]]=f;return f
 LE=['#0e0c13','#16131c','#201c28','#2c2736','#3d374a','#575066']
 @m
@@ -142,11 +142,6 @@ def r_zaun():
     e=mal(relief(M_,EI,1.4,.4),N);L=relief(poly(11,15,[(0,-7),(2.9,-1.6),(1.1,1),(1.6,5),(-1.6,5),(-1.1,1),(-2.9,-1.6)]),EI[1:],2,.5);reihe(e,N,C,T,[(0,[L.rotate(-90*k) for k in range(4)]),(18,[L.rotate(-90*k) for k in range(4)])],12,-6);F=[]
     pf=relief(poly(25,25,[(-8,-6),(-6,-8),(6,-8),(8,-6),(8,6),(6,8),(-6,8),(-8,6)]),EI[1:],2.4,.7);setz(pf,kugel(5.6,EI[1:]),pf.width/2,pf.height/2);ecken(e,N,vier(pf),0);F.append(e)
     return F,C,130
-@m
-def r_netz():
-    # Netzstrumpf zwischen zwei Satinkanten
-    T,C=12,33;N=2*C+T;l,q,w=lage(N,C);X,Y=netz(N,N);O=N/2-R;ax=np.maximum(np.abs(X),np.abs(Y));t=np.where(np.abs(Y)>np.abs(X),X,Y)+T/2;d=O-ax;p=(t+d)%12;r=(t-d)%12;M_=((np.minimum(p,12-p)<.95)|(np.minimum(r,12-r)<.95))&(np.abs(d)<8)
-    b=mal(relief(M_,['#a9a3b8','#d9d5e4','#ffffff'],.9,.3),N);b.alpha_composite(rohr(N,1.9,5,SW,-6.8));b.alpha_composite(rohr(N,1.9,3,SW,6.8));ecken(b,N,vier(schleife(SW,1.05)));return [b],C,0
 PE=['#6f5a72','#a58aa6','#cfb8cf','#eadbe8','#fbf3f9','#ffffff','#ffffff']
 @m
 def r_spitze():
@@ -293,10 +288,31 @@ def r_stacheln():
     reihe(b,N,C,T,[(0,[stachel(x,y,18.4,5.2,43) for x,y in((0,-1),(1,0),(0,1),(-1,0))])],17,5.4);w=.7071
     ecken(b,N,[stachel(x,y,24,6.2,55) for x,y in((-w,-w),(w,-w),(w,w),(-w,w))],5);return [b],C,0
 
+@m
+def r_feuer():
+    # Dasselbe gerechnete Pixelfeuer wie um das Profilbild (rfeuer.mjs): gluehende Linie, oben und seitlich lodert es aussen, unten nach innen. Mitte in beide Richtungen nahtlos
+    T,C,B=80,38,8;N=2*C+T;L,O_,U_=R+5.5,N-R-6.5,N-R+2.5;y,x=np.mgrid[0:N,0:N].astype(float)
+    Zf=lambda p,q,k:(np.sin((p*127.1+q*311.7+k*74.7))*43758.5453)%1
+    def rausch(nx,ny,t,k):
+        # nx Zellen quer, ny Zellen hoch auf T; steigt in B Bildern um ganze Zellen
+        X=(x-C)/T*nx;Y=(y-C)/T*ny+t/B*max(1,ny//3);i,j=np.floor(X),np.floor(Y);s_=lambda v:v*v*(3-2*v);a,b=s_(X-i),s_(Y-j);z=lambda p,q:Zf((i+p)%nx,(j+q)%ny,k);return (z(0,0)*(1-a)+z(1,0)*a)*(1-b)+(z(0,1)*(1-a)+z(1,1)*a)*b
+    dx=np.maximum(np.maximum(L-x,x-O_),0);dy=np.maximum(np.maximum(L-y,y-U_),0);inn=(x>L)&(x<O_)&(y>L)&(y<U_);da=np.where(inn,np.minimum(np.minimum(x-L,O_-x),np.minimum(y-L,U_-y)),np.hypot(dx,dy))
+    ue=(y<L);seite=np.clip((C-4-np.minimum(x,N-1-x))/14,0,1);ri=np.where(x<N/2,1,-1);q=da<1.7;h_=np.zeros((N,N));B_=[]
+    for t in range(B*16):
+        w=rausch(11,9,t,1)-.5;sx=x+np.where(~inn&ue,ri*.45*seite,0)+np.where(~inn&~ue,ri*.42,0)+w*1.5;i0=np.floor(sx).astype(int);f=sx-i0;u=np.vstack([h_[1:],np.zeros((1,N))]);yi=y.astype(int);v=u[yi,np.clip(i0,0,N-1)]*(1-f)+u[yi,np.clip(i0+1,0,N-1)]*f
+        zu=np.where(ue|inn,rausch(12,6,t,2)*.72+rausch(23,12,t,3)*.28,rausch(12,7,t,4)*.72+rausch(23,13,t,5)*.28);ab=np.where(~inn,np.where(ue,.012,.012)+np.where(ue,.15,.2)*zu**1.9+.012*Zf(x%T,y%T,t%B)+np.where(y<5,.09,0),.03+.24*zu**1.5+np.where((np.minimum(x-L,O_-x)<9)&(U_-y>10)|(U_-y>15),.5,0))
+        h_=np.maximum(0,v-ab);h_[q]=1;h_[(y>U_+1.6)]=0
+        if t>=B*15:B_.append(h_.copy())
+    P=FEU;F=[]
+    for b in B_:
+        o=np.zeros((N,N,4),np.uint8);an=(b>.1)&~q;o[an]=np.array([h(c) for c in P],np.uint8)[np.clip(((b-.1)/.9*8).astype(int),0,7)][an];i=rand(Image.fromarray(o,'RGBA'),h('#22060c')).crop((1,1,N+1,N+1));o=np.array(i);o[q]=h('#78280f');o[da<1]=h('#ffb04a');o[q&inn&(da>=1)]=h('#461610');F.append(Image.fromarray(o,'RGBA'))
+    return F,C,100
+
 # Was sich beim Einfaerben mitfaerbt (das andere bleibt, wie es ist); steckt als Zeichen in der Farbe selbst: r ^ g ^ b ungerade = einfaerbbar, siehe pixAnt in index.html
+FEU=['#5c0a16','#98121a','#ce2a14','#f05c12','#ff921e','#ffc43e','#ffec8a','#fffce0']
 SP=['#7d7690','#b3adc4','#dcd8e6','#f4f2f8','#ffffff']
-FARB=dict(nieten=LE,schloss=CK,oesen=LK,choker=['#150f1c','#20172a','#2e2240','#423058','#8a6fb0']+PI,leo=['#7a1f58','#a8387c','#d25a9e','#ee82bc','#ffaad4','#ffd0e8','#5e1242','#842460','#a83a7c','#c85698','#df74b0','#f09cc8'],kugel=CK,kandi=None,zaun=EI,netz=['#a9a3b8','#d9d5e4','#ffffff'],
-  spitze=SP,draht=ST,zipper=ROT,zebra=HE_,schnalle=LE+['#77708a'],schach=['#a9a3b8','#cfcbda','#ebe8f1','#ffffff'],jeans=['#131d3a','#1c2b54','#274074','#345593','#4a71b4','#7397d0','#4568a8','#6a8fc9','#93b4e2'],stern=LE+['#77708a'],nadel=CK,schaedel=CR,karo=['#3d0712','#5e0c1c','#86122a','#ab1c38','#cc3a52','#25060e','#3a0a16','#520e20','#6e142c','#8d2a42'],stacheln=LE)
+FARB=dict(nieten=LE,schloss=CK,oesen=LK,choker=['#150f1c','#20172a','#2e2240','#423058','#8a6fb0']+PI,leo=['#7a1f58','#a8387c','#d25a9e','#ee82bc','#ffaad4','#ffd0e8','#5e1242','#842460','#a83a7c','#c85698','#df74b0','#f09cc8'],kugel=CK,kandi=None,zaun=EI,
+  spitze=SP,draht=ST,zipper=ROT,zebra=HE_,schnalle=LE+['#77708a'],schach=['#a9a3b8','#cfcbda','#ebe8f1','#ffffff'],jeans=['#131d3a','#1c2b54','#274074','#345593','#4a71b4','#7397d0','#4568a8','#6a8fc9','#93b4e2'],stern=LE+['#77708a'],nadel=CK,schaedel=CR,karo=['#3d0712','#5e0c1c','#86122a','#ab1c38','#cc3a52','#25060e','#3a0a16','#520e20','#6e142c','#8d2a42'],stacheln=LE,feuer=None)
 def sichern(k,F,C,ms):
     N=F[0].width;an=FARB[k];an=an and {h(x)[:3] for x in an}
     def eins(n,B):
@@ -327,7 +343,7 @@ def glanz(F,C,ms,P):
             if r:setz(b,funkel(r),x%N,y%N)
         G.append(b)
     return G,C,120
-FUNKEL=dict(oesen=[(R-4,R-4,0),(-R-4,-R-4,5)],choker=[(R-3,R-4,0),(-R-4,R-4,3),(-R-4,-R-4,6),(R-3,-R-4,9)],leo=[(R+6,R-6,0),(-R-8,-R-6,6)],kandi=[(R-3,R-3,0),(-R-3,R-3,3),(-R-3,-R-3,6),(R-3,-R-3,9)],zaun=[(R-3,R-3,0),(-R-3,-R-3,6)],netz=[(R-6,R-3,0),(-R-6,-R-3,6)])
+FUNKEL=dict(oesen=[(R-4,R-4,0),(-R-4,-R-4,5)],choker=[(R-3,R-4,0),(-R-4,R-4,3),(-R-4,-R-4,6),(R-3,-R-4,9)],leo=[(R+6,R-6,0),(-R-8,-R-6,6)],kandi=[(R-3,R-3,0),(-R-3,R-3,3),(-R-3,-R-3,6),(R-3,-R-3,9)],zaun=[(R-3,R-3,0),(-R-3,-R-3,6)])
 if __name__=='__main__':
     E={}
     for k,f in M.items():
