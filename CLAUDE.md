@@ -2397,3 +2397,7 @@ Mit dem Firebase-Emulator (Auth + Firestore, Projekt `demo-noctibat`). Dazu eine
 ## Polaroids im Chat in der Farbe der Sprechblase (seit v1740, 02.01.2027)
 
 - Inaya: „Polaroid-Bilder ohne Fledermaus unten und in der Farbe wie die Sprechblasen“. `.pola` nimmt `--bf` (Fläche) und `--bk` (Rand) der Blase, Schrift `--p-fg` bzw. bei eigenen `--p-bg`; gilt auch für Stapel. `POLA_FLED`/`.pofl` sind raus, ohne Text steht unten nur die Uhrzeit. Nicht wieder feste Farben eintragen.
+
+## Cover in der Musiksuche (seit v1741, 02.01.2027)
+
+- Inaya: „wenn man nach Musik sucht, werden die Albenbilder nicht angezeigt“. `muArtHTML` nahm `r.art`, Noctibat-Sounds (`nbList`) haben aber kein Feld `art`. Cover immer über `stMuArt(mu)` holen, nie `mu.art`.
